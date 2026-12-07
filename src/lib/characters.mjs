@@ -50,7 +50,9 @@ export function discoverCharacterTable(data, seed, options = {}) {
   const seen = new Set();
   const maxCandidates = options.maxCandidates ?? 12;
 
-  for (let offset = 0; offset + 1 < data.length; offset += 2) {
+  // 65816 tables are not required to be even-aligned; the RS1 HP fingerprint
+  // begins at an odd file offset, so every byte offset must be considered.
+  for (let offset = 0; offset + 1 < data.length; offset += 1) {
     for (const hpOffset of HP_OFFSETS) {
       if (u16(data, offset + hpOffset) !== FIRST_HP) continue;
       const tableStart = offset;
