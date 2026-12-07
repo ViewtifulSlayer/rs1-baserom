@@ -1,0 +1,4061 @@
+{
+  "schemaVersion": 1,
+  "family": "jp-item-technique-names",
+  "label": "Item, technique, armor and place-name table",
+  "semantics": "504 name slots shared by weapons, techniques, consumables, armor, accessories and locations",
+  "offset": 936480,
+  "offsetHex": "0x0E4A20",
+  "stride": 10,
+  "slotCount": 504,
+  "decodedSlots": 471,
+  "emptySlots": 33,
+  "jpUnresolvedSlots": 0,
+  "enSlotsWithControlBytes": 21,
+  "alignment": {
+    "target": "en-item-technique-names",
+    "offset": 1081344,
+    "offsetHex": "0x108000",
+    "stride": 16
+  },
+  "notes": [
+    "Decoded with the shared RS1 name-page map (159 kana, digits 0-9 and 101 kanji).",
+    "Empty slots are null in both text and en. The EN slot is the translated counterpart at the same index.",
+    "Some JP slots store kana readings (for example きのたて) where the guide prints kanji (木の盾); the cribs in db-jp/text.json keep the guide spelling in guideText.",
+    "Placeholder slots (アイテムNN, スペシャル...) put the JP slot or local index in the JP name; the EN side uses a different item index, so the number is not a shared key.",
+    "21 EN slots still contain DDST control bytes, shown as {XX}. The JP side has zero unresolved slots."
+  ],
+  "slots": [
+    {
+      "slot": 0,
+      "offset": 936480,
+      "offsetHex": "0x0E4A20",
+      "rawHex": "E5BD7CBC",
+      "text": "レイピア",
+      "en": "Rapier"
+    },
+    {
+      "slot": 1,
+      "offset": 936490,
+      "offsetHex": "0x0E4A2A",
+      "rawHex": "BFC8CFEEC3",
+      "text": "エストック",
+      "en": "Estoc"
+    },
+    {
+      "slot": 2,
+      "offset": 936500,
+      "offsetHex": "0x0E4A34",
+      "rawHex": "4DECE4D1F6E5BD7CBC",
+      "text": "ヴェルニーレイピア",
+      "en": "Vernie Rapier"
+    },
+    {
+      "slot": 3,
+      "offset": 936510,
+      "offsetHex": "0x0E4A3E",
+      "rawHex": "3F183F19A23F1A",
+      "text": "大地の剣",
+      "en": "Earth Sword"
+    },
+    {
+      "slot": 4,
+      "offset": 936520,
+      "offsetHex": "0x0E4A48",
+      "rawHex": "BCBDBCE8CAF670",
+      "text": "アイアンソード",
+      "en": "Iron Sword"
+    },
+    {
+      "slot": 5,
+      "offset": 936530,
+      "offsetHex": "0x0E4A52",
+      "rawHex": "C8CEEAF6E4CAF670",
+      "text": "スティールソード",
+      "en": "Steel Sword"
+    },
+    {
+      "slot": 6,
+      "offset": 936540,
+      "offsetHex": "0x0E4A5C",
+      "rawHex": "62F6E2E4CAF670",
+      "text": "ガーラルソード",
+      "en": "Garal Sword"
+    },
+    {
+      "slot": 7,
+      "offset": 936550,
+      "offsetHex": "0x0E4A66",
+      "rawHex": "E5D7CFD5E870CAF670",
+      "text": "レフトハンドソード",
+      "en": "Lefthand Sword"
+    },
+    {
+      "slot": 8,
+      "offset": 936560,
+      "offsetHex": "0x0E4A70",
+      "rawHex": "BCC3C8",
+      "text": "アクス",
+      "en": "Axe"
+    },
+    {
+      "slot": 9,
+      "offset": 936570,
+      "offsetHex": "0x0E4A7A",
+      "rawHex": "71CFE4BCC3C8",
+      "text": "バトルアクス",
+      "en": "Battle Axe"
+    },
+    {
+      "slot": 10,
+      "offset": 936580,
+      "offsetHex": "0x0E4A84",
+      "rawHex": "62F6E2E4BCC3C8",
+      "text": "ガーラルアクス",
+      "en": "Garal Axe"
+    },
+    {
+      "slot": 11,
+      "offset": 936590,
+      "offsetHex": "0x0E4A8E",
+      "rawHex": "68E4C5E8A28EA2",
+      "text": "ジルコンのおの",
+      "en": "Zircon Axe"
+    },
+    {
+      "slot": 12,
+      "offset": 936600,
+      "offsetHex": "0x0E4A98",
+      "rawHex": "71C8CBF670CAF670",
+      "text": "バスタードソード",
+      "en": "Bastard Sword"
+    },
+    {
+      "slot": 13,
+      "offset": 936610,
+      "offsetHex": "0x0E4AA2",
+      "rawHex": "64E5F6CFCAF670",
+      "text": "グレートソード",
+      "en": "Greatsword"
+    },
+    {
+      "slot": 14,
+      "offset": 936620,
+      "offsetHex": "0x0E4AAC",
+      "rawHex": "4DECE4D1F6CAF670",
+      "text": "ヴェルニーソード",
+      "en": "Vernie Sword"
+    },
+    {
+      "slot": 15,
+      "offset": 936630,
+      "offsetHex": "0x0E4AB6",
+      "rawHex": "BCBDC8CAF670",
+      "text": "アイスソード",
+      "en": "Ice Sword"
+    },
+    {
+      "slot": 16,
+      "offset": 936640,
+      "offsetHex": "0x0E4AC0",
+      "rawHex": "C87CBC",
+      "text": "スピア",
+      "en": "Spear"
+    },
+    {
+      "slot": 17,
+      "offset": 936650,
+      "offsetHex": "0x0E4ACA",
+      "rawHex": "D5E474E4CF",
+      "text": "ハルベルト",
+      "en": "Halberd"
+    },
+    {
+      "slot": 18,
+      "offset": 936660,
+      "offsetHex": "0x0E4AD4",
+      "rawHex": "62F6E2E4C87CBC",
+      "text": "ガーラルスピア",
+      "en": "Garal Spear"
+    },
+    {
+      "slot": 19,
+      "offset": 936670,
+      "offsetHex": "0x0E4ADE",
+      "rawHex": "BEC5DCA2A793",
+      "text": "ウコムのほこ",
+      "en": "Yucomb's Spear"
+    },
+    {
+      "slot": 20,
+      "offset": 936680,
+      "offsetHex": "0x0E4AE8",
+      "rawHex": "3F1B",
+      "text": "弓",
+      "en": "Bow"
+    },
+    {
+      "slot": 21,
+      "offset": 936690,
+      "offsetHex": "0x0E4AF2",
+      "rawHex": "3F183F1B",
+      "text": "大弓",
+      "en": "Greatbow"
+    },
+    {
+      "slot": 22,
+      "offset": 936700,
+      "offsetHex": "0x0E4AFC",
+      "rawHex": "4DECE4D1F6A23F1B",
+      "text": "ヴェルニーの弓",
+      "en": "Vernie Bow"
+    },
+    {
+      "slot": 23,
+      "offset": 936710,
+      "offsetHex": "0x0E4B06",
+      "rawHex": "BFE3C8A23F1B",
+      "text": "エリスの弓",
+      "en": "Eres' Bow"
+    },
+    {
+      "slot": 24,
+      "offset": 936720,
+      "offsetHex": "0x0E4B10",
+      "rawHex": "DDBDC8",
+      "text": "メイス",
+      "en": "Mace"
+    },
+    {
+      "slot": 25,
+      "offset": 936730,
+      "offsetHex": "0x0E4B1A",
+      "rawHex": "D7E5BDE4",
+      "text": "フレイル",
+      "en": "Flail"
+    },
+    {
+      "slot": 26,
+      "offset": 936740,
+      "offsetHex": "0x0E4B24",
+      "rawHex": "62F6E2E4D7E5BDE4",
+      "text": "ガーラルフレイル",
+      "en": "Garal Flail"
+    },
+    {
+      "slot": 27,
+      "offset": 936750,
+      "offsetHex": "0x0E4B2E",
+      "rawHex": "BCE871F6A29B9A",
+      "text": "アンバーのつち",
+      "en": "Amber Jack"
+    },
+    {
+      "slot": 28,
+      "offset": 936760,
+      "offsetHex": "0x0E4B38",
+      "rawHex": "90A2999C",
+      "text": "きのたて",
+      "en": "Wood Shield"
+    },
+    {
+      "slot": 29,
+      "offset": 936770,
+      "offsetHex": "0x0E4B42",
+      "rawHex": "BCBDBCE8C7F6E470",
+      "text": "アイアンシールド",
+      "en": "Iron Shield"
+    },
+    {
+      "slot": 30,
+      "offset": 936780,
+      "offsetHex": "0x0E4B4C",
+      "rawHex": "4DECE4D1F6C7F6E470",
+      "text": "ヴェルニーシールド",
+      "en": "Vernie Shield"
+    },
+    {
+      "slot": 31,
+      "offset": 936790,
+      "offsetHex": "0x0E4B56",
+      "rawHex": "DAE46CF6A23F12",
+      "text": "マルダーの盾",
+      "en": "Marda's Shield"
+    },
+    {
+      "slot": 32,
+      "offset": 936800,
+      "offsetHex": "0x0E4B60",
+      "rawHex": "7BE8CC",
+      "text": "パンチ",
+      "en": "Punch"
+    },
+    {
+      "slot": 33,
+      "offset": 936810,
+      "offsetHex": "0x0E4B6A",
+      "rawHex": "C2EEC3",
+      "text": "キック",
+      "en": "Kick"
+    },
+    {
+      "slot": 34,
+      "offset": 936820,
+      "offsetHex": "0x0E4B74",
+      "rawHex": "DCCC",
+      "text": "ムチ",
+      "en": "Whip"
+    },
+    {
+      "slot": 35,
+      "offset": 936830,
+      "offsetHex": "0x0E4B7E",
+      "rawHex": "C7ECE3E4A23F113F24",
+      "text": "シェリルの指輪",
+      "en": "Schiele's Ring"
+    },
+    {
+      "slot": 36,
+      "offset": 936840,
+      "offsetHex": "0x0E4B88",
+      "rawHex": "978BA38B",
+      "text": "せいはい",
+      "en": "Holy Chalice"
+    },
+    {
+      "slot": 37,
+      "offset": 936850,
+      "offsetHex": "0x0E4B92",
+      "rawHex": "D0BDCFD5E4CFA292B7",
+      "text": "ナイトハルトのけん",
+      "en": "Neidhart's Sword"
+    },
+    {
+      "slot": 38,
+      "offset": 936860,
+      "offsetHex": "0x0E4B9C",
+      "rawHex": "C073C76CE8CAF670",
+      "text": "オブシダンソード",
+      "en": "Obsidian Sword"
+    },
+    {
+      "slot": 39,
+      "offset": 936870,
+      "offsetHex": "0x0E4BA6",
+      "rawHex": "DDBD68C8CBEED7",
+      "text": "メイジスタッフ",
+      "en": "Mage Staff"
+    },
+    {
+      "slot": 40,
+      "offset": 936880,
+      "offsetHex": "0x0E4BB0",
+      "rawHex": "3F3DA23F1A",
+      "text": "死の剣",
+      "en": "Death's Sword"
+    },
+    {
+      "slot": 41,
+      "offset": 936890,
+      "offsetHex": "0x0E4BBA",
+      "rawHex": "C6E4F6BDE8CAF670",
+      "text": "サルーインソード",
+      "en": "Saruin's Sword"
+    },
+    {
+      "slot": 42,
+      "offset": 936900,
+      "offsetHex": "0x0E4BC4",
+      "rawHex": "BCBDCEDC8482",
+      "text": "アイテム42",
+      "en": "Item {C2}{C0}"
+    },
+    {
+      "slot": 43,
+      "offset": 936910,
+      "offsetHex": "0x0E4BCE",
+      "rawHex": "BCBDCEDC8483",
+      "text": "アイテム43",
+      "en": "Item {C2}{C1}"
+    },
+    {
+      "slot": 44,
+      "offset": 936920,
+      "offsetHex": "0x0E4BD8",
+      "rawHex": "A7A28E",
+      "text": "ほのお",
+      "en": "Flame"
+    },
+    {
+      "slot": 45,
+      "offset": 936930,
+      "offsetHex": "0x0E4BE2",
+      "rawHex": "A55F90",
+      "text": "ふぶき",
+      "en": "Blizzard"
+    },
+    {
+      "slot": 46,
+      "offset": 936940,
+      "offsetHex": "0x0E4BEC",
+      "rawHex": "8B9E55A8",
+      "text": "いなずま",
+      "en": "Lightning"
+    },
+    {
+      "slot": 47,
+      "offset": 936950,
+      "offsetHex": "0x0E4BF6",
+      "rawHex": "5C914FB1",
+      "text": "どくぎり",
+      "en": "Poison Mist"
+    },
+    {
+      "slot": 48,
+      "offset": 936960,
+      "offsetHex": "0x0E4C00",
+      "rawHex": "9FB0A9",
+      "text": "にらみ",
+      "en": "Glare"
+    },
+    {
+      "slot": 49,
+      "offset": 936970,
+      "offsetHex": "0x0E4C0A",
+      "rawHex": "8F8EB1",
+      "text": "かおり",
+      "en": "Aroma"
+    },
+    {
+      "slot": 50,
+      "offset": 936980,
+      "offsetHex": "0x0E4C14",
+      "rawHex": "919A5D95",
+      "text": "くちばし",
+      "en": "Peck"
+    },
+    {
+      "slot": 51,
+      "offset": 936990,
+      "offsetHex": "0x0E4C1E",
+      "rawHex": "8FA5B7",
+      "text": "かふん",
+      "en": "Pollen"
+    },
+    {
+      "slot": 52,
+      "offset": 937000,
+      "offsetHex": "0x0E4C28",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 53,
+      "offset": 937010,
+      "offsetHex": "0x0E4C32",
+      "rawHex": "9599",
+      "text": "した",
+      "en": "Tongue"
+    },
+    {
+      "slot": 54,
+      "offset": 937020,
+      "offsetHex": "0x0E4C3C",
+      "rawHex": "95B87A",
+      "text": "しっぽ",
+      "en": "Tail"
+    },
+    {
+      "slot": 55,
+      "offset": 937030,
+      "offsetHex": "0x0E4C46",
+      "rawHex": "95BB9195BA",
+      "text": "しょくしゅ",
+      "en": "Tentacle"
+    },
+    {
+      "slot": 56,
+      "offset": 937040,
+      "offsetHex": "0x0E4C50",
+      "rawHex": "905D",
+      "text": "きば",
+      "en": "Fang"
+    },
+    {
+      "slot": 57,
+      "offset": 937050,
+      "offsetHex": "0x0E4C5A",
+      "rawHex": "A1B78D90",
+      "text": "ねんえき",
+      "en": "Ooze"
+    },
+    {
+      "slot": 58,
+      "offset": 937060,
+      "offsetHex": "0x0E4C64",
+      "rawHex": "A3B1",
+      "text": "はり",
+      "en": "Needle"
+    },
+    {
+      "slot": 59,
+      "offset": 937070,
+      "offsetHex": "0x0E4C6E",
+      "rawHex": "6C73E4BCCBEEC3",
+      "text": "ダブルアタック",
+      "en": "Double Attack"
+    },
+    {
+      "slot": 60,
+      "offset": 937080,
+      "offsetHex": "0x0E4C78",
+      "rawHex": "BCBDCEDC8680",
+      "text": "アイテム60",
+      "en": "Item {C4}{BE}"
+    },
+    {
+      "slot": 61,
+      "offset": 937090,
+      "offsetHex": "0x0E4C82",
+      "rawHex": "BCBDCEDC8681",
+      "text": "アイテム61",
+      "en": "Item {C4}{BF}"
+    },
+    {
+      "slot": 62,
+      "offset": 937100,
+      "offsetHex": "0x0E4C8C",
+      "rawHex": "BCBDCEDC8682",
+      "text": "アイテム62",
+      "en": "Item {C4}{C0}"
+    },
+    {
+      "slot": 63,
+      "offset": 937110,
+      "offsetHex": "0x0E4C96",
+      "rawHex": "BCBDCEDC8683",
+      "text": "アイテム63",
+      "en": "Item {C4}{C1}"
+    },
+    {
+      "slot": 64,
+      "offset": 937120,
+      "offsetHex": "0x0E4CA0",
+      "rawHex": "90555096B1",
+      "text": "きずぐすり",
+      "en": "Balm"
+    },
+    {
+      "slot": 65,
+      "offset": 937130,
+      "offsetHex": "0x0E4CAA",
+      "rawHex": "938C90BA8C90555096B1",
+      "text": "こうきゅうきずぐすり",
+      "en": "Quality Balm"
+    },
+    {
+      "slot": 66,
+      "offset": 937140,
+      "offsetHex": "0x0E4CB4",
+      "rawHex": "948B938CA290555096B1",
+      "text": "さいこうのきずぐすり",
+      "en": "Ultimate Balm"
+    },
+    {
+      "slot": 67,
+      "offset": 937150,
+      "offsetHex": "0x0E4CBE",
+      "rawHex": "3F00A2AC9D",
+      "text": "火のもと",
+      "en": "Fire Essence"
+    },
+    {
+      "slot": 68,
+      "offset": 937160,
+      "offsetHex": "0x0E4CC8",
+      "rawHex": "3F01A2AC9D",
+      "text": "水のもと",
+      "en": "Water Essence"
+    },
+    {
+      "slot": 69,
+      "offset": 937170,
+      "offsetHex": "0x0E4CD2",
+      "rawHex": "3F02A2AC9D",
+      "text": "土のもと",
+      "en": "Earth Essence"
+    },
+    {
+      "slot": 70,
+      "offset": 937180,
+      "offsetHex": "0x0E4CDC",
+      "rawHex": "3F03A2AC9D",
+      "text": "風のもと",
+      "en": "Wind Essence"
+    },
+    {
+      "slot": 71,
+      "offset": 937190,
+      "offsetHex": "0x0E4CE6",
+      "rawHex": "3F04A2AC9D",
+      "text": "光のもと",
+      "en": "Light Essence"
+    },
+    {
+      "slot": 72,
+      "offset": 937200,
+      "offsetHex": "0x0E4CF0",
+      "rawHex": "3F05A2AC9D",
+      "text": "闇のもと",
+      "en": "Dark Essence"
+    },
+    {
+      "slot": 73,
+      "offset": 937210,
+      "offsetHex": "0x0E4CFA",
+      "rawHex": "3F07A2AC9D",
+      "text": "気のもと",
+      "en": "Spirit Essence"
+    },
+    {
+      "slot": 74,
+      "offset": 937220,
+      "offsetHex": "0x0E4D04",
+      "rawHex": "3F063F07A2AC9D",
+      "text": "邪気のもと",
+      "en": "Evil Essence"
+    },
+    {
+      "slot": 75,
+      "offset": 937230,
+      "offsetHex": "0x0E4D0E",
+      "rawHex": "3F08A2AC9D",
+      "text": "魔のもと",
+      "en": "Sorcery Essence"
+    },
+    {
+      "slot": 76,
+      "offset": 937240,
+      "offsetHex": "0x0E4D18",
+      "rawHex": "3F09A2AC9D",
+      "text": "幻のもと",
+      "en": "Mirage Essence"
+    },
+    {
+      "slot": 77,
+      "offset": 937250,
+      "offsetHex": "0x0E4D22",
+      "rawHex": "97908FB69D91",
+      "text": "せきかをとく",
+      "en": "Cure Petrify"
+    },
+    {
+      "slot": 78,
+      "offset": 937260,
+      "offsetHex": "0x0E4D2C",
+      "rawHex": "3F0E3F13A23F3C",
+      "text": "腕力の本",
+      "en": "Strength Book"
+    },
+    {
+      "slot": 79,
+      "offset": 937270,
+      "offsetHex": "0x0E4D36",
+      "rawHex": "3F0D3F13A23F3C",
+      "text": "体力の本",
+      "en": "Vitality Book"
+    },
+    {
+      "slot": 80,
+      "offset": 937280,
+      "offsetHex": "0x0E4D40",
+      "rawHex": "90AF8C94A23F3C",
+      "text": "きようさの本",
+      "en": "Dexterity Book"
+    },
+    {
+      "slot": 81,
+      "offset": 937290,
+      "offsetHex": "0x0E4D4A",
+      "rawHex": "965DAD94A23F3C",
+      "text": "すばやさの本",
+      "en": "Agility Book"
+    },
+    {
+      "slot": 82,
+      "offset": 937300,
+      "offsetHex": "0x0E4D54",
+      "rawHex": "3F1C3F13A23F3C",
+      "text": "知力の本",
+      "en": "Inte{D8}igence Book"
+    },
+    {
+      "slot": 83,
+      "offset": 937310,
+      "offsetHex": "0x0E4D5E",
+      "rawHex": "3F1D3F1EA23F3C",
+      "text": "精神の本",
+      "en": "Willpower Book"
+    },
+    {
+      "slot": 84,
+      "offset": 937320,
+      "offsetHex": "0x0E4D68",
+      "rawHex": "E3D7E5EEC7F070E3E8C3",
+      "text": "リフレッシュドリンク",
+      "en": "Tonic"
+    },
+    {
+      "slot": 85,
+      "offset": 937330,
+      "offsetHex": "0x0E4D72",
+      "rawHex": "DA68C1E4C7ECE4CBF6",
+      "text": "マジカルシェルター",
+      "en": "Magical Shelter"
+    },
+    {
+      "slot": 86,
+      "offset": 937340,
+      "offsetHex": "0x0E4D7C",
+      "rawHex": "5DB7A28CAD91",
+      "text": "ばんのうやく",
+      "en": "Panacea"
+    },
+    {
+      "slot": 87,
+      "offset": 937350,
+      "offsetHex": "0x0E4D86",
+      "rawHex": "71E87BBDBCC2E2F6",
+      "text": "バンパイアキラー",
+      "en": "Vampire Killer"
+    },
+    {
+      "slot": 88,
+      "offset": 937360,
+      "offsetHex": "0x0E4D90",
+      "rawHex": "8AA850ACA23F0E3F24",
+      "text": "あまぐもの腕輪",
+      "en": "Raincloud Armlet"
+    },
+    {
+      "slot": 89,
+      "offset": 937370,
+      "offsetHex": "0x0E4D9A",
+      "rawHex": "99A852",
+      "text": "たまご",
+      "en": "Egg"
+    },
+    {
+      "slot": 90,
+      "offset": 937380,
+      "offsetHex": "0x0E4DA4",
+      "rawHex": "BCBDCEDC8980",
+      "text": "アイテム90",
+      "en": "Item {C7}{BE}"
+    },
+    {
+      "slot": 91,
+      "offset": 937390,
+      "offsetHex": "0x0E4DAE",
+      "rawHex": "C2EEC3",
+      "text": "キック",
+      "en": "Kick"
+    },
+    {
+      "slot": 92,
+      "offset": 937400,
+      "offsetHex": "0x0E4DB8",
+      "rawHex": "93B7618C",
+      "text": "こんぼう",
+      "en": "Club"
+    },
+    {
+      "slot": 93,
+      "offset": 937410,
+      "offsetHex": "0x0E4DC2",
+      "rawHex": "C7EEC3E4",
+      "text": "シックル",
+      "en": "Sickle"
+    },
+    {
+      "slot": 94,
+      "offset": 937420,
+      "offsetHex": "0x0E4DCC",
+      "rawHex": "9BA2",
+      "text": "つの",
+      "en": "Horn"
+    },
+    {
+      "slot": 95,
+      "offset": 937430,
+      "offsetHex": "0x0E4DD6",
+      "rawHex": "998B8A99B1",
+      "text": "たいあたり",
+      "en": "Body Slam"
+    },
+    {
+      "slot": 96,
+      "offset": 937440,
+      "offsetHex": "0x0E4DE0",
+      "rawHex": "D5C6DB",
+      "text": "ハサミ",
+      "en": "Pincer"
+    },
+    {
+      "slot": 97,
+      "offset": 937450,
+      "offsetHex": "0x0E4DEA",
+      "rawHex": "C6E866DBC6BDE4",
+      "text": "サンゴミサイル",
+      "en": "Coral Missile"
+    },
+    {
+      "slot": 98,
+      "offset": 937460,
+      "offsetHex": "0x0E4DF4",
+      "rawHex": "9ABB8C8EB776",
+      "text": "ちょうおんぱ",
+      "en": "Ultrasonic"
+    },
+    {
+      "slot": 99,
+      "offset": 937470,
+      "offsetHex": "0x0E4DFE",
+      "rawHex": "9AB6968C",
+      "text": "ちをすう",
+      "en": "Bloodsucker"
+    },
+    {
+      "slot": 100,
+      "offset": 937480,
+      "offsetHex": "0x0E4E08",
+      "rawHex": "70E5BDE8",
+      "text": "ドレイン",
+      "en": "Drain"
+    },
+    {
+      "slot": 101,
+      "offset": 937490,
+      "offsetHex": "0x0E4E12",
+      "rawHex": "8AB5",
+      "text": "あわ",
+      "en": "Bubble"
+    },
+    {
+      "slot": 102,
+      "offset": 937500,
+      "offsetHex": "0x0E4E1C",
+      "rawHex": "9E90528D",
+      "text": "なきごえ",
+      "en": "Roar"
+    },
+    {
+      "slot": 103,
+      "offset": 937510,
+      "offsetHex": "0x0E4E26",
+      "rawHex": "969E8AB095",
+      "text": "すなあらし",
+      "en": "Sandstorm"
+    },
+    {
+      "slot": 104,
+      "offset": 937520,
+      "offsetHex": "0x0E4E30",
+      "rawHex": "C8DB",
+      "text": "スミ",
+      "en": "Ink"
+    },
+    {
+      "slot": 105,
+      "offset": 937530,
+      "offsetHex": "0x0E4E3A",
+      "rawHex": "618C4FBB",
+      "text": "ぼうぎょ",
+      "en": "Defend"
+    },
+    {
+      "slot": 106,
+      "offset": 937540,
+      "offsetHex": "0x0E4E44",
+      "rawHex": "954EA99B90",
+      "text": "しがみつき",
+      "en": "Cling"
+    },
+    {
+      "slot": 107,
+      "offset": 937550,
+      "offsetHex": "0x0E4E4E",
+      "rawHex": "8FB0A99B90",
+      "text": "からみつき",
+      "en": "Coil"
+    },
+    {
+      "slot": 108,
+      "offset": 937560,
+      "offsetHex": "0x0E4E58",
+      "rawHex": "5495B7",
+      "text": "じしん",
+      "en": "Earthquake"
+    },
+    {
+      "slot": 109,
+      "offset": 937570,
+      "offsetHex": "0x0E4E62",
+      "rawHex": "8B9D",
+      "text": "いと",
+      "en": "Web"
+    },
+    {
+      "slot": 110,
+      "offset": 937580,
+      "offsetHex": "0x0E4E6C",
+      "rawHex": "8FB09FA38BB2",
+      "text": "からにはいる",
+      "en": "Shell Retreat"
+    },
+    {
+      "slot": 111,
+      "offset": 937590,
+      "offsetHex": "0x0E4E76",
+      "rawHex": "5FB7B39B",
+      "text": "ぶんれつ",
+      "en": "Split"
+    },
+    {
+      "slot": 112,
+      "offset": 937600,
+      "offsetHex": "0x0E4E80",
+      "rawHex": "6C73E4BCCBEEC3",
+      "text": "ダブルアタック",
+      "en": "Double Attack"
+    },
+    {
+      "slot": 113,
+      "offset": 937610,
+      "offsetHex": "0x0E4E8A",
+      "rawHex": "A8B299",
+      "text": "まるた",
+      "en": "Log"
+    },
+    {
+      "slot": 114,
+      "offset": 937620,
+      "offsetHex": "0x0E4E94",
+      "rawHex": "3F00A2AEB0AB90",
+      "text": "火のゆらめき",
+      "en": "Flickering Fire"
+    },
+    {
+      "slot": 115,
+      "offset": 937630,
+      "offsetHex": "0x0E4E9E",
+      "rawHex": "3F01A29E4EB3",
+      "text": "水のながれ",
+      "en": "Flowing Water"
+    },
+    {
+      "slot": 116,
+      "offset": 937640,
+      "offsetHex": "0x0E4EA8",
+      "rawHex": "3F02A2A091ACB1",
+      "text": "土のぬくもり",
+      "en": "Warming Earth"
+    },
+    {
+      "slot": 117,
+      "offset": 937650,
+      "offsetHex": "0x0E4EB2",
+      "rawHex": "3F03A29494AD90",
+      "text": "風のささやき",
+      "en": "Whispering Wind"
+    },
+    {
+      "slot": 118,
+      "offset": 937660,
+      "offsetHex": "0x0E4EBC",
+      "rawHex": "AC5C96",
+      "text": "もどす",
+      "en": "Return"
+    },
+    {
+      "slot": 119,
+      "offset": 937670,
+      "offsetHex": "0x0E4EC6",
+      "rawHex": "A1AAB1",
+      "text": "ねむり",
+      "en": "Sleep"
+    },
+    {
+      "slot": 120,
+      "offset": 937680,
+      "offsetHex": "0x0E4ED0",
+      "rawHex": "DAD6",
+      "text": "マヒ",
+      "en": "Paralyze"
+    },
+    {
+      "slot": 121,
+      "offset": 937690,
+      "offsetHex": "0x0E4EDA",
+      "rawHex": "C8CBF6CAF670",
+      "text": "スターソード",
+      "en": "Star Sword"
+    },
+    {
+      "slot": 122,
+      "offset": 937700,
+      "offsetHex": "0x0E4EE4",
+      "rawHex": "6CF6C3CAF670",
+      "text": "ダークソード",
+      "en": "Dark Sword"
+    },
+    {
+      "slot": 123,
+      "offset": 937710,
+      "offsetHex": "0x0E4EEE",
+      "rawHex": "8C95B4A6944EB2",
+      "text": "うしろへさがる",
+      "en": "Backward"
+    },
+    {
+      "slot": 124,
+      "offset": 937720,
+      "offsetHex": "0x0E4EF8",
+      "rawHex": "A88DA65BB2",
+      "text": "まえへでる",
+      "en": "Forward"
+    },
+    {
+      "slot": 125,
+      "offset": 937730,
+      "offsetHex": "0x0E4F02",
+      "rawHex": "9F51B2",
+      "text": "にげる",
+      "en": "Flee"
+    },
+    {
+      "slot": 126,
+      "offset": 937740,
+      "offsetHex": "0x0E4F0C",
+      "rawHex": "618C4FBB",
+      "text": "ぼうぎょ",
+      "en": "Defend"
+    },
+    {
+      "slot": 127,
+      "offset": 937750,
+      "offsetHex": "0x0E4F16",
+      "rawHex": "9E9FAC959E8B",
+      "text": "なにもしない",
+      "en": "No Action"
+    },
+    {
+      "slot": 128,
+      "offset": 937760,
+      "offsetHex": "0x0E4F20",
+      "rawHex": "E3E864DDBDE4",
+      "text": "リングメイル",
+      "en": "Ring Mail"
+    },
+    {
+      "slot": 129,
+      "offset": 937770,
+      "offsetHex": "0x0E4F2A",
+      "rawHex": "73E6E869BCF6DAF6",
+      "text": "ブロンズアーマー",
+      "en": "Bronze Armor"
+    },
+    {
+      "slot": 130,
+      "offset": 937780,
+      "offsetHex": "0x0E4F34",
+      "rawHex": "D5F670E567F6BCF6DAF6",
+      "text": "ハードレザーアーマー",
+      "en": "Leather Armor"
+    },
+    {
+      "slot": 131,
+      "offset": 937790,
+      "offsetHex": "0x0E4F3E",
+      "rawHex": "CCECF6E8DDBDE4",
+      "text": "チェーンメイル",
+      "en": "Chain Mail"
+    },
+    {
+      "slot": 132,
+      "offset": 937800,
+      "offsetHex": "0x0E4F48",
+      "rawHex": "BCBDBCE8BCF6DAF6",
+      "text": "アイアンアーマー",
+      "en": "Iron Armor"
+    },
+    {
+      "slot": 133,
+      "offset": 937810,
+      "offsetHex": "0x0E4F52",
+      "rawHex": "C8C4BDE4DDBDE4",
+      "text": "スケイルメイル",
+      "en": "Scale Mail"
+    },
+    {
+      "slot": 134,
+      "offset": 937820,
+      "offsetHex": "0x0E4F5C",
+      "rawHex": "C8CCF6E4BCF6DAF6",
+      "text": "スチールアーマー",
+      "en": "Steel Armor"
+    },
+    {
+      "slot": 135,
+      "offset": 937830,
+      "offsetHex": "0x0E4F66",
+      "rawHex": "62F6E2E4BCF6DAF6",
+      "text": "ガーラルアーマー",
+      "en": "Garal Armor"
+    },
+    {
+      "slot": 136,
+      "offset": 937840,
+      "offsetHex": "0x0E4F70",
+      "rawHex": "4DECE4D1F6BCF6DAF6",
+      "text": "ヴェルニーアーマー",
+      "en": "Vernie Armor"
+    },
+    {
+      "slot": 137,
+      "offset": 937850,
+      "offsetHex": "0x0E4F7A",
+      "rawHex": "3F3DA2AFB48B",
+      "text": "死のよろい",
+      "en": "Death's Armor"
+    },
+    {
+      "slot": 138,
+      "offset": 937860,
+      "offsetHex": "0x0E4F84",
+      "rawHex": "C87EC7EFE4BCF6DAF682",
+      "text": "スペシャルアーマー2",
+      "en": "Special Armor {C0}"
+    },
+    {
+      "slot": 139,
+      "offset": 937870,
+      "offsetHex": "0x0E4F8E",
+      "rawHex": "73E2EEC3BCF6DAF6",
+      "text": "ブラックアーマー",
+      "en": "Black Armor"
+    },
+    {
+      "slot": 140,
+      "offset": 937880,
+      "offsetHex": "0x0E4F98",
+      "rawHex": "66EE69BCF6DAF6",
+      "text": "ゴッズアーマー",
+      "en": "Gods' Armor"
+    },
+    {
+      "slot": 141,
+      "offset": 937890,
+      "offsetHex": "0x0E4FA2",
+      "rawHex": "8FB5A2618C95",
+      "text": "かわのぼうし",
+      "en": "Leather Hat"
+    },
+    {
+      "slot": 142,
+      "offset": 937900,
+      "offsetHex": "0x0E4FAC",
+      "rawHex": "CCECF6E8D8E4DC",
+      "text": "チェーンヘルム",
+      "en": "Chain Helm"
+    },
+    {
+      "slot": 143,
+      "offset": 937910,
+      "offsetHex": "0x0E4FB6",
+      "rawHex": "BCBDBCE8D8E4DC",
+      "text": "アイアンヘルム",
+      "en": "Iron Helm"
+    },
+    {
+      "slot": 144,
+      "offset": 937920,
+      "offsetHex": "0x0E4FC0",
+      "rawHex": "C8CCF6E4D8E4DC",
+      "text": "スチールヘルム",
+      "en": "Steel Helm"
+    },
+    {
+      "slot": 145,
+      "offset": 937930,
+      "offsetHex": "0x0E4FCA",
+      "rawHex": "4DECE4D1F6D8E4DC",
+      "text": "ヴェルニーヘルム",
+      "en": "Vernie Helm"
+    },
+    {
+      "slot": 146,
+      "offset": 937940,
+      "offsetHex": "0x0E4FD4",
+      "rawHex": "62F6E2E4D8E4DC",
+      "text": "ガーラルヘルム",
+      "en": "Garal Helm"
+    },
+    {
+      "slot": 147,
+      "offset": 937950,
+      "offsetHex": "0x0E4FDE",
+      "rawHex": "924EB5",
+      "text": "けがわ",
+      "en": "Fur"
+    },
+    {
+      "slot": 148,
+      "offset": 937960,
+      "offsetHex": "0x0E4FE8",
+      "rawHex": "998F8B3F113F24",
+      "text": "たかい指輪",
+      "en": "Expensive Ring"
+    },
+    {
+      "slot": 149,
+      "offset": 937970,
+      "offsetHex": "0x0E4FF2",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 150,
+      "offset": 937980,
+      "offsetHex": "0x0E4FFC",
+      "rawHex": "3F003F1E3F223F233F24",
+      "text": "火神防御輪",
+      "en": "Fire God's Halo"
+    },
+    {
+      "slot": 151,
+      "offset": 937990,
+      "offsetHex": "0x0E5006",
+      "rawHex": "C87EC7EFE4D8E4DC82",
+      "text": "スペシャルヘルム2",
+      "en": "Special Helm {C0}"
+    },
+    {
+      "slot": 152,
+      "offset": 938000,
+      "offsetHex": "0x0E5010",
+      "rawHex": "73E2EEC3D8E4DC",
+      "text": "ブラックヘルム",
+      "en": "Black Helm"
+    },
+    {
+      "slot": 153,
+      "offset": 938010,
+      "offsetHex": "0x0E501A",
+      "rawHex": "66EE69D8E4DC",
+      "text": "ゴッズヘルム",
+      "en": "Gods' Helm"
+    },
+    {
+      "slot": 154,
+      "offset": 938020,
+      "offsetHex": "0x0E5024",
+      "rawHex": "E567F664E273",
+      "text": "レザーグラブ",
+      "en": "Leather Glove"
+    },
+    {
+      "slot": 155,
+      "offset": 938030,
+      "offsetHex": "0x0E502E",
+      "rawHex": "9194B1A2939C",
+      "text": "くさりのこて",
+      "en": "Chain Gauntlet"
+    },
+    {
+      "slot": 156,
+      "offset": 938040,
+      "offsetHex": "0x0E5038",
+      "rawHex": "9C9BA2939C",
+      "text": "てつのこて",
+      "en": "Iron Gauntlet"
+    },
+    {
+      "slot": 157,
+      "offset": 938050,
+      "offsetHex": "0x0E5042",
+      "rawHex": "A34EA1A2939C",
+      "text": "はがねのこて",
+      "en": "Steel Gauntlet"
+    },
+    {
+      "slot": 158,
+      "offset": 938060,
+      "offsetHex": "0x0E504C",
+      "rawHex": "4DECE4D1F6A2939C",
+      "text": "ヴェルニーのこて",
+      "en": "Vernie Gauntlet"
+    },
+    {
+      "slot": 159,
+      "offset": 938070,
+      "offsetHex": "0x0E5056",
+      "rawHex": "62F6E2E4A2939C",
+      "text": "ガーラルのこて",
+      "en": "Garal Gauntlet"
+    },
+    {
+      "slot": 160,
+      "offset": 938080,
+      "offsetHex": "0x0E5060",
+      "rawHex": "A59B8CA23F0E3F24",
+      "text": "ふつうの腕輪",
+      "en": "Plain Bracelet"
+    },
+    {
+      "slot": 161,
+      "offset": 938090,
+      "offsetHex": "0x0E506A",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 162,
+      "offset": 938100,
+      "offsetHex": "0x0E5074",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 163,
+      "offset": 938110,
+      "offsetHex": "0x0E507E",
+      "rawHex": "C87EC7EFE4939C81",
+      "text": "スペシャルこて1",
+      "en": "Special Gaunt{D7}t{BF}"
+    },
+    {
+      "slot": 164,
+      "offset": 938120,
+      "offsetHex": "0x0E5088",
+      "rawHex": "C87EC7EFE4939C82",
+      "text": "スペシャルこて2",
+      "en": "Special Gaunt{D7}t{C0}"
+    },
+    {
+      "slot": 165,
+      "offset": 938130,
+      "offsetHex": "0x0E5092",
+      "rawHex": "73E2EEC362E8CFE5EECF",
+      "text": "ブラックガントレット",
+      "en": "Black Gauntlet"
+    },
+    {
+      "slot": 166,
+      "offset": 938140,
+      "offsetHex": "0x0E509C",
+      "rawHex": "66EE6962E8CFE5EECF",
+      "text": "ゴッズガントレット",
+      "en": "Gods' Gauntlet"
+    },
+    {
+      "slot": 167,
+      "offset": 938150,
+      "offsetHex": "0x0E50A6",
+      "rawHex": "A3AD9CA2919B",
+      "text": "はやてのくつ",
+      "en": "Squall Shoes"
+    },
+    {
+      "slot": 168,
+      "offset": 938160,
+      "offsetHex": "0x0E50B0",
+      "rawHex": "A2B4B5B399919B",
+      "text": "のろわれたくつ",
+      "en": "Cursed Shoes"
+    },
+    {
+      "slot": 169,
+      "offset": 938170,
+      "offsetHex": "0x0E50BA",
+      "rawHex": "62F6E2E4C7F0F669",
+      "text": "ガーラルシューズ",
+      "en": "Garal Shoes"
+    },
+    {
+      "slot": 170,
+      "offset": 938180,
+      "offsetHex": "0x0E50C4",
+      "rawHex": "A59B8CA2D3EEC3E5C8",
+      "text": "ふつうのネックレス",
+      "en": "Plain Necklace"
+    },
+    {
+      "slot": 171,
+      "offset": 938190,
+      "offsetHex": "0x0E50CE",
+      "rawHex": "8EA8ACB1",
+      "text": "おまもり",
+      "en": "Charm"
+    },
+    {
+      "slot": 172,
+      "offset": 938200,
+      "offsetHex": "0x0E50D8",
+      "rawHex": "915E83",
+      "text": "くび3",
+      "en": "Neck {C1}"
+    },
+    {
+      "slot": 173,
+      "offset": 938210,
+      "offsetHex": "0x0E50E2",
+      "rawHex": "A59B8CA23F113F24",
+      "text": "ふつうの指輪",
+      "en": "Ordinary Ring"
+    },
+    {
+      "slot": 174,
+      "offset": 938220,
+      "offsetHex": "0x0E50EC",
+      "rawHex": "62F66FEABCE8E3E864",
+      "text": "ガーディアンリング",
+      "en": "Guardian Ring"
+    },
+    {
+      "slot": 175,
+      "offset": 938230,
+      "offsetHex": "0x0E50F6",
+      "rawHex": "C6E866A23F113F24",
+      "text": "サンゴの指輪",
+      "en": "Coral Ring"
+    },
+    {
+      "slot": 176,
+      "offset": 938240,
+      "offsetHex": "0x0E5100",
+      "rawHex": "6FC8CED1EAC8CFF6E8",
+      "text": "デステニィストーン",
+      "en": "Destiny Stone"
+    },
+    {
+      "slot": 177,
+      "offset": 938250,
+      "offsetHex": "0x0E510A",
+      "rawHex": "C3E3C8CBE4C7CEEA",
+      "text": "クリスタルシティ",
+      "en": "Crystal City"
+    },
+    {
+      "slot": 178,
+      "offset": 938260,
+      "offsetHex": "0x0E5114",
+      "rawHex": "BEBFC8CFBFE870",
+      "text": "ウエストエンド",
+      "en": "Weston"
+    },
+    {
+      "slot": 179,
+      "offset": 938270,
+      "offsetHex": "0x0E511E",
+      "rawHex": "BFC8CBDBE4",
+      "text": "エスタミル",
+      "en": "Estamir"
+    },
+    {
+      "slot": 180,
+      "offset": 938280,
+      "offsetHex": "0x0E5128",
+      "rawHex": "CBE4DBEECB",
+      "text": "タルミッタ",
+      "en": "Tarmitta"
+    },
+    {
+      "slot": 181,
+      "offset": 938290,
+      "offsetHex": "0x0E5132",
+      "rawHex": "DBE46773F6E4",
+      "text": "ミルザブール",
+      "en": "Mirsaburg"
+    },
+    {
+      "slot": 182,
+      "offset": 938300,
+      "offsetHex": "0x0E513C",
+      "rawHex": "71BD6AE4D5BDDC",
+      "text": "バイゼルハイム",
+      "en": "Weiserheim"
+    },
+    {
+      "slot": 183,
+      "offset": 938310,
+      "offsetHex": "0x0E5146",
+      "rawHex": "C0BD65E8C7F0CBEECF",
+      "text": "オイゲンシュタット",
+      "en": "Eugenstadt"
+    },
+    {
+      "slot": 184,
+      "offset": 938320,
+      "offsetHex": "0x0E5150",
+      "rawHex": "D4F6C87FBDE8CF",
+      "text": "ノースポイント",
+      "en": "Northpoint"
+    },
+    {
+      "slot": 185,
+      "offset": 938330,
+      "offsetHex": "0x0E515A",
+      "rawHex": "BCE4CDF6E4",
+      "text": "アルツール",
+      "en": "Altours"
+    },
+    {
+      "slot": 186,
+      "offset": 938340,
+      "offsetHex": "0x0E5164",
+      "rawHex": "C0F672E4",
+      "text": "オービル",
+      "en": "Yeoville"
+    },
+    {
+      "slot": 187,
+      "offset": 938350,
+      "offsetHex": "0x0E516E",
+      "rawHex": "BDC8DAC8",
+      "text": "イスマス",
+      "en": "Isthmus"
+    },
+    {
+      "slot": 188,
+      "offset": 938360,
+      "offsetHex": "0x0E5178",
+      "rawHex": "DDE472E4",
+      "text": "メルビル",
+      "en": "Melvir"
+    },
+    {
+      "slot": 189,
+      "offset": 938370,
+      "offsetHex": "0x0E5182",
+      "rawHex": "66F6E470DABDE8",
+      "text": "ゴールドマイン",
+      "en": "Aurefont"
+    },
+    {
+      "slot": 190,
+      "offset": 938380,
+      "offsetHex": "0x0E518C",
+      "rawHex": "3F348BA23F35",
+      "text": "迷いの森",
+      "en": "Mazewood"
+    },
+    {
+      "slot": 191,
+      "offset": 938390,
+      "offsetHex": "0x0E5196",
+      "rawHex": "E6F671F6E8",
+      "text": "ローバーン",
+      "en": "Loban"
+    },
+    {
+      "slot": 192,
+      "offset": 938400,
+      "offsetHex": "0x0E51A0",
+      "rawHex": "73E4BFF6E5",
+      "text": "ブルエーレ",
+      "en": "Bruelle"
+    },
+    {
+      "slot": 193,
+      "offset": 938410,
+      "offsetHex": "0x0E51AA",
+      "rawHex": "6670E866",
+      "text": "ゴドンゴ",
+      "en": "Godongo"
+    },
+    {
+      "slot": 194,
+      "offset": 938420,
+      "offsetHex": "0x0E51B4",
+      "rawHex": "BEECBD7D",
+      "text": "ウェイプ",
+      "en": "Oapu"
+    },
+    {
+      "slot": 195,
+      "offset": 938430,
+      "offsetHex": "0x0E51BE",
+      "rawHex": "68ECE4CFE8",
+      "text": "ジェルトン",
+      "en": "Jelton"
+    },
+    {
+      "slot": 196,
+      "offset": 938440,
+      "offsetHex": "0x0E51C8",
+      "rawHex": "E362BE3F39",
+      "text": "リガウ島",
+      "en": "Ligau Isle"
+    },
+    {
+      "slot": 197,
+      "offset": 938450,
+      "offsetHex": "0x0E51D2",
+      "rawHex": "C6E8663F36",
+      "text": "サンゴ海",
+      "en": "Coral Sea"
+    },
+    {
+      "slot": 198,
+      "offset": 938460,
+      "offsetHex": "0x0E51DC",
+      "rawHex": "BCE6E83F39",
+      "text": "アロン島",
+      "en": "Walon Isle"
+    },
+    {
+      "slot": 199,
+      "offset": 938470,
+      "offsetHex": "0x0E51E6",
+      "rawHex": "71E4D5E2E8CF",
+      "text": "バルハラント",
+      "en": "Valhalland"
+    },
+    {
+      "slot": 200,
+      "offset": 938480,
+      "offsetHex": "0x0E51F0",
+      "rawHex": "E6F667E3BC",
+      "text": "ローザリア",
+      "en": "Rosalia"
+    },
+    {
+      "slot": 201,
+      "offset": 938490,
+      "offsetHex": "0x0E51FA",
+      "rawHex": "D7E6E8CEEABC",
+      "text": "フロンティア",
+      "en": "Frontier"
+    },
+    {
+      "slot": 202,
+      "offset": 938500,
+      "offsetHex": "0x0E5204",
+      "rawHex": "C368EFE2F6CF",
+      "text": "クジャラート",
+      "en": "Kjaraht"
+    },
+    {
+      "slot": 203,
+      "offset": 938510,
+      "offsetHex": "0x0E520E",
+      "rawHex": "3F5C3F2F3F643F6F",
+      "text": "騎士団領",
+      "en": "Knights Dominion"
+    },
+    {
+      "slot": 204,
+      "offset": 938520,
+      "offsetHex": "0x0E5218",
+      "rawHex": "D1F0F6E6F670",
+      "text": "ニューロード",
+      "en": "New Road"
+    },
+    {
+      "slot": 205,
+      "offset": 938530,
+      "offsetHex": "0x0E5222",
+      "rawHex": "C1C3E2DC945D91",
+      "text": "カクラムさばく",
+      "en": "Kaklim Desert"
+    },
+    {
+      "slot": 206,
+      "offset": 938540,
+      "offsetHex": "0x0E522C",
+      "rawHex": "62E5C6C8CEEE7D",
+      "text": "ガレサステップ",
+      "en": "Galessa Steppes"
+    },
+    {
+      "slot": 207,
+      "offset": 938550,
+      "offsetHex": "0x0E5236",
+      "rawHex": "C8C1F6733F3A",
+      "text": "スカーブ山",
+      "en": "Mt. Scurve"
+    },
+    {
+      "slot": 208,
+      "offset": 938560,
+      "offsetHex": "0x0E5240",
+      "rawHex": "74BDE4938C51B7",
+      "text": "ベイルこうげん",
+      "en": "Bayre Plateau"
+    },
+    {
+      "slot": 209,
+      "offset": 938570,
+      "offsetHex": "0x0E524A",
+      "rawHex": "71D7E9E43F4E3F4D",
+      "text": "バファル帝国",
+      "en": "Bafal Empire"
+    },
+    {
+      "slot": 210,
+      "offset": 938580,
+      "offsetHex": "0x0E5254",
+      "rawHex": "CFDABF3F003F3A",
+      "text": "トマエ火山",
+      "en": "Mt. Tomae"
+    },
+    {
+      "slot": 211,
+      "offset": 938590,
+      "offsetHex": "0x0E525E",
+      "rawHex": "68EFE864E4",
+      "text": "ジャングル",
+      "en": "Jungle"
+    },
+    {
+      "slot": 212,
+      "offset": 938600,
+      "offsetHex": "0x0E5268",
+      "rawHex": "3F08A23F39",
+      "text": "魔の島",
+      "en": "Isle of Evil"
+    },
+    {
+      "slot": 213,
+      "offset": 938610,
+      "offsetHex": "0x0E5272",
+      "rawHex": "BCC6C7E863E470",
+      "text": "アサシンギルド",
+      "en": "Assassins' Guild"
+    },
+    {
+      "slot": 214,
+      "offset": 938620,
+      "offsetHex": "0x0E527C",
+      "rawHex": "3F6A71D7E9E4",
+      "text": "北バファル",
+      "en": "North Bafal"
+    },
+    {
+      "slot": 215,
+      "offset": 938630,
+      "offsetHex": "0x0E5286",
+      "rawHex": "3F4E3F4D",
+      "text": "帝国",
+      "en": "Empire"
+    },
+    {
+      "slot": 216,
+      "offset": 938640,
+      "offsetHex": "0x0E5290",
+      "rawHex": "3F5C3F2F3F64",
+      "text": "騎士団",
+      "en": "Knights"
+    },
+    {
+      "slot": 217,
+      "offset": 938650,
+      "offsetHex": "0x0E529A",
+      "rawHex": "5C8C919B",
+      "text": "どうくつ",
+      "en": "Cave"
+    },
+    {
+      "slot": 218,
+      "offset": 938660,
+      "offsetHex": "0x0E52A4",
+      "rawHex": "6CE868F1E8",
+      "text": "ダンジョン",
+      "en": "Dungeon"
+    },
+    {
+      "slot": 219,
+      "offset": 938670,
+      "offsetHex": "0x0E52AE",
+      "rawHex": "BCBDCEDC828189",
+      "text": "アイテム219",
+      "en": "Item {C0}{BF}{C7}"
+    },
+    {
+      "slot": 220,
+      "offset": 938680,
+      "offsetHex": "0x0E52B8",
+      "rawHex": "BCBDCEDC828280",
+      "text": "アイテム220",
+      "en": "Item {C0}{C0}{BE}"
+    },
+    {
+      "slot": 221,
+      "offset": 938690,
+      "offsetHex": "0x0E52C2",
+      "rawHex": "BCBDCEDC828281",
+      "text": "アイテム221",
+      "en": "Item {C0}{C0}{BF}"
+    },
+    {
+      "slot": 222,
+      "offset": 938700,
+      "offsetHex": "0x0E52CC",
+      "rawHex": "BCBDCEDC828282",
+      "text": "アイテム222",
+      "en": "Item {C0}{C0}{C0}"
+    },
+    {
+      "slot": 223,
+      "offset": 938710,
+      "offsetHex": "0x0E52D6",
+      "rawHex": "BCBDCEDC828283",
+      "text": "アイテム223",
+      "en": "Item {C0}{C0}{C1}"
+    },
+    {
+      "slot": 224,
+      "offset": 938720,
+      "offsetHex": "0x0E52E0",
+      "rawHex": "E472F6",
+      "text": "ルビー",
+      "en": "Ruby"
+    },
+    {
+      "slot": 225,
+      "offset": 938730,
+      "offsetHex": "0x0E52EA",
+      "rawHex": "BCC3BCDAE3E8",
+      "text": "アクアマリン",
+      "en": "Aquamarine"
+    },
+    {
+      "slot": 226,
+      "offset": 938740,
+      "offsetHex": "0x0E52F4",
+      "rawHex": "CF7BF669",
+      "text": "トパーズ",
+      "en": "Topaz"
+    },
+    {
+      "slot": 227,
+      "offset": 938750,
+      "offsetHex": "0x0E52FE",
+      "rawHex": "C07BF6E4",
+      "text": "オパール",
+      "en": "Opal"
+    },
+    {
+      "slot": 228,
+      "offset": 938760,
+      "offsetHex": "0x0E5308",
+      "rawHex": "6CBDDFDEE870",
+      "text": "ダイヤモンド",
+      "en": "Diamond"
+    },
+    {
+      "slot": 229,
+      "offset": 938770,
+      "offsetHex": "0x0E5312",
+      "rawHex": "73E2EEC36CBDBC",
+      "text": "ブラックダイア",
+      "en": "Black Diamond"
+    },
+    {
+      "slot": 230,
+      "offset": 938780,
+      "offsetHex": "0x0E531C",
+      "rawHex": "DCF6E8C8CFF6E8",
+      "text": "ムーンストーン",
+      "en": "Moonstone"
+    },
+    {
+      "slot": 231,
+      "offset": 938790,
+      "offsetHex": "0x0E5326",
+      "rawHex": "C073C76CE8",
+      "text": "オブシダン",
+      "en": "Obsidian"
+    },
+    {
+      "slot": 232,
+      "offset": 938800,
+      "offsetHex": "0x0E5330",
+      "rawHex": "BFDDE2E470",
+      "text": "エメラルド",
+      "en": "Emerald"
+    },
+    {
+      "slot": 233,
+      "offset": 938810,
+      "offsetHex": "0x0E533A",
+      "rawHex": "BCDD68C8CF",
+      "text": "アメジスト",
+      "en": "Amethyst"
+    },
+    {
+      "slot": 234,
+      "offset": 938820,
+      "offsetHex": "0x0E5344",
+      "rawHex": "90B38B9E3F0E3F24",
+      "text": "きれいな腕輪",
+      "en": "Pretty Bracelet"
+    },
+    {
+      "slot": 235,
+      "offset": 938830,
+      "offsetHex": "0x0E534E",
+      "rawHex": "BCDCCFA2C7E875E4",
+      "text": "アムトのシンボル",
+      "en": "Symbol of Amut"
+    },
+    {
+      "slot": 236,
+      "offset": 938840,
+      "offsetHex": "0x0E5358",
+      "rawHex": "BFE3C8A2C7E875E4",
+      "text": "エリスのシンボル",
+      "en": "Symbol of Eres"
+    },
+    {
+      "slot": 237,
+      "offset": 938850,
+      "offsetHex": "0x0E5362",
+      "rawHex": "93ACB754BB",
+      "text": "こもんじょ",
+      "en": "Ancient Scroll"
+    },
+    {
+      "slot": 238,
+      "offset": 938860,
+      "offsetHex": "0x0E536C",
+      "rawHex": "A3A1",
+      "text": "はね",
+      "en": "Feather"
+    },
+    {
+      "slot": 239,
+      "offset": 938870,
+      "offsetHex": "0x0E5376",
+      "rawHex": "3F5C3F2F3F64A2C163",
+      "text": "騎士団のカギ",
+      "en": "Knights Key"
+    },
+    {
+      "slot": 240,
+      "offset": 938880,
+      "offsetHex": "0x0E5380",
+      "rawHex": "DEE8C8CBF6",
+      "text": "モンスター",
+      "en": "Monster"
+    },
+    {
+      "slot": 241,
+      "offset": 938890,
+      "offsetHex": "0x0E538A",
+      "rawHex": "3F553F4E3FAE3F59",
+      "text": "皇帝陛下",
+      "en": "Emperor"
+    },
+    {
+      "slot": 242,
+      "offset": 938900,
+      "offsetHex": "0x0E5394",
+      "rawHex": "CBE2F6E43F6E",
+      "text": "タラール族",
+      "en": "Taralian"
+    },
+    {
+      "slot": 243,
+      "offset": 938910,
+      "offsetHex": "0x0E539E",
+      "rawHex": "C5E8C8CBE8CD",
+      "text": "コンスタンツ",
+      "en": "Constance"
+    },
+    {
+      "slot": 244,
+      "offset": 938920,
+      "offsetHex": "0x0E53A8",
+      "rawHex": "BCD7DA70",
+      "text": "アフマド",
+      "en": "Ahmad"
+    },
+    {
+      "slot": 245,
+      "offset": 938930,
+      "offsetHex": "0x0E53B2",
+      "rawHex": "D7E2F6DA",
+      "text": "フラーマ",
+      "en": "Flammar"
+    },
+    {
+      "slot": 246,
+      "offset": 938940,
+      "offsetHex": "0x0E53BC",
+      "rawHex": "D5BDE8E3D6",
+      "text": "ハインリヒ",
+      "en": "Heinrich"
+    },
+    {
+      "slot": 247,
+      "offset": 938950,
+      "offsetHex": "0x0E53C6",
+      "rawHex": "E470E4D7",
+      "text": "ルドルフ",
+      "en": "Rudolf"
+    },
+    {
+      "slot": 248,
+      "offset": 938960,
+      "offsetHex": "0x0E53D0",
+      "rawHex": "3F583F59",
+      "text": "殿下",
+      "en": "Highness"
+    },
+    {
+      "slot": 249,
+      "offset": 938970,
+      "offsetHex": "0x0E53DA",
+      "rawHex": "8AB14E9D8C",
+      "text": "ありがとう",
+      "en": "Thank you"
+    },
+    {
+      "slot": 250,
+      "offset": 938980,
+      "offsetHex": "0x0E53E4",
+      "rawHex": "3F1E3F58",
+      "text": "神殿",
+      "en": "Temple"
+    },
+    {
+      "slot": 251,
+      "offset": 938990,
+      "offsetHex": "0x0E53EE",
+      "rawHex": "C6E4F6BDE8",
+      "text": "サルーイン",
+      "en": "Saruin"
+    },
+    {
+      "slot": 252,
+      "offset": 939000,
+      "offsetHex": "0x0E53F8",
+      "rawHex": "3F9C3F9D3F5C3F2F",
+      "text": "近衛騎士",
+      "en": "Honor Guard"
+    },
+    {
+      "slot": 253,
+      "offset": 939010,
+      "offsetHex": "0x0E5402",
+      "rawHex": "BCBDCEDC828583",
+      "text": "アイテム253",
+      "en": "Item {C0}{C3}{C1}"
+    },
+    {
+      "slot": 254,
+      "offset": 939020,
+      "offsetHex": "0x0E540C",
+      "rawHex": "BCBDCEDC828584",
+      "text": "アイテム254",
+      "en": "Item {C0}{C3}{C2}"
+    },
+    {
+      "slot": 255,
+      "offset": 939030,
+      "offsetHex": "0x0E5416",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 256,
+      "offset": 939040,
+      "offsetHex": "0x0E5420",
+      "rawHex": "D8E4D7E9BDBC",
+      "text": "ヘルファイア",
+      "en": "Hellfire"
+    },
+    {
+      "slot": 257,
+      "offset": 939050,
+      "offsetHex": "0x0E542A",
+      "rawHex": "D7E9BDBCBEBF7FE8",
+      "text": "ファイアウエポン",
+      "en": "Fire Weapon"
+    },
+    {
+      "slot": 258,
+      "offset": 939060,
+      "offsetHex": "0x0E5434",
+      "rawHex": "C9E4D771F6D1E864",
+      "text": "セルフバーニング",
+      "en": "Self-Immolation"
+    },
+    {
+      "slot": 259,
+      "offset": 939070,
+      "offsetHex": "0x0E543E",
+      "rawHex": "D7E9BDBC75F6E4",
+      "text": "ファイアボール",
+      "en": "Fireball"
+    },
+    {
+      "slot": 260,
+      "offset": 939080,
+      "offsetHex": "0x0E5448",
+      "rawHex": "BFE5DDE8CBE4",
+      "text": "エレメンタル",
+      "en": "Elemental"
+    },
+    {
+      "slot": 261,
+      "offset": 939090,
+      "offsetHex": "0x0E5452",
+      "rawHex": "D7E9BDBCBEC0F6E4",
+      "text": "ファイアウオール",
+      "en": "Fire Wall"
+    },
+    {
+      "slot": 262,
+      "offset": 939100,
+      "offsetHex": "0x0E545C",
+      "rawHex": "3F00A23F1F",
+      "text": "火の鳥",
+      "en": "Phoenix"
+    },
+    {
+      "slot": 263,
+      "offset": 939110,
+      "offsetHex": "0x0E5466",
+      "rawHex": "AD909B9196",
+      "text": "やきつくす",
+      "en": "Incinerate"
+    },
+    {
+      "slot": 264,
+      "offset": 939120,
+      "offsetHex": "0x0E5470",
+      "rawHex": "8BAD95A23F01",
+      "text": "いやしの水",
+      "en": "Healing Water"
+    },
+    {
+      "slot": 265,
+      "offset": 939130,
+      "offsetHex": "0x0E547A",
+      "rawHex": "3F13A23F01",
+      "text": "力の水",
+      "en": "Strength Water"
+    },
+    {
+      "slot": 266,
+      "offset": 939140,
+      "offsetHex": "0x0E5484",
+      "rawHex": "E5BDE8C5F6E4",
+      "text": "レインコール",
+      "en": "Rain Call"
+    },
+    {
+      "slot": 267,
+      "offset": 939150,
+      "offsetHex": "0x0E548E",
+      "rawHex": "5C919295A23F01",
+      "text": "どくけしの水",
+      "en": "Purifying Water"
+    },
+    {
+      "slot": 268,
+      "offset": 939160,
+      "offsetHex": "0x0E5498",
+      "rawHex": "BEC0F6CBF662E8",
+      "text": "ウオーターガン",
+      "en": "Water Gun"
+    },
+    {
+      "slot": 269,
+      "offset": 939170,
+      "offsetHex": "0x0E54A2",
+      "rawHex": "8A5FB0545291",
+      "text": "あぶらじごく",
+      "en": "Gooey Ground"
+    },
+    {
+      "slot": 270,
+      "offset": 939180,
+      "offsetHex": "0x0E54AC",
+      "rawHex": "BFE5DDE8CBE4",
+      "text": "エレメンタル",
+      "en": "Elemental"
+    },
+    {
+      "slot": 271,
+      "offset": 939190,
+      "offsetHex": "0x0E54B6",
+      "rawHex": "8C55958E",
+      "text": "うずしお",
+      "en": "Maelstrom"
+    },
+    {
+      "slot": 272,
+      "offset": 939200,
+      "offsetHex": "0x0E54C0",
+      "rawHex": "6CBDDFDEE870C87CBC",
+      "text": "ダイヤモンドスピア",
+      "en": "Diamond Spear"
+    },
+    {
+      "slot": 273,
+      "offset": 939210,
+      "offsetHex": "0x0E54CA",
+      "rawHex": "C1DED7E2F668F0",
+      "text": "カモフラージュ",
+      "en": "Camouflage"
+    },
+    {
+      "slot": 274,
+      "offset": 939220,
+      "offsetHex": "0x0E54D4",
+      "rawHex": "BCF6C8D5E870",
+      "text": "アースハンド",
+      "en": "Earth Hand"
+    },
+    {
+      "slot": 275,
+      "offset": 939230,
+      "offsetHex": "0x0E54DE",
+      "rawHex": "6CBDDFDEE870BEBF7FE8",
+      "text": "ダイヤモンドウエポン",
+      "en": "Diamond Weapon"
+    },
+    {
+      "slot": 276,
+      "offset": 939240,
+      "offsetHex": "0x0E54E8",
+      "rawHex": "6CBDDFDEE870BCF6DAF6",
+      "text": "ダイヤモンドアーマー",
+      "en": "Diamond Armor"
+    },
+    {
+      "slot": 277,
+      "offset": 939250,
+      "offsetHex": "0x0E54F2",
+      "rawHex": "BCF6C8D6F6E4",
+      "text": "アースヒール",
+      "en": "Earth Heal"
+    },
+    {
+      "slot": 278,
+      "offset": 939260,
+      "offsetHex": "0x0E54FC",
+      "rawHex": "BFE5DDE8CBE4",
+      "text": "エレメンタル",
+      "en": "Elemental"
+    },
+    {
+      "slot": 279,
+      "offset": 939270,
+      "offsetHex": "0x0E5506",
+      "rawHex": "C8CFF6E8C8CBCCF0F6",
+      "text": "ストーンスタチュー",
+      "en": "Stone Statue"
+    },
+    {
+      "slot": 280,
+      "offset": 939280,
+      "offsetHex": "0x0E5510",
+      "rawHex": "BCBDC868EF74E3E8",
+      "text": "アイスジャベリン",
+      "en": "Ice Javelin"
+    },
+    {
+      "slot": 281,
+      "offset": 939290,
+      "offsetHex": "0x0E551A",
+      "rawHex": "C5F6E470BEBF7FE8",
+      "text": "コールドウエポン",
+      "en": "Cold Weapon"
+    },
+    {
+      "slot": 282,
+      "offset": 939300,
+      "offsetHex": "0x0E5524",
+      "rawHex": "BEBDE87071E3BC",
+      "text": "ウインドバリア",
+      "en": "Wind Barrier"
+    },
+    {
+      "slot": 283,
+      "offset": 939310,
+      "offsetHex": "0x0E552E",
+      "rawHex": "BFE5DDE8CBE4",
+      "text": "エレメンタル",
+      "en": "Elemental"
+    },
+    {
+      "slot": 284,
+      "offset": 939320,
+      "offsetHex": "0x0E5538",
+      "rawHex": "E2BDCFD1E864",
+      "text": "ライトニング",
+      "en": "Lightning"
+    },
+    {
+      "slot": 285,
+      "offset": 939330,
+      "offsetHex": "0x0E5542",
+      "rawHex": "73E2EE70D7E6F669",
+      "text": "ブラッドフローズ",
+      "en": "Blood Freeze"
+    },
+    {
+      "slot": 286,
+      "offset": 939340,
+      "offsetHex": "0x0E554C",
+      "rawHex": "A55F90",
+      "text": "ふぶき",
+      "en": "Blizzard"
+    },
+    {
+      "slot": 287,
+      "offset": 939350,
+      "offsetHex": "0x0E5556",
+      "rawHex": "C7DCE2C3E2DC",
+      "text": "シムラクラム",
+      "en": "Simulacrum"
+    },
+    {
+      "slot": 288,
+      "offset": 939360,
+      "offsetHex": "0x0E5560",
+      "rawHex": "C8CBF6D7E9BDBC",
+      "text": "スターファイア",
+      "en": "Starfire"
+    },
+    {
+      "slot": 289,
+      "offset": 939370,
+      "offsetHex": "0x0E556A",
+      "rawHex": "E2BDCF",
+      "text": "ライト",
+      "en": "Light"
+    },
+    {
+      "slot": 290,
+      "offset": 939380,
+      "offsetHex": "0x0E5574",
+      "rawHex": "D7E2EEC7F0",
+      "text": "フラッシュ",
+      "en": "Flash"
+    },
+    {
+      "slot": 291,
+      "offset": 939390,
+      "offsetHex": "0x0E557E",
+      "rawHex": "BDE87268",
+      "text": "インビジ",
+      "en": "Invisibility"
+    },
+    {
+      "slot": 292,
+      "offset": 939400,
+      "offsetHex": "0x0E5588",
+      "rawHex": "D6F6E4E2BDCF",
+      "text": "ヒールライト",
+      "en": "Heal Light"
+    },
+    {
+      "slot": 293,
+      "offset": 939410,
+      "offsetHex": "0x0E5592",
+      "rawHex": "C8CBF6E2BDCFBEC0F6E4",
+      "text": "スターライトウオール",
+      "en": "Starlight Wall"
+    },
+    {
+      "slot": 294,
+      "offset": 939420,
+      "offsetHex": "0x0E559C",
+      "rawHex": "C8CBF6E2BDCFBEEC73",
+      "text": "スターライトウェブ",
+      "en": "Starlight Web"
+    },
+    {
+      "slot": 295,
+      "offset": 939430,
+      "offsetHex": "0x0E55A6",
+      "rawHex": "C8CBF6CAF670",
+      "text": "スターソード",
+      "en": "Star Sword"
+    },
+    {
+      "slot": 296,
+      "offset": 939440,
+      "offsetHex": "0x0E55B0",
+      "rawHex": "3F29955DB1",
+      "text": "影しばり",
+      "en": "Shadow Tether"
+    },
+    {
+      "slot": 297,
+      "offset": 939450,
+      "offsetHex": "0x0E55BA",
+      "rawHex": "6CF6C3D3C8",
+      "text": "ダークネス",
+      "en": "Darkness"
+    },
+    {
+      "slot": 298,
+      "offset": 939460,
+      "offsetHex": "0x0E55C4",
+      "rawHex": "D9E2F6",
+      "text": "ホラー",
+      "en": "Horror"
+    },
+    {
+      "slot": 299,
+      "offset": 939470,
+      "offsetHex": "0x0E55CE",
+      "rawHex": "73E2EEC3D7E9BDBC",
+      "text": "ブラックファイア",
+      "en": "Black Fire"
+    },
+    {
+      "slot": 300,
+      "offset": 939480,
+      "offsetHex": "0x0E55D8",
+      "rawHex": "6CF6C3BEC0F6E4",
+      "text": "ダークウオール",
+      "en": "Dark Wall"
+    },
+    {
+      "slot": 301,
+      "offset": 939490,
+      "offsetHex": "0x0E55E2",
+      "rawHex": "73E2EEC3C8D7EABC",
+      "text": "ブラックスフィア",
+      "en": "Black Sphere"
+    },
+    {
+      "slot": 302,
+      "offset": 939500,
+      "offsetHex": "0x0E55EC",
+      "rawHex": "6CF6C3BEEC73",
+      "text": "ダークウェブ",
+      "en": "Dark Web"
+    },
+    {
+      "slot": 303,
+      "offset": 939510,
+      "offsetHex": "0x0E55F6",
+      "rawHex": "6CF6C3CAF670",
+      "text": "ダークソード",
+      "en": "Dark Sword"
+    },
+    {
+      "slot": 304,
+      "offset": 939520,
+      "offsetHex": "0x0E5600",
+      "rawHex": "7FBD69E862C8",
+      "text": "ポイズンガス",
+      "en": "Poison Gas"
+    },
+    {
+      "slot": 305,
+      "offset": 939530,
+      "offsetHex": "0x0E560A",
+      "rawHex": "BDE868EFE3F6",
+      "text": "インジャリー",
+      "en": "Injury"
+    },
+    {
+      "slot": 306,
+      "offset": 939540,
+      "offsetHex": "0x0E5614",
+      "rawHex": "BC66D1BD",
+      "text": "アゴニイ",
+      "en": "Agony"
+    },
+    {
+      "slot": 307,
+      "offset": 939550,
+      "offsetHex": "0x0E561E",
+      "rawHex": "BDF673E4C87CE3EECF",
+      "text": "イーブルスピリット",
+      "en": "Evil Spirit"
+    },
+    {
+      "slot": 308,
+      "offset": 939560,
+      "offsetHex": "0x0E5628",
+      "rawHex": "E2BDD770E5BDE8",
+      "text": "ライフドレイン",
+      "en": "Life Drain"
+    },
+    {
+      "slot": 309,
+      "offset": 939570,
+      "offsetHex": "0x0E5632",
+      "rawHex": "BEBDF6C3D3C8",
+      "text": "ウイークネス",
+      "en": "Weakness"
+    },
+    {
+      "slot": 310,
+      "offset": 939580,
+      "offsetHex": "0x0E563C",
+      "rawHex": "BCD1DDF6CF",
+      "text": "アニメート",
+      "en": "Animate"
+    },
+    {
+      "slot": 311,
+      "offset": 939590,
+      "offsetHex": "0x0E5646",
+      "rawHex": "6FC8D5E870",
+      "text": "デスハンド",
+      "en": "Death Hand"
+    },
+    {
+      "slot": 312,
+      "offset": 939600,
+      "offsetHex": "0x0E5650",
+      "rawHex": "3F0E3F133F0B",
+      "text": "腕力法",
+      "en": "Way of Strength"
+    },
+    {
+      "slot": 313,
+      "offset": 939610,
+      "offsetHex": "0x0E565A",
+      "rawHex": "3F3E3F3F3F0B",
+      "text": "夢想法",
+      "en": "Way of Vision"
+    },
+    {
+      "slot": 314,
+      "offset": 939620,
+      "offsetHex": "0x0E5664",
+      "rawHex": "3F1D3F1E3F0B",
+      "text": "精神法",
+      "en": "Way of Willpower"
+    },
+    {
+      "slot": 315,
+      "offset": 939630,
+      "offsetHex": "0x0E566E",
+      "rawHex": "3F223F233F0B",
+      "text": "防御法",
+      "en": "Way of Defense"
+    },
+    {
+      "slot": 316,
+      "offset": 939640,
+      "offsetHex": "0x0E5678",
+      "rawHex": "3F2A3F063F0B",
+      "text": "破邪法",
+      "en": "Way of Virtue"
+    },
+    {
+      "slot": 317,
+      "offset": 939650,
+      "offsetHex": "0x0E5682",
+      "rawHex": "3F1D3F1E3F27",
+      "text": "精神波",
+      "en": "Mind Blast"
+    },
+    {
+      "slot": 318,
+      "offset": 939660,
+      "offsetHex": "0x0E568C",
+      "rawHex": "3F2C3F2D3F27",
+      "text": "生命波",
+      "en": "Life Wave"
+    },
+    {
+      "slot": 319,
+      "offset": 939670,
+      "offsetHex": "0x0E5696",
+      "rawHex": "3F2C3F073F303F213F0B",
+      "text": "生気翔撃法",
+      "en": "Chi Blast"
+    },
+    {
+      "slot": 320,
+      "offset": 939680,
+      "offsetHex": "0x0E56A0",
+      "rawHex": "BFD068F675E4CF",
+      "text": "エナジーボルト",
+      "en": "Energy Bolt"
+    },
+    {
+      "slot": 321,
+      "offset": 939690,
+      "offsetHex": "0x0E56AA",
+      "rawHex": "C8E6BE",
+      "text": "スロウ",
+      "en": "Slow"
+    },
+    {
+      "slot": 322,
+      "offset": 939700,
+      "offsetHex": "0x0E56B4",
+      "rawHex": "DA68EEC3D6F6E4",
+      "text": "マジックヒール",
+      "en": "Magic Heal"
+    },
+    {
+      "slot": 323,
+      "offset": 939710,
+      "offsetHex": "0x0E56BE",
+      "rawHex": "C87EE4BFE8D5E8C8",
+      "text": "スペルエンハンス",
+      "en": "Enhance Spell"
+    },
+    {
+      "slot": 324,
+      "offset": 939720,
+      "offsetHex": "0x0E56C8",
+      "rawHex": "BEBF7FE873E5C8",
+      "text": "ウエポンブレス",
+      "en": "Bless Weapon"
+    },
+    {
+      "slot": 325,
+      "offset": 939730,
+      "offsetHex": "0x0E56D2",
+      "rawHex": "BCF6DAF673E5C8",
+      "text": "アーマーブレス",
+      "en": "Bless Armor"
+    },
+    {
+      "slot": 326,
+      "offset": 939740,
+      "offsetHex": "0x0E56DC",
+      "rawHex": "C3BDEEC3",
+      "text": "クイック",
+      "en": "Quick"
+    },
+    {
+      "slot": 327,
+      "offset": 939750,
+      "offsetHex": "0x0E56E6",
+      "rawHex": "BFD068F6C8CFF6DC",
+      "text": "エナジーストーム",
+      "en": "Energy Storm"
+    },
+    {
+      "slot": 328,
+      "offset": 939760,
+      "offsetHex": "0x0E56F0",
+      "rawHex": "3F003F093F0A",
+      "text": "火幻術",
+      "en": "Illusory Flame"
+    },
+    {
+      "slot": 329,
+      "offset": 939770,
+      "offsetHex": "0x0E56FA",
+      "rawHex": "3F2A3F093F0A",
+      "text": "破幻術",
+      "en": "Dispel Illusion"
+    },
+    {
+      "slot": 330,
+      "offset": 939780,
+      "offsetHex": "0x0E5704",
+      "rawHex": "3F2B3F3E3F0A",
+      "text": "睡夢術",
+      "en": "Dream Sleep"
+    },
+    {
+      "slot": 331,
+      "offset": 939790,
+      "offsetHex": "0x0E570E",
+      "rawHex": "3F093F313F0A",
+      "text": "幻霧術",
+      "en": "Phantom Mist"
+    },
+    {
+      "slot": 332,
+      "offset": 939800,
+      "offsetHex": "0x0E5718",
+      "rawHex": "3F093F293F263F133F0A",
+      "text": "幻影魅力術",
+      "en": "Mesmerize"
+    },
+    {
+      "slot": 333,
+      "offset": 939810,
+      "offsetHex": "0x0E5722",
+      "rawHex": "3F093F0D3F2E3F2F3F0A",
+      "text": "幻体戦士術",
+      "en": "Doppelganger"
+    },
+    {
+      "slot": 334,
+      "offset": 939820,
+      "offsetHex": "0x0E572C",
+      "rawHex": "3F3B3F093F0A",
+      "text": "雷幻術",
+      "en": "I{D8}usory Lightn{DC}g"
+    },
+    {
+      "slot": 335,
+      "offset": 939830,
+      "offsetHex": "0x0E5736",
+      "rawHex": "3F283F093F0A",
+      "text": "竜幻術",
+      "en": "Phantom Dragon"
+    },
+    {
+      "slot": 336,
+      "offset": 939840,
+      "offsetHex": "0x0E5740",
+      "rawHex": "3F2B3F083F1A",
+      "text": "睡魔剣",
+      "en": "Hypno-Blade"
+    },
+    {
+      "slot": 337,
+      "offset": 939850,
+      "offsetHex": "0x0E574A",
+      "rawHex": "3F413F423F1A",
+      "text": "円舞剣",
+      "en": "Blade Dance"
+    },
+    {
+      "slot": 338,
+      "offset": 939860,
+      "offsetHex": "0x0E5754",
+      "rawHex": "3F093F3E3F1A",
+      "text": "幻夢剣",
+      "en": "Phantasm Sword"
+    },
+    {
+      "slot": 339,
+      "offset": 939870,
+      "offsetHex": "0x0E575E",
+      "rawHex": "3F50B33F5F90",
+      "text": "乱れ突き",
+      "en": "Wild Thrust"
+    },
+    {
+      "slot": 340,
+      "offset": 939880,
+      "offsetHex": "0x0E5768",
+      "rawHex": "3F2B3F083F1A",
+      "text": "睡魔剣",
+      "en": "Hypno-Blade"
+    },
+    {
+      "slot": 341,
+      "offset": 939890,
+      "offsetHex": "0x0E5772",
+      "rawHex": "3F413F423F1A",
+      "text": "円舞剣",
+      "en": "Blade Dance"
+    },
+    {
+      "slot": 342,
+      "offset": 939900,
+      "offsetHex": "0x0E577C",
+      "rawHex": "3F093F3E3F1A",
+      "text": "幻夢剣",
+      "en": "Phantasm Sword"
+    },
+    {
+      "slot": 343,
+      "offset": 939910,
+      "offsetHex": "0x0E5786",
+      "rawHex": "3FBD3F753FBC",
+      "text": "三星衝",
+      "en": "Fu-Lu-Shou Slash"
+    },
+    {
+      "slot": 344,
+      "offset": 939920,
+      "offsetHex": "0x0E5790",
+      "rawHex": "3F2B3F083F1A",
+      "text": "睡魔剣",
+      "en": "Hypno-Blade"
+    },
+    {
+      "slot": 345,
+      "offset": 939930,
+      "offsetHex": "0x0E579A",
+      "rawHex": "3F413F423F1A",
+      "text": "円舞剣",
+      "en": "Blade Dance"
+    },
+    {
+      "slot": 346,
+      "offset": 939940,
+      "offsetHex": "0x0E57A4",
+      "rawHex": "3F9E3F9A3F5F90",
+      "text": "麻痺突き",
+      "en": "Paralyze Thrust"
+    },
+    {
+      "slot": 347,
+      "offset": 939950,
+      "offsetHex": "0x0E57AE",
+      "rawHex": "3F473F483F1A",
+      "text": "透明剣",
+      "en": "Invisi-Blade"
+    },
+    {
+      "slot": 348,
+      "offset": 939960,
+      "offsetHex": "0x0E57B8",
+      "rawHex": "3F2B3F083F1A",
+      "text": "睡魔剣",
+      "en": "Hypno-Blade"
+    },
+    {
+      "slot": 349,
+      "offset": 939970,
+      "offsetHex": "0x0E57C2",
+      "rawHex": "97908F3F1A",
+      "text": "せきか剣",
+      "en": "Petrify Slash"
+    },
+    {
+      "slot": 350,
+      "offset": 939980,
+      "offsetHex": "0x0E57CC",
+      "rawHex": "3F183F193F2C3F073F0B",
+      "text": "大地生気法",
+      "en": "Terra Heal"
+    },
+    {
+      "slot": 351,
+      "offset": 939990,
+      "offsetHex": "0x0E57D6",
+      "rawHex": "3F183F4A3F1A",
+      "text": "大震剣",
+      "en": "Earthquake Blade"
+    },
+    {
+      "slot": 352,
+      "offset": 940000,
+      "offsetHex": "0x0E57E0",
+      "rawHex": "D5DF73C63F63B1",
+      "text": "ハヤブサ斬り",
+      "en": "Falcon Slash"
+    },
+    {
+      "slot": 353,
+      "offset": 940010,
+      "offsetHex": "0x0E57EA",
+      "rawHex": "8FA88B999A",
+      "text": "かまいたち",
+      "en": "Whirlwind"
+    },
+    {
+      "slot": 354,
+      "offset": 940020,
+      "offsetHex": "0x0E57F4",
+      "rawHex": "3F433F753F1A",
+      "text": "流星剣",
+      "en": "Meteor Blade"
+    },
+    {
+      "slot": 355,
+      "offset": 940030,
+      "offsetHex": "0x0E57FE",
+      "rawHex": "3F283F2A3F1A",
+      "text": "竜破剣",
+      "en": "Dragon Slayer"
+    },
+    {
+      "slot": 356,
+      "offset": 940040,
+      "offsetHex": "0x0E5808",
+      "rawHex": "D5DF73C63F63B1",
+      "text": "ハヤブサ斬り",
+      "en": "Falcon Slash"
+    },
+    {
+      "slot": 357,
+      "offset": 940050,
+      "offsetHex": "0x0E5812",
+      "rawHex": "8FA88B999A",
+      "text": "かまいたち",
+      "en": "Whirlwind"
+    },
+    {
+      "slot": 358,
+      "offset": 940060,
+      "offsetHex": "0x0E581C",
+      "rawHex": "3F433F753F1A",
+      "text": "流星剣",
+      "en": "Meteor Blade"
+    },
+    {
+      "slot": 359,
+      "offset": 940070,
+      "offsetHex": "0x0E5826",
+      "rawHex": "3F453F463F493F63B1",
+      "text": "一文字斬り",
+      "en": "Line Slash"
+    },
+    {
+      "slot": 360,
+      "offset": 940080,
+      "offsetHex": "0x0E5830",
+      "rawHex": "D5DF73C63F63B1",
+      "text": "ハヤブサ斬り",
+      "en": "Falcon Slash"
+    },
+    {
+      "slot": 361,
+      "offset": 940090,
+      "offsetHex": "0x0E583A",
+      "rawHex": "8FA88B999A",
+      "text": "かまいたち",
+      "en": "Whirlwind"
+    },
+    {
+      "slot": 362,
+      "offset": 940100,
+      "offsetHex": "0x0E5844",
+      "rawHex": "9491B39B3F1A",
+      "text": "さくれつ剣",
+      "en": "Burst Blade"
+    },
+    {
+      "slot": 363,
+      "offset": 940110,
+      "offsetHex": "0x0E584E",
+      "rawHex": "3F5D3F753F1A",
+      "text": "彗星剣",
+      "en": "Comet Strike"
+    },
+    {
+      "slot": 364,
+      "offset": 940120,
+      "offsetHex": "0x0E5858",
+      "rawHex": "D5DF73C63F63B1",
+      "text": "ハヤブサ斬り",
+      "en": "Falcon Slash"
+    },
+    {
+      "slot": 365,
+      "offset": 940130,
+      "offsetHex": "0x0E5862",
+      "rawHex": "3F6C3FADA23F1A",
+      "text": "王者の剣",
+      "en": "King's Blade"
+    },
+    {
+      "slot": 366,
+      "offset": 940140,
+      "offsetHex": "0x0E586C",
+      "rawHex": "3F043F483F1A",
+      "text": "光明剣",
+      "en": "Light Blade"
+    },
+    {
+      "slot": 367,
+      "offset": 940150,
+      "offsetHex": "0x0E5876",
+      "rawHex": "A55C8C3F1A",
+      "text": "ふどう剣",
+      "en": "Still Sword"
+    },
+    {
+      "slot": 368,
+      "offset": 940160,
+      "offsetHex": "0x0E5880",
+      "rawHex": "CFDAD9F6C3",
+      "text": "トマホーク",
+      "en": "Tomahawk"
+    },
+    {
+      "slot": 369,
+      "offset": 940170,
+      "offsetHex": "0x0E588A",
+      "rawHex": "3F413F383F63",
+      "text": "円月斬",
+      "en": "Full Moon Slash"
+    },
+    {
+      "slot": 370,
+      "offset": 940180,
+      "offsetHex": "0x0E5894",
+      "rawHex": "3F7D3F503F63",
+      "text": "狂乱斬",
+      "en": "Psycho Slash"
+    },
+    {
+      "slot": 371,
+      "offset": 940190,
+      "offsetHex": "0x0E589E",
+      "rawHex": "3F213F083F63",
+      "text": "撃魔斬",
+      "en": "Demonic Edge"
+    },
+    {
+      "slot": 372,
+      "offset": 940200,
+      "offsetHex": "0x0E58A8",
+      "rawHex": "CFDAD9F6C3",
+      "text": "トマホーク",
+      "en": "Tomahawk"
+    },
+    {
+      "slot": 373,
+      "offset": 940210,
+      "offsetHex": "0x0E58B2",
+      "rawHex": "3F413F383F63",
+      "text": "円月斬",
+      "en": "Full Moon Slash"
+    },
+    {
+      "slot": 374,
+      "offset": 940220,
+      "offsetHex": "0x0E58BC",
+      "rawHex": "3F7D3F503F63",
+      "text": "狂乱斬",
+      "en": "Psycho Slash"
+    },
+    {
+      "slot": 375,
+      "offset": 940230,
+      "offsetHex": "0x0E58C6",
+      "rawHex": "3F183F463F493F63",
+      "text": "大文字斬",
+      "en": "Great Swing"
+    },
+    {
+      "slot": 376,
+      "offset": 940240,
+      "offsetHex": "0x0E58D0",
+      "rawHex": "CFDAD9F6C3",
+      "text": "トマホーク",
+      "en": "Tomahawk"
+    },
+    {
+      "slot": 377,
+      "offset": 940250,
+      "offsetHex": "0x0E58DA",
+      "rawHex": "3F413F383F63",
+      "text": "円月斬",
+      "en": "Full Moon Slash"
+    },
+    {
+      "slot": 378,
+      "offset": 940260,
+      "offsetHex": "0x0E58E4",
+      "rawHex": "3FA93F463F493F63",
+      "text": "十文字斬",
+      "en": "Cross Slash"
+    },
+    {
+      "slot": 379,
+      "offset": 940270,
+      "offsetHex": "0x0E58EE",
+      "rawHex": "56B7AB9B3F63",
+      "text": "ぜんめつ斬",
+      "en": "Fatal Slash"
+    },
+    {
+      "slot": 380,
+      "offset": 940280,
+      "offsetHex": "0x0E58F8",
+      "rawHex": "CFDAD9F6C3",
+      "text": "トマホーク",
+      "en": "Tomahawk"
+    },
+    {
+      "slot": 381,
+      "offset": 940290,
+      "offsetHex": "0x0E5902",
+      "rawHex": "8FB09992B5B1",
+      "text": "からたけわり",
+      "en": "Cleave"
+    },
+    {
+      "slot": 382,
+      "offset": 940300,
+      "offsetHex": "0x0E590C",
+      "rawHex": "95B7918C3F63",
+      "text": "しんくう斬",
+      "en": "Vacuum Slash"
+    },
+    {
+      "slot": 383,
+      "offset": 940310,
+      "offsetHex": "0x0E5916",
+      "rawHex": "3F663F30A28C9CB73F21",
+      "text": "飛翔のうてん撃",
+      "en": "Headsplitter"
+    },
+    {
+      "slot": 384,
+      "offset": 940320,
+      "offsetHex": "0x0E5920",
+      "rawHex": "75F6E8C3E2EEC7F0",
+      "text": "ボーンクラッシュ",
+      "en": "Bonecrusher"
+    },
+    {
+      "slot": 385,
+      "offset": 940330,
+      "offsetHex": "0x0E592A",
+      "rawHex": "3F4C3FBE3F63B1",
+      "text": "二段斬り",
+      "en": "Double Slash"
+    },
+    {
+      "slot": 386,
+      "offset": 940340,
+      "offsetHex": "0x0E5934",
+      "rawHex": "9E5B3F63B1",
+      "text": "なで斬り",
+      "en": "Clean Sweep"
+    },
+    {
+      "slot": 387,
+      "offset": 940350,
+      "offsetHex": "0x0E593E",
+      "rawHex": "3FBD3FBE3F63B1",
+      "text": "三段斬り",
+      "en": "Triple Slash"
+    },
+    {
+      "slot": 388,
+      "offset": 940360,
+      "offsetHex": "0x0E5948",
+      "rawHex": "75F6E8C3E2EEC7F0",
+      "text": "ボーンクラッシュ",
+      "en": "Bonecrusher"
+    },
+    {
+      "slot": 389,
+      "offset": 940370,
+      "offsetHex": "0x0E5952",
+      "rawHex": "3F4C3FBE3F63B1",
+      "text": "二段斬り",
+      "en": "Double Slash"
+    },
+    {
+      "slot": 390,
+      "offset": 940380,
+      "offsetHex": "0x0E595C",
+      "rawHex": "9E5B3F63B1",
+      "text": "なで斬り",
+      "en": "Clean Sweep"
+    },
+    {
+      "slot": 391,
+      "offset": 940390,
+      "offsetHex": "0x0E5966",
+      "rawHex": "3F1955B13FBF3F38",
+      "text": "地ずり残月",
+      "en": "Harvest Moon"
+    },
+    {
+      "slot": 392,
+      "offset": 940400,
+      "offsetHex": "0x0E5970",
+      "rawHex": "75F6E8C3E2EEC7F0",
+      "text": "ボーンクラッシュ",
+      "en": "Bonecrusher"
+    },
+    {
+      "slot": 393,
+      "offset": 940410,
+      "offsetHex": "0x0E597A",
+      "rawHex": "3F4C3FBE3F63B1",
+      "text": "二段斬り",
+      "en": "Double Slash"
+    },
+    {
+      "slot": 394,
+      "offset": 940420,
+      "offsetHex": "0x0E5984",
+      "rawHex": "3F195D95B1",
+      "text": "地ばしり",
+      "en": "Landslide"
+    },
+    {
+      "slot": 395,
+      "offset": 940430,
+      "offsetHex": "0x0E598E",
+      "rawHex": "9B5DAB4E8D95",
+      "text": "つばめがえし",
+      "en": "Swallow Counter"
+    },
+    {
+      "slot": 396,
+      "offset": 940440,
+      "offsetHex": "0x0E5998",
+      "rawHex": "75F6E8C3E2EEC7F0",
+      "text": "ボーンクラッシュ",
+      "en": "Bonecrusher"
+    },
+    {
+      "slot": 397,
+      "offset": 940450,
+      "offsetHex": "0x0E59A2",
+      "rawHex": "3F7C998B3F03",
+      "text": "冷たい風",
+      "en": "Chilling Wind"
+    },
+    {
+      "slot": 398,
+      "offset": 940460,
+      "offsetHex": "0x0E59AC",
+      "rawHex": "A5AEA28AB095",
+      "text": "ふゆのあらし",
+      "en": "Winter Storm"
+    },
+    {
+      "slot": 399,
+      "offset": 940470,
+      "offsetHex": "0x0E59B6",
+      "rawHex": "3F7C3F4B3F1A",
+      "text": "冷凍剣",
+      "en": "Ice Blade"
+    },
+    {
+      "slot": 400,
+      "offset": 940480,
+      "offsetHex": "0x0E59C0",
+      "rawHex": "3F0F5DB08B",
+      "text": "足ばらい",
+      "en": "Leg Sweep"
+    },
+    {
+      "slot": 401,
+      "offset": 940490,
+      "offsetHex": "0x0E59CA",
+      "rawHex": "3F4C3FBE3F5F90",
+      "text": "二段突き",
+      "en": "Double Thrust"
+    },
+    {
+      "slot": 402,
+      "offset": 940500,
+      "offsetHex": "0x0E59D4",
+      "rawHex": "3F403F443FBC",
+      "text": "必殺衝",
+      "en": "Fatal Impact"
+    },
+    {
+      "slot": 403,
+      "offset": 940510,
+      "offsetHex": "0x0E59DE",
+      "rawHex": "3FBD3FBE3F5F90",
+      "text": "三段突き",
+      "en": "Triple Thrust"
+    },
+    {
+      "slot": 404,
+      "offset": 940520,
+      "offsetHex": "0x0E59E8",
+      "rawHex": "3F0F5DB08B",
+      "text": "足ばらい",
+      "en": "Leg Sweep"
+    },
+    {
+      "slot": 405,
+      "offset": 940530,
+      "offsetHex": "0x0E59F2",
+      "rawHex": "3F4C3FBE3F5F90",
+      "text": "二段突き",
+      "en": "Double Thrust"
+    },
+    {
+      "slot": 406,
+      "offset": 940540,
+      "offsetHex": "0x0E59FC",
+      "rawHex": "3F403F443FBC",
+      "text": "必殺衝",
+      "en": "Fatal Impact"
+    },
+    {
+      "slot": 407,
+      "offset": 940550,
+      "offsetHex": "0x0E5A06",
+      "rawHex": "3F7D3F503F21",
+      "text": "狂乱撃",
+      "en": "Psycho Charge"
+    },
+    {
+      "slot": 408,
+      "offset": 940560,
+      "offsetHex": "0x0E5A10",
+      "rawHex": "3F0F5DB08B",
+      "text": "足ばらい",
+      "en": "Leg Sweep"
+    },
+    {
+      "slot": 409,
+      "offset": 940570,
+      "offsetHex": "0x0E5A1A",
+      "rawHex": "3F4C3FBE3F5F90",
+      "text": "二段突き",
+      "en": "Double Thrust"
+    },
+    {
+      "slot": 410,
+      "offset": 940580,
+      "offsetHex": "0x0E5A24",
+      "rawHex": "3F0350B2A8",
+      "text": "風ぐるま",
+      "en": "Windmill"
+    },
+    {
+      "slot": 411,
+      "offset": 940590,
+      "offsetHex": "0x0E5A2E",
+      "rawHex": "3F453F463F493F5F90",
+      "text": "一文字突き",
+      "en": "Line Thrust"
+    },
+    {
+      "slot": 412,
+      "offset": 940600,
+      "offsetHex": "0x0E5A38",
+      "rawHex": "3F0F5DB08B",
+      "text": "足ばらい",
+      "en": "Leg Sweep"
+    },
+    {
+      "slot": 413,
+      "offset": 940610,
+      "offsetHex": "0x0E5A42",
+      "rawHex": "91955395",
+      "text": "くしざし",
+      "en": "Skewer"
+    },
+    {
+      "slot": 414,
+      "offset": 940620,
+      "offsetHex": "0x0E5A4C",
+      "rawHex": "8B9E5AA8",
+      "text": "いなづま",
+      "en": "Lightning Bolt"
+    },
+    {
+      "slot": 415,
+      "offset": 940630,
+      "offsetHex": "0x0E5A56",
+      "rawHex": "3F3B3F213FBC",
+      "text": "雷撃衝",
+      "en": "Thunderstrike"
+    },
+    {
+      "slot": 416,
+      "offset": 940640,
+      "offsetHex": "0x0E5A60",
+      "rawHex": "3F29A08B",
+      "text": "影ぬい",
+      "en": "Shadow Bind"
+    },
+    {
+      "slot": 417,
+      "offset": 940650,
+      "offsetHex": "0x0E5A6A",
+      "rawHex": "3F4C3F3C3F6D9A",
+      "text": "二本射ち",
+      "en": "Double Shot"
+    },
+    {
+      "slot": 418,
+      "offset": 940660,
+      "offsetHex": "0x0E5A74",
+      "rawHex": "AB9B5F95A2AD",
+      "text": "めつぶしのや",
+      "en": "Blinding Arrow"
+    },
+    {
+      "slot": 419,
+      "offset": 940670,
+      "offsetHex": "0x0E5A7E",
+      "rawHex": "3FBD3F3C3F6D9A",
+      "text": "三本射ち",
+      "en": "Triple Volley"
+    },
+    {
+      "slot": 420,
+      "offset": 940680,
+      "offsetHex": "0x0E5A88",
+      "rawHex": "3F29A08B",
+      "text": "影ぬい",
+      "en": "Shadow Bind"
+    },
+    {
+      "slot": 421,
+      "offset": 940690,
+      "offsetHex": "0x0E5A92",
+      "rawHex": "3F4C3F3C3F6D9A",
+      "text": "二本射ち",
+      "en": "Double Shot"
+    },
+    {
+      "slot": 422,
+      "offset": 940700,
+      "offsetHex": "0x0E5A9C",
+      "rawHex": "AB9B5F95A2AD",
+      "text": "めつぶしのや",
+      "en": "Blinding Arrow"
+    },
+    {
+      "slot": 423,
+      "offset": 940710,
+      "offsetHex": "0x0E5AA6",
+      "rawHex": "3F1F3F443F1B",
+      "text": "鳥殺弓",
+      "en": "Birdslayer"
+    },
+    {
+      "slot": 424,
+      "offset": 940720,
+      "offsetHex": "0x0E5AB0",
+      "rawHex": "3F29A08B",
+      "text": "影ぬい",
+      "en": "Shadow Bind"
+    },
+    {
+      "slot": 425,
+      "offset": 940730,
+      "offsetHex": "0x0E5ABA",
+      "rawHex": "3F4C3F3C3F6D9A",
+      "text": "二本射ち",
+      "en": "Double Shot"
+    },
+    {
+      "slot": 426,
+      "offset": 940740,
+      "offsetHex": "0x0E5AC4",
+      "rawHex": "A99E95A1AD",
+      "text": "みなしねや",
+      "en": "Massacre Arrow"
+    },
+    {
+      "slot": 427,
+      "offset": 940750,
+      "offsetHex": "0x0E5ACE",
+      "rawHex": "9BB0A090A2AD",
+      "text": "つらぬきのや",
+      "en": "Piercing Arrow"
+    },
+    {
+      "slot": 428,
+      "offset": 940760,
+      "offsetHex": "0x0E5AD8",
+      "rawHex": "3F29A08B",
+      "text": "影ぬい",
+      "en": "Shadow Bind"
+    },
+    {
+      "slot": 429,
+      "offset": 940770,
+      "offsetHex": "0x0E5AE2",
+      "rawHex": "3F403F44A2AD",
+      "text": "必殺のや",
+      "en": "Fatal Arrow"
+    },
+    {
+      "slot": 430,
+      "offset": 940780,
+      "offsetHex": "0x0E5AEC",
+      "rawHex": "3F50B33F6D9A",
+      "text": "乱れ射ち",
+      "en": "Wild Shot"
+    },
+    {
+      "slot": 431,
+      "offset": 940790,
+      "offsetHex": "0x0E5AF6",
+      "rawHex": "3F3E3F3F3F1B",
+      "text": "夢想弓",
+      "en": "Reverie Bow"
+    },
+    {
+      "slot": 432,
+      "offset": 940800,
+      "offsetHex": "0x0E5B00",
+      "rawHex": "C8CBE8D1E86473E6BE",
+      "text": "スタンニングブロウ",
+      "en": "Stunning Blow"
+    },
+    {
+      "slot": 433,
+      "offset": 940810,
+      "offsetHex": "0x0E5B0A",
+      "rawHex": "6C73E4D6EECF",
+      "text": "ダブルヒット",
+      "en": "Double Hit"
+    },
+    {
+      "slot": 434,
+      "offset": 940820,
+      "offsetHex": "0x0E5B14",
+      "rawHex": "3F413F423F9E3F9A3F21",
+      "text": "円舞麻痺撃",
+      "en": "Paralyze Dance"
+    },
+    {
+      "slot": 435,
+      "offset": 940830,
+      "offsetHex": "0x0E5B1E",
+      "rawHex": "CFE37DE4D6EECF",
+      "text": "トリプルヒット",
+      "en": "Triple Hit"
+    },
+    {
+      "slot": 436,
+      "offset": 940840,
+      "offsetHex": "0x0E5B28",
+      "rawHex": "C8CBE8D1E86473E6BE",
+      "text": "スタンニングブロウ",
+      "en": "Stunning Blow"
+    },
+    {
+      "slot": 437,
+      "offset": 940850,
+      "offsetHex": "0x0E5B32",
+      "rawHex": "6C73E4D6EECF",
+      "text": "ダブルヒット",
+      "en": "Double Hit"
+    },
+    {
+      "slot": 438,
+      "offset": 940860,
+      "offsetHex": "0x0E5B3C",
+      "rawHex": "3F413F423F9E3F9A3F21",
+      "text": "円舞麻痺撃",
+      "en": "Paralyze Dance"
+    },
+    {
+      "slot": 439,
+      "offset": 940870,
+      "offsetHex": "0x0E5B46",
+      "rawHex": "3F413F423F403F443F21",
+      "text": "円舞必殺撃",
+      "en": "Fatal Waltz"
+    },
+    {
+      "slot": 440,
+      "offset": 940880,
+      "offsetHex": "0x0E5B50",
+      "rawHex": "C8CBE8D1E86473E6BE",
+      "text": "スタンニングブロウ",
+      "en": "Stunning Blow"
+    },
+    {
+      "slot": 441,
+      "offset": 940890,
+      "offsetHex": "0x0E5B5A",
+      "rawHex": "6C73E4D6EECF",
+      "text": "ダブルヒット",
+      "en": "Double Hit"
+    },
+    {
+      "slot": 442,
+      "offset": 940900,
+      "offsetHex": "0x0E5B64",
+      "rawHex": "3FBD3F133F2A",
+      "text": "三力破",
+      "en": "Trinity Smash"
+    },
+    {
+      "slot": 443,
+      "offset": 940910,
+      "offsetHex": "0x0E5B6E",
+      "rawHex": "8FAB528CB0B5B1",
+      "text": "かめごうらわり",
+      "en": "Shell Splitter"
+    },
+    {
+      "slot": 444,
+      "offset": 940920,
+      "offsetHex": "0x0E5B78",
+      "rawHex": "C8CBE8D1E86473E6BE",
+      "text": "スタンニングブロウ",
+      "en": "Stunning Blow"
+    },
+    {
+      "slot": 445,
+      "offset": 940930,
+      "offsetHex": "0x0E5B82",
+      "rawHex": "C8C1E4C3E2EEC7F0",
+      "text": "スカルクラッシュ",
+      "en": "Skullcrusher"
+    },
+    {
+      "slot": 446,
+      "offset": 940940,
+      "offsetHex": "0x0E5B8C",
+      "rawHex": "3F663F303F503F42",
+      "text": "飛翔乱舞",
+      "en": "Aerial Rave"
+    },
+    {
+      "slot": 447,
+      "offset": 940950,
+      "offsetHex": "0x0E5B96",
+      "rawHex": "9999909B5F96",
+      "text": "たたきつぶす",
+      "en": "Pulverize"
+    },
+    {
+      "slot": 448,
+      "offset": 940960,
+      "offsetHex": "0x0E5BA0",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 449,
+      "offset": 940970,
+      "offsetHex": "0x0E5BAA",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 450,
+      "offset": 940980,
+      "offsetHex": "0x0E5BB4",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 451,
+      "offset": 940990,
+      "offsetHex": "0x0E5BBE",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 452,
+      "offset": 941000,
+      "offsetHex": "0x0E5BC8",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 453,
+      "offset": 941010,
+      "offsetHex": "0x0E5BD2",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 454,
+      "offset": 941020,
+      "offsetHex": "0x0E5BDC",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 455,
+      "offset": 941030,
+      "offsetHex": "0x0E5BE6",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 456,
+      "offset": 941040,
+      "offsetHex": "0x0E5BF0",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 457,
+      "offset": 941050,
+      "offsetHex": "0x0E5BFA",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 458,
+      "offset": 941060,
+      "offsetHex": "0x0E5C04",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 459,
+      "offset": 941070,
+      "offsetHex": "0x0E5C0E",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 460,
+      "offset": 941080,
+      "offsetHex": "0x0E5C18",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 461,
+      "offset": 941090,
+      "offsetHex": "0x0E5C22",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 462,
+      "offset": 941100,
+      "offsetHex": "0x0E5C2C",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 463,
+      "offset": 941110,
+      "offsetHex": "0x0E5C36",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 464,
+      "offset": 941120,
+      "offsetHex": "0x0E5C40",
+      "rawHex": "E7E8CDF67BE8CC",
+      "text": "ワンツーパンチ",
+      "en": "One-Two Punch"
+    },
+    {
+      "slot": 465,
+      "offset": 941130,
+      "offsetHex": "0x0E5C4A",
+      "rawHex": "C3E6C8C1BEE8CBF6",
+      "text": "クロスカウンター",
+      "en": "Cross Counter"
+    },
+    {
+      "slot": 466,
+      "offset": 941140,
+      "offsetHex": "0x0E5C54",
+      "rawHex": "CAD1EEC373F6DC",
+      "text": "ソニックブーム",
+      "en": "Sonic Boom"
+    },
+    {
+      "slot": 467,
+      "offset": 941150,
+      "offsetHex": "0x0E5C5E",
+      "rawHex": "E6F6E3E864C6E86CF6",
+      "text": "ローリングサンダー",
+      "en": "Rolling Thunder"
+    },
+    {
+      "slot": 468,
+      "offset": 941160,
+      "offsetHex": "0x0E5C68",
+      "rawHex": "9D5E51B1",
+      "text": "とびげり",
+      "en": "Flying Kick"
+    },
+    {
+      "slot": 469,
+      "offset": 941170,
+      "offsetHex": "0x0E5C72",
+      "rawHex": "97B7788C90B991",
+      "text": "せんぷうきゃく",
+      "en": "Whirlwind Kick"
+    },
+    {
+      "slot": 470,
+      "offset": 941180,
+      "offsetHex": "0x0E5C7C",
+      "rawHex": "8DB7558B4FB1",
+      "text": "えんずいぎり",
+      "en": "Brain Chop"
+    },
+    {
+      "slot": 471,
+      "offset": 941190,
+      "offsetHex": "0x0E5C86",
+      "rawHex": "94B78F9151B1",
+      "text": "さんかくげり",
+      "en": "Triangle Kick"
+    },
+    {
+      "slot": 472,
+      "offset": 941200,
+      "offsetHex": "0x0E5C90",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 473,
+      "offset": 941210,
+      "offsetHex": "0x0E5C9A",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 474,
+      "offset": 941220,
+      "offsetHex": "0x0E5CA4",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 475,
+      "offset": 941230,
+      "offsetHex": "0x0E5CAE",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 476,
+      "offset": 941240,
+      "offsetHex": "0x0E5CB8",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 477,
+      "offset": 941250,
+      "offsetHex": "0x0E5CC2",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 478,
+      "offset": 941260,
+      "offsetHex": "0x0E5CCC",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 479,
+      "offset": 941270,
+      "offsetHex": "0x0E5CD6",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 480,
+      "offset": 941280,
+      "offsetHex": "0x0E5CE0",
+      "rawHex": "8F8BA591A23F01",
+      "text": "かいふくの水",
+      "en": "Recovery Water"
+    },
+    {
+      "slot": 481,
+      "offset": 941290,
+      "offsetHex": "0x0E5CEA",
+      "rawHex": "5C919295A23F01",
+      "text": "どくけしの水",
+      "en": "Purifying Water"
+    },
+    {
+      "slot": 482,
+      "offset": 941300,
+      "offsetHex": "0x0E5CF4",
+      "rawHex": "3F13A23F01",
+      "text": "力の水",
+      "en": "Strength Water"
+    },
+    {
+      "slot": 483,
+      "offset": 941310,
+      "offsetHex": "0x0E5CFE",
+      "rawHex": "909790A23F01",
+      "text": "きせきの水",
+      "en": "Miracle Water"
+    },
+    {
+      "slot": 484,
+      "offset": 941320,
+      "offsetHex": "0x0E5D08",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 485,
+      "offset": 941330,
+      "offsetHex": "0x0E5D12",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 486,
+      "offset": 941340,
+      "offsetHex": "0x0E5D1C",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 487,
+      "offset": 941350,
+      "offsetHex": "0x0E5D26",
+      "rawHex": "",
+      "text": null,
+      "en": null
+    },
+    {
+      "slot": 488,
+      "offset": 941360,
+      "offsetHex": "0x0E5D30",
+      "rawHex": "3F063F1A3F27",
+      "text": "邪剣波",
+      "en": "Dark Wave"
+    },
+    {
+      "slot": 489,
+      "offset": 941370,
+      "offsetHex": "0x0E5D3A",
+      "rawHex": "3F063F1A3F27",
+      "text": "邪剣波",
+      "en": "Dark Wave"
+    },
+    {
+      "slot": 490,
+      "offset": 941380,
+      "offsetHex": "0x0E5D44",
+      "rawHex": "3F063F1A3F27",
+      "text": "邪剣波",
+      "en": "Dark Wave"
+    },
+    {
+      "slot": 491,
+      "offset": 941390,
+      "offsetHex": "0x0E5D4E",
+      "rawHex": "3F063F1A3F27",
+      "text": "邪剣波",
+      "en": "Dark Wave"
+    },
+    {
+      "slot": 492,
+      "offset": 941400,
+      "offsetHex": "0x0E5D58",
+      "rawHex": "C87EE4BFE8D5E8C8",
+      "text": "スペルエンハンス",
+      "en": "Enhance Spell"
+    },
+    {
+      "slot": 493,
+      "offset": 941410,
+      "offsetHex": "0x0E5D62",
+      "rawHex": "BEBF7FE873E5C8",
+      "text": "ウエポンブレス",
+      "en": "Bless Weapon"
+    },
+    {
+      "slot": 494,
+      "offset": 941420,
+      "offsetHex": "0x0E5D6C",
+      "rawHex": "3F093F293F263F133F0A",
+      "text": "幻影魅力術",
+      "en": "Mesmerize"
+    },
+    {
+      "slot": 495,
+      "offset": 941430,
+      "offsetHex": "0x0E5D76",
+      "rawHex": "D7E9BDD0E4C8CFE2BDC3",
+      "text": "ファイナルストライク",
+      "en": "Final Strike"
+    },
+    {
+      "slot": 496,
+      "offset": 941440,
+      "offsetHex": "0x0E5D80",
+      "rawHex": "3F063F1A3F27",
+      "text": "邪剣波",
+      "en": "Dark Wave"
+    },
+    {
+      "slot": 497,
+      "offset": 941450,
+      "offsetHex": "0x0E5D8A",
+      "rawHex": "3F063F1A3F27",
+      "text": "邪剣波",
+      "en": "Dark Wave"
+    },
+    {
+      "slot": 498,
+      "offset": 941460,
+      "offsetHex": "0x0E5D94",
+      "rawHex": "3F063F1A3F27",
+      "text": "邪剣波",
+      "en": "Dark Wave"
+    },
+    {
+      "slot": 499,
+      "offset": 941470,
+      "offsetHex": "0x0E5D9E",
+      "rawHex": "3F063F1A3F27",
+      "text": "邪剣波",
+      "en": "Dark Wave"
+    },
+    {
+      "slot": 500,
+      "offset": 941480,
+      "offsetHex": "0x0E5DA8",
+      "rawHex": "3F213F1A3F27",
+      "text": "撃剣波",
+      "en": "Shockwave"
+    },
+    {
+      "slot": 501,
+      "offset": 941490,
+      "offsetHex": "0x0E5DB2",
+      "rawHex": "3F213F1A3F27",
+      "text": "撃剣波",
+      "en": "Shockwave"
+    },
+    {
+      "slot": 502,
+      "offset": 941500,
+      "offsetHex": "0x0E5DBC",
+      "rawHex": "3F213F1A3F27",
+      "text": "撃剣波",
+      "en": "Shockwave"
+    },
+    {
+      "slot": 503,
+      "offset": 941510,
+      "offsetHex": "0x0E5DC6",
+      "rawHex": "3F213F1A3F27",
+      "text": "撃剣波",
+      "en": "Shockwave"
+    }
+  ]
+}

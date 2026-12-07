@@ -14,7 +14,7 @@ The full procedure is in [RUNBOOK.md](RUNBOOK.md).
 
 | Tier | State | What exists |
 |---|---|---|
-| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character dump, monster, item and town text families, Tiger manifest, patch inventory |
+| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character dump, decoded monster and 504-slot item/technique/location names, town text family, Tiger manifest, patch inventory |
 | 2 Bugfix | Contract only | `modules/fixes`, acceptance criteria, no patches |
 | 3 QoL | Contract only | `modules/qol`, optional Fated-parity randomizer contract |
 | 4 SFC Restoration | Contract only | Core, world and magic module contracts |

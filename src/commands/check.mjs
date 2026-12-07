@@ -78,8 +78,10 @@ function checkGlyphMap(family) {
   }
 
   const kana = glyphs.kana;
+  const digits = glyphs.digits;
   const kanji = glyphs.kanji;
   if (!kana || typeof kana !== 'object' || Array.isArray(kana)) errors.push(`${family.id} glyphs.kana must be an object.`);
+  if (digits !== undefined && (typeof digits !== 'object' || Array.isArray(digits))) errors.push(`${family.id} glyphs.digits must be an object when present.`);
   if (!kanji || typeof kanji !== 'object' || Array.isArray(kanji)) errors.push(`${family.id} glyphs.kanji must be an object.`);
 
   const kanaChars = new Set();
@@ -90,6 +92,16 @@ function checkGlyphMap(family) {
     } else {
       if (kanaChars.has(value)) errors.push(`${family.id} glyphs.kana maps more than one byte to "${value}".`);
       kanaChars.add(value);
+    }
+  }
+  const digitChars = new Set();
+  for (const [key, value] of Object.entries(digits ?? {})) {
+    if (!HEX_BYTE_KEY.test(key)) errors.push(`${family.id} glyphs.digits key "${key}" is not a byte.`);
+    if (typeof value !== 'string' || [...value].length !== 1 || !/^[0-9]$/.test(value)) {
+      errors.push(`${family.id} glyphs.digits[${key}] must be exactly one digit.`);
+    } else {
+      if (digitChars.has(value)) errors.push(`${family.id} glyphs.digits maps more than one byte to "${value}".`);
+      digitChars.add(value);
     }
   }
   const kanjiChars = new Set();
@@ -105,9 +117,13 @@ function checkGlyphMap(family) {
 
   const coverage = glyphs.coverage ?? {};
   const kanaCodes = Object.keys(kana ?? {}).length;
+  const digitCodes = Object.keys(digits ?? {}).length;
   const kanjiIndices = Object.keys(kanji ?? {}).length;
   if (coverage.kanaCodes !== kanaCodes) {
     errors.push(`${family.id} glyphs.coverage.kanaCodes is ${coverage.kanaCodes}, but the map has ${kanaCodes}.`);
+  }
+  if (coverage.digitCodes !== digitCodes) {
+    errors.push(`${family.id} glyphs.coverage.digitCodes is ${coverage.digitCodes}, but the map has ${digitCodes}.`);
   }
   if (coverage.kanjiIndices !== kanjiIndices) {
     errors.push(`${family.id} glyphs.coverage.kanjiIndices is ${coverage.kanjiIndices}, but the map has ${kanjiIndices}.`);
@@ -115,23 +131,28 @@ function checkGlyphMap(family) {
   if (coverage.tableSlots !== family.slotCount) {
     errors.push(`${family.id} glyphs.coverage.tableSlots does not match slotCount.`);
   }
-  if (coverage.nonEmptySlots !== family.slotCount) {
-    errors.push(`${family.id} glyphs.coverage.nonEmptySlots does not match slotCount.`);
+  const proofNonEmpty = family.proof?.slots?.nonEmpty ?? family.slotCount;
+  if (coverage.nonEmptySlots !== proofNonEmpty) {
+    errors.push(`${family.id} glyphs.coverage.nonEmptySlots does not match the proof's non-empty slot count.`);
   }
   if (coverage.unresolvedTokens !== 0) {
     errors.push(`${family.id} glyphs.coverage.unresolvedTokens is ${coverage.unresolvedTokens}, expected 0.`);
   }
 
   const kanaEvidence = glyphs.kanaEvidence ?? {};
+  const digitEvidence = glyphs.digitEvidence ?? {};
   const kanjiEvidence = glyphs.kanjiEvidence ?? {};
   const missingKana = Object.keys(kana ?? {}).filter((key) => !(key in kanaEvidence));
+  const missingDigits = Object.keys(digits ?? {}).filter((key) => !(key in digitEvidence));
   const missingKanji = Object.keys(kanji ?? {}).filter((key) => !(key in kanjiEvidence));
   if (missingKana.length) errors.push(`${family.id} glyphs.kanaEvidence is missing ${missingKana.join(', ')}.`);
+  if (missingDigits.length) errors.push(`${family.id} glyphs.digitEvidence is missing ${missingDigits.join(', ')}.`);
   if (missingKanji.length) errors.push(`${family.id} glyphs.kanjiEvidence is missing ${missingKanji.join(', ')}.`);
   const kanaCount = Object.values(kanaEvidence).reduce((sum, entry) => sum + (entry?.count ?? 0), 0);
+  const digitCount = Object.values(digitEvidence).reduce((sum, entry) => sum + (entry?.count ?? 0), 0);
   const kanjiCount = Object.values(kanjiEvidence).reduce((sum, entry) => sum + (entry?.count ?? 0), 0);
-  if (coverage.totalTokens !== undefined && kanaCount + kanjiCount !== coverage.totalTokens) {
-    errors.push(`${family.id} glyph evidence counts ${kanaCount + kanjiCount} tokens, but coverage.totalTokens is ${coverage.totalTokens}.`);
+  if (coverage.totalTokens !== undefined && kanaCount + digitCount + kanjiCount !== coverage.totalTokens) {
+    errors.push(`${family.id} glyph evidence counts ${kanaCount + digitCount + kanjiCount} tokens, but coverage.totalTokens is ${coverage.totalTokens}.`);
   }
   if (coverage.kanjiPairs !== undefined && kanjiCount !== coverage.kanjiPairs) {
     errors.push(`${family.id} glyph evidence counts ${kanjiCount} kanji, but coverage.kanjiPairs is ${coverage.kanjiPairs}.`);

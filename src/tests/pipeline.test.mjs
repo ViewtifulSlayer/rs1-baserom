@@ -383,8 +383,10 @@ test('rs1-kana-kanji resolves the full monster glyph map', {
   const family = loadTextMap('jp').families.find((candidate) => candidate.id === 'jp-monster-names');
   const glyphs = family.glyphs;
   assert.ok(glyphs, 'JP monster family should have a glyph map');
-  assert.equal(Object.keys(glyphs.kana).length, 115);
-  assert.equal(Object.keys(glyphs.kanji).length, 7);
+  assert.equal(Object.keys(glyphs.kana).length, 159);
+  assert.equal(Object.keys(glyphs.digits).length, 10);
+  assert.equal(Object.keys(glyphs.kanji).length, 101);
+  assert.equal(glyphs.coverage.katakanaCodes, 58);
   assert.equal(glyphs.coverage.unresolvedTokens, 0);
 
   const codec = getCodec('rs1-kana-kanji');
@@ -431,6 +433,93 @@ test('rs1-kana-kanji resolves the full monster glyph map', {
   assert.equal(result.proof.glyphsComplete, true);
   assert.equal(result.proof.unresolvedGlyphs, 0);
   assert.equal(result.proof.glyphs.kanji, 9);
+});
+
+test('rs1-kana-kanji resolves the 504-slot item and technique table', {
+  skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
+}, () => {
+  const jp = loadTarget('jp', { rom: jpRomPath });
+  const family = loadTextMap('jp').families.find((candidate) => candidate.id === 'jp-item-technique-names');
+  const glyphs = family.glyphs;
+  assert.ok(glyphs, 'JP item family should have a glyph map');
+  assert.equal(family.slotCount, 504);
+  assert.equal(Object.keys(glyphs.kana).length, 159);
+  assert.equal(Object.keys(glyphs.digits).length, 10);
+  assert.equal(Object.keys(glyphs.kanji).length, 101);
+  assert.equal(glyphs.coverage.nonEmptySlots, 471);
+  assert.equal(glyphs.coverage.unresolvedTokens, 0);
+
+  const codec = getCodec('rs1-kana-kanji');
+  const decodeSlot = (slot) => scanSlot(
+    codec,
+    jp.data.subarray(family.offset + slot * family.stride, family.offset + (slot + 1) * family.stride),
+    glyphs
+  );
+  const text = (slot) => decodeSlot(slot).tokens.map((token) => token.text).join('');
+
+  assert.equal(text(0), 'レイピア');
+  assert.equal(text(2), 'ヴェルニーレイピア');
+  assert.equal(text(3), '大地の剣');
+  assert.equal(text(28), 'きのたて');
+  assert.equal(text(64), 'きずぐすり');
+  assert.equal(text(77), 'せきかをとく');
+  assert.equal(text(137), '死のよろい');
+  assert.equal(text(150), '火神防御輪');
+  assert.equal(text(176), 'デステニィストーン');
+  assert.equal(text(203), '騎士団領');
+  assert.equal(text(219), 'アイテム219');
+  assert.equal(text(343), '三星衝');
+  assert.equal(text(391), '地ずり残月');
+  assert.equal(text(431), '夢想弓');
+  assert.equal(text(503), '撃剣波');
+
+  let unresolved = 0;
+  for (let slot = 0; slot < family.slotCount; slot += 1) {
+    for (const token of decodeSlot(slot).tokens) {
+      if (token.resolved !== true) unresolved += 1;
+    }
+  }
+  assert.equal(unresolved, 0);
+
+  const result = verifyTextFamily(jp.data, family);
+  assert.equal(result.ok, true, result.errors.map((error) => error.error).join('; '));
+  assert.equal(result.proof.slots.nonEmpty, 471);
+  assert.equal(result.proof.glyphs.kanji, 415);
+  assert.equal(result.proof.glyphsComplete, true);
+  assert.equal(result.proof.unresolvedGlyphs, 0);
+  assert.equal(result.proof.sourceSha256, '361f3e37fc3cdcfeccb36b4274d369c6366b5b2e733b1b9840cbb4980b782eb5');
+
+  const decoded = JSON.parse(readFileSync(join(ROOT, 'db-jp', 'item-technique-names.json'), 'utf8'));
+  assert.equal(decoded.slots.length, 504);
+  assert.equal(decoded.decodedSlots, 471);
+  assert.equal(decoded.emptySlots, 33);
+  assert.equal(decoded.jpUnresolvedSlots, 0);
+  assert.equal(decoded.slots[28].text, 'きのたて');
+  assert.equal(decoded.slots[28].en, 'Wood Shield');
+  assert.equal(decoded.slots[52].text, null);
+  assert.equal(decoded.slots[150].text, '火神防御輪');
+
+  for (let slot = 0; slot < family.slotCount; slot += 1) {
+    const scan = decodeSlot(slot);
+    const expected = scan.tokens.length === 0 ? null : scan.tokens.map((token) => token.text).join('');
+    assert.equal(decoded.slots[slot].slot, slot);
+    assert.equal(decoded.slots[slot].offset, family.offset + slot * family.stride);
+    assert.equal(decoded.slots[slot].text, expected, `JP slot ${slot}`);
+  }
+
+  if (existsSync(enRomPath)) {
+    const en = loadTarget('en', { rom: enRomPath });
+    const enFamily = loadTextMap('en').families.find((candidate) => candidate.id === 'en-item-technique-names');
+    const enCodec = getCodec('ddst-latin');
+    for (let slot = 0; slot < enFamily.slotCount; slot += 1) {
+      const scan = scanSlot(
+        enCodec,
+        en.data.subarray(enFamily.offset + slot * enFamily.stride, enFamily.offset + (slot + 1) * enFamily.stride)
+      );
+      const expected = scan.tokens.length === 0 ? null : scan.tokens.map((token) => token.text).join('');
+      assert.equal(decoded.slots[slot].en, expected, `EN slot ${slot}`);
+    }
+  }
 });
 
 test('real monster-name families round-trip byte-identically', {

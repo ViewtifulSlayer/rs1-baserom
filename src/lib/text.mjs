@@ -69,10 +69,17 @@ const RS1_KANA_KANJI = {
         next: index + 2
       };
     }
-    // With a family glyph map the byte resolves to an exact kana or kanji.
+    // With a family glyph map the byte resolves to an exact kana, digit or kanji.
     // Without one the codec keeps a stable placeholder so a family can still
     // round-trip before its identity map is assigned.
     const key = `0x${byteHex(byte)}`;
+    const digit = glyphs?.digits?.[key] ?? null;
+    if (digit) {
+      return {
+        token: { kind: 'digit', bytes: [byte], text: digit, resolved: true, glyphKey: key },
+        next: index + 1
+      };
+    }
     const char = glyphs?.kana?.[key] ?? null;
     const row = glyphs?.kanaEvidence?.[key]?.row ?? null;
     if (char) {
@@ -233,7 +240,7 @@ export function decodeHex(hexText, glyphs = null) {
       index += 1;
       continue;
     }
-    const char = glyphs?.kana?.[`0x${byteHex(byte)}`];
+    const char = glyphs?.digits?.[`0x${byteHex(byte)}`] ?? glyphs?.kana?.[`0x${byteHex(byte)}`];
     if (!char) return null;
     out += char;
   }
@@ -469,6 +476,7 @@ export function verifyTownBlocks(data, family) {
     unresolvedGlyphs,
     glyphsDeclared: glyphs ? {
       kana: Object.keys(glyphs.kana ?? {}).length,
+      digits: Object.keys(glyphs.digits ?? {}).length,
       kanji: Object.keys(glyphs.kanji ?? {}).length
     } : null,
     pointerTable: {
@@ -654,6 +662,7 @@ export function verifyTextFamily(data, family) {
     unresolvedGlyphs,
     glyphsDeclared: glyphs ? {
       kana: Object.keys(glyphs.kana ?? {}).length,
+      digits: Object.keys(glyphs.digits ?? {}).length,
       kanji: Object.keys(glyphs.kanji ?? {}).length
     } : null,
     slots: {
