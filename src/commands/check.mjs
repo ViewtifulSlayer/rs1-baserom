@@ -3,6 +3,7 @@ import { boolFlag, exists, parseNumber, PATHS, readJson, targetDir, writeJson } 
 import { buildRegions, loadRegionSpec } from '../lib/regions.mjs';
 import { loadModules, loadPresets, loadTiers, validateModules } from '../lib/modules.mjs';
 import { checkTigerIndex } from '../lib/tigers.mjs';
+import { getCodec } from '../lib/text.mjs';
 import { heading, info, kv, ok, printJson, warn } from '../lib/report.mjs';
 
 const ROLES = new Set([
@@ -57,6 +58,116 @@ function checkCharacterSeed(seed) {
     if (!record || record.role !== 'npc-data') errors.push(`Character ${required} should be an npc-data record.`);
   }
   return { errors, warnings };
+}
+
+function checkTextMap(text, size, target) {
+  const errors = [];
+  const warnings = [];
+  const families = Array.isArray(text.families) ? text.families : [];
+  const ids = new Set();
+  const ranges = [];
+
+  if (!['unlocated', 'partial', 'located'].includes(text.status)) {
+    errors.push(`${target.toUpperCase()} text map has invalid status "${text.status}".`);
+  }
+  if (!Array.isArray(text.families)) {
+    errors.push(`${target.toUpperCase()} text map families must be an array.`);
+  }
+
+  for (const family of families) {
+    const label = family.id ?? '(unnamed)';
+    for (const field of ['id', 'kind', 'codec', 'offset', 'stride', 'slotCount', 'terminator']) {
+      if (!(field in family)) errors.push(`${target.toUpperCase()} text family ${label} is missing ${field}.`);
+    }
+    if (family.id) {
+      if (ids.has(family.id)) errors.push(`${target.toUpperCase()} duplicate text family id "${family.id}".`);
+      ids.add(family.id);
+    }
+
+    const codec = getCodec(family.codec);
+    if (!codec) {
+      errors.push(`${target.toUpperCase()} text family ${label} uses unknown codec "${family.codec}".`);
+      continue;
+    }
+
+    const { offset, stride, slotCount } = family;
+    if (!Number.isInteger(offset) || offset < 0) {
+      errors.push(`${target.toUpperCase()} text family ${label} has invalid offset.`);
+    }
+    if (!Number.isInteger(stride) || stride < 1) {
+      errors.push(`${target.toUpperCase()} text family ${label} has invalid stride.`);
+    }
+    if (!Number.isInteger(slotCount) || slotCount < 1) {
+      errors.push(`${target.toUpperCase()} text family ${label} has invalid slotCount.`);
+    }
+    if (Number.isInteger(offset) && Number.isInteger(stride) && Number.isInteger(slotCount)) {
+      const end = offset + stride * slotCount;
+      if (end > size) {
+        errors.push(`${target.toUpperCase()} text family ${label} ends at 0x${end.toString(16).toUpperCase()}, past the ROM.`);
+      }
+      if (end > offset) ranges.push({ id: family.id ?? label, start: offset, end });
+    }
+
+    let terminator = null;
+    try {
+      terminator = parseNumber(String(family.terminator), 'terminator');
+    } catch {
+      terminator = null;
+    }
+    if (terminator !== codec.terminator) {
+      errors.push(`${target.toUpperCase()} text family ${label} terminator does not match codec ${codec.id}.`);
+    }
+
+    if (family.roundTrip === true) {
+      if (!family.proof) {
+        errors.push(`${target.toUpperCase()} text family ${label} is roundTrip: true but has no proof.`);
+      } else {
+        const source = family.proof.sourceSha256;
+        const encoded = family.proof.encodedSha256;
+        if (!/^[0-9a-f]{64}$/i.test(source ?? '')) {
+          errors.push(`${target.toUpperCase()} text family ${label} proof.sourceSha256 is not a SHA-256.`);
+        }
+        if (!/^[0-9a-f]{64}$/i.test(encoded ?? '')) {
+          errors.push(`${target.toUpperCase()} text family ${label} proof.encodedSha256 is not a SHA-256.`);
+        }
+        if (source !== encoded) {
+          errors.push(`${target.toUpperCase()} text family ${label} proof source and encoded hashes differ.`);
+        }
+        if (family.proof.match !== true) {
+          errors.push(`${target.toUpperCase()} text family ${label} proof.match is not true.`);
+        }
+        if (family.proof.codec !== family.codec) {
+          errors.push(`${target.toUpperCase()} text family ${label} proof codec does not match.`);
+        }
+        if (family.proof.slotCount !== family.slotCount) {
+          errors.push(`${target.toUpperCase()} text family ${label} proof slotCount does not match.`);
+        }
+      }
+    }
+  }
+
+  ranges.sort((a, b) => a.start - b.start || a.end - b.end);
+  for (let i = 1; i < ranges.length; i += 1) {
+    if (ranges[i].start < ranges[i - 1].end) {
+      errors.push(`${target.toUpperCase()} text families "${ranges[i - 1].id}" and "${ranges[i].id}" overlap.`);
+    }
+  }
+
+  const verified = families.some((family) => (
+    family.roundTrip === true
+    && family.proof
+    && family.proof.match === true
+    && family.proof.sourceSha256
+    && family.proof.sourceSha256 === family.proof.encodedSha256
+  ));
+  if (text.status === 'located' && !verified) {
+    errors.push(`${target.toUpperCase()} text map is located but no family has roundTrip: true with matching source/encoded hashes.`);
+  }
+  if (text.status !== 'located') {
+    warnings.push(`${target.toUpperCase()} text-family map is ${text.status}.`);
+  }
+
+  return { errors, warnings, families: families.length, verified };
 }
 
 function checkInventory(inventory) {
@@ -124,6 +235,7 @@ export function runCheck(flags = {}) {
     const config = readJson(join(targetDir(target), 'config.json'));
     const spec = loadRegionSpec(target);
     const size = config.rom.expectedSize ?? config.rom.sizeRange[0];
+    const maxSize = config.rom.sizeRange?.[1] ?? size;
     try {
       const regions = buildRegions(size, spec);
       const hasHeader = regions.some((region) => region.kind === 'header');
@@ -151,19 +263,16 @@ export function runCheck(flags = {}) {
         errors.push(`${target.toUpperCase()} confirmed character locator needs confirmedBy evidence.`);
       }
     }
-    if (!['unlocated', 'partial', 'located'].includes(text.status)) {
-      errors.push(`${target.toUpperCase()} text map has invalid status "${text.status}".`);
-    }
-    if (text.status === 'located' && !(text.families ?? []).some((family) => (
-      family.roundTrip === true
-      && family.proof
-      && family.proof.sourceSha256
-      && family.proof.sourceSha256 === family.proof.encodedSha256
-    ))) {
-      errors.push(`${target.toUpperCase()} text map is located but no family has roundTrip: true with matching source/encoded hashes.`);
-    }
+    const textCheck = checkTextMap(text, maxSize, target);
+    errors.push(...textCheck.errors);
+    warnings.push(...textCheck.warnings);
+    sections[`text_${target}`] = {
+      status: text.status,
+      families: textCheck.families,
+      verified: textCheck.verified,
+      errors: textCheck.errors.length
+    };
     if (locator.status !== 'confirmed') warnings.push(`${target.toUpperCase()} character table is ${locator.status}.`);
-    if (text.status !== 'located') warnings.push(`${target.toUpperCase()} text-family map is ${text.status}.`);
   }
 
   const tigerPath = join(PATHS.references, 'tigers', 'index.json');

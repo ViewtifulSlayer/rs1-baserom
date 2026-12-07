@@ -15,12 +15,16 @@ function textGate(target) {
   const family = (text.families ?? []).find((entry) => (
     entry.roundTrip === true
     && entry.proof
+    && entry.proof.match === true
     && entry.proof.sourceSha256
     && entry.proof.sourceSha256 === entry.proof.encodedSha256
   ));
   if (text.status !== 'located') return { ok: false, detail: `status is ${text.status}` };
   if (!family) return { ok: false, detail: 'no family with roundTrip: true and matching source/encoded hashes' };
-  return { ok: true, detail: `${family.id ?? 'family'} round-trips byte-identically` };
+  return {
+    ok: true,
+    detail: `${family.id ?? 'family'} (${family.slotCount ?? '?'} slots at ${family.offsetHex ?? '?'}) round-trips byte-identically`
+  };
 }
 
 function characterGate(target, result) {

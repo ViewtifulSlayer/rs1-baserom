@@ -1,16 +1,203 @@
 {
   "schemaVersion": 1,
   "target": "en",
-  "status": "unlocated",
-  "encoding": "unknown",
-  "families": [],
+  "status": "located",
+  "encoding": "ddst-latin",
+  "families": [
+    {
+      "id": "en-monster-names",
+      "label": "Monster name table",
+      "kind": "fixed-width-names",
+      "semantics": "192 translated monster names, one fixed-width slot per monster ID",
+      "offset": 1090560,
+      "offsetHex": "0x10A400",
+      "stride": 16,
+      "slotCount": 192,
+      "size": 3072,
+      "terminator": "0xFF",
+      "codec": "ddst-latin",
+      "confidence": 1,
+      "confirmedBy": [
+        "192/192 slots are non-empty and 0xFF-padded; three slots are exactly 16 bytes",
+        "slot-for-slot alignment with the 192-slot Japanese monster table at 0x0E6340",
+        "known names at the aligned slots: Zombie, Ghoul, Revenant, Skeleton, Green Slime, Imperial Soldier, Pirate, Giant"
+      ],
+      "alignment": {
+        "target": "jp",
+        "family": "jp-monster-names",
+        "offset": 942912,
+        "offsetHex": "0x0E6340",
+        "stride": 10,
+        "slotCount": 192,
+        "nonEmptySlots": 192,
+        "slotCountMatch": true
+      },
+      "cribs": [
+        {
+          "slot": 0,
+          "text": "Zombie",
+          "jpRawHex": "6BE872",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 4,
+          "text": "Mud Golem",
+          "jpRawHex": "DAEE7066F6E5DC",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 11,
+          "text": "Froken",
+          "jpRawHex": "D7E6EEC4E8",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 12,
+          "text": "Skeleton",
+          "jpRawHex": "C8C4E4CFE8",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 157,
+          "text": "Imperial Soldier",
+          "jpRawHex": "3F4E3F4D3F74",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 167,
+          "text": "Pirate",
+          "jpRawHex": "3F363FBB",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 186,
+          "text": "Giant",
+          "jpRawHex": "3F323F33",
+          "evidenceStatus": "corroborated"
+        }
+      ],
+      "roundTrip": true,
+      "proof": {
+        "method": "decode-reencode",
+        "codec": "ddst-latin",
+        "offset": 1090560,
+        "offsetHex": "0x10A400",
+        "endOffset": 1093632,
+        "endOffsetHex": "0x10B000",
+        "stride": 16,
+        "slotCount": 192,
+        "terminator": "0xFF",
+        "sourceSha256": "6dc95f1b08b9aab5e39fdca86f5cfa22c699bf476bb85eb8f66c8edf344425eb",
+        "encodedSha256": "6dc95f1b08b9aab5e39fdca86f5cfa22c699bf476bb85eb8f66c8edf344425eb",
+        "match": true,
+        "slots": {
+          "total": 192,
+          "nonEmpty": 192,
+          "empty": 0,
+          "full": 3,
+          "mismatched": 0,
+          "paddingErrors": 0,
+          "kanjiSlots": []
+        },
+        "glyphs": {
+          "glyph": 1627,
+          "space": 79
+        },
+        "bytes": {
+          "1": 1706
+        },
+        "sourceBytes": 3072,
+        "encodedBytes": 3072,
+        "totalGlyphs": 1706,
+        "totalTokenBytes": 1706,
+        "maxGlyphs": 16,
+        "samples": [
+          {
+            "slot": 0,
+            "offset": 1090560,
+            "offsetHex": "0x10A400",
+            "rawHex": "A3B2B0A5ACA8",
+            "text": "Zombie",
+            "glyphs": 6,
+            "full": false
+          },
+          {
+            "slot": 1,
+            "offset": 1090576,
+            "offsetHex": "0x10A410",
+            "rawHex": "93B8ADB8",
+            "text": "Juju",
+            "glyphs": 4,
+            "full": false
+          },
+          {
+            "slot": 2,
+            "offset": 1090592,
+            "offsetHex": "0x10A420",
+            "rawHex": "90ABB2B8AF",
+            "text": "Ghoul",
+            "glyphs": 5,
+            "full": false
+          },
+          {
+            "slot": 3,
+            "offset": 1090608,
+            "offsetHex": "0x10A430",
+            "rawHex": "9BA8B9A8B1A4B1B7",
+            "text": "Revenant",
+            "glyphs": 8,
+            "full": false
+          },
+          {
+            "slot": 4,
+            "offset": 1090624,
+            "offsetHex": "0x10A440",
+            "rawHex": "96B8A7D190B2AFA8B0",
+            "text": "Mud Golem",
+            "glyphs": 9,
+            "full": false
+          },
+          {
+            "slot": 5,
+            "offset": 1090640,
+            "offsetHex": "0x10A450",
+            "rawHex": "9EB5ACB6AE",
+            "text": "Urisk",
+            "glyphs": 5,
+            "full": false
+          },
+          {
+            "slot": 6,
+            "offset": 1090656,
+            "offsetHex": "0x10A460",
+            "rawHex": "9CA4B1A7D18BA8A4B6B7",
+            "text": "Sand Beast",
+            "glyphs": 10,
+            "full": false
+          },
+          {
+            "slot": 7,
+            "offset": 1090672,
+            "offsetHex": "0x10A470",
+            "rawHex": "8BB8AFAFA5A8AAAAA4B5",
+            "text": "Bullbeggar",
+            "glyphs": 10,
+            "full": false
+          }
+        ]
+      }
+    }
+  ],
   "notes": [
-    "DDSTranslation v1.2 may use a fixed-width or variable-width English font table.",
-    "Locate a text family by known English strings, then prove a byte-identical round-trip.",
-    "A located family needs roundTrip: true plus proof.sourceSha256 and proof.encodedSha256 that match; the gate rejects a bare boolean.",
-    "Do not reuse the JP text map."
+    "The 192 slots align one-for-one with the Japanese monster table at 0x0E6340; both have 192 non-empty slots.",
+    "Codec: 0x8A-0xA3 are A-Z, 0xA4-0xBD are a-z and 0xD1 is space. This family uses no punctuation.",
+    "This table is independent of the 504-slot item and technique table at 0x108000; do not merge the two families.",
+    "The proof covers the 192-slot monster family only.",
+    "Proofs are generated by: node src/cli.mjs text verify --target=en --write"
   ],
   "evidence": [
+    "roms/romancing-saga-en.sfc (0x10A400-0x10AFFF)",
+    "roms/romancing-saga-jp.sfc (0x0E6340-0x0E6ABF alignment)",
     "https://vimm.net/romhacking/translations/2377"
   ]
 }

@@ -1,6 +1,6 @@
 # RS1 Baserom Runbook
 
-Status: Tier 1 has both ROMs, byte-perfect rebuilds, and a confirmed 60-slot character dump. The Tier 1 gate is blocked on a located text family. Tiers 2-5 have contracts, not implementations.
+Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and a proven 192-slot monster-name family in both targets. The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
 
 This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
 
@@ -264,18 +264,42 @@ Only then can `modules/protagonists` choose four candidates.
 
 ### 5.5 Text-family map
 
-Current state: `unlocated` for both targets. Tier 1 cannot close without this.
+Current state: `located` for both targets. The Tier 1 text criterion passes.
 
-Procedure for each target:
+| Target | Family | Range | Record | Slots | Codec |
+|---|---|---|---|---|---|
+| `jp` | `jp-monster-names` | `0x0E6340`-`0x0E6ABF` | 192 x 10 B | 192 non-empty, 1 full | `rs1-kana-kanji` |
+| `en` | `en-monster-names` | `0x10A400`-`0x10AFFF` | 192 x 16 B | 192 non-empty, 3 full | `ddst-latin` |
 
-1. Locate one text family by a known string or a pointer table, not by guessing an encoding.
-2. Record its ROM range, terminator, command bytes and character table in `db-<target>/text.json`.
-3. Decode and re-encode one family and prove a byte-identical round-trip.
-4. Mark the family `roundTrip: true` and record `proof.sourceSha256` and
-   `proof.encodedSha256`; they must match.
-5. Set the target `status: located`, then add a second family.
+The two tables align slot for slot. Both have 192 non-empty slots. The JP table has 9 `0x3F`-prefixed kanji pairs, and the EN table gives the translated name for every slot. Examples: slot 0 is `6B E8 72` / "Zombie"; slot 157 is `3F 4E 3F 4D 3F 74` / "Imperial Soldier"; slot 186 is `3F 32 3F 33` / "Giant". The full crib list is in `db-jp/text.json` and `db-en/text.json`.
 
-Do not assume Shift-JIS. The guide's Japanese is a modern transcription. The English patch may use a fixed-width font or a relocated table; its family is independent of JP.
+Codec rules:
+
+- JP: `0x00` is EOT; `0xFF` is terminator and padding. `0x01`-`0x3E` and `0x40`-`0x7F` are marked kana (the town decoder adds `0x80` and `0x40` respectively to reach the base glyph tile), and `0x80`-`0xFE` are plain kana. `0x3F` plus one byte is a kanji. The high marked range is the voiced set in the monster cribs. The base offsets come from `tests/rs1_baserom_scratch/rs1re.txt`; the kanji escape is confirmed by the aligned names and by the absence of any unpaired `0x3F` byte.
+- EN: `0x8A`-`0xA3` are A-Z, `0xA4`-`0xBD` are a-z, `0xD1` is space, and `0xFF` is terminator and padding. The monster family uses no punctuation. The 504-slot item and technique table at `0x108000` is a separate family and is not recorded here.
+
+Proofs are generated, not hand-written:
+
+```bash
+node src/cli.mjs text verify --target=all --write
+node src/cli.mjs text verify --target=all   # read-only recheck
+```
+
+`text verify` decodes every slot to glyph tokens, re-encodes it, pads with `0xFF`, and compares the whole family byte for byte. It writes `artifacts/text-<target>.json`. With `--write` it records `roundTrip`, `proof.sourceSha256`, `proof.encodedSha256` and `proof.match` in `db-<target>/text.json`.
+
+Current proof hashes:
+
+```text
+jp  6809cfcdf845008aa5347e8620a8f6941121c72966b4251bc6efab28012b422e
+en  6dc95f1b08b9aab5e39fdca86f5cfa22c699bf476bb85eb8f66c8edf344425eb
+```
+
+Remaining text work:
+
+- Assign the full JP kana and kanji identity map. The codec preserves bytes, but only the crib subset has known glyph identities.
+- Locate the JP counterpart of the 504-slot EN item and technique table at `0x108000`.
+- Locate the 16-byte town-block family described in `rs1re.txt`; it uses `0x00` EOT inside the 10-byte string, not `0xFF` padding.
+- Add at least one more family per target before treating the text map as complete for content work.
 
 The Tier 1 gate requires at least one family per target with `roundTrip: true` and matching source/encoded hashes. A bare boolean is not enough.
 

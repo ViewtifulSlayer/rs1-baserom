@@ -37,7 +37,7 @@
     "strict": false
   },
   "notes": [
-    "English text is expected to be a patched character map; see db-en/text.json.",
+    "The monster-name text family is located at 0x10A400; the 504-slot item and technique name table starts at 0x108000; see db-en/text.json.",
     "Region count follows the expanded file size; tail bytes are an explicit region, not padding by assumption."
   ]
 }

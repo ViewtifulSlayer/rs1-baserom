@@ -8,11 +8,13 @@ import { buildRegions, loadRegionSpec, regionStats } from '../lib/regions.mjs';
 import { extractTo, rebuildFrom, applyPatches } from '../lib/pipeline.mjs';
 import { loadModules, loadPresets, resolvePreset } from '../lib/modules.mjs';
 import { discoverCharacterTable, dumpCharacterTable, loadSeed } from '../lib/characters.mjs';
+import { encodeSlot, getCodec, loadTextMap, scanSlot, verifyTextFamily } from '../lib/text.mjs';
 import { ROOT } from '../lib/io.mjs';
 import { runCheck } from '../commands/check.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'rs1-baserom-'));
 const jpRomPath = join(ROOT, 'roms', 'romancing-saga-jp.sfc');
+const enRomPath = join(ROOT, 'roms', 'romancing-saga-en.sfc');
 after(() => rmSync(work, { recursive: true, force: true }));
 
 function makeSyntheticRom() {
@@ -324,4 +326,75 @@ test('layout-v1 dumps all 60 slots with confirmed fields', () => {
     status: 'blank',
     count: 29
   });
+});
+
+test('ddst-latin decodes a crib and round-trips a fixed-width slot', () => {
+  const codec = getCodec('ddst-latin');
+  const raw = Buffer.from('9BA4B3ACA8B5FFFFFFFFFFFFFFFFFFFF'.slice(0, 32), 'hex');
+  const scan = scanSlot(codec, raw);
+
+  assert.equal(scan.full, false);
+  assert.equal(scan.tokens.map((token) => token.text).join(''), 'Rapier');
+  assert.deepEqual(encodeSlot(codec, scan.tokens, raw.length), raw);
+});
+
+test('rs1-kana-kanji round-trips kana and kanji tokens', () => {
+  const codec = getCodec('rs1-kana-kanji');
+  const kana = Buffer.from('6BE872FFFFFFFFFF', 'hex');
+  const kanaScan = scanSlot(codec, kana);
+  assert.deepEqual(kanaScan.tokens.map((token) => token.kind), ['kana-high', 'kana', 'kana-high']);
+  assert.deepEqual(encodeSlot(codec, kanaScan.tokens, kana.length), kana);
+
+  const kanji = Buffer.from('3F363FBBFFFFFFFF', 'hex');
+  const kanjiScan = scanSlot(codec, kanji);
+  assert.deepEqual(kanjiScan.tokens.map((token) => token.kind), ['kanji', 'kanji']);
+  assert.deepEqual(kanjiScan.tokens.map((token) => token.bytes), [[0x3F, 0x36], [0x3F, 0xBB]]);
+  assert.deepEqual(encodeSlot(codec, kanjiScan.tokens, kanji.length), kanji);
+
+  assert.throws(() => scanSlot(codec, Buffer.from([0x3F])), /Truncated 0x3F/);
+});
+
+test('real monster-name families round-trip byte-identically', {
+  skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
+}, () => {
+  const jp = loadTarget('jp', { rom: jpRomPath });
+  const jpFamily = loadTextMap('jp').families.find((family) => family.id === 'jp-monster-names');
+  const jpResult = verifyTextFamily(jp.data, jpFamily);
+
+  assert.equal(jpResult.ok, true, jpResult.errors.map((error) => error.error).join('; '));
+  assert.equal(jpResult.proof.slots.nonEmpty, 192);
+  assert.equal(jpResult.proof.slots.empty, 0);
+  assert.equal(jpResult.proof.glyphs.kanji, 9);
+  assert.equal(jpResult.proof.sourceSha256, '6809cfcdf845008aa5347e8620a8f6941121c72966b4251bc6efab28012b422e');
+  assert.equal(jpResult.proof.encodedSha256, jpResult.proof.sourceSha256);
+
+  if (!existsSync(enRomPath)) return;
+  const en = loadTarget('en', { rom: enRomPath });
+  const enFamily = loadTextMap('en').families.find((family) => family.id === 'en-monster-names');
+  const enResult = verifyTextFamily(en.data, enFamily);
+
+  assert.equal(enResult.ok, true, enResult.errors.map((error) => error.error).join('; '));
+  assert.equal(enResult.proof.slots.nonEmpty, 192);
+  assert.equal(enResult.proof.slots.empty, 0);
+  assert.equal(enResult.proof.sourceSha256, '6dc95f1b08b9aab5e39fdca86f5cfa22c699bf476bb85eb8f66c8edf344425eb');
+  assert.equal(enResult.proof.encodedSha256, enResult.proof.sourceSha256);
+
+  const codec = getCodec('ddst-latin');
+  const slotText = (slot) => scanSlot(
+    codec,
+    en.data.subarray(enFamily.offset + slot * enFamily.stride, enFamily.offset + (slot + 1) * enFamily.stride)
+  ).tokens.map((token) => token.text).join('');
+  assert.equal(slotText(0), 'Zombie');
+  assert.equal(slotText(157), 'Imperial Soldier');
+  assert.equal(slotText(186), 'Giant');
+
+  const jpSlotHex = (slot) => jp.data
+    .subarray(jpFamily.offset + slot * jpFamily.stride, jpFamily.offset + (slot + 1) * jpFamily.stride)
+    .subarray(0, jpFamily.stride)
+    .toString('hex')
+    .replace(/ff+$/, '')
+    .toUpperCase();
+  assert.equal(jpSlotHex(0), '6BE872');
+  assert.equal(jpSlotHex(157), '3F4E3F4D3F74');
+  assert.equal(jpSlotHex(186), '3F323F33');
 });

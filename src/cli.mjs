@@ -8,6 +8,7 @@ import { runBuild } from './commands/build.mjs';
 import { runParity } from './commands/parity.mjs';
 import { runModules } from './commands/modules.mjs';
 import { runCharacters } from './commands/characters.mjs';
+import { runText } from './commands/text.mjs';
 import { runTigers } from './commands/tigers.mjs';
 import { runInventory } from './commands/inventory.mjs';
 import { runGate } from './commands/gate.mjs';
@@ -30,6 +31,7 @@ Commands:
   modules              List module contracts; --preset=<name> resolves one
   characters discover  Fingerprint the character table location
   characters dump      Dump records from a confirmed candidate
+  text verify          Prove fixed-width text families round-trip byte-identically
   index:tigers         Index all 98 Tiger's Nest pages
   inventory            Summarize the patch/claim inventory
   gate tier1           Run the Tier 1 acceptance gate
@@ -49,6 +51,7 @@ Options:
   --offset=<hex>       Manual character-table offset
   --stride=<n>         Manual character-record stride
   --hp-offset=<n>      Manual HP field offset within a record
+  --write              Record generated proofs in db-<target>/text.json
   --json               Machine-readable output where supported
 
 ROM placement:
@@ -87,6 +90,11 @@ async function main() {
     const sub = positional[1];
     if (!sub) throw new Error('characters needs a subcommand: discover or dump.');
     finish(runCharacters(sub, targetsFrom(flags), flags));
+    return;
+  }
+  if (command === 'text') {
+    const sub = positional[1] ?? 'verify';
+    finish(runText(sub, targetsFrom(flags), flags));
     return;
   }
   if (command === 'gate') {

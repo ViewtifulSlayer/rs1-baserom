@@ -38,7 +38,7 @@
     "strict": false
   },
   "notes": [
-    "Japanese text encoding is not yet identified; see db-jp/text.json.",
-    "Character-table location is not yet confirmed; see db-jp/character-locator.json."
+    "The monster-name text family is located at 0x0E6340; see db-jp/text.json.",
+    "The character table is confirmed at 0x0F2208; see db-jp/character-locator.json."
   ]
 }

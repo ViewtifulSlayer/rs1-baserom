@@ -23,6 +23,8 @@
     "modules": "node src/cli.mjs modules",
     "characters:discover": "node src/cli.mjs characters discover",
     "characters:dump": "node src/cli.mjs characters dump",
+    "text:verify": "node src/cli.mjs text verify",
+    "text:verify:write": "node src/cli.mjs text verify --write",
     "index:tigers": "node src/cli.mjs index:tigers",
     "inventory": "node src/cli.mjs inventory",
     "gate:tier1": "node src/cli.mjs gate tier1",

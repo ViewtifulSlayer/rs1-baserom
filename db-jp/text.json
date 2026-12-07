@@ -1,16 +1,219 @@
 {
   "schemaVersion": 1,
   "target": "jp",
-  "status": "unlocated",
-  "encoding": "unknown",
-  "families": [],
+  "status": "located",
+  "encoding": "rs1-kana-kanji",
+  "families": [
+    {
+      "id": "jp-monster-names",
+      "label": "Monster name table",
+      "kind": "fixed-width-names",
+      "semantics": "192 monster names, one fixed-width slot per monster ID",
+      "offset": 942912,
+      "offsetHex": "0x0E6340",
+      "stride": 10,
+      "slotCount": 192,
+      "size": 1920,
+      "terminator": "0xFF",
+      "codec": "rs1-kana-kanji",
+      "confidence": 1,
+      "confirmedBy": [
+        "192/192 slots are non-empty and 0xFF-padded; one slot is exactly 10 bytes",
+        "slot-for-slot alignment with the 192-slot English monster table at 0x10A400",
+        "0x3F-prefixed kanji pairs match the aligned names Imperial Soldier, Pirate and Giant",
+        "rs1re.txt documents 0x00 EOT, 0xFF end and the marked-kana base offsets"
+      ],
+      "alignment": {
+        "target": "en",
+        "family": "en-monster-names",
+        "offset": 1090560,
+        "offsetHex": "0x10A400",
+        "stride": 16,
+        "slotCount": 192,
+        "nonEmptySlots": 192,
+        "slotCountMatch": true
+      },
+      "cribs": [
+        {
+          "slot": 0,
+          "en": "Zombie",
+          "rawHex": "6BE872",
+          "text": "ゾンビ",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 4,
+          "en": "Mud Golem",
+          "rawHex": "DAEE7066F6E5DC",
+          "text": "マッドゴーレム",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 11,
+          "en": "Froken",
+          "rawHex": "D7E6EEC4E8",
+          "text": "フロッケン",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 12,
+          "en": "Skeleton",
+          "rawHex": "C8C4E4CFE8",
+          "text": "スケレトン",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 157,
+          "en": "Imperial Soldier",
+          "rawHex": "3F4E3F4D3F74",
+          "text": "帝国兵",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 167,
+          "en": "Pirate",
+          "rawHex": "3F363FBB",
+          "text": "海賊",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 186,
+          "en": "Giant",
+          "rawHex": "3F323F33",
+          "text": "巨人",
+          "evidenceStatus": "corroborated"
+        }
+      ],
+      "roundTrip": true,
+      "proof": {
+        "method": "decode-reencode",
+        "codec": "rs1-kana-kanji",
+        "offset": 942912,
+        "offsetHex": "0x0E6340",
+        "endOffset": 944832,
+        "endOffsetHex": "0x0E6AC0",
+        "stride": 10,
+        "slotCount": 192,
+        "terminator": "0xFF",
+        "sourceSha256": "6809cfcdf845008aa5347e8620a8f6941121c72966b4251bc6efab28012b422e",
+        "encodedSha256": "6809cfcdf845008aa5347e8620a8f6941121c72966b4251bc6efab28012b422e",
+        "match": true,
+        "slots": {
+          "total": 192,
+          "nonEmpty": 192,
+          "empty": 0,
+          "full": 1,
+          "mismatched": 0,
+          "paddingErrors": 0,
+          "kanjiSlots": [
+            157,
+            167,
+            168,
+            186
+          ]
+        },
+        "glyphs": {
+          "kana-high": 201,
+          "kana": 918,
+          "kanji": 9
+        },
+        "bytes": {
+          "1": 1119,
+          "2": 9
+        },
+        "sourceBytes": 1920,
+        "encodedBytes": 1920,
+        "totalGlyphs": 1128,
+        "totalTokenBytes": 1137,
+        "maxGlyphs": 10,
+        "samples": [
+          {
+            "slot": 0,
+            "offset": 942912,
+            "offsetHex": "0x0E6340",
+            "rawHex": "6BE872",
+            "text": "{H6B}{GE8}{H72}",
+            "glyphs": 3,
+            "full": false
+          },
+          {
+            "slot": 1,
+            "offset": 942922,
+            "offsetHex": "0x0E634A",
+            "rawHex": "68F068F0",
+            "text": "{H68}{GF0}{H68}{GF0}",
+            "glyphs": 4,
+            "full": false
+          },
+          {
+            "slot": 2,
+            "offset": 942932,
+            "offsetHex": "0x0E6354",
+            "rawHex": "64F6E4",
+            "text": "{H64}{GF6}{GE4}",
+            "glyphs": 3,
+            "full": false
+          },
+          {
+            "slot": 3,
+            "offset": 942942,
+            "offsetHex": "0x0E635E",
+            "rawHex": "E573D0E8CF",
+            "text": "{GE5}{H73}{GD0}{GE8}{GCF}",
+            "glyphs": 5,
+            "full": false
+          },
+          {
+            "slot": 4,
+            "offset": 942952,
+            "offsetHex": "0x0E6368",
+            "rawHex": "DAEE7066F6E5DC",
+            "text": "{GDA}{GEE}{H70}{H66}{GF6}{GE5}{GDC}",
+            "glyphs": 7,
+            "full": false
+          },
+          {
+            "slot": 5,
+            "offset": 942962,
+            "offsetHex": "0x0E6372",
+            "rawHex": "BEE3C8C3",
+            "text": "{GBE}{GE3}{GC8}{GC3}",
+            "glyphs": 4,
+            "full": false
+          },
+          {
+            "slot": 6,
+            "offset": 942972,
+            "offsetHex": "0x0E637C",
+            "rawHex": "C6E87072F6C8CF",
+            "text": "{GC6}{GE8}{H70}{H72}{GF6}{GC8}{GCF}",
+            "glyphs": 7,
+            "full": false
+          },
+          {
+            "slot": 7,
+            "offset": 942982,
+            "offsetHex": "0x0E6386",
+            "rawHex": "73E47462F6",
+            "text": "{H73}{GE4}{H74}{H62}{GF6}",
+            "glyphs": 5,
+            "full": false
+          }
+        ]
+      }
+    }
+  ],
   "notes": [
-    "The SFC text path uses a custom character table; rs1re.txt documents town-string nibble handling but not the full map.",
-    "The first ROM session must locate at least one text family and complete a byte-identical round-trip before Tier 1 closes.",
-    "A located family needs roundTrip: true plus proof.sourceSha256 and proof.encodedSha256 that match; the gate rejects a bare boolean.",
-    "Do not assume Shift-JIS; the guide's Japanese is a modern transcription, not ROM text."
+    "The 192 slots align one-for-one with the English monster table at 0x10A400; both have 192 non-empty slots.",
+    "Text uses the RS1 glyph page documented by rs1re: 0x00 EOT, 0xFF terminator and padding, 0x01-0x3E and 0x40-0x7F marked kana, 0x80-0xFE plain kana, and 0x3F plus one byte for a kanji.",
+    "The high marked-kana range is the voiced set in the monster cribs (ガ, グ, ゴ, ジ, ゾ, ド, ビ, ブ, ベ, ボ); the low range and the exact mark identity remain font-relative.",
+    "Kana and kanji identities are only partially assigned. The cribs in this file are the confirmed subset; the codec preserves every byte.",
+    "This is not the town-block format: town blocks are 16-byte records with 0x00-terminated 10-byte strings. This family is a fixed-width 10-byte name table padded with 0xFF.",
+    "Proofs are generated by: node src/cli.mjs text verify --target=jp --write"
   ],
   "evidence": [
-    "tests/rs1_baserom_scratch/rs1re.txt"
+    "tests/rs1_baserom_scratch/rs1re.txt (town string decoder: 0x00 EOT, 0xFF end, kana ranges)",
+    "roms/romancing-saga-jp.sfc (0x0E6340-0x0E6ABF)",
+    "roms/romancing-saga-en.sfc (0x10A400-0x10AFFF alignment)"
   ]
 }
