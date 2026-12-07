@@ -270,7 +270,7 @@ Current state: `located` for both targets. The Tier 1 text criterion passes.
 |---|---|---|---|---|---|
 | `jp` | `jp-monster-names` | `0x0E6340`-`0x0E6ABF` | 192 x 10 B | 192 non-empty, 1 full | `rs1-kana-kanji` |
 | `jp` | `jp-item-technique-names` | `0x0E4A20`-`0x0E5DCF` | 504 x 10 B | 471 non-empty, 33 empty, 20 full | `rs1-kana-kanji` |
-| `jp` | `jp-town-blocks` | `0xC8040` pointer table; `0xC80D0`-`0xC85DF` blocks | 16 pointers + 65 unique 16 B blocks (81 record slots) | 65 blocks, 16 EOB | `rs1-town` |
+| `jp` | `jp-town-blocks` | `0xC8040` pointer table; `0xC80D0`-`0xC85DF` blocks | 16 pointers + 65 x 16 B blocks | 65 data blocks + 16 EOB (81 slots) | `rs1-town` |
 | `en` | `en-monster-names` | `0x10A400`-`0x10AFFF` | 192 x 16 B | 192 non-empty, 3 full | `ddst-latin` |
 | `en` | `en-item-technique-names` | `0x108000`-`0x109F7F` | 504 x 16 B | 471 non-empty, 33 empty, 11 full | `ddst-latin` |
 
@@ -404,7 +404,8 @@ recorded in `db-jp/text.json`.
 preserve the other.
 
 **Map capture.** A paused Mode 1 inn frame renders from raw Mesen2 PPU dumps at
-57,004 / 57,344 pixels identical (99.41 percent) with `artifacts/render-ppu-frame.py`.
+56,889 / 57,344 pixels identical (99.21 percent) with
+`artifacts/render-ppu-frame.py`; two small sprite regions remain.
 The full town atlas is deferred until there is one save state per map, the renderer is
 moved out of gitignored `artifacts/`, and the 64x64 BG3 layout and window overlay are
 implemented.
