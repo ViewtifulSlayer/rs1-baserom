@@ -56,7 +56,10 @@ export function runPreflight(targets, flags = {}) {
       kv('ROM size code', `${loaded.header.romSizeCodeHex} (${loaded.header.romSizeBytes ? `${(loaded.header.romSizeBytes / KiB).toFixed(0)} KiB declared` : 'unknown'})`);
       kv('SRAM', `${loaded.header.sramSizeCodeHex} (${loaded.header.sramSizeBytes} bytes)`);
       kv('Country / version', `${loaded.header.countryCode} / ${loaded.header.version}`);
-      kv('Checksum', `0x${loaded.header.checksum.toString(16).toUpperCase().padStart(4, '0')} ${loaded.header.checksumValid ? '(valid)' : '(mismatch)'}`);
+      const checksumStatus = loaded.header.checksumValid
+        ? `(valid${loaded.header.checksumVariant ? `, ${loaded.header.checksumVariant}` : ''})`
+        : '(mismatch)';
+      kv('Checksum', `0x${loaded.header.checksum.toString(16).toUpperCase().padStart(4, '0')} ${checksumStatus}`);
       kv('Reset vector', `0x${loaded.header.vectors.emulation.reset.toString(16).toUpperCase().padStart(4, '0')}`);
       kv('NMI / IRQ', `0x${loaded.header.vectors.native.nmi.toString(16).toUpperCase().padStart(4, '0')} / 0x${loaded.header.vectors.native.irq.toString(16).toUpperCase().padStart(4, '0')}`);
       if (loaded.detected.length > 1) {

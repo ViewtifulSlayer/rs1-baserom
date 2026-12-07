@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { after } from 'node:test';
@@ -8,8 +8,10 @@ import { buildRegions, loadRegionSpec, regionStats } from '../lib/regions.mjs';
 import { extractTo, rebuildFrom, applyPatches } from '../lib/pipeline.mjs';
 import { loadModules, loadPresets, resolvePreset } from '../lib/modules.mjs';
 import { discoverCharacterTable, dumpCharacterTable, loadSeed } from '../lib/characters.mjs';
+import { ROOT } from '../lib/io.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'rs1-baserom-'));
+const jpRomPath = join(ROOT, 'roms', 'romancing-saga-jp.sfc');
 after(() => rmSync(work, { recursive: true, force: true }));
 
 function makeSyntheticRom() {
@@ -34,6 +36,18 @@ function makeSyntheticRom() {
   for (const byte of rom) sum = (sum + byte) & 0xFFFF;
   rom.writeUInt16LE(sum, 0x7FDE);
   rom.writeUInt16LE((~sum) & 0xFFFF, 0x7FDC);
+  return rom;
+}
+
+function makeFullFileChecksumRom() {
+  const rom = makeSyntheticRom();
+  rom.fill(0, 0x7FDC, 0x7FE0);
+  let sum = 0;
+  for (const byte of rom) sum = (sum + byte) & 0xFFFF;
+  // The four bytes of a one's-complement pair sum to 0x1FE.
+  const checksum = (sum + 0x1FE) & 0xFFFF;
+  rom.writeUInt16LE(checksum, 0x7FDE);
+  rom.writeUInt16LE((~checksum) & 0xFFFF, 0x7FDC);
   return rom;
 }
 
@@ -65,6 +79,41 @@ test('synthetic LoROM preflight and byte-perfect extract/rebuild', () => {
   assert.equal(report.byteIdentical, true);
   assert.equal(report.sha256, loaded.sha256);
   assert.deepEqual(readFileSync(rebuilt), rom);
+});
+
+test('full-file checksum variant is accepted', () => {
+  const romPath = join(work, 'synthetic-full-file.sfc');
+  writeFileSync(romPath, makeFullFileChecksumRom());
+  const loaded = loadTarget('jp', { rom: romPath });
+
+  assert.equal(loaded.header.checksumSums.sumAsIs, loaded.header.checksum);
+  assert.notEqual(loaded.header.checksumSums.sumZeroed, loaded.header.checksum);
+  assert.notEqual(loaded.header.checksumSums.sumFF, loaded.header.checksum);
+  assert.equal(loaded.header.checksumVariant, 'full-file');
+  assert.equal(loaded.header.checksumValid, true);
+
+  const validation = validateTarget(loaded);
+  assert.equal(validation.ok, true, validation.errors.join('; '));
+  assert.ok(!validation.warnings.some((warning) => warning.startsWith('Stored checksum')));
+});
+
+test('known-good JP v1.1 dump uses the full-file checksum variant', {
+  skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
+}, () => {
+  const loaded = loadTarget('jp', { rom: jpRomPath });
+
+  assert.equal(loaded.crc32, '9684526D');
+  assert.equal(loaded.sha256, 'c4f6339bc8ca41874cfb2922018da5ff695e9208e00c94e3abfdd7907fa04c8b');
+  assert.equal(loaded.header.checksum, 0xE893);
+  assert.equal(loaded.header.checksumComplement, 0x176C);
+  assert.equal(loaded.header.checksumSums.sumZeroed, 0xE695);
+  assert.equal(loaded.header.checksumSums.sumFF, 0xEA91);
+  assert.equal(loaded.header.checksumSums.sumAsIs, 0xE893);
+  assert.equal(loaded.header.checksumVariant, 'full-file');
+  assert.equal(loaded.header.checksumValid, true);
+
+  const validation = validateTarget(loaded);
+  assert.ok(!validation.warnings.some((warning) => warning.startsWith('Stored checksum')));
 });
 
 test('rebuild refuses a modified region file', () => {

@@ -26,13 +26,15 @@ export function checksumSums(data, headerOffset) {
   const zeroStart = headerOffset + 0x1C;
   let sumZeroed = 0;
   let sumFF = 0;
+  let sumAsIs = 0;
   for (let i = 0; i < data.length; i += 1) {
     const byte = data[i];
     const inChecksumFields = i >= zeroStart && i < zeroStart + 4;
     sumZeroed += inChecksumFields ? 0 : byte;
     sumFF += inChecksumFields ? 0xFF : byte;
+    sumAsIs += byte;
   }
-  return { sumZeroed: sumZeroed & 0xFFFF, sumFF: sumFF & 0xFFFF };
+  return { sumZeroed: sumZeroed & 0xFFFF, sumFF: sumFF & 0xFFFF, sumAsIs: sumAsIs & 0xFFFF };
 }
 
 export function parseHeaderAt(data, offset, mode) {
@@ -64,8 +66,13 @@ export function parseHeaderAt(data, offset, mode) {
     }
   };
 
-  const { sumZeroed, sumFF } = checksumSums(data, offset);
-  const checksumValid = checksum === sumZeroed || checksum === sumFF;
+  const { sumZeroed, sumFF, sumAsIs } = checksumSums(data, offset);
+  let checksumVariant = null;
+  if (checksum === sumZeroed) checksumVariant = 'zeroed';
+  else if (checksum === sumFF) checksumVariant = 'ff';
+  // Romancing SaGa's JP releases checksum the full file, including these fields.
+  else if (checksum === sumAsIs) checksumVariant = 'full-file';
+  const checksumValid = checksumVariant !== null;
   const complementValid = ((checksum ^ 0xFFFF) & 0xFFFF) === checksumComplement;
 
   return {
@@ -90,8 +97,9 @@ export function parseHeaderAt(data, offset, mode) {
     checksum,
     checksumComplement,
     checksumValid,
+    checksumVariant,
     complementValid,
-    checksumSums: { sumZeroed, sumFF },
+    checksumSums: { sumZeroed, sumFF, sumAsIs },
     vectors
   };
 }
@@ -213,7 +221,7 @@ export function validateTarget(loaded) {
   softExpectation('version', header.version, expectations.version, warnings);
 
   if (!header.checksumValid) {
-    warnings.push(`Stored checksum 0x${header.checksum.toString(16).toUpperCase()} does not match the computed sum (zeroed: 0x${header.checksumSums.sumZeroed.toString(16).toUpperCase()}, ff: 0x${header.checksumSums.sumFF.toString(16).toUpperCase()}).`);
+    warnings.push(`Stored checksum 0x${header.checksum.toString(16).toUpperCase()} does not match the computed sum (zeroed: 0x${header.checksumSums.sumZeroed.toString(16).toUpperCase()}, ff: 0x${header.checksumSums.sumFF.toString(16).toUpperCase()}, full-file: 0x${header.checksumSums.sumAsIs.toString(16).toUpperCase()}).`);
   }
   if (!header.complementValid) {
     warnings.push('Checksum complement does not invert the checksum.');
@@ -249,6 +257,7 @@ export function romSummary(loaded) {
       checksum: loaded.header.checksum,
       checksumComplement: loaded.header.checksumComplement,
       checksumValid: loaded.header.checksumValid,
+      checksumVariant: loaded.header.checksumVariant,
       complementValid: loaded.header.complementValid,
       resetVector: loaded.header.vectors.emulation.reset,
       nmiVector: loaded.header.vectors.native.nmi,

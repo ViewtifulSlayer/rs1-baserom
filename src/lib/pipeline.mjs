@@ -67,7 +67,8 @@ export function extractTo(loaded, regions, outDir) {
       countryCode: loaded.header.countryCode,
       version: loaded.header.version,
       checksum: loaded.header.checksum,
-      checksumValid: loaded.header.checksumValid
+      checksumValid: loaded.header.checksumValid,
+      checksumVariant: loaded.header.checksumVariant
     },
     regions: manifestRegions
   };

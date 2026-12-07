@@ -160,9 +160,11 @@ Run `preflight` against each target before any other ROM work. It records:
 - Headerless size, copier header presence, SHA-256 and CRC32.
 - LoROM/HiROM candidate scoring and the selected header.
 - Title, map mode, ROM type, ROM size code, SRAM size code, country and version.
-- Checksum, complement and both checksum sums.
+- Checksum, complement, both standard checksum sums, and the full-file sum.
 - Native and emulation vectors, including reset.
 - Warnings where the header disagrees with the declared target.
+
+The verifier accepts three checksum conventions: fields zeroed, fields set to `0xFF`, and the full-file sum including the fields. Romancing SaGa's JP releases use the full-file variant.
 
 A checksum mismatch is a warning, not an automatic failure: patched and expanded ROMs may carry a stale checksum. A wrong title or a size outside the declared range is an error.
 
@@ -183,7 +185,7 @@ Acceptance for each target:
 3. `verify` rechecks every region hash.
 4. A deliberately modified region file is refused, not silently rebuilt.
 
-The repository test proves this on a synthetic 1 MiB LoROM with a valid header and checksum. The test does not use a copyrighted ROM.
+The repository test proves this on a synthetic 1 MiB LoROM with a valid header and checksum. It also verifies the known-good JP v1.1 dump when that ROM is present locally; the check is skipped in CI because ROMs are not committed.
 
 ### 5.4 Character table dump
 
