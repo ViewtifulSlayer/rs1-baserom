@@ -1,6 +1,6 @@
 # RS1 Baserom Runbook
 
-Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and a proven 192-slot monster-name family in both targets. The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
+Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and five proven text families (JP monster, item and town; EN monster and item). The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
 
 This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
 
@@ -270,7 +270,7 @@ Current state: `located` for both targets. The Tier 1 text criterion passes.
 |---|---|---|---|---|---|
 | `jp` | `jp-monster-names` | `0x0E6340`-`0x0E6ABF` | 192 x 10 B | 192 non-empty, 1 full | `rs1-kana-kanji` |
 | `jp` | `jp-item-technique-names` | `0x0E4A20`-`0x0E5DCF` | 504 x 10 B | 471 non-empty, 33 empty, 20 full | `rs1-kana-kanji` |
-| `jp` | `jp-town-blocks` | `0xC8040` pointer table; `0xC80D0`-`0xC85DF` blocks | 16 pointers + 65 x 16 B blocks | 65 blocks, 16 EOB | `rs1-town` |
+| `jp` | `jp-town-blocks` | `0xC8040` pointer table; `0xC80D0`-`0xC85DF` blocks | 16 pointers + 65 unique 16 B blocks (81 record slots) | 65 blocks, 16 EOB | `rs1-town` |
 | `en` | `en-monster-names` | `0x10A400`-`0x10AFFF` | 192 x 16 B | 192 non-empty, 3 full | `ddst-latin` |
 | `en` | `en-item-technique-names` | `0x108000`-`0x109F7F` | 504 x 16 B | 471 non-empty, 33 empty, 11 full | `ddst-latin` |
 
@@ -322,7 +322,7 @@ Completed text targets:
 Remaining text work is content-level, not Tier 1 gating:
 
 - Assign the JP town tile identities if decoded names are needed. The town strings use a separate tile page, so do not assume the name-page glyph map applies. The fonts are compressed in ROM, so that page has to be read from a live map screen that is displaying labels; the capture and contact-sheet scripts are under `tests/rs1_baserom_scratch/`.
-- Index the separate 5-byte country/town-symbol block family at `0xC8060` if overworld symbols become a target.
+- The separate 5-byte country/town-symbol family at `0xC8060` is structurally verified: 16 pointers, 42 records (7 country strings, 35 town symbols), identities not decoded and not yet recorded in `db-jp/text.json`. See 5.10.
 - The Tier 1 gate requires at least one family per target with `roundTrip: true` and matching source/encoded hashes; both targets exceed that.
 
 ### 5.6 Tiger's Nest manifest
@@ -380,6 +380,34 @@ The Tiger's Nest manifest is metadata only. Do not publish its source HTML, text
 8. Require a valid inventory and a clean project check.
 
 Exit codes: 0 passed, 1 failed, 2 blocked. A blocked gate means an input is missing, not that the implementation failed.
+
+### 5.10 Overworld labels and map capture (non-gating)
+
+Two text-adjacent items sit outside the Tier 1 gate.
+
+**Country and town symbols at `0xC8060`.** `WriteCountryString` (`0x00EC0A`-`0x00EC9F`)
+reads the map number from `$1681`, indexes 16 little-endian word pointers at `$198060`
+(`0xC8060`), then walks 5-byte records at file offset `0xC0000 + pointer` (bank `$19`
+exposes ROM from `$8000`, so do not use `0xC8000 + pointer`). Record layout: `+0` is
+`0xFF` at end of list, `0xFE` starts a country string, any other value is a town-symbol
+condition mask; `+1` is the character count or mask; `+2` is tile H; `+3` is tile V;
+`+4` is ObjName, the OAM tile base.
+
+JP v1.1 holds 42 records across the 16 maps: 7 country strings and 35 town symbols.
+Maps 2, 5, 6, 7 and 10 are empty; maps 0 and 1 share a byte-identical country record.
+The structure is verified, the glyph identities are not. The `+4` byte is already an
+OAM tile number, so do not decode it with `rs1-kana-kanji`; read the page from VRAM at
+`0x100 + ObjName`, using 2N consecutive tiles per country string. The family is not yet
+recorded in `db-jp/text.json`.
+
+`0xC8060` follows the 16 town-block pointers at `0xC8040`. Any edit to one table must
+preserve the other.
+
+**Map capture.** A paused Mode 1 inn frame renders from raw Mesen2 PPU dumps at
+57,004 / 57,344 pixels identical (99.41 percent) with `artifacts/render-ppu-frame.py`.
+The full town atlas is deferred until there is one save state per map, the renderer is
+moved out of gitignored `artifacts/`, and the 64x64 BG3 layout and window overlay are
+implemented.
 
 ## 6. Tier 2: Bugfix
 
@@ -633,10 +661,16 @@ Do not ship a later label while an earlier gate is open.
 
 ## 12. Open decisions
 
-1. Exact JP v1.1 CRC32 and header values; recorded on first preflight.
-2. Exact EN patch version and expanded size; recorded on first preflight.
-3. Character table offset, stride and record layout; resolved by discovery plus confirmation.
-4. Text codec for JP and EN; resolved by the first located family.
+1. Exact JP v1.1 CRC32 and header values; recorded on first preflight. **Resolved:**
+   CRC32 `9684526D` and SHA-256 pinned in `db-jp/config.json`.
+2. Exact EN patch version and expanded size; recorded on first preflight. **Resolved:**
+   DDSTranslation v1.2, 1,574,864 B, CRC32 `BAAA8625`, SHA-256 `e70f37fe...`,
+   recorded in `artifacts/text-en.json`; not yet pinned in `db-en/config.json`.
+3. Character table offset, stride and record layout; resolved by discovery plus
+   confirmation. **Resolved:** `0x0F2208`, stride 64, 60 slots, `layout-v1`,
+   confidence 1.
+4. Text codec for JP and EN; resolved by the first located family. **Resolved:**
+   `rs1-kana-kanji`, `rs1-town` and `ddst-latin`; five families round-trip.
 5. The four B-side characters; resolved after the dump.
 6. Purse upgrade cost and cap; resolved in the economy module.
 7. SRAM target and whether the 16 KB gate uses Fated as a comparison or an independent implementation.
@@ -646,10 +680,14 @@ Do not ship a later label while an earlier gate is open.
 
 ## 13. First work sessions
 
-1. Place both ROMs, run preflight, record CRC32 and SHA-256.
-2. Extract and rebuild both; close the byte-perfect half of the Tier 1 gate.
-3. Run `characters discover`, confirm the table with class and equipment fields, dump both targets.
-4. Locate one text family per target and prove a byte-identical round-trip.
+Items 1-4 are complete as of 2026-12-07; items 5-10 remain in order.
+
+1. Place both ROMs, run preflight, record CRC32 and SHA-256. **Done.**
+2. Extract and rebuild both; close the byte-perfect half of the Tier 1 gate. **Done.**
+3. Run `characters discover`, confirm the table with class and equipment fields, dump
+   both targets. **Done:** `0x0F2208`, stride 64, 60 slots.
+4. Locate one text family per target and prove a byte-identical round-trip. **Done:**
+   five families across both targets.
 5. Deep-extract Tiger pages 81, 82, 126, 117 and 118 into validation fixtures.
 6. Reproduce the Gray duplicate bug and decide Tier 2 versus protagonist regression.
 7. Locate the QoL hooks: movement speed, encounter accumulator, text delay.
