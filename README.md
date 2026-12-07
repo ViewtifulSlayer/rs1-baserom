@@ -1,4 +1,4 @@
-# RS1 Baserom
+# Romancing SaGa 1 Baserom
 
 ![IMAGE](https://i.ibb.co/mV3xY3bh/RS-Baserom.png)
 
