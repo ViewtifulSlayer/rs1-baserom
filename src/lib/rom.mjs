@@ -194,6 +194,26 @@ function softExpectation(name, actual, expected, problems) {
   if (!matches) problems.push(`${name}: expected ${expectedList.join(' or ')}, found ${actual}`);
 }
 
+export function validateKnownIdentity(loaded) {
+  const errors = [];
+  const romConfig = loaded.config?.rom ?? {};
+  const knownCrc32 = (romConfig.knownCrc32 ?? []).map((value) => String(value).toUpperCase());
+  const knownSha256 = (romConfig.knownSha256 ?? []).map((value) => String(value).toLowerCase());
+  const identityStatus = romConfig.identityStatus ?? 'unverified';
+
+  if (identityStatus === 'verified' && (knownCrc32.length === 0 || knownSha256.length === 0)) {
+    errors.push('Target identity is marked verified but knownCrc32 and knownSha256 are not both pinned.');
+  }
+  if (knownCrc32.length > 0 && !knownCrc32.includes(String(loaded.crc32).toUpperCase())) {
+    errors.push(`CRC32 ${loaded.crc32} is not pinned for this target (expected ${knownCrc32.join(' or ')}).`);
+  }
+  if (knownSha256.length > 0 && !knownSha256.includes(String(loaded.sha256).toLowerCase())) {
+    errors.push(`SHA-256 ${loaded.sha256} is not pinned for this target (expected ${knownSha256.join(' or ')}).`);
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
 export function validateTarget(loaded) {
   const { config, header, data } = loaded;
   const errors = [];
@@ -237,6 +257,7 @@ export function romSummary(loaded) {
   return {
     target: loaded.target,
     label: loaded.label,
+    identityStatus: loaded.config.rom.identityStatus ?? 'unverified',
     path: loaded.path,
     size: loaded.size,
     sizeHex: loaded.sizeHex,

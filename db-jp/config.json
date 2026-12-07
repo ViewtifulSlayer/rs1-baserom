@@ -9,12 +9,13 @@
     "expectedSize": 1048576,
     "sizeRange": [1048576, 1048576],
     "allowCopierHeader": true,
-    "knownCrc32": [],
-    "identityStatus": "unverified",
+    "knownCrc32": ["9684526D"],
+    "knownSha256": ["c4f6339bc8ca41874cfb2922018da5ff695e9208e00c94e3abfdd7907fa04c8b"],
+    "identityStatus": "verified",
     "notes": [
       "8 Mbit LoROM, 64 Kbit SRAM.",
       "v1.0 and v1.1 exist; this target is v1.1.",
-      "CRC32 is recorded by the first successful preflight rather than guessed."
+      "CRC32 and SHA-256 are pinned from the No-Intro Rev 1 entry; preflight rejects a mismatch."
     ]
   },
   "mapping": {

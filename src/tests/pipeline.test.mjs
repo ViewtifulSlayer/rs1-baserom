@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { after } from 'node:test';
-import { loadTarget, validateTarget } from '../lib/rom.mjs';
+import { loadTarget, validateKnownIdentity, validateTarget } from '../lib/rom.mjs';
 import { buildRegions, loadRegionSpec, regionStats } from '../lib/regions.mjs';
 import { extractTo, rebuildFrom, applyPatches } from '../lib/pipeline.mjs';
 import { loadModules, loadPresets, resolvePreset } from '../lib/modules.mjs';
@@ -97,6 +97,49 @@ test('full-file checksum variant is accepted', () => {
   assert.ok(!validation.warnings.some((warning) => warning.startsWith('Stored checksum')));
 });
 
+test('pinned identity accepts matching hashes and rejects mismatches', () => {
+  const config = {
+    rom: {
+      identityStatus: 'verified',
+      knownCrc32: ['9684526D'],
+      knownSha256: ['c4f6339bc8ca41874cfb2922018da5ff695e9208e00c94e3abfdd7907fa04c8b']
+    }
+  };
+  const loaded = {
+    config,
+    crc32: '9684526D',
+    sha256: 'c4f6339bc8ca41874cfb2922018da5ff695e9208e00c94e3abfdd7907fa04c8b'
+  };
+  assert.equal(validateKnownIdentity(loaded).ok, true);
+
+  const caseInsensitive = {
+    ...loaded,
+    crc32: '9684526d',
+    sha256: loaded.sha256.toUpperCase()
+  };
+  assert.equal(validateKnownIdentity(caseInsensitive).ok, true);
+
+  const mismatched = validateKnownIdentity({
+    ...loaded,
+    crc32: 'DEADBEEF',
+    sha256: '0'.repeat(64)
+  });
+  assert.equal(mismatched.ok, false);
+  assert.equal(mismatched.errors.length, 2);
+  assert.match(mismatched.errors[0], /CRC32/);
+  assert.match(mismatched.errors[1], /SHA-256/);
+});
+
+test('verified identity requires both pinned hashes', () => {
+  const result = validateKnownIdentity({
+    config: { rom: { identityStatus: 'verified' } },
+    crc32: '9684526D',
+    sha256: 'c4f6339bc8ca41874cfb2922018da5ff695e9208e00c94e3abfdd7907fa04c8b'
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.errors[0], /knownCrc32 and knownSha256/);
+});
+
 test('known-good JP v1.1 dump uses the full-file checksum variant', {
   skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
 }, () => {
@@ -112,6 +155,8 @@ test('known-good JP v1.1 dump uses the full-file checksum variant', {
   assert.equal(loaded.header.checksumVariant, 'full-file');
   assert.equal(loaded.header.checksumValid, true);
 
+  const identity = validateKnownIdentity(loaded);
+  assert.equal(identity.ok, true, identity.errors.join('; '));
   const validation = validateTarget(loaded);
   assert.ok(!validation.warnings.some((warning) => warning.startsWith('Stored checksum')));
 });

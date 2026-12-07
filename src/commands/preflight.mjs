@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { boolFlag } from '../lib/io.mjs';
 import { writeJson, PATHS } from '../lib/io.mjs';
-import { loadTarget, romSummary, validateTarget } from '../lib/rom.mjs';
+import { loadTarget, romSummary, validateKnownIdentity, validateTarget } from '../lib/rom.mjs';
 import { blocked, heading, info, kv, ok, printJson, rule, warn } from '../lib/report.mjs';
 
 const KiB = 1024;
@@ -34,6 +34,9 @@ export function runPreflight(targets, flags = {}) {
     }
 
     const validation = validateTarget(loaded);
+    const identity = validateKnownIdentity(loaded);
+    validation.errors.push(...identity.errors);
+    validation.ok = validation.errors.length === 0;
     if (!validation.ok) okAll = false;
     const summary = romSummary(loaded);
     results.push({ target, status: validation.ok ? 'ok' : 'failed', summary, validation });
@@ -46,6 +49,7 @@ export function runPreflight(targets, flags = {}) {
 
     if (!json) {
       kv('Path', loaded.path);
+      kv('Identity', identity.ok ? (loaded.config.rom.identityStatus ?? 'unverified') : 'mismatch');
       kv('Size', `${loaded.size} bytes (${(loaded.size / KiB).toFixed(0)} KiB)${loaded.copierHeader ? `, stripped ${loaded.copierHeaderBytes}-byte copier header` : ', no copier header'}`);
       kv('SHA-256', loaded.sha256);
       kv('CRC32', loaded.crc32);

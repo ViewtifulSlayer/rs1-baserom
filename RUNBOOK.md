@@ -166,6 +166,8 @@ Run `preflight` against each target before any other ROM work. It records:
 
 The verifier accepts three checksum conventions: fields zeroed, fields set to `0xFF`, and the full-file sum including the fields. Romancing SaGa's JP releases use the full-file variant.
 
+The JP target pins CRC32 `9684526D` and its SHA-256 in `db-jp/config.json`. A mismatch against a pinned identity is an error.
+
 A checksum mismatch is a warning, not an automatic failure: patched and expanded ROMs may carry a stale checksum. A wrong title or a size outside the declared range is an error.
 
 Output: `artifacts/preflight-<target>.json`.
