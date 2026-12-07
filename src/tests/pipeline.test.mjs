@@ -9,6 +9,7 @@ import { extractTo, rebuildFrom, applyPatches } from '../lib/pipeline.mjs';
 import { loadModules, loadPresets, resolvePreset } from '../lib/modules.mjs';
 import { discoverCharacterTable, dumpCharacterTable, loadSeed } from '../lib/characters.mjs';
 import { ROOT } from '../lib/io.mjs';
+import { runCheck } from '../commands/check.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'rs1-baserom-'));
 const jpRomPath = join(ROOT, 'roms', 'romancing-saga-jp.sfc');
@@ -175,6 +176,14 @@ test('rebuild refuses a modified region file', () => {
   writeFileSync(target, bytes);
 
   assert.throws(() => rebuildFrom(join(extracted), join(work, 'drift.sfc')), /hash changed/);
+});
+
+test('project check exposes sections for gate consumers', () => {
+  const result = runCheck({ json: true, silent: true });
+  assert.equal(result.ok, true, result.errors.join('; '));
+  assert.equal(result.sections.tigers.complete, true);
+  assert.equal(result.sections.tigers.pageCount, 98);
+  assert.ok(result.sections.inventory.entries >= 20);
 });
 
 test('preset resolution closes dependencies and keeps exclusivity', () => {

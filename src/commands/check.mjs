@@ -214,7 +214,7 @@ export function runCheck(flags = {}) {
 
   if (json) {
     if (!silent) printJson(result);
-    return { ok: result.ok, errors, warnings };
+    return { ok: result.ok, errors, warnings, sections };
   }
 
   heading('Project check');
@@ -231,5 +231,5 @@ export function runCheck(flags = {}) {
   for (const error of errors) warn(error);
   if (result.ok) ok('Project data is internally consistent.');
   else info('Fix the errors above; warnings are expected while the ROM map is unmapped.');
-  return { ok: result.ok, errors, warnings };
+  return { ok: result.ok, errors, warnings, sections };
 }
