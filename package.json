@@ -1,0 +1,32 @@
+{
+  "name": "@gaialabs/rs1-baserom",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Romancing SaGa (SFC) base ROM: five-tier extraction, rebuild, restoration and expansion toolchain",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "preflight": "node src/cli.mjs preflight",
+    "preflight:jp": "node src/cli.mjs preflight --target=jp",
+    "preflight:en": "node src/cli.mjs preflight --target=en",
+    "extract": "node src/cli.mjs extract --target=all",
+    "extract:jp": "node src/cli.mjs extract --target=jp",
+    "extract:en": "node src/cli.mjs extract --target=en",
+    "rebuild": "node src/cli.mjs rebuild --target=all",
+    "rebuild:jp": "node src/cli.mjs rebuild --target=jp",
+    "rebuild:en": "node src/cli.mjs rebuild --target=en",
+    "verify": "node src/cli.mjs verify --target=all",
+    "build": "node src/cli.mjs build",
+    "parity": "node src/cli.mjs parity",
+    "modules": "node src/cli.mjs modules",
+    "characters:discover": "node src/cli.mjs characters discover",
+    "characters:dump": "node src/cli.mjs characters dump",
+    "index:tigers": "node src/cli.mjs index:tigers",
+    "inventory": "node src/cli.mjs inventory",
+    "gate:tier1": "node src/cli.mjs gate tier1",
+    "check": "node src/cli.mjs check",
+    "test": "node --test src/tests/pipeline.test.mjs"
+  }
+}

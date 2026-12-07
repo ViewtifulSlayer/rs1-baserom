@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "target": "jp",
+  "status": "unlocated",
+  "encoding": "unknown",
+  "families": [],
+  "notes": [
+    "The SFC text path uses a custom character table; rs1re.txt documents town-string nibble handling but not the full map.",
+    "The first ROM session must locate at least one text family and complete a byte-identical round-trip before Tier 1 closes.",
+    "A located family needs roundTrip: true plus proof.sourceSha256 and proof.encodedSha256 that match; the gate rejects a bare boolean.",
+    "Do not assume Shift-JIS; the guide's Japanese is a modern transcription, not ROM text."
+  ],
+  "evidence": [
+    "tests/rs1_baserom_scratch/rs1re.txt"
+  ]
+}

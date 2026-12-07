@@ -1,0 +1,98 @@
+# RS1 Baserom
+
+Romancing SaGa (Super Famicom) base-ROM workspace: a five-tier extraction, rebuild, restoration and expansion toolchain.
+
+- Canonical targets: clean Japanese v1.1 and the English-patched expanded Rev 1. Both are equal build targets; neither is a byte source for the other.
+- No runtime dependencies. Node 20 or newer.
+- ROM images are never committed, downloaded or redistributed.
+
+The full procedure is in [RUNBOOK.md](RUNBOOK.md).
+
+## Status
+
+| Tier | State | What exists |
+|---|---|---|
+| 1 Foundation | Scaffolded, gate blocked | Preflight, region partition, byte-perfect rebuild, character-table discovery, Tiger manifest, patch inventory |
+| 2 Bugfix | Contract only | `modules/fixes`, acceptance criteria, no patches |
+| 3 QoL | Contract only | `modules/qol`, optional Fated-parity randomizer contract |
+| 4 SFC Restoration | Contract only | Core, world and magic module contracts |
+| 5 Expansion | Contract only | Systems, protagonists, Minstrel, economy contracts |
+
+Tier 1 is not complete until both ROMs are present and the Tier 1 gate passes. The gate also requires a located text family with a byte-identical round-trip, which cannot be done without a ROM.
+
+No B-side protagonist ID has been assigned. The real character table must be dumped first.
+
+## Source rights
+
+The Tiger's Nest manifest records only page identity, provenance, hashes and derived metrics. It does not reproduce article text, tables, formulas, images, section headings or Japanese page titles. See [NOTICE.md](NOTICE.md) for the source's rights statement, the ROM-derived data policy and the removal process.
+
+## Quick start
+
+```bash
+cd projects/current/rs1-baserom
+
+# Validate all project data without a ROM
+node src/cli.mjs check
+
+# Build the 98-page Tiger's Nest factual manifest
+node src/cli.mjs index:tigers
+
+# Put the ROMs here (gitignored):
+#   roms/romancing-saga-jp.sfc
+#   roms/romancing-saga-en.sfc
+# Or pass --rom=<path>, or set RS1_ROM_JP / RS1_ROM_EN.
+
+node src/cli.mjs preflight
+node src/cli.mjs extract
+node src/cli.mjs rebuild
+node src/cli.mjs characters discover
+node src/cli.mjs gate tier1
+
+# Plan any preset without a ROM
+node src/cli.mjs build --preset=expansion --dry-run
+
+# Tests use a synthetic LoROM fixture, not a copyrighted ROM
+npm test
+```
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `preflight` | ROM size, header, mapping, checksum, vectors, hashes |
+| `extract` | Split the ROM into a complete, non-overlapping region partition |
+| `rebuild` | Concatenate regions and refuse to write if the hash drifts |
+| `verify` | Recheck region hashes and rebuilt output |
+| `build --preset=<name>` | Compose modules; `--dry-run` writes a plan only |
+| `parity` | Compare JP and EN structural maps |
+| `modules` | List contracts; `--preset=<name>` resolves dependencies and conflicts |
+| `characters discover` | Fingerprint the character table with the 25 known HP values |
+| `characters dump` | Dump records from a candidate or confirmed locator |
+| `index:tigers` | Build the 98-page factual manifest (no article text, headings or local paths) |
+| `inventory` | Summarize the patch and claim inventory |
+| `gate tier1` | Run the Tier 1 acceptance gate |
+| `check` | Validate schemas, modules, presets, regions, seed data and inventory |
+
+Add `--json` for machine-readable output where supported.
+
+## Layout
+
+```
+db-common/      tiers, presets, schemas, character seed
+db-jp/          JP config, region map, character locator, text map
+db-en/          EN config, region map, character locator, text map
+modules/        one contract per module; no module is implemented yet
+references/     Tiger manifest, patch inventory, Fated behavior log
+src/lib/        ROM, region, module, pipeline, character, Tiger logic
+src/commands/   CLI command handlers
+src/tests/      synthetic-ROM tests
+```
+
+Generated output goes to `extracted/`, `rebuilt/`, `build/` and `artifacts/`; all are gitignored.
+
+## ROM policy
+
+- JP v1.1: 8 Mbit LoROM, 64 Kbit SRAM, 1 MiB headerless.
+- EN: English-patched expanded Rev 1 (DDSTranslation v1.2); size is recorded by preflight, not assumed.
+- A 512-byte copier header is stripped for analysis and recorded for exact rebuilds.
+- The JP and EN targets are extracted independently. JP offsets are never assumed valid for EN.

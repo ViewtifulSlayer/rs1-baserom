@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "target": "jp",
+  "label": "Japanese SFC v1.1 (clean)",
+  "role": "Canonical offset and JP-patch target",
+  "rom": {
+    "defaultPath": "roms/romancing-saga-jp.sfc",
+    "envVar": "RS1_ROM_JP",
+    "expectedSize": 1048576,
+    "sizeRange": [1048576, 1048576],
+    "allowCopierHeader": true,
+    "knownCrc32": [],
+    "identityStatus": "unverified",
+    "notes": [
+      "8 Mbit LoROM, 64 Kbit SRAM.",
+      "v1.0 and v1.1 exist; this target is v1.1.",
+      "CRC32 is recorded by the first successful preflight rather than guessed."
+    ]
+  },
+  "mapping": {
+    "mode": "LoROM",
+    "headerOffset": "0x7FC0",
+    "headerEnd": "0x7FE0",
+    "vectorsOffset": "0x7FE0",
+    "vectorsEnd": "0x8000",
+    "bankSize": "0x8000"
+  },
+  "headerExpectations": {
+    "titleIncludes": "ROMANCING",
+    "titleExact": "ROMANCING SAGA",
+    "mapMode": "0x20",
+    "romType": "0x02",
+    "romSizeCode": "0x0A",
+    "sramSizeCode": "0x03",
+    "countryCode": [0],
+    "version": [1],
+    "strict": false
+  },
+  "notes": [
+    "Japanese text encoding is not yet identified; see db-jp/text.json.",
+    "Character-table location is not yet confirmed; see db-jp/character-locator.json."
+  ]
+}

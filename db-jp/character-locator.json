@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "target": "jp",
+  "status": "unlocated",
+  "method": "stat-fingerprint",
+  "tableOffset": null,
+  "stride": null,
+  "hpOffset": null,
+  "recordLayout": "layout-v0-unconfirmed",
+  "confidence": 0,
+  "confirmedBy": [],
+  "notes": [
+    "No ROM was available when the scaffold was built; the offset is deliberately null rather than invented.",
+    "Discovery uses the 25 known HP values from Tiger's Nest page 81 as a sequence fingerprint.",
+    "Parents are a packed byte (XY) and sex/handedness is a packed byte (X0); do not decode them as four separate fields.",
+    "A candidate must be confirmed by a packed parent/sex byte, an equipment row, or a known text reference before it is promoted to tableOffset."
+  ],
+  "evidence": [
+    "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html"
+  ]
+}

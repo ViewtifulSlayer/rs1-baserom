@@ -1,0 +1,23 @@
+# ROM images are never committed
+roms/
+*.sfc
+*.smc
+*.swc
+*.fig
+
+# Generated build output
+extracted/
+rebuilt/
+build/
+artifacts/
+index.local.json
+
+# Local overrides
+.env
+.env.local
+node_modules/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db

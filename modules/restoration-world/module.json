@@ -1,0 +1,41 @@
+{
+  "id": "restoration-world",
+  "tier": 4,
+  "releaseLabel": "Restoration",
+  "status": "planned",
+  "summary": "World and encounter restorations: Copper Pass, unused monster slots and the Galahad confrontation.",
+  "requires": ["restoration-core"],
+  "recommends": [],
+  "provides": ["map.copper-pass", "monsters.unused", "event.galahad-fight"],
+  "conflicts": [],
+  "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
+  "mappingDebt": [
+    "Copper Pass needs a map header, tileset, encounter table and entrance/exit wiring.",
+    "Unused monster entries need formation slots and encounter-table assignment before they can appear.",
+    "The Galahad fight needs an alternate branch of the Ice Sword choice, not a replacement of the existing dialogue.",
+    "The JP 6.5 patch is a reference; its binary edits are decomposed, not stacked."
+  ],
+  "patches": [],
+  "evidence": [
+    {
+      "claim": "The Galahad & Schirach 6.5 patch restores Copper Pass, unused monsters, Dark/Evil magic and a Galahad fight.",
+      "status": "corroborated",
+      "refs": [
+        "https://w.atwiki.jp/romancing/pages/9.html",
+        "https://note.com/alive_mango4490/n/n9aecef4c01de"
+      ]
+    },
+    {
+      "claim": "The SFC already contains unused map headers and monster slots.",
+      "status": "reported",
+      "refs": [
+        "https://note.com/alive_mango4490/n/n9aecef4c01de"
+      ]
+    }
+  ],
+  "acceptance": [
+    "Copper Pass is reachable and exitable through normal map transitions.",
+    "Restored monsters appear only through declared encounter tables.",
+    "Taking the Ice Sword by force still has the vanilla outcome unless the Galahad branch is explicitly selected."
+  ]
+}

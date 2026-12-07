@@ -1,0 +1,41 @@
+{
+  "id": "qol",
+  "tier": 3,
+  "releaseLabel": "QoL",
+  "status": "planned",
+  "summary": "Optional convenience: dash, encounter toggle, text speed, debug warp. Balance stays vanilla.",
+  "requires": ["fixes"],
+  "recommends": [],
+  "provides": ["qol.core", "qol.dash", "qol.encounter-toggle", "qol.text-speed", "qol.debug-warp"],
+  "conflicts": [],
+  "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
+  "mappingDebt": [
+    "Dash needs the movement speed write and the NPC catch-up behavior documented before a patch.",
+    "Encounter toggle needs the step accumulator and encounter-check entry point.",
+    "Text speed needs the text delay constant, not a blanket frame skip.",
+    "Debug warp is a developer aid and must be excluded from release presets."
+  ],
+  "patches": [],
+  "evidence": [
+    {
+      "claim": "WSC adds a dash that also speeds nearby NPCs; the SFC has no equivalent.",
+      "status": "corroborated",
+      "refs": [
+        "https://gamefaqs.gamespot.com/wsc/578836-romancing-saga/faqs/78029"
+      ]
+    },
+    {
+      "claim": "Fated Respinner exposes an R-button encounter gate, B-run and faster walking.",
+      "status": "corroborated",
+      "refs": [
+        "https://ff5central.com/romhacks/romancing-saga-fated-respinner-unveiled-on-super-famicom/",
+        "https://romhackplaza.org/romhacks/romancing-saga-fated-super-nintendo-romhack"
+      ]
+    }
+  ],
+  "acceptance": [
+    "Each QoL toggle defaults off in the restoration and expansion presets.",
+    "No QoL change alters stat growth, drop rates, gold yield or enemy stats.",
+    "Dash does not desynchronize event movement or NPC scripts."
+  ]
+}

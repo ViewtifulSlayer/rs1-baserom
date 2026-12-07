@@ -1,0 +1,54 @@
+{
+  "id": "restoration-core",
+  "tier": 4,
+  "releaseLabel": "Restoration",
+  "status": "planned",
+  "summary": "Flagship restoration slice: the Diamond, the Schirach encounter and the Isle of Evil / Emerald resolution.",
+  "requires": ["fixes"],
+  "recommends": [],
+  "provides": [
+    "event.schirach",
+    "item.diamond",
+    "event.isle-of-evil",
+    "item.emerald"
+  ],
+  "conflicts": [],
+  "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
+  "mappingDebt": [
+    "Schirach battle graphics and Schiele character data exist; the encounter script and trigger do not.",
+    "The restored trigger must integrate with event rank and the existing flag matrix, not only scan inventory.",
+    "The Isle of Evil ending needs the existing quest state and the sleeping-crew event, not a second completion path.",
+    "Nine-stone endgame scaling must be tested against Saruin's HP and phase logic."
+  ],
+  "patches": [],
+  "evidence": [
+    {
+      "claim": "WSC makes the Diamond obtainable through a Schirach boss fight and the Emerald obtainable through the Isle of Evil.",
+      "status": "corroborated",
+      "refs": [
+        "https://gamefaqs.gamespot.com/wsc/578836-romancing-saga/faqs/78029",
+        "https://w.atwiki.jp/gcmatome/pages/2516.html"
+      ]
+    },
+    {
+      "claim": "WSC triggers the added events with inventory checks rather than event flags.",
+      "status": "corroborated",
+      "refs": [
+        "https://note.com/alive_mango4490/n/n9aecef4c01de"
+      ]
+    },
+    {
+      "claim": "The SFC's limited seven-stone set may have been deliberate; collect-all is a design choice with official precedent, not self-evident intent.",
+      "status": "contested",
+      "refs": [
+        "https://w.atwiki.jp/aniwotawiki/pages/33220.html"
+      ]
+    }
+  ],
+  "acceptance": [
+    "Diamond and Emerald are reachable in a normal playthrough with the restored triggers.",
+    "The events respect event rank and do not resurrect completed or closed quests.",
+    "Saruin remains beatable and the nine-stone state does not softlock the endgame.",
+    "The release label is Restoration, and the runbook records which parts are inferred."
+  ]
+}

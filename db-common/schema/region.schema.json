@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rs1/region.schema.json",
+  "title": "RS1 region map",
+  "type": "object",
+  "required": ["schemaVersion", "target", "strategy", "regions"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "target": { "enum": ["jp", "en"] },
+    "strategy": { "const": "bank-partition" },
+    "description": { "type": "string" },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "start", "end", "status"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "kind": {
+            "enum": [
+              "header",
+              "vectors",
+              "code",
+              "data",
+              "table",
+              "text",
+              "graphics",
+              "audio",
+              "padding",
+              "unmapped",
+              "tail"
+            ]
+          },
+          "start": { "type": "string", "pattern": "^0x[0-9A-Fa-f]+$" },
+          "end": { "type": "string", "pattern": "^0x[0-9A-Fa-f]+$" },
+          "status": { "enum": ["mapped", "partial", "unmapped"] },
+          "tier": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "note": { "type": "string" },
+          "evidence": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "reserved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "start", "end", "reason"],
+        "properties": {
+          "id": { "type": "string" },
+          "start": { "type": "string" },
+          "end": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

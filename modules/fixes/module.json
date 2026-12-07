@@ -1,0 +1,32 @@
+{
+  "id": "fixes",
+  "tier": 2,
+  "releaseLabel": "Bugfix",
+  "status": "planned",
+  "summary": "Objective corrections only: crashes, softlocks, save corruption, impossible progression and display faults.",
+  "requires": [],
+  "recommends": [],
+  "provides": ["bugfix.core"],
+  "conflicts": [],
+  "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
+  "mappingDebt": [
+    "Every fix needs a reproducible vanilla symptom, a documented cause and a byte-level change record.",
+    "The 9,999 gold cap is intentional and is not a bugfix target.",
+    "Balance, drop rates, stat growth and encounter rates are out of scope."
+  ],
+  "patches": [],
+  "evidence": [
+    {
+      "claim": "Gold displays five digits correctly but exchange requires selling an item; Tiger's Nest treats the 9,999 cap as a deliberate stopper.",
+      "status": "corroborated",
+      "refs": [
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/127 - Theory - Rebuttal.html"
+      ]
+    }
+  ],
+  "acceptance": [
+    "Each fix has a before/after reproduction and a regression note.",
+    "No fix changes a value the vanilla game deliberately chose without an explicit design decision.",
+    "The fixes preset rebuilds byte-perfectly from the extracted baseline before patches."
+  ]
+}

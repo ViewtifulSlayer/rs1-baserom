@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rs1/patch-inventory.schema.json",
+  "title": "RS1 patch and claim inventory",
+  "type": "object",
+  "required": ["schemaVersion", "entries"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "sourceType",
+          "category",
+          "tier",
+          "evidenceStatus",
+          "decision",
+          "summary",
+          "refs"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string" },
+          "sourceType": {
+            "enum": ["sfc-rom", "wsc", "jp-patch", "en-patch", "remake", "research", "handoff-claim", "design"]
+          },
+          "category": {
+            "enum": ["bugfix", "qol", "restoration", "expansion", "randomizer", "platform", "claim"]
+          },
+          "tier": { "type": ["integer", "null"], "minimum": 1, "maximum": 5 },
+          "evidenceStatus": {
+            "enum": ["confirmed", "corroborated", "reported", "contradicted", "blocked", "design"]
+          },
+          "decision": {
+            "enum": ["adopt", "decompose", "reimplement", "reject", "defer", "reference-only", "record"]
+          },
+          "summary": { "type": "string" },
+          "romEvidence": { "type": ["string", "null"] },
+          "releaseLabel": { "type": ["string", "null"] },
+          "refs": { "type": "array", "items": { "type": "string" } },
+          "notes": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "id": "protagonists",
+  "tier": 5,
+  "releaseLabel": "Expansion",
+  "status": "planned",
+  "summary": "Four B-side protagonists, selected only after the character-table dump and free-slot audit.",
+  "requires": ["systems"],
+  "recommends": ["restoration-core"],
+  "provides": ["protagonists.b-side"],
+  "conflicts": ["randomizer"],
+  "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
+  "selection": {
+    "status": "pending-character-dump",
+    "targetCount": 4,
+    "candidates": [
+      "Galahad",
+      "Myriam",
+      "Raphael",
+      "Neidhart",
+      "Schiele",
+      "Guella Ha"
+    ],
+    "rule": "No candidate is assigned an ID or a slot until db-common/characters/seed.json, the dumped table and the free-slot audit agree."
+  },
+  "mappingDebt": [
+    "The New Game character grid and opening jump table assume eight selectable IDs.",
+    "The town spawn logic duplicates a protagonist as an NPC unless the active ID is excluded.",
+    "Each B-side needs an opening location, intro event and starting roster.",
+    "Slot-swap is the first implementation; a paginated 9+ select screen is a later option.",
+    "Parent-class growth overrides and handedness must work for the new leads."
+  ],
+  "patches": [],
+  "evidence": [
+    {
+      "claim": "The character table continues past 0x17 and is not a clean 24-entry 8+8 space.",
+      "status": "confirmed",
+      "refs": [
+        "library/sessions/current/20261207-01.md"
+      ]
+    },
+    {
+      "claim": "Schiele and Haoran have full character data but never join in vanilla.",
+      "status": "confirmed",
+      "refs": [
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html"
+      ]
+    },
+    {
+      "claim": "Unused battle sprite IDs exist for Death, generic classes, the mysterious man and Schiele.",
+      "status": "confirmed",
+      "refs": [
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html"
+      ]
+    }
+  ],
+  "acceptance": [
+    "The character dump maps every occupied, empty and generic-name slot with evidence.",
+    "Each B-side has a unique, non-overlapping slot or an explicit relocation.",
+    "The protagonist does not spawn as a duplicate NPC.",
+    "Clearing a B-side does not overwrite the vanilla clear flags.",
+    "Each B-side is labeled New, not Restored."
+  ]
+}

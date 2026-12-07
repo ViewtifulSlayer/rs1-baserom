@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "target": "jp",
+  "strategy": "bank-partition",
+  "description": "Full 32 KB bank partition. Only the SNES header and vector table are mapped; every other byte is declared unmapped until a source confirms its contents.",
+  "regions": [
+    {
+      "id": "snes_header",
+      "kind": "header",
+      "start": "0x7FC0",
+      "end": "0x7FE0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "LoROM header: title, map mode, ROM/RAM size, country, version, checksum.",
+      "evidence": [
+        "https://superfamicom.org/info/romancing-saga"
+      ]
+    },
+    {
+      "id": "vectors",
+      "kind": "vectors",
+      "start": "0x7FE0",
+      "end": "0x8000",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Native and emulation interrupt vectors.",
+      "evidence": [
+        "https://en.wikibooks.org/wiki/Super_NES_Programming/SNES_memory_map"
+      ]
+    }
+  ],
+  "reserved": [],
+  "notes": [
+    "Do not infer bank contents from the guide's story data.",
+    "Add a region only with a source and a status; overlapping regions are rejected."
+  ]
+}

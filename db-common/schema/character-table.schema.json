@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rs1/character-table.schema.json",
+  "title": "RS1 character table dump",
+  "type": "object",
+  "required": ["schemaVersion", "target", "table", "records"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "target": { "enum": ["jp", "en"] },
+    "table": {
+      "type": "object",
+      "required": ["offset", "stride", "layout", "confidence"],
+      "properties": {
+        "offset": { "type": ["integer", "null"], "minimum": 0 },
+        "stride": { "type": ["integer", "null"], "minimum": 1 },
+        "layout": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "confirmedBy": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "role"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^0x[0-9A-F]{2}$" },
+          "nameEn": { "type": ["string", "null"] },
+          "nameJp": { "type": ["string", "null"] },
+          "role": {
+            "enum": [
+              "protagonist",
+              "subcharacter",
+              "npc-data",
+              "empty",
+              "unused-data",
+              "unused-boss-data",
+              "enemy-data",
+              "generic-name"
+            ]
+          },
+          "recruitable": { "type": "boolean" },
+          "vanillaPlayable": { "type": "boolean" },
+          "offset": { "type": ["integer", "null"] },
+          "rawHex": { "type": ["string", "null"] },
+          "fields": { "type": ["object", "null"] },
+          "evidenceStatus": {
+            "enum": ["confirmed", "corroborated", "reported", "contradicted", "unmapped"]
+          },
+          "notes": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "genericNames": { "type": "array" },
+    "sources": { "type": "array" },
+    "unresolved": { "type": "array", "items": { "type": "string" } }
+  }
+}

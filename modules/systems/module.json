@@ -1,0 +1,43 @@
+{
+  "id": "systems",
+  "tier": 5,
+  "releaseLabel": "Expansion",
+  "status": "planned",
+  "summary": "Save and progression systems: SRAM expansion, System File, New Game+ and save syncing.",
+  "requires": ["fixes"],
+  "recommends": [],
+  "provides": ["sram.expansion", "save.system-file", "ngplus", "save.sync"],
+  "conflicts": [],
+  "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
+  "mappingDebt": [
+    "Vanilla SRAM is 64 Kbit (8 KB); 16 KB is an intermediate gate, 32 KB is the target.",
+    "SRAM size is declared in the header and mirrored in the save-check code; both must agree.",
+    "A System File must live outside the three save slots and survive slot deletion.",
+    "New Game+ needs clear flags per protagonist and a controlled import of party, inventory or event rank.",
+    "Save syncing must not assume a host filesystem or network."
+  ],
+  "patches": [],
+  "evidence": [
+    {
+      "claim": "The SFC cartridge has 64 Kbit SRAM and three save slots.",
+      "status": "corroborated",
+      "refs": [
+        "https://superfamicom.org/info/romancing-saga",
+        "https://www.nintendo.co.jp/data/software/manual/39133.pdf"
+      ]
+    },
+    {
+      "claim": "Fated Respinner expands SRAM to 16 KB and keeps persistent hack state.",
+      "status": "reported",
+      "refs": [
+        "https://ff5central.com/speedruns/romancing-saga-fated-respinner-any-speedrun-by-ivor-biggun/"
+      ]
+    }
+  ],
+  "acceptance": [
+    "16 KB SRAM boots, saves and reloads on hardware-accurate emulation before 32 KB is attempted.",
+    "A System File survives power loss and slot deletion.",
+    "New Game+ cannot corrupt a vanilla save.",
+    "Save syncing is optional and has no effect on the ROM checksum."
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "id": "economy",
+  "tier": 5,
+  "releaseLabel": "Expansion",
+  "status": "planned",
+  "summary": "Economy expansion that keeps the 9,999 gold cap as an intentional constraint: jewel-purchased purse upgrade, then alchemy cap relief.",
+  "requires": ["systems"],
+  "recommends": [],
+  "provides": ["economy.purse", "economy.alchemy"],
+  "conflicts": [],
+  "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
+  "stages": [
+    {
+      "id": "vanilla",
+      "summary": "9,999 cap, sale-only jewel exchange. Preserved as intentional scarcity."
+    },
+    {
+      "id": "purse",
+      "summary": "Permanent jewel-purchased upgrade that raises the cap and/or unlocks direct exchange."
+    },
+    {
+      "id": "alchemy",
+      "summary": "High-cost optional conversion of 9,999 gold into one jewel without selling a valuable item."
+    }
+  ],
+  "mappingDebt": [
+    "Gold is at $7E1006-$7E1007 and jewels at $7E1008; confirm both in the extracted RAM map.",
+    "Five-digit gold display already exists; the constraint is the exchange path, not the HUD.",
+    "A purse upgrade needs a persistent flag in the System File, not a save slot.",
+    "Alchemy must not create a profit loop with shop prices or chest gold."
+  ],
+  "patches": [],
+  "evidence": [
+    {
+      "claim": "Gold is capped at 9,999 and jewels are exchanged by selling an item at a shop.",
+      "status": "confirmed",
+      "refs": [
+        "https://www.nintendo.co.jp/data/software/manual/39133.pdf",
+        "projects/current/rs-guide-english/pages/p008.md"
+      ]
+    },
+    {
+      "claim": "The cap is a deliberate stopper, not a display limit; five digits display correctly.",
+      "status": "corroborated",
+      "refs": [
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/127 - Theory - Rebuttal.html"
+      ]
+    },
+    {
+      "claim": "Gold and jewel RAM addresses are $7E1006-$7E1007 and $7E1008.",
+      "status": "reported",
+      "refs": [
+        "http://www.codefrontier.com/kaizou_code/sfc_romancing_saga/code.htm"
+      ]
+    }
+  ],
+  "acceptance": [
+    "Vanilla cap and sale-only exchange are unchanged when the module is off.",
+    "The purse upgrade is permanent and survives slot deletion.",
+    "Alchemy cannot net more gold than it consumes.",
+    "No Fated-style automatic battle or chest gold conversion is enabled."
+  ]
+}

@@ -1,0 +1,659 @@
+# RS1 Baserom Runbook
+
+Status: Tier 1 is scaffolded. The Tier 1 gate is blocked on ROM inputs and on a located text family. Tiers 2-5 have contracts, not implementations.
+
+This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
+
+## 1. Goal and boundaries
+
+Build a reproducible Romancing SaGa (SFC) base-ROM workspace with five independently selectable tiers:
+
+1. Foundation: extraction, rebuild, maps, dumps, indexes.
+2. Bugfix: objective defects only.
+3. QoL: optional convenience, vanilla balance.
+4. SFC Restoration: cut content with SFC evidence.
+5. Expansion: new systems and content built on the base game.
+
+Non-goals:
+
+- Distributing ROM images, extracted graphics, scripts or third-party patches.
+- Porting the WonderSwan Color version or Minstrel Song into the SFC engine.
+- Stacking third-party IPS/BPS patches on the baserom.
+- Assigning B-side protagonist IDs before the character table is dumped.
+- Treating WSC or Minstrel Song as proof of SFC developer intent.
+
+## 2. Inputs and evidence
+
+### 2.1 Canonical targets
+
+| Target | ROM | Role |
+|---|---|---|
+| `jp` | Japanese v1.1, 8 Mbit LoROM, 64 Kbit SRAM, 1 MiB headerless | Canonical offsets and JP-patch reference |
+| `en` | English-patched expanded Rev 1, DDSTranslation v1.2 | English "Mastered" edition |
+
+Both are equal build targets with separate extraction directories. The JP map is not assumed valid for EN. The EN patch expands and relocates data; preflight records its actual size, header and hashes.
+
+A 512-byte copier header is stripped for analysis, recorded byte-for-byte, and can be reattached on rebuild with `--with-copier-header`.
+
+### 2.2 Evidence statuses
+
+Every claim in `references/patches/inventory.json` carries one status:
+
+| Status | Meaning |
+|---|---|
+| `confirmed` | Direct SFC ROM evidence, a local asset, or a primary document |
+| `corroborated` | Two or more independent secondary sources agree |
+| `reported` | One secondary source or an unverified shared-thread claim |
+| `contradicted` | A better source or the actual data disproves it |
+| `blocked` | The source cannot be read under the workspace policy |
+| `design` | A proposal, not an evidence claim |
+
+Decisions are `adopt`, `decompose`, `reimplement`, `reject`, `defer`, `reference-only` or `record`.
+
+### 2.3 Evidence ladder
+
+Prefer, in order:
+
+1. Direct observation in the extracted SFC ROM.
+2. Official manuals and contemporaneous documentation.
+3. WSC behavior, as a reference for a restored thread.
+4. JP patch behavior, as a reference implementation.
+5. Minstrel Song, as a reimagining reference.
+6. Shared conversations and unsourced summaries.
+
+A lower rung never overrides a higher one. A contradicted claim stays in the inventory with a note; it is not deleted.
+
+### 2.4 Source blacklist
+
+Do not retrieve from `tcrf.net`, `datacrystal.romhacking.net`, `romhacking.net`, `romhack.ing` or `weirdgloop.org`. Local captures already in the workspace may be read. Cite the secondary source instead of the blocked host.
+
+## 3. The five tiers
+
+| Tier | Name | Default | Release label | Gate | Modules |
+|---|---|---|---|---|---|
+| 1 | Foundation | Yes | Data map | `tier1` | none |
+| 2 | Bugfix | Off | Bugfix | `tier2` | `fixes` |
+| 3 | QoL | Off | QoL | `tier3` | `qol`, `randomizer` |
+| 4 | SFC Restoration | Off | Restoration | `tier4` | `restoration-core`, `restoration-world`, `restoration-magic` |
+| 5 | Expansion | Off | Expansion | `tier5` | `systems`, `protagonists`, `minstrel`, `economy` |
+
+Tier 1 is the gate for everything else. No gameplay patch lands before the rebuild is byte-perfect and the character table is dumped. Tier 4 is the clean restoration target. Tier 5 sits on top as modules, not forks.
+
+Tiers are cumulative only through explicit presets. A Tier 5 build does not silently include QoL, and a Restoration build does not silently include Expansion.
+
+## 4. Repository and build model
+
+### 4.1 Data roots
+
+| Path | Contents |
+|---|---|
+| `db-common/` | Tiers, presets, schemas, character seed, shared policy |
+| `db-jp/` | JP config, region map, character locator, text map |
+| `db-en/` | EN config, region map, character locator, text map |
+| `modules/` | One `module.json` contract per module |
+| `references/` | Tiger manifest, patch inventory, Fated behavior log |
+| `src/` | Zero-dependency ESM toolchain |
+| `extracted/`, `rebuilt/`, `build/`, `artifacts/` | Generated, gitignored |
+
+### 4.2 Region partition
+
+`regions.json` declares only regions that have a source. The builder adds a full 32 KiB bank partition, carves declared regions out, and validates that the result covers the ROM exactly once.
+
+- Unmapped banks are explicit mapping debt, not padding.
+- A short final bank is an explicit `tail` region.
+- Overlapping, out-of-range or gapped maps are rejected before extraction.
+- Coverage is reported as mapped percent. A 0.1 percent mapped ROM is expected at the start.
+
+As mapping improves, add a region with `id`, `kind`, `start`, `end`, `status`, `tier`, `note` and `evidence`. The bank partition adjusts automatically.
+
+### 4.3 Extract and rebuild
+
+`extract` writes one file per region plus `rom.json`, `regions.json` and `coverage.json`.
+
+`rebuild` checks every region's length and SHA-256, concatenates in order, and compares the result to the recorded source SHA-256. It refuses to write on any mismatch. A byte-perfect rebuild is therefore a property of the extraction, not a claim.
+
+### 4.4 Module contract
+
+Every module declares:
+
+| Field | Meaning |
+|---|---|
+| `id` | Stable module id |
+| `tier` | 2-5 |
+| `releaseLabel` | Must match the tier label |
+| `status` | `planned`, `scaffolded`, `in-progress`, `verifying`, `released`, `reference` |
+| `summary` | What the module changes |
+| `requires` | Hard dependencies, resolved automatically |
+| `recommends` | Warnings only |
+| `provides` | Capabilities other modules can rely on |
+| `conflicts` | Modules that cannot be selected together |
+| `owns` | ROM ranges, RAM ranges, event flags and text IDs |
+| `mappingDebt` | Addresses and structures that must be located before a patch |
+| `patches` | Byte-level operations, applied in dependency order |
+| `evidence` | Claims with status and references |
+| `acceptance` | What must be true before release |
+
+Validation fails on duplicate ids, unknown dependencies, cycles, duplicate `provides`, overlapping ownership, invalid patches, and contradicted claims marked `adopt`. A patch may not overlap another patch.
+
+### 4.5 Presets
+
+| Preset | Tiers | Modules |
+|---|---|---|
+| `vanilla` | 1 | none |
+| `fixes` | 2 | `fixes` |
+| `qol` | 2-3 | `fixes`, `qol` |
+| `restoration` | 2, 4 | `fixes`, `restoration-core`, `restoration-world`, `restoration-magic` |
+| `fated-parity` | 2-3 | `fixes`, `qol`, `randomizer` |
+| `expansion` | 2, 4-5 | restoration plus `systems`, `protagonists`, `minstrel`, `economy` |
+| `mastered` | 2-5 | all non-conflicting modules |
+
+The randomizer conflicts with B-side protagonists and Minstrel events. It is never in a release preset.
+
+`build` first proves the baseline, then applies patches. A build with zero patches writes the verified vanilla baseline and reports `changedBytes: 0`; that is a scaffold state, not a completed module.
+
+## 5. Tier 1: Foundation
+
+### 5.1 Preflight
+
+Run `preflight` against each target before any other ROM work. It records:
+
+- Headerless size, copier header presence, SHA-256 and CRC32.
+- LoROM/HiROM candidate scoring and the selected header.
+- Title, map mode, ROM type, ROM size code, SRAM size code, country and version.
+- Checksum, complement and both checksum sums.
+- Native and emulation vectors, including reset.
+- Warnings where the header disagrees with the declared target.
+
+A checksum mismatch is a warning, not an automatic failure: patched and expanded ROMs may carry a stale checksum. A wrong title or a size outside the declared range is an error.
+
+Output: `artifacts/preflight-<target>.json`.
+
+### 5.2 Header, vectors and bank map
+
+The first mapped regions are the SNES header (`0x7FC0-0x7FE0`) and vector table (`0x7FE0-0x8000`). Everything else starts as unmapped bank debt. This is deliberate: the guide's story data and the ROM layout are independent evidence.
+
+`references/offsets/leads.json` records reported addresses from the romancing @Wiki struct supplement: the event-battle conversation table at `0x4AC00-0x4AEFF`, enemy spell usage at `0xEF550-0xEF64F`, and the chest gold encoding. They are leads, not mapped regions, and must be confirmed on the target ROM before use.
+
+### 5.3 Byte-perfect rebuild
+
+Acceptance for each target:
+
+1. `extract` covers the ROM exactly once.
+2. `rebuild` writes a ROM whose SHA-256 equals the source.
+3. `verify` rechecks every region hash.
+4. A deliberately modified region file is refused, not silently rebuilt.
+
+The repository test proves this on a synthetic 1 MiB LoROM with a valid header and checksum. The test does not use a copyrighted ROM.
+
+### 5.4 Character table dump
+
+This is mandatory before any B-side protagonist work.
+
+#### Known ID space
+
+The confirmed IDs are:
+
+| ID | Character | Role |
+|---|---|---|
+| `0x00`-`0x07` | Albert, Jamil, Gray, Hawk, Aisha, Claudia, Barbara, Sif | Protagonists |
+| `0x08`-`0x11` | Diana, Galahad, Myriam, Guella-Ha, Elman, Dowd, Sylvan, Brau, Theodore, Neidhart | Subcharacters |
+| `0x12`-`0x13` | Schiele, Haoran | Full NPC data, never join in vanilla |
+| `0x14`-`0x15` | Jean, Raphael | Subcharacters |
+| `0x16`-`0x19` | empty | No character data recorded |
+| `0x1A`-`0x1E` | Schirach, Death, Red Mage, Soldier 1, Soldier 2 | Unused or enemy data |
+
+The table may continue past `0x1E`. The shared-thread claim of a 24-entry table ending at `0x17`, with six free generic slots at `0x12-0x17`, is wrong and is recorded as contradicted. The six generic name entries are real, but their IDs are not mapped and must not be inferred.
+
+Schiele and Haoran each have 100 HP, a Rapier and out-of-party growth in the documented stat rows. That is evidence of data, not evidence that the SFC intended either as a protagonist.
+
+#### Discovery
+
+`characters discover` uses the 25 known HP values as a sequence fingerprint. It tries:
+
+- The sparse layout, where empty IDs still occupy record slots (`0x00-0x1E`).
+- The compact layout, where records are packed without empty slots.
+- Strides from 16 to 128 bytes in 2-byte steps.
+- HP field offsets 0, 2, 4, 6 and 8.
+
+A candidate must match at least 20 of 25 HP values, including the first four. Results are ranked by matches, confidence, HP offset and offset.
+
+An HP-only fingerprint can alias: shifting the table start and the HP field by the same amount produces the same matches. The documented layout puts HP first, so offset 0 is preferred, but the record origin still needs a second field to confirm it.
+
+#### Confirmation
+
+Before writing a locator as confirmed:
+
+1. Check father and mother class bytes against the documented classes for at least four records.
+2. Check one equipment or technique row against the documented row.
+3. Record `tableOffset`, `stride`, `hpOffset`, `recordLayout`, `confidence` and `confirmedBy` in `db-<target>/character-locator.json`.
+4. Re-run `characters dump` and verify that HP matches the seed for every populated record.
+
+`layout-v0-unconfirmed` currently decodes only HP with confidence. The struct supplement documents parents as one packed byte (`XY`: mother high nibble, father low nibble) and sex/handedness as one packed byte (`X0`), not four separate fields. The dump therefore exposes raw bytes plus candidate growth, base-stat and resistance spans. Byte order and offsets remain unconfirmed.
+
+Output: `artifacts/characters-<target>.json`, with raw hex, decoded fields, offsets, confidence and unresolved items.
+
+#### Free-slot audit
+
+Do not assign a B-side ID from the seed alone. The dump must establish:
+
+- Which IDs have real records and which are empty.
+- Where the six generic names sit.
+- Whether Schirach has a separate record from Schiele.
+- Whether the table continues past `0x1E`.
+- Which records can be relocated without breaking event references.
+
+Only then can `modules/protagonists` choose four candidates.
+
+### 5.5 Text-family map
+
+Current state: `unlocated` for both targets. Tier 1 cannot close without this.
+
+Procedure for each target:
+
+1. Locate one text family by a known string or a pointer table, not by guessing an encoding.
+2. Record its ROM range, terminator, command bytes and character table in `db-<target>/text.json`.
+3. Decode and re-encode one family and prove a byte-identical round-trip.
+4. Mark the family `roundTrip: true` and record `proof.sourceSha256` and
+   `proof.encodedSha256`; they must match.
+5. Set the target `status: located`, then add a second family.
+
+Do not assume Shift-JIS. The guide's Japanese is a modern transcription. The English patch may use a fixed-width font or a relocated table; its family is independent of JP.
+
+The Tier 1 gate requires at least one family per target with `roundTrip: true` and matching source/encoded hashes. A bare boolean is not enough.
+
+### 5.6 Tiger's Nest manifest
+
+`index:tigers` builds a factual manifest for all 98 locally captured pages from `projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/`. The manifest records:
+
+- A stable manifest id, page number, our own English label, category and source URL.
+- SHA-256, byte size, text length, numeric density, table and row counts.
+- `dataBearing` (data, progression or maps page), `deepExtract` (capture candidate), `textCached` and `localCapture` flags.
+
+It deliberately does not record Japanese page titles, site headings, navigation labels or local HTML paths. It contains no article text, tables, formulas or images. The rights statement and capture policy are in `NOTICE.md`; `check` rejects a manifest that reintroduces the removed fields or lacks the rights block.
+
+Current result: 98 pages, 58 data pages, 67 capture candidates, 11 text caches. Categories are data (58), theory (27), progression (8), reference (3), maps (1), index (1).
+
+Use the pages as validation fixtures, not as ROM offsets:
+
+- Page 81: subcharacter stats, including Schiele and Haoran.
+- Page 82: protagonist initial stats.
+- Page 126: all treasure chests.
+- Page 117/118: enemy symbol placement.
+- Monster formation pages 54-79.
+- Page 127: gold-cap rebuttal.
+
+The manifest is generated. Re-run it when a page is added; do not hand-edit it.
+
+### 5.7 Patch and claim inventory
+
+`references/patches/inventory.json` holds the WSC, JP patch, Minstrel Song, Fated and shared-thread claims. Each entry has a source type, category, tier, evidence status, decision, summary and references.
+
+Add an entry when:
+
+- A new patch or claim is encountered.
+- A claim is contradicted.
+- A decision changes.
+
+Do not delete a contradicted entry. It is the record of why a path was rejected.
+
+### 5.8 Publication
+
+Publish offsets, schemas, derived tables and extraction scripts on GitHub, not ROM files or copyrighted assets. Every published table records the source ROM CRC32, the script that produced it and the evidence status. Transparency is the point; redistribution is not.
+
+The Tiger's Nest manifest is metadata only. Do not publish its source HTML, text caches, images, headings or copied tables. Game data is captured from the ROM; the source pages are leads and cross-checks. See `NOTICE.md`.
+
+### 5.9 Tier 1 gate
+
+`gate tier1` runs, in order:
+
+1. Preflight JP and EN.
+2. Extract JP and EN.
+3. Rebuild JP and EN; require byte identity.
+4. Verify region hashes and outputs.
+5. Discover and dump the character table for both; require confidence at least 0.9 and a non-empty `confirmedBy` record.
+6. Require a located text family with a byte-identical round-trip for both.
+7. Require the 98-page Tiger manifest.
+8. Require a valid inventory and a clean project check.
+
+Exit codes: 0 passed, 1 failed, 2 blocked. A blocked gate means an input is missing, not that the implementation failed.
+
+## 6. Tier 2: Bugfix
+
+### 6.1 Definition
+
+A bug is objective brokenness: a crash, softlock, corrupted save, impossible progression, or a display fault that misrepresents state. Balance, drop rates, stat growth and encounter rates are not bugs.
+
+The 9,999 gold cap is intentional and is explicitly out of scope. So is the sale-only jewel exchange; Tier 5 changes it by design, not by fix.
+
+### 6.2 Candidate: Gray duplicate
+
+The "two Grays" protagonist-flag collision is documented but not reproduced in this workspace. Reproduce it first. If it is a real state corruption, it belongs here; if it is an event-value interaction that a B-side would worsen, it belongs in the protagonist module's regression suite.
+
+### 6.3 Per-fix record
+
+Every fix needs:
+
+- Symptom and exact reproduction.
+- Expected and actual behavior.
+- Root cause at the byte or routine level.
+- ROM range and patch id.
+- Regression cases, including at least one unrelated quest.
+- Evidence and a save-state note.
+
+### 6.4 Acceptance
+
+- The bug is reproducible before and not after.
+- No deliberate vanilla value changes without a design decision.
+- The fixes preset rebuilds byte-perfectly before patches.
+- Save compatibility is preserved or explicitly migrated.
+
+## 7. Tier 3: QoL
+
+### 7.1 Scope
+
+- Dash on foot, with a decision on NPC catch-up.
+- Encounter toggle.
+- Text speed.
+- Debug warp, excluded from release presets.
+
+Each is a separate capability and can be selected independently. All default off in Restoration and Expansion.
+
+### 7.2 Fated parity targets
+
+Fated Respinner is a reference for behavior, not a code source:
+
+- R encounter gate, enemy pass-through, faster walking, B-run.
+- Not adopted: 30x stat gain, 100x weapon growth, 30x gold, automatic gold conversion, nullified Saruin healing.
+- Fated's 16 KB SRAM is a Tier 5 systems reference, not a Tier 3 feature.
+
+### 7.3 Acceptance
+
+- Vanilla balance is unchanged.
+- No QoL change alters event movement, encounter tables or reward rates.
+- Each toggle is documented in the build report.
+- Debug warp never ships in a release preset.
+
+## 8. Tier 4: SFC Restoration
+
+### 8.1 Principle
+
+Restore only content with SFC evidence of an unfinished or unreachable state. WSC and JP patches are references for what was restored, not proof of what the SFC intended. Minstrel Song is a census of which threads Square considered worth completing, not a script source.
+
+### 8.2 Work order
+
+1. Diamond and Schirach.
+2. Isle of Evil and Emerald.
+3. Copper Pass.
+4. Unused monsters.
+5. Dark and Evil magic.
+6. Galahad fight.
+
+The first slice is the flagship because the assets exist, the WSC reference is clear and the JP patch lineage is documented.
+
+### 8.3 Trigger design
+
+WSC bolts the added events onto existing NPCs with inventory checks. The restoration must instead integrate with the SFC event system:
+
+- Use event rank and the existing flag matrix.
+- Respect completed, closed and time-expired quests.
+- Do not resurrect a quest because the player happens to hold an item.
+- Keep town states, rumors and NPC spawns consistent.
+- Record every new flag and its ownership in the module contract.
+
+### 8.4 Specific acceptance
+
+Diamond and Schirach:
+
+- Reachable in a normal playthrough, not only by memory corruption.
+- Schiele's pub appearances and the ring are consistent.
+- The fight has a balance target derived from SFC stats, not copied from WSC.
+- Defeat awards the Diamond exactly once.
+
+Isle of Evil and Emerald:
+
+- The existing sleeping-crew and mage hooks are used.
+- The Emerald is awarded on departure, once.
+- No second completion path bypasses the quest state.
+
+Nine-stone scaling:
+
+- Saruin remains beatable.
+- The extra stones do not softlock the endgame.
+- The release note labels collect-all as a design choice.
+
+Copper Pass, monsters, magic, Galahad:
+
+- Copper Pass is enterable and exitable through normal transitions.
+- Restored monsters appear only through declared encounter tables.
+- Dark and Evil spells have player-facing sources, costs and menu behavior.
+- The Galahad fight is an alternate branch, not a replacement of the vanilla choice.
+
+### 8.5 Third-party patches
+
+Decompose, do not stack. For each JP patch feature:
+
+1. Record the patch version and source.
+2. Identify its hook and the ROM bytes it assumes.
+3. Reimplement against the extracted map.
+4. Test without the original patch present.
+5. Keep the patch out of the repository.
+
+### 8.6 Labels
+
+Everything in this tier is `Restoration`. If a piece is inferred rather than evidenced, say so in the release note and the module evidence. Do not promote a Minstrel Song scene to Restoration.
+
+## 9. Tier 5: Expansion
+
+### 9.1 Systems
+
+Save and progression work:
+
+- Vanilla: 8 KB SRAM, three slots.
+- Intermediate gate: 16 KB SRAM. Fated proves this is possible, not that our implementation is correct.
+- Target: 32 KB SRAM with header and save-check agreement.
+- System File outside the three slots, surviving slot deletion.
+- New Game+ with per-protagonist clear flags.
+- Optional save syncing with no ROM checksum impact.
+
+Acceptance: 16 KB boots, saves and reloads on hardware-accurate emulation before 32 KB is attempted. A System File survives power loss and slot deletion. New Game+ cannot corrupt a vanilla save.
+
+### 9.2 B-side protagonists
+
+Target: four, selected only after the character-table dump and free-slot audit.
+
+Candidates, not assignments: Galahad, Myriam, Raphael, Neidhart, Schiele, Guella-Ha.
+
+Preconditions:
+
+- Every occupied, empty and generic-name slot is mapped with evidence.
+- Each B-side has a unique slot or an explicit relocation.
+- The protagonist does not spawn as a duplicate NPC.
+- The opening jump table has a valid entry.
+- Parent-class growth and handedness work.
+- The clear flag does not overwrite the vanilla clear flag.
+
+Implementation order:
+
+1. Slot-swap one candidate into an existing select slot, keeping the replaced hero recruitable.
+2. Prove the opening, one mid-game quest and the ending.
+3. Add the second and third candidates.
+4. Only then consider a paginated 9+ select screen.
+
+Do not use the shared thread's `0x08-0x17` range. It overwrites real characters and empty slots indiscriminately.
+
+### 9.3 Minstrel Song reimagining
+
+Order:
+
+1. Schiele's pub arc, reusing existing pub maps and NPC slots.
+2. The Black Diamond and Marina, authored for the SFC event system.
+3. Selected remake characters only after new sprites and events exist.
+
+Minstrel Song scripts are remake-authored. Darque, Aldora, Capt. Silver, Frielei and the Dragon Knight are new, not restored. Every item in this tier is labeled `Reimagined` or `New`.
+
+### 9.4 Economy
+
+Preserve the 9,999 cap as an intentional constraint.
+
+Stage 1, vanilla: 9,999 cap, sale-only jewel exchange.
+
+Stage 2, purse: a permanent jewel-purchased upgrade that raises the cap and/or unlocks direct exchange. It is the jewel sink.
+
+Stage 3, alchemy: a high-cost optional conversion of 9,999 gold into one jewel without selling a valuable item. It is cap relief, not a profit loop.
+
+No automatic battle or chest gold conversion. No Fated-style overflow.
+
+### 9.5 Randomizer
+
+Optional mode only. It conflicts with B-side protagonists and Minstrel events and is excluded from `restoration`, `expansion` and `mastered`. It uses a documented deterministic PRNG and records the seed. No Fated bytes are copied.
+
+### 9.6 Expansion release
+
+All Tier 5 content is `Expansion`. The release note separates `Reimagined` from `New`. A player must be able to build `restoration` without any Tier 5 module.
+
+## 10. Build and release procedure
+
+### 10.1 Per-change loop
+
+```bash
+node src/cli.mjs check
+node src/cli.mjs build --preset=<preset> --dry-run
+npm test
+```
+
+With ROMs present:
+
+```bash
+node src/cli.mjs preflight
+node src/cli.mjs extract
+node src/cli.mjs rebuild
+node src/cli.mjs verify
+node src/cli.mjs build --preset=<preset>
+```
+
+### 10.2 Release checklist
+
+- Tier gate passed.
+- `npm test` passed.
+- `check` passed; warnings reviewed.
+- The build report lists every module and every changed byte.
+- The release label matches the highest tier included.
+- No debug warp, randomizer or Fated bytes in a Restoration or Expansion release.
+- Data maps and offsets are published with the source CRC32 and scripts.
+- The session log records the exact ROM hashes used.
+
+### 10.3 Release order
+
+1. Data map (Tier 1).
+2. Bugfix (Tier 2).
+3. QoL (Tier 3, optional).
+4. Restoration (Tier 4).
+5. Expansion (Tier 5).
+
+Do not ship a later label while an earlier gate is open.
+
+## 11. Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| No ROM in the workspace | Tier 1 gate blocked | Place JP v1.1 and EN Rev 1; never download |
+| Text encoding unknown | Tier 1 cannot close | Locate one family and prove a round-trip before scaling |
+| Character fingerprint alias | Wrong record origin | Confirm with class/equipment fields; keep confidence visible |
+| WSC treated as canon | Wrong restoration design | Inventory status and evidence rules |
+| JP patch licensing | Redistribution risk | Decompose behavior; never commit patch bytes |
+| SRAM expansion on hardware | Save loss | 16 KB gate, hardware-accurate emulation, backup saves |
+| B-side slot collision | Duplicate NPCs, broken events | Full table dump and free-slot audit first |
+| Minstrel scope creep | Unbounded new art and script | Schiele pub arc first; new characters deferred |
+| EN relocation | JP offsets fail | Separate extraction and parity checks |
+| Save compatibility | Player data loss | System File, migration note, no silent slot changes |
+
+## 12. Open decisions
+
+1. Exact JP v1.1 CRC32 and header values; recorded on first preflight.
+2. Exact EN patch version and expanded size; recorded on first preflight.
+3. Character table offset, stride and record layout; resolved by discovery plus confirmation.
+4. Text codec for JP and EN; resolved by the first located family.
+5. The four B-side characters; resolved after the dump.
+6. Purse upgrade cost and cap; resolved in the economy module.
+7. SRAM target and whether the 16 KB gate uses Fated as a comparison or an independent implementation.
+8. Release order within Tier 4 after the flagship slice.
+9. Whether the six generic names become recruitable generics, B-side slots or remain unused.
+10. How much of Minstrel Song's Black Diamond quest is authored before the first Expansion release.
+
+## 13. First work sessions
+
+1. Place both ROMs, run preflight, record CRC32 and SHA-256.
+2. Extract and rebuild both; close the byte-perfect half of the Tier 1 gate.
+3. Run `characters discover`, confirm the table with class and equipment fields, dump both targets.
+4. Locate one text family per target and prove a byte-identical round-trip.
+5. Deep-extract Tiger pages 81, 82, 126, 117 and 118 into validation fixtures.
+6. Reproduce the Gray duplicate bug and decide Tier 2 versus protagonist regression.
+7. Locate the QoL hooks: movement speed, encounter accumulator, text delay.
+8. Implement the Diamond/Schirach slice against event rank, not inventory.
+9. Add the 16 KB SRAM gate before any 32 KB work.
+10. Only after 1-4, choose four B-side candidates and audit their slots.
+
+## 14. Definition of done
+
+Tier 1: both targets preflight, extract, rebuild byte-perfectly, dump the character table with confirmed layout, locate one text family per target with a round-trip, manifest all 98 Tiger pages, validate the inventory.
+
+Tier 2: each fix has a reproduction, a cause, a patch, a regression and a release note; no balance changes.
+
+Tier 3: each toggle is independent, off by default in later tiers, documented and balance-neutral.
+
+Tier 4: each restoration has SFC evidence, an event-rank integration, a balance target, a regression pass and a `Restoration` label.
+
+Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, save-safe, and absent from a Restoration-only build.
+
+## Appendix A: command reference
+
+| Command | Reads ROM | Writes |
+|---|---|---|
+| `preflight` | Yes | `artifacts/preflight-<target>.json` |
+| `extract` | Yes | `extracted/<target>/` |
+| `rebuild` | No | `rebuilt/<target>/` |
+| `verify` | No | Nothing |
+| `build --dry-run` | No | `artifacts/plans/` |
+| `build` | Yes | `build/<target>/`, `artifacts/plans/` |
+| `parity` | Optional | `artifacts/parity.json` |
+| `modules` | No | Nothing |
+| `characters discover` | Yes | `artifacts/characters-discovery-<target>.json` |
+| `characters dump` | Yes | `artifacts/characters-<target>.json` |
+| `index:tigers` | No | `references/tigers/index.json` |
+| `inventory` | No | Nothing |
+| `gate tier1` | Yes | `artifacts/gate-tier1.json` |
+| `check` | No | `artifacts/check.json` |
+
+## Appendix B: character ID summary
+
+| IDs | Count | State |
+|---|---|---|
+| `0x00`-`0x07` | 8 | Protagonists |
+| `0x08`-`0x11` | 10 | Subcharacters |
+| `0x12`-`0x13` | 2 | Schiele and Haoran, full data, never join |
+| `0x14`-`0x15` | 2 | Jean and Raphael |
+| `0x16`-`0x19` | 4 | Empty |
+| `0x1A`-`0x1E` | 5 | Schirach, Death, Red Mage, Soldier 1, Soldier 2 |
+
+Generic names: six, IDs unmapped. Battle sprite IDs: Death `0x51`, male mage `0x57`, female warrior `0x5B`, male priest `0x5E`, female priest `0x5F`, mysterious man `0x61`, Schiele `0x6B`.
+
+## Appendix C: module and preset map
+
+`vanilla` -> none.
+`fixes` -> `fixes`.
+`qol` -> `fixes`, `qol`.
+`restoration` -> `fixes`, `restoration-core`, `restoration-world`, `restoration-magic`.
+`fated-parity` -> `fixes`, `qol`, `randomizer`.
+`expansion` -> restoration plus `systems`, `protagonists`, `minstrel`, `economy`.
+`mastered` -> all non-conflicting modules.
+
+Dependency order is resolved from `requires`; the order above is the intended reading order.
+
+## Appendix D: inventory decisions
+
+`adopt`: preserve the 9,999 cap as intentional.
+`decompose`: WSC dash, JP patches, Fated encounter gate.
+`reimplement`: Diamond/Schirach, Isle of Evil/Emerald, Copper Pass, unused monsters, Dark/Evil magic, Galahad, Minstrel Schiele arc, Black Diamond.
+`reference-only`: WSC four saves, Fated SRAM and randomizer behavior, Beloved Schiele, unused sprites.
+`reject`: WSC inventory-check pattern, WSC "complete version" framing, the 24-entry table, the `0x00-0x17` protagonist range, Saruin/Elore attribution, Fated gold conversion and multipliers.
+`defer`: Minstrel new recruits, Gray duplicate fix.

@@ -1,0 +1,48 @@
+{
+  "id": "randomizer",
+  "tier": 3,
+  "releaseLabel": "QoL",
+  "status": "reference",
+  "summary": "Optional Fated-parity randomizer mode. Behavior reference only; the Fated binary is never merged or redistributed.",
+  "requires": ["fixes"],
+  "recommends": ["qol"],
+  "provides": ["randomizer.fated-parity", "randomizer.chests", "randomizer.recruits"],
+  "conflicts": ["protagonists", "minstrel"],
+  "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
+  "mappingDebt": [
+    "Fated is EN-only and built on DDSTranslation v1.2; its addresses are not assumed valid for JP v1.1.",
+    "Chest contents, recruit locations, map unlocks and item tables must be located independently.",
+    "Seed handling and protagonist-name seeding need a documented deterministic PRNG.",
+    "No source or license was found for Fated; treat it as black-box evidence until the author grants permission."
+  ],
+  "patches": [],
+  "evidence": [
+    {
+      "claim": "Fated Respinner is an English-only binary respinner with a base build and a Destiny DLC.",
+      "status": "corroborated",
+      "refs": [
+        "https://ff5central.com/romhacks/romancing-saga-fated-respinner-unveiled-on-super-famicom/",
+        "https://romhackplaza.org/romhacks/romancing-saga-fated-super-nintendo-romhack"
+      ]
+    },
+    {
+      "claim": "Fated uses 16 KB SRAM expansion, chest randomization, recruit-location scrambling, an R encounter gate and 30x progression multipliers.",
+      "status": "corroborated",
+      "refs": [
+        "https://ff5central.com/speedruns/romancing-saga-fated-respinner-any-speedrun-by-ivor-biggun/"
+      ]
+    },
+    {
+      "claim": "Fated's 30x stat and weapon growth are speedrun/training choices, not restoration defaults.",
+      "status": "corroborated",
+      "refs": [
+        "https://ff5central.com/speedruns/romancing-saga-fated-respinner-any-speedrun-by-ivor-biggun/"
+      ]
+    }
+  ],
+  "acceptance": [
+    "Randomizer is never part of a Restoration or Expansion release preset.",
+    "Deterministic output is reproduced from a recorded seed.",
+    "No Fated binary bytes are copied into the repository."
+  ]
+}

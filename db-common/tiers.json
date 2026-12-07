@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "tiers": [
+    {
+      "id": 1,
+      "key": "foundation",
+      "name": "Foundation",
+      "default": true,
+      "releaseLabel": "Data map",
+      "purpose": "Byte-perfect extraction and rebuild, ROM map, character table, text-family map, Tiger's Nest manifest, patch inventory. No gameplay changes.",
+      "gate": "tier1",
+      "modules": []
+    },
+    {
+      "id": 2,
+      "key": "bugfix",
+      "name": "Bugfix",
+      "default": false,
+      "releaseLabel": "Bugfix",
+      "purpose": "Objective brokenness only: crashes, softlocks, corrupted saves, impossible progression, display faults. No balance changes and no restored or new content.",
+      "gate": "tier2",
+      "modules": ["fixes"]
+    },
+    {
+      "id": 3,
+      "key": "qol",
+      "name": "QoL",
+      "default": false,
+      "releaseLabel": "QoL",
+      "purpose": "Optional convenience that leaves vanilla balance intact: movement, encounter control, text speed, debug warp. Off unless selected.",
+      "gate": "tier3",
+      "modules": ["qol", "randomizer"]
+    },
+    {
+      "id": 4,
+      "key": "restoration",
+      "name": "SFC Restoration",
+      "default": false,
+      "releaseLabel": "Restoration",
+      "purpose": "Cut content with SFC ROM, WSC or JP-patch evidence: Diamond, Schirach, Isle of Evil, Copper Pass, Dark/Evil magic, unused monsters, Galahad fight. Reimplemented against the event system, not copied from WSC's inventory-check bolt-on.",
+      "gate": "tier4",
+      "modules": ["restoration-core", "restoration-world", "restoration-magic"]
+    },
+    {
+      "id": 5,
+      "key": "expansion",
+      "name": "Expansion",
+      "default": false,
+      "releaseLabel": "Expansion",
+      "purpose": "New systems and content built on the base game: save expansion, New Game+, B-side protagonists, Minstrel Song reimagining, economy upgrades, optional randomizer parity. Labeled New or Reimagined, never Restored.",
+      "gate": "tier5",
+      "modules": ["systems", "protagonists", "minstrel", "economy"]
+    }
+  ],
+  "evidenceRules": {
+    "restored": "Requires SFC ROM evidence of unfinished or unreachable content, or a documented cut state. WSC and JP patches are references, not proof of intent.",
+    "reimagined": "Uses Minstrel Song design as a reference. The implementation is authored for the SFC engine and is not a port of remake assets or script.",
+    "new": "No cut-content claim. New systems, characters, quests and balance that the original did not contain.",
+    "contested": "Evidence conflicts, or an official statement contradicts the cut-content reading. Do not ship as Restored without resolving."
+  },
+  "releaseLabels": {
+    "1": "Data map",
+    "2": "Bugfix",
+    "3": "QoL",
+    "4": "Restoration",
+    "5": "Expansion"
+  }
+}

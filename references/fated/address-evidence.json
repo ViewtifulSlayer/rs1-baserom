@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "status": "no-trusted-addresses",
+  "entries": [],
+  "policy": [
+    "Do not lift addresses from Fated. It is EN-only, expanded and built on a translation patch; its file offsets do not describe JP v1.1.",
+    "Do not redistribute Fated bytes or a patched ROM.",
+    "Re-derive every hook from the extracted JP and EN maps, with a source and a hash.",
+    "If the author grants permission and publishes source, re-evaluate this file."
+  ],
+  "reportedBehaviorOnly": [
+    "16 KB SRAM",
+    "R encounter gate",
+    "chest randomization",
+    "recruit-location scrambling",
+    "early map access"
+  ],
+  "sources": [
+    "https://ff5central.com/romhacks/romancing-saga-fated-respinner-unveiled-on-super-famicom/",
+    "https://romhackplaza.org/romhacks/romancing-saga-fated-super-nintendo-romhack"
+  ]
+}

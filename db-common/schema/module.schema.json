@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rs1/module.schema.json",
+  "title": "RS1 tier module contract",
+  "type": "object",
+  "required": [
+    "id",
+    "tier",
+    "releaseLabel",
+    "status",
+    "summary",
+    "requires",
+    "recommends",
+    "provides",
+    "conflicts",
+    "owns",
+    "patches"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "tier": { "type": "integer", "minimum": 2, "maximum": 5 },
+    "releaseLabel": { "enum": ["Bugfix", "QoL", "Restoration", "Expansion"] },
+    "status": { "enum": ["planned", "scaffolded", "in-progress", "verifying", "released", "reference"] },
+    "summary": { "type": "string", "minLength": 10 },
+    "requires": { "type": "array", "items": { "type": "string" } },
+    "recommends": { "type": "array", "items": { "type": "string" } },
+    "provides": { "type": "array", "items": { "type": "string" } },
+    "conflicts": { "type": "array", "items": { "type": "string" } },
+    "owns": {
+      "type": "object",
+      "required": ["rom", "ram", "flags", "text"],
+      "properties": {
+        "rom": { "type": "array", "items": { "type": "string" } },
+        "ram": { "type": "array", "items": { "type": "string" } },
+        "flags": { "type": "array", "items": { "type": "string" } },
+        "text": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "mappingDebt": { "type": "array", "items": { "type": "string" } },
+    "patches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "op", "offset"],
+        "properties": {
+          "id": { "type": "string" },
+          "op": { "enum": ["write", "fill"] },
+          "offset": { "type": "string", "pattern": "^0x[0-9A-Fa-f]+$" },
+          "bytes": { "type": "string", "pattern": "^[0-9A-Fa-f]*$" },
+          "length": { "type": "integer", "minimum": 1 },
+          "value": { "type": "string", "pattern": "^[0-9A-Fa-f]{2}$" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "evidence": { "type": "array" },
+    "acceptance": { "type": "array", "items": { "type": "string" } }
+  }
+}

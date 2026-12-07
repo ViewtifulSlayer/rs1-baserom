@@ -1,0 +1,708 @@
+{
+  "schemaVersion": 1,
+  "description": "Every patch, restoration and shared-thread claim that can affect the baserom. Evidence status is about the claim, not the quality of the source. Decisions follow the five-tier plan.",
+  "entries": [
+    {
+      "id": "wsc-diamond-schirach",
+      "name": "WSC Diamond via Schirach",
+      "sourceType": "wsc",
+      "category": "restoration",
+      "tier": 4,
+      "evidenceStatus": "corroborated",
+      "decision": "reimplement",
+      "summary": "The WSC version makes the Diamond obtainable by fighting Schirach, disguised as Schiele, after the seven original Destiny Stones are held.",
+      "romEvidence": "Schiele has a full character record and Schirach has an unused battle sprite; no finished SFC encounter is linked.",
+      "releaseLabel": "Restoration",
+      "refs": [
+        "https://gamefaqs.gamespot.com/wsc/578836-romancing-saga/faqs/78029",
+        "https://w.atwiki.jp/gcmatome/pages/2516.html",
+        "https://note.com/alive_mango4490/n/n9aecef4c01de"
+      ],
+      "notes": [
+        "WSC triggers the event through inventory checks; the restoration must use the SFC event-rank and flag system instead.",
+        "The Diamond item ID exists in both SFC and WSC."
+      ]
+    },
+    {
+      "id": "wsc-emerald-isle-evil",
+      "name": "WSC Emerald via Isle of Evil",
+      "sourceType": "wsc",
+      "category": "restoration",
+      "tier": 4,
+      "evidenceStatus": "corroborated",
+      "decision": "reimplement",
+      "summary": "The WSC version adds a resolution to the Isle of Evil quest and awards the Emerald on departure.",
+      "romEvidence": "The SFC quest ends abruptly; the Emerald exists in item data without a finished acquisition path.",
+      "releaseLabel": "Restoration",
+      "refs": [
+        "https://gamefaqs.gamespot.com/wsc/578836-romancing-saga/faqs/78029",
+        "https://w.atwiki.jp/gcmatome/pages/2516.html"
+      ],
+      "notes": [
+        "The sleeping crew and the mage at the top of the tower are the existing hooks.",
+        "Do not bolt on a second completion path that bypasses the quest state."
+      ]
+    },
+    {
+      "id": "wsc-inventory-trigger-pattern",
+      "name": "WSC inventory-check trigger style",
+      "sourceType": "wsc",
+      "category": "platform",
+      "tier": 4,
+      "evidenceStatus": "corroborated",
+      "decision": "reject",
+      "summary": "WSC's added events scan inventory for stone item IDs rather than integrating with event flags, so the events do not affect town states, rumors or other quests.",
+      "romEvidence": null,
+      "releaseLabel": null,
+      "refs": [
+        "https://note.com/alive_mango4490/n/n9aecef4c01de"
+      ],
+      "notes": [
+        "Useful as a description of what not to copy.",
+        "The original discussion was on a blacklisted ROM-hacking host; only the secondary summary is cited here."
+      ]
+    },
+    {
+      "id": "wsc-dash",
+      "name": "WSC dash and NPC catch-up",
+      "sourceType": "wsc",
+      "category": "qol",
+      "tier": 3,
+      "evidenceStatus": "corroborated",
+      "decision": "decompose",
+      "summary": "WSC adds on-foot and horseback dashing; nearby moving NPCs also speed up while run is held.",
+      "romEvidence": "No SFC dash; the movement speed write and NPC catch-up behavior must be located.",
+      "releaseLabel": "QoL",
+      "refs": [
+        "https://gamefaqs.gamespot.com/wsc/578836-romancing-saga/faqs/78029"
+      ],
+      "notes": [
+        "Do not copy WSC timing assumptions; implement against the SFC movement loop."
+      ]
+    },
+    {
+      "id": "wsc-four-save-slots",
+      "name": "WSC four save slots",
+      "sourceType": "wsc",
+      "category": "platform",
+      "tier": 5,
+      "evidenceStatus": "corroborated",
+      "decision": "reference-only",
+      "summary": "WSC provides four save slots instead of the SFC's three.",
+      "romEvidence": "SFC manual documents three slots and 64 Kbit SRAM.",
+      "releaseLabel": "Expansion",
+      "refs": [
+        "https://gamefaqs.gamespot.com/wsc/578836-romancing-saga/faqs/78029",
+        "https://www.nintendo.co.jp/data/software/manual/39133.pdf"
+      ],
+      "notes": [
+        "The systems module targets save expansion but is not required to match four slots exactly."
+      ]
+    },
+    {
+      "id": "sfc-seven-stones",
+      "name": "SFC seven obtainable Destiny Stones",
+      "sourceType": "sfc-rom",
+      "category": "claim",
+      "tier": 4,
+      "evidenceStatus": "corroborated",
+      "decision": "record",
+      "summary": "The SFC normally allows seven of the ten Destiny Stones; the Diamond and Emerald lack finished acquisition paths and the Black Diamond lacks a quest.",
+      "romEvidence": "Item data exists for the missing stones; the quest completions do not.",
+      "releaseLabel": null,
+      "refs": [
+        "https://w.atwiki.jp/aniwotawiki/pages/33220.html",
+        "https://en.wikipedia.org/wiki/Romancing_SaGa"
+      ],
+      "notes": [
+        "The SFC's limited set may be deliberate. Restoring all ten is a design choice, not self-evident developer intent."
+      ]
+    },
+    {
+      "id": "sfc-black-diamond",
+      "name": "SFC Black Diamond cut quest",
+      "sourceType": "sfc-rom",
+      "category": "restoration",
+      "tier": 5,
+      "evidenceStatus": "reported",
+      "decision": "reimplement",
+      "summary": "The Black Diamond exists in SFC item data but has no quest; Minstrel Song makes it obtainable with Marina and the aquatic regions.",
+      "romEvidence": "Item data only; no finished quest.",
+      "releaseLabel": "Reimagined",
+      "refs": [
+        "https://w.atwiki.jp/aniwotawiki/pages/33220.html",
+        "https://sagawiki.org/wiki/Schirach"
+      ],
+      "notes": [
+        "Tier 5, not Tier 4: the quest has to be authored for the SFC engine.",
+        "Kawazu's limited-stone quote is a design caution, not a veto."
+      ]
+    },
+    {
+      "id": "sfc-unused-battle-sprites",
+      "name": "SFC unused playable battle sprites",
+      "sourceType": "sfc-rom",
+      "category": "claim",
+      "tier": 5,
+      "evidenceStatus": "confirmed",
+      "decision": "reference-only",
+      "summary": "Seven documented unused playable-format battle sprite IDs: Death 0x51, male mage 0x57, female warrior 0x5B, male priest 0x5E, female priest 0x5F, mysterious man 0x61, Schiele 0x6B.",
+      "romEvidence": "Sprite IDs documented from the 256-entry battle graphics table; most default to placeholder palettes.",
+      "releaseLabel": null,
+      "refs": [
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html",
+        "https://alice4.ie-t.net/81.htm"
+      ],
+      "notes": [
+        "Seven IDs are not six complete sets; per-ID completeness still needs verification against the sprite table.",
+        "Death is not in the 0x00-0x1E character list but has a sprite."
+      ]
+    },
+    {
+      "id": "sfc-character-table-24",
+      "name": "SFC character table is 24 entries, 0x00-0x17",
+      "sourceType": "handoff-claim",
+      "category": "claim",
+      "tier": 1,
+      "evidenceStatus": "contradicted",
+      "decision": "reject",
+      "summary": "The shared thread claimed a 24-entry table ending at 0x17 with six free generic slots at 0x12-0x17. The confirmed ID list continues to 0x1E, and 0x12-0x15 are Schiele, Haoran, Jean and Raphael.",
+      "romEvidence": "0x16-0x19 are the empty IDs in the confirmed list, not 0x12-0x17.",
+      "releaseLabel": null,
+      "refs": [
+        "library/sessions/current/20261207-01.md",
+        "https://alice4.ie-t.net/81.htm"
+      ],
+      "notes": [
+        "This is the arithmetic error behind the 8+8 protagonist proposal.",
+        "Do not assign any B-side ID until the real table is dumped."
+      ]
+    },
+    {
+      "id": "sfc-six-generic-names",
+      "name": "Six unused generic class name entries",
+      "sourceType": "sfc-rom",
+      "category": "claim",
+      "tier": 1,
+      "evidenceStatus": "confirmed",
+      "decision": "record",
+      "summary": "The character name list contains six unused generic entries: male warrior, female warrior, male mage, female mage, male priest, female priest.",
+      "romEvidence": "Present in the name list; IDs are not yet mapped.",
+      "releaseLabel": null,
+      "refs": [
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html"
+      ],
+      "notes": [
+        "The names are real; their position is not 0x12-0x17.",
+        "Their IDs must come from the character-table dump."
+      ]
+    },
+    {
+      "id": "sfc-protagonist-id-range",
+      "name": "Protagonist IDs are limited to 0x00-0x17",
+      "sourceType": "handoff-claim",
+      "category": "claim",
+      "tier": 1,
+      "evidenceStatus": "contradicted",
+      "decision": "reject",
+      "summary": "The shared thread claimed the engine's protagonist ID space is 0x00-0x17. The character ID space continues past 0x1E, and only the New Game grid and opening jump table are documented as eight-slot.",
+      "romEvidence": null,
+      "releaseLabel": null,
+      "refs": [
+        "library/sessions/current/20261207-01.md"
+      ],
+      "notes": [
+        "The eight-slot restriction is a UI/opening-table constraint, not a proven 24-character limit."
+      ]
+    },
+    {
+      "id": "sfc-schiele-haoran-data",
+      "name": "Schiele and Haoran full character data",
+      "sourceType": "sfc-rom",
+      "category": "claim",
+      "tier": 1,
+      "evidenceStatus": "confirmed",
+      "decision": "record",
+      "summary": "Schiele and Haoran have full party-member stat blocks, 100 HP, a Rapier, and out-of-party growth, but never join in vanilla.",
+      "romEvidence": "Stat rows documented on Tiger's Nest page 81.",
+      "releaseLabel": null,
+      "refs": [
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html",
+        "https://alice4.ie-t.net/81.htm"
+      ],
+      "notes": [
+        "This is stronger evidence for a Schiele B-side than Minstrel Song's recruitable Schiele.",
+        "It does not prove the SFC intended her as a protagonist."
+      ]
+    },
+    {
+      "id": "jp-galahad-schirach-65",
+      "name": "Galahad & Schirach 6.5 patch",
+      "sourceType": "jp-patch",
+      "category": "restoration",
+      "tier": 4,
+      "evidenceStatus": "corroborated",
+      "decision": "decompose",
+      "summary": "A Japanese SFC patch implements the Schirach fight, makes the Diamond obtainable, restores unused monsters and Copper Pass, unlocks Dark and Evil magic, and adds a Galahad fight.",
+      "romEvidence": "The patch edits an expanded SFC ROM; it is a reference, not a byte source.",
+      "releaseLabel": "Restoration",
+      "refs": [
+        "https://w.atwiki.jp/romancing/pages/9.html",
+        "https://note.com/alive_mango4490/n/n9aecef4c01de"
+      ],
+      "notes": [
+        "Do not stack the IPS patch on the baserom.",
+        "Decompose each feature, document its hook, and reimplement against the extracted map."
+      ]
+    },
+    {
+      "id": "jp-copper-pass",
+      "name": "Copper Pass restoration",
+      "sourceType": "jp-patch",
+      "category": "restoration",
+      "tier": 4,
+      "evidenceStatus": "reported",
+      "decision": "reimplement",
+      "summary": "The JP patch restores the cut Copper Pass map and location.",
+      "romEvidence": "Unused map header reported; not yet confirmed in the extracted ROM.",
+      "releaseLabel": "Restoration",
+      "refs": [
+        "https://w.atwiki.jp/romancing/pages/9.html"
+      ],
+      "notes": [
+        "Needs a map header, tileset, encounter table and entrances.",
+        "Verify the unused map exists before promising a restoration."
+      ]
+    },
+    {
+      "id": "jp-dark-evil-magic",
+      "name": "Dark and Evil magic unlock",
+      "sourceType": "jp-patch",
+      "category": "restoration",
+      "tier": 4,
+      "evidenceStatus": "corroborated",
+      "decision": "reimplement",
+      "summary": "The JP patch unlocks the Dark and Evil magic schools for the player.",
+      "romEvidence": "The Red Mage uses Fire, Wind, Dark, Evil and Magic at level 50, proving the schools exist in SFC data.",
+      "releaseLabel": "Restoration",
+      "refs": [
+        "https://w.atwiki.jp/romancing/pages/9.html",
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html"
+      ],
+      "notes": [
+        "Confirm shop/event teaching and MP costs before enabling."
+      ]
+    },
+    {
+      "id": "jp-unused-monsters",
+      "name": "Unused monster restoration",
+      "sourceType": "jp-patch",
+      "category": "restoration",
+      "tier": 4,
+      "evidenceStatus": "reported",
+      "decision": "reimplement",
+      "summary": "The JP patch restores unused monsters and assigns them to encounters.",
+      "romEvidence": "Unused monster slots reported; formation tables still need a dump.",
+      "releaseLabel": "Restoration",
+      "refs": [
+        "https://w.atwiki.jp/romancing/pages/9.html"
+      ],
+      "notes": [
+        "Do not enable a monster without an encounter-table assignment and a balance check."
+      ]
+    },
+    {
+      "id": "jp-galahad-fight",
+      "name": "Galahad boss fight",
+      "sourceType": "jp-patch",
+      "category": "restoration",
+      "tier": 4,
+      "evidenceStatus": "corroborated",
+      "decision": "reimplement",
+      "summary": "Taking the Ice Sword by force becomes a boss fight against Galahad instead of an instant dialogue outcome.",
+      "romEvidence": "Galahad has a full character record and battle sprite.",
+      "releaseLabel": "Restoration",
+      "refs": [
+        "https://w.atwiki.jp/romancing/pages/9.html"
+      ],
+      "notes": [
+        "Minstrel Song also turns this choice into a fight; that is convergent design, not proof of SFC intent."
+      ]
+    },
+    {
+      "id": "beloved-schiele-playable",
+      "name": "Beloved Schiele playable Schiele",
+      "sourceType": "jp-patch",
+      "category": "expansion",
+      "tier": 5,
+      "evidenceStatus": "corroborated",
+      "decision": "reference-only",
+      "summary": "The Beloved Schiele patch makes Schiele a selectable protagonist with her ring and Dark magic; the ring is permanently lost if unequipped.",
+      "romEvidence": "Uses the unused Schiele battle sprite and character slot.",
+      "releaseLabel": "New",
+      "refs": [
+        "https://ameblo.jp/bk-cico/entry-11574811176.html",
+        "https://note.com/alive_mango4490/n/n9aecef4c01de"
+      ],
+      "notes": [
+        "A useful precedent for a Schiele B-side, not a source of scenario text.",
+        "The ring's permanent-loss rule is a design choice, not a requirement."
+      ]
+    },
+    {
+      "id": "beloved-schiele-saruin-elore",
+      "name": "Beloved Schiele includes Saruin recruitment and Elore fight",
+      "sourceType": "handoff-claim",
+      "category": "claim",
+      "tier": 5,
+      "evidenceStatus": "contradicted",
+      "decision": "reject",
+      "summary": "The shared thread attributed Saruin recruitment and an Elore endgame to Beloved Schiele. Those belong to the broader Death-centered patch lineage.",
+      "romEvidence": null,
+      "releaseLabel": null,
+      "refs": [
+        "https://note.com/alive_mango4490/n/n9aecef4c01de"
+      ],
+      "notes": [
+        "Keep patch lineage separate: Galahad repairs, then Death additions, then Beloved Schiele."
+      ]
+    },
+    {
+      "id": "minstrel-schiele-arc",
+      "name": "Minstrel Song Schiele arc",
+      "sourceType": "remake",
+      "category": "expansion",
+      "tier": 5,
+      "evidenceStatus": "corroborated",
+      "decision": "reimplement",
+      "summary": "Minstrel Song expands Schiele into 'An Unlucky Woman', awakens her as Schirach in the Shadow Palace, and Remastered lets her join after the fight.",
+      "romEvidence": "SFC has the character data and sprites, not the scenes.",
+      "releaseLabel": "Reimagined",
+      "refs": [
+        "https://sagawiki.org/wiki/Schirach",
+        "https://store.steampowered.com/app/1793030/Romancing_SaGa_Minstrel_Song_Remastered"
+      ],
+      "notes": [
+        "Reuse existing pub maps for the first slice.",
+        "Do not describe remake-authored scenes as restored SFC scripts."
+      ]
+    },
+    {
+      "id": "minstrel-black-diamond-marina",
+      "name": "Minstrel Song Black Diamond and Marina",
+      "sourceType": "remake",
+      "category": "expansion",
+      "tier": 5,
+      "evidenceStatus": "reported",
+      "decision": "reimplement",
+      "summary": "Minstrel Song turns the Black Diamond into a quest involving Marina and the aquatic regions.",
+      "romEvidence": "SFC has Marina as an NPC and the Black Diamond as item data, but no finished quest.",
+      "releaseLabel": "Reimagined",
+      "refs": [
+        "https://sagawiki.org/wiki/Schirach",
+        "https://en.wikipedia.org/wiki/Romancing_SaGa"
+      ],
+      "notes": [
+        "Author the quest for the SFC event system; do not port remake maps."
+      ]
+    },
+    {
+      "id": "minstrel-new-recruits",
+      "name": "Minstrel Song new recruits",
+      "sourceType": "remake",
+      "category": "expansion",
+      "tier": 5,
+      "evidenceStatus": "corroborated",
+      "decision": "defer",
+      "summary": "Darque, Aldora, Capt. Silver, Frielei and the Dragon Knight are remake additions, not SFC cut party members.",
+      "romEvidence": "No SFC character slots or sprites.",
+      "releaseLabel": "New",
+      "refs": [
+        "https://en.wikipedia.org/wiki/Romancing_SaGa",
+        "https://gamefaqs.gamespot.com/ps4/481429-romancing-saga-minstrel-song-remastered-international/faqs/82126"
+      ],
+      "notes": [
+        "They need new sprites, events and balance; keep them out of the first expansion."
+      ]
+    },
+    {
+      "id": "minstrel-systems",
+      "name": "Minstrel Song classes, forging and combos",
+      "sourceType": "remake",
+      "category": "claim",
+      "tier": 5,
+      "evidenceStatus": "corroborated",
+      "decision": "reference-only",
+      "summary": "Classes, forging and combination attacks are remake systems, not SFC cut systems.",
+      "romEvidence": null,
+      "releaseLabel": null,
+      "refs": [
+        "https://en.wikipedia.org/wiki/Romancing_SaGa"
+      ],
+      "notes": [
+        "Do not label a class system as restored content."
+      ]
+    },
+    {
+      "id": "fated-sram-16k",
+      "name": "Fated Respinner 16 KB SRAM",
+      "sourceType": "en-patch",
+      "category": "platform",
+      "tier": 5,
+      "evidenceStatus": "reported",
+      "decision": "reference-only",
+      "summary": "Fated expands SRAM to 16 KB and keeps persistent hack state.",
+      "romEvidence": "English-only binary; no source or license found.",
+      "releaseLabel": null,
+      "refs": [
+        "https://ff5central.com/speedruns/romancing-saga-fated-respinner-any-speedrun-by-ivor-biggun/"
+      ],
+      "notes": [
+        "Use as an intermediate gate for the systems module; 32 KB remains the target.",
+        "Its addresses are not assumed valid for JP v1.1."
+      ]
+    },
+    {
+      "id": "fated-chest-randomizer",
+      "name": "Fated chest randomization",
+      "sourceType": "en-patch",
+      "category": "randomizer",
+      "tier": 3,
+      "evidenceStatus": "reported",
+      "decision": "reference-only",
+      "summary": "Fated randomizes chest contents and item drops with filters.",
+      "romEvidence": "Chest table must be located independently.",
+      "releaseLabel": "QoL",
+      "refs": [
+        "https://ff5central.com/romhacks/romancing-saga-fated-respinner-unveiled-on-super-famicom/"
+      ],
+      "notes": [
+        "Randomizer is an optional mode, never part of Restoration or Expansion presets."
+      ]
+    },
+    {
+      "id": "fated-recruit-scramble",
+      "name": "Fated recruit-location scrambling",
+      "sourceType": "en-patch",
+      "category": "randomizer",
+      "tier": 3,
+      "evidenceStatus": "reported",
+      "decision": "reference-only",
+      "summary": "Fated scrambles where characters can be recruited and unlocks early map access.",
+      "romEvidence": "Recruitment tables and map flags must be located independently.",
+      "releaseLabel": "QoL",
+      "refs": [
+        "https://ff5central.com/romhacks/romancing-saga-fated-respinner-unveiled-on-super-famicom/"
+      ],
+      "notes": [
+        "Conflicts with B-side protagonist assumptions; keep the modes exclusive."
+      ]
+    },
+    {
+      "id": "fated-encounter-gate",
+      "name": "Fated R encounter gate and B-run",
+      "sourceType": "en-patch",
+      "category": "qol",
+      "tier": 3,
+      "evidenceStatus": "corroborated",
+      "decision": "decompose",
+      "summary": "Fated exposes an R-button encounter gate, enemy pass-through, faster walking and B-run.",
+      "romEvidence": "Encounter step accumulator and movement speed must be located in the SFC ROM.",
+      "releaseLabel": "QoL",
+      "refs": [
+        "https://ff5central.com/speedruns/romancing-saga-fated-respinner-any-speedrun-by-ivor-biggun/"
+      ],
+      "notes": [
+        "Implement as a toggle; do not copy Fated's binary."
+      ]
+    },
+    {
+      "id": "fated-gold-conversion",
+      "name": "Fated automatic gold conversion",
+      "sourceType": "en-patch",
+      "category": "randomizer",
+      "tier": 3,
+      "evidenceStatus": "reported",
+      "decision": "reject",
+      "summary": "Fated converts battle and chest gold overflow automatically; the economy plan keeps the 9,999 cap and sale-only exchange in vanilla.",
+      "romEvidence": null,
+      "releaseLabel": null,
+      "refs": [
+        "https://ff5central.com/speedruns/romancing-saga-fated-respinner-any-speedrun-by-ivor-biggun/",
+        "projects/current/rs-guide-english/pages/p008.md"
+      ],
+      "notes": [
+        "The cap is a deliberate constraint. Use a jewel-purchased purse upgrade and an alchemy option instead."
+      ]
+    },
+    {
+      "id": "fated-30x-growth",
+      "name": "Fated 30x stat and weapon growth",
+      "sourceType": "en-patch",
+      "category": "randomizer",
+      "tier": 3,
+      "evidenceStatus": "corroborated",
+      "decision": "reject",
+      "summary": "Fated multiplies stat gain and weapon-battle growth for speedrun and training modes.",
+      "romEvidence": null,
+      "releaseLabel": null,
+      "refs": [
+        "https://ff5central.com/speedruns/romancing-saga-fated-respinner-any-speedrun-by-ivor-biggun/"
+      ],
+      "notes": [
+        "Balance multipliers are not QoL defaults and are not restoration."
+      ]
+    },
+    {
+      "id": "fated-destiny-dlc",
+      "name": "Fated Destiny DLC",
+      "sourceType": "en-patch",
+      "category": "randomizer",
+      "tier": 3,
+      "evidenceStatus": "corroborated",
+      "decision": "reference-only",
+      "summary": "Fated ships a base build plus a Destiny DLC with seeded and unseeded randomization and protagonist-name seeding.",
+      "romEvidence": null,
+      "releaseLabel": "QoL",
+      "refs": [
+        "https://ff5central.com/romhacks/romancing-saga-fated-respinner-unveiled-on-super-famicom/"
+      ],
+      "notes": [
+        "Its base-plus-DLC split is a useful precedent for layered modules."
+      ]
+    },
+    {
+      "id": "gold-cap-9999",
+      "name": "9,999 gold cap is intentional",
+      "sourceType": "research",
+      "category": "claim",
+      "tier": 5,
+      "evidenceStatus": "corroborated",
+      "decision": "adopt",
+      "summary": "The 9,999 cap is a deliberate stopper, not a display limit; five-digit gold displays correctly. Vanilla exchange requires selling an item.",
+      "romEvidence": "Gold at $7E1006-$7E1007 and jewels at $7E1008 are reported; confirm in the RAM map.",
+      "releaseLabel": "Expansion",
+      "refs": [
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/127 - Theory - Rebuttal.html",
+        "https://www.nintendo.co.jp/data/software/manual/39133.pdf",
+        "http://www.codefrontier.com/kaizou_code/sfc_romancing_saga/code.htm"
+      ],
+      "notes": [
+        "Preserve the cap in vanilla and Tier 2. The economy module adds a jewel sink, not a cap removal."
+      ]
+    },
+    {
+      "id": "gray-duplicate-bug",
+      "name": "Gray duplicate-character bug",
+      "sourceType": "research",
+      "category": "bugfix",
+      "tier": 2,
+      "evidenceStatus": "reported",
+      "decision": "defer",
+      "summary": "A protagonist-flag collision can produce a second Gray. The exact event-values interaction is documented but not reproduced in this workspace.",
+      "romEvidence": null,
+      "releaseLabel": "Bugfix",
+      "refs": [
+        "library/sessions/current/20261207-01.md"
+      ],
+      "notes": [
+        "Reproduce before patching; this is the clearest warning for any B-side work.",
+        "Do not fold a fix into a protagonist module."
+      ]
+    },
+    {
+      "id": "wsc-complete-version-claim",
+      "name": "WSC is the complete version",
+      "sourceType": "research",
+      "category": "claim",
+      "tier": 1,
+      "evidenceStatus": "contradicted",
+      "decision": "reject",
+      "summary": "WSC reaches nine of ten stones, leaves the Black Diamond unavailable, and bolts its two added events onto existing NPCs without event-flag integration.",
+      "romEvidence": null,
+      "releaseLabel": null,
+      "refs": [
+        "https://w.atwiki.jp/gcmatome/pages/2516.html",
+        "https://note.com/alive_mango4490/n/n9aecef4c01de"
+      ],
+      "notes": [
+        "Treat WSC as the official romhack, not a complete edition."
+      ]
+    },
+    {
+      "id": "sfc-cart-size-cuts",
+      "name": "SFC cut content due to cartridge size",
+      "sourceType": "research",
+      "category": "claim",
+      "tier": 4,
+      "evidenceStatus": "reported",
+      "decision": "record",
+      "summary": "Romancing SaGa's SFC cartridge was pressed against its 8 Mbit limit, and some planned content did not ship.",
+      "romEvidence": "Unused sprites, map headers and monster slots are consistent with cut content.",
+      "releaseLabel": null,
+      "refs": [
+        "https://en.wikipedia.org/wiki/Romancing_SaGa",
+        "https://w.atwiki.jp/aniwotawiki/pages/33220.html"
+      ],
+      "notes": [
+        "This does not prove every missing stone was a capacity cut; Kawazu said the limited set was deliberate."
+      ]
+    },
+    {
+      "id": "sfc-stones-intentional",
+      "name": "Kawazu: limited Destiny Stone set was deliberate",
+      "sourceType": "research",
+      "category": "claim",
+      "tier": 4,
+      "evidenceStatus": "reported",
+      "decision": "record",
+      "summary": "A Japanese wiki quoting the Minstrel Song guidebook says Kawazu limited the SFC stone set so players would not feel obligated to collect all ten.",
+      "romEvidence": null,
+      "releaseLabel": null,
+      "refs": [
+        "https://w.atwiki.jp/aniwotawiki/pages/33220.html"
+      ],
+      "notes": [
+        "Verify the guidebook quote directly before using it to block a restoration.",
+        "It makes 'restore all ten' a design choice, not a bugfix."
+      ]
+    },
+    {
+      "id": "wsc-schirach-stats",
+      "name": "WSC Schirach stats and comparison",
+      "sourceType": "wsc",
+      "category": "restoration",
+      "tier": 4,
+      "evidenceStatus": "reported",
+      "decision": "reference-only",
+      "summary": "WSC Schirach has documented stats and behavior; the SFC restoration needs its own balance target.",
+      "romEvidence": null,
+      "releaseLabel": "Restoration",
+      "refs": [
+        "https://alice4.ie-t.net/121.htm"
+      ],
+      "notes": [
+        "Do not copy WSC HP or AI values without a balance pass."
+      ]
+    },
+    {
+      "id": "rs1-struct-encoding",
+      "name": "Character struct field encodings",
+      "sourceType": "research",
+      "category": "claim",
+      "tier": 1,
+      "evidenceStatus": "corroborated",
+      "decision": "record",
+      "summary": "Parents are one packed byte (XY: mother high nibble, father low nibble) and sex/handedness is one packed byte (X0), per the romancing @Wiki struct supplement.",
+      "romEvidence": "Documents encodings, not record offsets; the dump keeps those fields unconfirmed.",
+      "releaseLabel": null,
+      "refs": [
+        "https://w.atwiki.jp/romancing/pages/99.html"
+      ],
+      "notes": [
+        "Do not decode four separate father, mother, sex and hand bytes.",
+        "Confirm byte order and offsets against known records before decoding semantic fields."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "target": "en",
+  "status": "unlocated",
+  "method": "stat-fingerprint",
+  "tableOffset": null,
+  "stride": null,
+  "hpOffset": null,
+  "recordLayout": "layout-v0-unconfirmed",
+  "confidence": 0,
+  "confirmedBy": [],
+  "notes": [
+    "The English patch may relocate the character table; do not reuse the JP offset.",
+    "Discovery must run independently against the EN ROM.",
+    "The patch's text expansion can change bank boundaries, so a JP-derived offset is not evidence.",
+    "Parents and sex/handedness are packed bytes; confirm their order and offsets independently of JP."
+  ],
+  "evidence": [
+    "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html"
+  ]
+}

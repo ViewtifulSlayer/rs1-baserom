@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "presets": {
+    "vanilla": {
+      "label": "Vanilla baseline",
+      "description": "Tier 1 only. Extraction and byte-perfect rebuild with no gameplay modules.",
+      "tiers": [1],
+      "modules": []
+    },
+    "fixes": {
+      "label": "Bugfix",
+      "description": "Tier 2. Objective fixes only; balance and gold cap are untouched by design.",
+      "tiers": [2],
+      "modules": ["fixes"]
+    },
+    "qol": {
+      "label": "QoL",
+      "description": "Tier 2 plus optional convenience. No balance or content changes.",
+      "tiers": [2, 3],
+      "modules": ["fixes", "qol"]
+    },
+    "restoration": {
+      "label": "SFC Restoration",
+      "description": "Tier 2 plus Tier 4 restorations. QoL stays off unless explicitly added.",
+      "tiers": [2, 4],
+      "modules": ["fixes", "restoration-core", "restoration-world", "restoration-magic"]
+    },
+    "fated-parity": {
+      "label": "Fated-parity QoL",
+      "description": "Tier 3 comparison mode for Fated Respinner behavior. Reference only; no Fated binary is merged.",
+      "tiers": [2, 3],
+      "modules": ["fixes", "qol", "randomizer"]
+    },
+    "expansion": {
+      "label": "Expansion",
+      "description": "Restoration base plus systems, four B-side protagonists, Minstrel Song reimagining and the economy module.",
+      "tiers": [2, 4, 5],
+      "modules": [
+        "fixes",
+        "restoration-core",
+        "restoration-world",
+        "restoration-magic",
+        "systems",
+        "protagonists",
+        "minstrel",
+        "economy"
+      ]
+    },
+    "mastered": {
+      "label": "Mastered",
+      "description": "Every non-conflicting module. The randomizer is mutually exclusive with B-side protagonists and stays in fated-parity.",
+      "tiers": [2, 3, 4, 5],
+      "modules": [
+        "fixes",
+        "qol",
+        "restoration-core",
+        "restoration-world",
+        "restoration-magic",
+        "systems",
+        "protagonists",
+        "minstrel",
+        "economy"
+      ]
+    }
+  }
+}

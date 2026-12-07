@@ -1,0 +1,40 @@
+{
+  "id": "restoration-magic",
+  "tier": 4,
+  "releaseLabel": "Restoration",
+  "status": "planned",
+  "summary": "Restore the Dark and Evil magic schools with their spells, costs and shop or learn sources.",
+  "requires": ["fixes"],
+  "recommends": [],
+  "provides": ["magic.dark", "magic.evil"],
+  "conflicts": [],
+  "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
+  "mappingDebt": [
+    "Confirm the SFC spell table entries, MP costs and effect handlers for both schools.",
+    "Confirm whether the schools were shop-taught, event-taught or both.",
+    "Text names must use the guide glossary spellings where they exist.",
+    "Evil magic must not duplicate the enemy-only skill path."
+  ],
+  "patches": [],
+  "evidence": [
+    {
+      "claim": "Dark and Evil magic are unlockable in the JP Galahad/Schirach restoration patch.",
+      "status": "corroborated",
+      "refs": [
+        "https://w.atwiki.jp/romancing/pages/9.html"
+      ]
+    },
+    {
+      "claim": "The Red Mage uses Fire, Wind, Dark, Evil and Magic at high levels, proving the schools exist in SFC data.",
+      "status": "confirmed",
+      "refs": [
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html"
+      ]
+    }
+  ],
+  "acceptance": [
+    "Both schools are learnable by the player through a documented source.",
+    "Spell effects match their existing enemy-side behavior unless a deliberate player-side adjustment is recorded.",
+    "The magic menu and MP costs do not overflow or display placeholders."
+  ]
+}

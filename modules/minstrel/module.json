@@ -1,0 +1,55 @@
+{
+  "id": "minstrel",
+  "tier": 5,
+  "releaseLabel": "Expansion",
+  "status": "planned",
+  "summary": "Minstrel Song reimagining: Schiele's pub arc first, then Black Diamond / Marina and selected remake characters.",
+  "requires": ["systems", "restoration-core"],
+  "recommends": ["restoration-world"],
+  "provides": [
+    "quest.schiele",
+    "quest.black-diamond",
+    "characters.minstrel-backport"
+  ],
+  "conflicts": ["randomizer"],
+  "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
+  "mappingDebt": [
+    "Minstrel Song scripts are remake-authored; do not treat them as recovered SFC scripts.",
+    "Schiele's pub appearances should reuse existing pub maps and NPC slots before new maps are drawn.",
+    "The Black Diamond needs an authored SFC quest; its item data is not a quest.",
+    "Darque, Capt. Silver, Frielei and the Dragon Knight need new sprites and events; they stay out of Restoration.",
+    "Backported characters must use free slots or a documented relocation."
+  ],
+  "patches": [],
+  "evidence": [
+    {
+      "claim": "Minstrel Song expands Schiele into the 'An Unlucky Woman' questline and the Schirach fight; Remastered makes Schiele recruitable.",
+      "status": "corroborated",
+      "refs": [
+        "https://sagawiki.org/wiki/Schirach",
+        "https://store.steampowered.com/app/1793030/Romancing_SaGa_Minstrel_Song_Remastered"
+      ]
+    },
+    {
+      "claim": "The Black Diamond exists in SFC item data but has no finished quest.",
+      "status": "reported",
+      "refs": [
+        "https://w.atwiki.jp/aniwotawiki/pages/33220.html"
+      ]
+    },
+    {
+      "claim": "Darque, Aldora, Capt. Silver, Frielei and the Dragon Knight are Minstrel Song additions, not SFC cut party members.",
+      "status": "corroborated",
+      "refs": [
+        "https://en.wikipedia.org/wiki/Romancing_SaGa",
+        "https://gamefaqs.gamespot.com/ps4/481429-romancing-saga-minstrel-song-remastered-international/faqs/82126"
+      ]
+    }
+  ],
+  "acceptance": [
+    "Every quest is labeled Reimagined or New, never Restored.",
+    "Schiele's arc reuses existing pub maps and does not require a new tileset.",
+    "The Black Diamond quest is authored for the SFC event system and tested against the ten-stone lore.",
+    "Minstrel Song-only characters do not appear in a Restoration release."
+  ]
+}

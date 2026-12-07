@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test, { after } from 'node:test';
+import { loadTarget, validateTarget } from '../lib/rom.mjs';
+import { buildRegions, loadRegionSpec, regionStats } from '../lib/regions.mjs';
+import { extractTo, rebuildFrom, applyPatches } from '../lib/pipeline.mjs';
+import { loadModules, loadPresets, resolvePreset } from '../lib/modules.mjs';
+import { discoverCharacterTable, dumpCharacterTable, loadSeed } from '../lib/characters.mjs';
+
+const work = mkdtempSync(join(tmpdir(), 'rs1-baserom-'));
+after(() => rmSync(work, { recursive: true, force: true }));
+
+function makeSyntheticRom() {
+  const rom = Buffer.alloc(0x100000, 0);
+  for (let i = 0; i < rom.length; i += 1) rom[i] = (i * 31 + 7) & 0xFF;
+
+  const title = Buffer.from('ROMANCING SAGA'.padEnd(21, ' '), 'ascii');
+  title.copy(rom, 0x7FC0);
+  rom[0x7FD5] = 0x20; // LoROM, slow
+  rom[0x7FD6] = 0x02; // ROM + RAM + SRAM
+  rom[0x7FD7] = 0x0A; // 1 MiB
+  rom[0x7FD8] = 0x03; // 8 KiB SRAM
+  rom[0x7FD9] = 0x00; // Japan
+  rom[0x7FDA] = 0x33;
+  rom[0x7FDB] = 0x01; // v1.1
+  rom.writeUInt16LE(0x8000, 0x7FEA); // native NMI
+  rom.writeUInt16LE(0x8000, 0x7FEE); // native IRQ
+  rom.writeUInt16LE(0x8000, 0x7FFC); // reset
+
+  rom.fill(0, 0x7FDC, 0x7FE0);
+  let sum = 0;
+  for (const byte of rom) sum = (sum + byte) & 0xFFFF;
+  rom.writeUInt16LE(sum, 0x7FDE);
+  rom.writeUInt16LE((~sum) & 0xFFFF, 0x7FDC);
+  return rom;
+}
+
+test('synthetic LoROM preflight and byte-perfect extract/rebuild', () => {
+  const romPath = join(work, 'synthetic.sfc');
+  const rom = makeSyntheticRom();
+  writeFileSync(romPath, rom);
+
+  const loaded = loadTarget('jp', { rom: romPath });
+  assert.equal(loaded.size, 0x100000);
+  assert.equal(loaded.header.title, 'ROMANCING SAGA');
+  assert.equal(loaded.header.checksumValid, true);
+  const validation = validateTarget(loaded);
+  assert.equal(validation.ok, true, validation.errors.join('; '));
+
+  const regions = buildRegions(loaded.size, loadRegionSpec('jp'));
+  const stats = regionStats(regions, loaded.size);
+  assert.equal(stats.regionCount, regions.length);
+  assert.equal(regions[0].start, 0);
+  assert.equal(regions.at(-1).end, loaded.size);
+  for (let i = 1; i < regions.length; i += 1) assert.equal(regions[i].start, regions[i - 1].end);
+
+  const extracted = join(work, 'extracted');
+  const manifest = extractTo(loaded, regions, extracted);
+  assert.equal(manifest.regions.length, regions.length);
+
+  const rebuilt = join(work, 'rebuilt.sfc');
+  const report = rebuildFrom(extracted, rebuilt);
+  assert.equal(report.byteIdentical, true);
+  assert.equal(report.sha256, loaded.sha256);
+  assert.deepEqual(readFileSync(rebuilt), rom);
+});
+
+test('rebuild refuses a modified region file', () => {
+  const romPath = join(work, 'synthetic-2.sfc');
+  writeFileSync(romPath, makeSyntheticRom());
+  const loaded = loadTarget('jp', { rom: romPath });
+  const regions = buildRegions(loaded.size, loadRegionSpec('jp'));
+  const extracted = join(work, 'extracted-drift');
+  extractTo(loaded, regions, extracted);
+
+  const target = join(extracted, 'regions', 'bank_01.bin');
+  const bytes = readFileSync(target);
+  bytes[0] ^= 0xFF;
+  writeFileSync(target, bytes);
+
+  assert.throws(() => rebuildFrom(join(extracted), join(work, 'drift.sfc')), /hash changed/);
+});
+
+test('preset resolution closes dependencies and keeps exclusivity', () => {
+  const modules = loadModules();
+  const presets = loadPresets();
+  const vanilla = resolvePreset('vanilla', modules, presets);
+  assert.equal(vanilla.modules.length, 0);
+
+  const expansion = resolvePreset('expansion', modules, presets);
+  const expansionIds = expansion.modules.map((module) => module.id);
+  assert.ok(expansionIds.includes('systems'));
+  assert.ok(expansionIds.includes('protagonists'));
+  assert.ok(expansionIds.indexOf('systems') < expansionIds.indexOf('protagonists'));
+
+  const mastered = resolvePreset('mastered', modules, presets);
+  assert.ok(!mastered.modules.some((module) => module.id === 'randomizer'));
+
+  const conflicting = {
+    presets: {
+      bad: { label: 'Bad', description: 'conflict test', tiers: [2, 3, 5], modules: ['fixes', 'protagonists', 'randomizer'] }
+    }
+  };
+  assert.throws(() => resolvePreset('bad', modules, conflicting), /conflict/);
+});
+
+test('applyPatches writes bytes and rejects overlap', () => {
+  const base = Buffer.alloc(32, 0);
+  const plan = {
+    modules: [
+      { id: 'a', patches: [{ id: 'p1', op: 'write', offset: '0x10', bytes: 'DEADBEEF' }] }
+    ]
+  };
+  const result = applyPatches(base, plan);
+  assert.equal(result.buffer.subarray(0x10, 0x14).toString('hex').toUpperCase(), 'DEADBEEF');
+  assert.equal(base.subarray(0x10, 0x14).toString('hex'), '00000000');
+
+  const overlap = {
+    modules: [
+      { id: 'a', patches: [{ id: 'p1', op: 'write', offset: '0x10', bytes: 'DEADBEEF' }] },
+      { id: 'b', patches: [{ id: 'p2', op: 'write', offset: '0x12', bytes: 'FFFF' }] }
+    ]
+  };
+  assert.throws(() => applyPatches(base, overlap), /overlaps/);
+});
+
+test('character discovery finds the synthetic HP fingerprint', () => {
+  const seed = loadSeed();
+  const data = Buffer.alloc(0x40000, 0);
+  const tableStart = 0x20000;
+  const stride = 64;
+  seed.records.forEach((record, index) => {
+    if (Number.isInteger(record.hp)) data.writeUInt16LE(record.hp, tableStart + index * stride);
+  });
+
+  const discovery = discoverCharacterTable(data, seed);
+  assert.ok(discovery.candidates.length > 0);
+  const best = discovery.candidates[0];
+  assert.equal(best.tableStart, tableStart);
+  assert.equal(best.stride, stride);
+  assert.equal(best.hpOffset, 0);
+  assert.equal(best.layout, 'sparse-0x00-0x1E');
+  assert.equal(best.matches, 25);
+
+  const locator = {
+    target: 'jp',
+    status: 'unlocated',
+    tableOffset: null,
+    stride: null,
+    hpOffset: null,
+    confidence: 0
+  };
+  const dump = dumpCharacterTable(data, seed, locator, discovery);
+  assert.equal(dump.records.length, 31);
+  assert.equal(dump.records[0].fields.hp, 50);
+  assert.equal(dump.records[0x12].fields.hp, 100);
+  assert.equal(dump.records[0x16].nameEn, null);
+});

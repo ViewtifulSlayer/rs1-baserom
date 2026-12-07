@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "status": "unverified-against-rom",
+  "description": "Documented ROM leads from public research. They are starting points for the first ROM session, not mapped regions.",
+  "policy": [
+    "A lead becomes a region only after a byte pattern, a source and a hash agree.",
+    "Offsets are headerless unless a note says otherwise.",
+    "Do not copy a lead into a module patch without confirming it on the target ROM."
+  ],
+  "entries": [
+    {
+      "id": "event-battle-conversation-table",
+      "tier": 4,
+      "range": { "start": "0x4AC00", "end": "0x4AEFF", "size": 768 },
+      "claim": "A 768-byte table assigns pre-battle and post-battle conversation codes for event battles, six bytes per event.",
+      "evidenceStatus": "reported",
+      "source": "https://w.atwiki.jp/romancing/pages/99.html",
+      "notes": [
+        "The page gives 0x4AC00-0x4AEFF without a copier header and 0x4AE00-0x4B0FF with one.",
+        "The middle two bytes of each six-byte entry are unexplained.",
+        "Useful for the Schirach and Galahad restoration slices; not yet confirmed."
+      ]
+    },
+    {
+      "id": "enemy-spell-usage",
+      "tier": 4,
+      "range": { "start": "0xEF550", "end": "0xEF64F", "size": 256 },
+      "claim": "One byte per monster controls how often it chooses spells instead of weapons or special attacks.",
+      "evidenceStatus": "reported",
+      "source": "https://w.atwiki.jp/romancing/pages/99.html",
+      "notes": [
+        "The page writes EF550-64F and 256 bytes.",
+        "A balance lever for restored monsters; do not change it without a documented encounter test."
+      ]
+    },
+    {
+      "id": "treasure-chest-gold-encoding",
+      "tier": 5,
+      "range": null,
+      "claim": "A chest entry is an item ID or gold. Gold is 20 per unit from 0x01 to 0x79; 0x81 and above are jewels.",
+      "evidenceStatus": "reported",
+      "source": "https://w.atwiki.jp/romancing/pages/99.html",
+      "notes": [
+        "Relevant to the economy module and to chest-randomizer parity.",
+        "Confirm the chest table and the gold cap interaction before using the encoding."
+      ]
+    }
+  ]
+}

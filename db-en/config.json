@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "target": "en",
+  "label": "English-patched expanded Rev 1 (DDSTranslation v1.2)",
+  "role": "English 'Mastered' edition target",
+  "rom": {
+    "defaultPath": "roms/romancing-saga-en.sfc",
+    "envVar": "RS1_ROM_EN",
+    "expectedSize": null,
+    "sizeRange": [1048576, 4194304],
+    "allowCopierHeader": true,
+    "knownCrc32": [],
+    "identityStatus": "unverified",
+    "notes": [
+      "Based on Rev 1 and expanded; the exact expanded size is recorded by preflight.",
+      "DDSTranslation v1.2 is the named patch version; do not assume JP offsets after expansion.",
+      "This target is not treated as a source of canonical offsets."
+    ]
+  },
+  "mapping": {
+    "mode": "LoROM",
+    "headerOffset": "0x7FC0",
+    "headerEnd": "0x7FE0",
+    "vectorsOffset": "0x7FE0",
+    "vectorsEnd": "0x8000",
+    "bankSize": "0x8000"
+  },
+  "headerExpectations": {
+    "titleIncludes": "ROMANCING",
+    "titleExact": null,
+    "mapMode": "0x20",
+    "romType": null,
+    "romSizeCode": null,
+    "sramSizeCode": null,
+    "countryCode": [0, 1],
+    "version": [0, 1],
+    "strict": false
+  },
+  "notes": [
+    "English text is expected to be a patched character map; see db-en/text.json.",
+    "Region count follows the expanded file size; tail bytes are an explicit region, not padding by assumption."
+  ]
+}

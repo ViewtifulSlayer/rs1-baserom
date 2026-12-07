@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+import { parseArgs } from './lib/io.mjs';
+import { runPreflight } from './commands/preflight.mjs';
+import { runExtract } from './commands/extract.mjs';
+import { runRebuild } from './commands/rebuild.mjs';
+import { runVerify } from './commands/verify.mjs';
+import { runBuild } from './commands/build.mjs';
+import { runParity } from './commands/parity.mjs';
+import { runModules } from './commands/modules.mjs';
+import { runCharacters } from './commands/characters.mjs';
+import { runTigers } from './commands/tigers.mjs';
+import { runInventory } from './commands/inventory.mjs';
+import { runGate } from './commands/gate.mjs';
+import { runCheck } from './commands/check.mjs';
+import { fail, heading } from './lib/report.mjs';
+
+const HELP = `
+Romancing SaGa (SFC) baserom toolchain
+
+Usage:
+  node src/cli.mjs <command> [target] [options]
+
+Commands:
+  preflight            Check ROM identity, header, checksum and vectors
+  extract              Split the ROM into a complete region partition
+  rebuild              Concatenate regions and prove a byte-identical ROM
+  verify               Recheck region hashes and rebuilt output
+  build                Compose a preset; --dry-run plans without a ROM
+  parity               Compare JP and EN structural maps
+  modules              List module contracts; --preset=<name> resolves one
+  characters discover  Fingerprint the character table location
+  characters dump      Dump records from a confirmed candidate
+  index:tigers         Index all 98 Tiger's Nest pages
+  inventory            Summarize the patch/claim inventory
+  gate tier1           Run the Tier 1 acceptance gate
+  check                Validate all project data without a ROM
+  help                 Show this text
+
+Targets:
+  --target=jp|en|all   Default: all (jp and en are independent targets)
+
+Options:
+  --rom=<path>         Override the ROM path for any ROM-reading command
+  --out=<path>         Output path for extract/rebuild/build/verify
+  --in=<path>          Extraction directory for rebuild/verify
+  --preset=<name>      vanilla, fixes, qol, restoration, fated-parity, expansion, mastered
+  --dry-run            Plan a build without reading or writing a ROM
+  --with-copier-header Re-add a recorded 512-byte copier header on rebuild
+  --offset=<hex>       Manual character-table offset
+  --stride=<n>         Manual character-record stride
+  --hp-offset=<n>      Manual HP field offset within a record
+  --json               Machine-readable output where supported
+
+ROM placement:
+  roms/romancing-saga-jp.sfc   Japanese v1.1, 1 MiB LoROM
+  roms/romancing-saga-en.sfc   English-patched expanded Rev 1
+  Or set RS1_ROM_JP / RS1_ROM_EN. ROMs are gitignored and never downloaded.
+`;
+
+function targetsFrom(flags) {
+  const value = flags.target ? String(flags.target) : 'all';
+  if (value === 'all') return ['jp', 'en'];
+  if (!['jp', 'en'].includes(value)) throw new Error(`Invalid --target="${value}". Use jp, en or all.`);
+  return [value];
+}
+
+function finish(result) {
+  if (result?.blocked) process.exitCode = 2;
+  else if (result?.ok) process.exitCode = 0;
+  else process.exitCode = 1;
+}
+
+async function main() {
+  const { positional, flags } = parseArgs(process.argv.slice(2));
+  const command = positional[0];
+
+  if (!command || command === 'help' || flags.help) {
+    console.log(HELP.trim());
+    return;
+  }
+
+  if (command === 'index:tigers') {
+    finish(runTigers(flags));
+    return;
+  }
+  if (command === 'characters') {
+    const sub = positional[1];
+    if (!sub) throw new Error('characters needs a subcommand: discover or dump.');
+    finish(runCharacters(sub, targetsFrom(flags), flags));
+    return;
+  }
+  if (command === 'gate') {
+    const gateName = positional[1];
+    if (!gateName) throw new Error('gate needs a name: tier1.');
+    finish(runGate(gateName, flags));
+    return;
+  }
+  if (command === 'inventory') {
+    finish(runInventory(flags));
+    return;
+  }
+  if (command === 'parity') {
+    finish(runParity(flags));
+    return;
+  }
+  if (command === 'modules') {
+    finish(runModules(flags));
+    return;
+  }
+  if (command === 'check') {
+    finish(runCheck(flags));
+    return;
+  }
+  if (command === 'build') {
+    finish(runBuild(targetsFrom(flags), flags));
+    return;
+  }
+
+  const targets = targetsFrom(flags);
+  switch (command) {
+    case 'preflight':
+      finish(runPreflight(targets, flags));
+      break;
+    case 'extract':
+      finish(runExtract(targets, flags));
+      break;
+    case 'rebuild':
+      finish(runRebuild(targets, flags));
+      break;
+    case 'verify':
+      finish(runVerify(targets, flags));
+      break;
+    default:
+      fail(`Unknown command "${command}".`);
+      console.log(HELP.trim());
+      process.exitCode = 1;
+  }
+}
+
+main().catch((error) => {
+  heading('Unhandled error');
+  fail(error.message);
+  if (process.env.DEBUG) console.error(error);
+  process.exit(1);
+});

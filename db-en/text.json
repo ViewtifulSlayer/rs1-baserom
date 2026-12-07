@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "target": "en",
+  "status": "unlocated",
+  "encoding": "unknown",
+  "families": [],
+  "notes": [
+    "DDSTranslation v1.2 may use a fixed-width or variable-width English font table.",
+    "Locate a text family by known English strings, then prove a byte-identical round-trip.",
+    "A located family needs roundTrip: true plus proof.sourceSha256 and proof.encodedSha256 that match; the gate rejects a bare boolean.",
+    "Do not reuse the JP text map."
+  ],
+  "evidence": [
+    "https://vimm.net/romhacking/translations/2377"
+  ]
+}

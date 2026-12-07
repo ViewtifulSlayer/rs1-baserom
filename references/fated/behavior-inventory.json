@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "name": "Romancing SaGa: Fated Respinner",
+  "role": "Reference implementation and optional randomizer mode. Not a dependency and not a patch source.",
+  "identity": {
+    "base": "English-only binary respinner built on DDSTranslation v1.2",
+    "distribution": "Base build plus a Destiny DLC",
+    "sourceAvailable": false,
+    "licenseFound": false,
+    "note": "No public source or license was found in the pages checked. Treat as black-box evidence until the author grants permission."
+  },
+  "features": [
+    {
+      "id": "chest-randomization",
+      "observed": "Chest contents are randomized, with item filters.",
+      "evidenceStatus": "reported",
+      "baseromUse": "Tier 3 optional randomizer; locate the chest table independently.",
+      "proves": "Chest and item tables are addressable and mutable."
+    },
+    {
+      "id": "recruit-scramble",
+      "observed": "Recruit locations are scrambled.",
+      "evidenceStatus": "reported",
+      "baseromUse": "Tier 3 optional randomizer; conflicts with B-side protagonist assumptions.",
+      "proves": "Recruitment tables are addressable."
+    },
+    {
+      "id": "map-unlocks",
+      "observed": "Early map access and an Isthmus-to-Quietus portal.",
+      "evidenceStatus": "reported",
+      "baseromUse": "Tier 3 optional randomizer; do not enable in Restoration.",
+      "proves": "Map and location flags are addressable."
+    },
+    {
+      "id": "encounter-gate",
+      "observed": "R-button encounter gate, enemy pass-through, faster walking and B-run.",
+      "evidenceStatus": "corroborated",
+      "baseromUse": "Tier 3 QoL, implemented natively.",
+      "proves": "Encounter step accumulator and movement speed are mutable."
+    },
+    {
+      "id": "sram-16k",
+      "observed": "16 KB SRAM expansion and persistent hack state.",
+      "evidenceStatus": "reported",
+      "baseromUse": "Tier 5 systems intermediate gate; 32 KB remains the target.",
+      "proves": "SRAM can be expanded beyond the vanilla 8 KB."
+    },
+    {
+      "id": "gold-conversion",
+      "observed": "Battle and chest gold overflow converts automatically.",
+      "evidenceStatus": "reported",
+      "baseromUse": "Rejected. The economy plan preserves the 9,999 cap and sale-only exchange.",
+      "proves": "Gold writes are addressable; it does not prove the conversion is desirable."
+    },
+    {
+      "id": "progression-multipliers",
+      "observed": "30x stat gain, 100x weapon-battle growth, 30x gold.",
+      "evidenceStatus": "corroborated",
+      "baseromUse": "Rejected as a default. Speedrun/training mode only.",
+      "proves": "Growth routines are mutable."
+    },
+    {
+      "id": "saruin-healing",
+      "observed": "Saruin's healing is nullified.",
+      "evidenceStatus": "reported",
+      "baseromUse": "Rejected. Not a restoration or a fix.",
+      "proves": "Boss AI and healing routines are mutable."
+    },
+    {
+      "id": "seeded-randomization",
+      "observed": "Seeded and unseeded modes, including protagonist-name seeding.",
+      "evidenceStatus": "corroborated",
+      "baseromUse": "Tier 3 randomizer design reference; requires a documented deterministic PRNG.",
+      "proves": "A deterministic seed path is feasible."
+    }
+  ],
+  "notProven": [
+    "32 KB SRAM (Fated uses 16 KB).",
+    "Japanese v1.1 behavior; Fated is English-only and expanded.",
+    "Canonical balance; its multipliers are speedrun choices.",
+    "Reusable code; no source or license was found."
+  ],
+  "sources": [
+    "https://ff5central.com/romhacks/romancing-saga-fated-respinner-unveiled-on-super-famicom/",
+    "https://ff5central.com/speedruns/romancing-saga-fated-respinner-any-speedrun-by-ivor-biggun/",
+    "https://romhackplaza.org/romhacks/romancing-saga-fated-super-nintendo-romhack"
+  ]
+}
