@@ -1,5 +1,7 @@
 # RS1 Baserom
 
+![IMAGE](https://i.ibb.co/mV3xY3bh/RS-Baserom.png)
+
 Romancing SaGa (Super Famicom) base-ROM workspace: a five-tier extraction, rebuild, restoration and expansion toolchain.
 
 - Canonical targets: clean Japanese v1.1 and the English-patched expanded Rev 1. Both are equal build targets; neither is a byte source for the other.
