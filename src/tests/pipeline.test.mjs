@@ -9,7 +9,7 @@ import { extractTo, rebuildFrom, applyPatches } from '../lib/pipeline.mjs';
 import { loadModules, loadPresets, resolvePreset } from '../lib/modules.mjs';
 import { discoverCharacterTable, dumpCharacterTable, loadSeed } from '../lib/characters.mjs';
 import { encodeSlot, getCodec, loadTextMap, scanSlot, verifyTextFamily } from '../lib/text.mjs';
-import { ROOT } from '../lib/io.mjs';
+import { ROOT, readJson } from '../lib/io.mjs';
 import { runCheck } from '../commands/check.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'rs1-baserom-'));
@@ -519,6 +519,62 @@ test('rs1-kana-kanji resolves the 504-slot item and technique table', {
       const expected = scan.tokens.length === 0 ? null : scan.tokens.map((token) => token.text).join('');
       assert.equal(decoded.slots[slot].en, expected, `EN slot ${slot}`);
     }
+  }
+});
+
+test('canonical charset matches every JP family glyph map', () => {
+  const canonical = readJson(join(ROOT, 'db-jp', 'charset', 'rs1-kana-kanji.json'));
+  const jp = loadTextMap('jp');
+
+  assert.equal(canonical.schemaVersion, 1);
+  assert.equal(canonical.id, 'rs1-kana-kanji');
+  assert.equal(canonical.counts.kana, 159);
+  assert.equal(canonical.counts.digits, 10);
+  assert.equal(canonical.counts.kanji, 101);
+  assert.equal(Object.keys(canonical.kana).length, 159);
+  assert.equal(Object.keys(canonical.digits).length, 10);
+  assert.equal(Object.keys(canonical.kanji).length, 101);
+
+  // Every identity map key must be a single byte, and the digits must be exactly
+  // 0x80-0x89 mapping to 0-9.
+  for (const table of ['kana', 'digits', 'kanji']) {
+    for (const key of Object.keys(canonical[table])) {
+      assert.match(key, /^0x[0-9A-F]{2}$/, `${table} key ${key}`);
+    }
+  }
+  const digitKeys = ['0x80', '0x81', '0x82', '0x83', '0x84', '0x85', '0x86', '0x87', '0x88', '0x89'];
+  assert.deepEqual(Object.keys(canonical.digits).sort(), digitKeys.sort());
+  digitKeys.forEach((key, index) => assert.equal(canonical.digits[key], String(index), key));
+
+  // One character per code, and one code per character: an alias here would hide a
+  // second tile behind the same glyph.
+  const seen = new Map();
+  for (const [key, char] of Object.entries(canonical.kana)) {
+    assert.equal(seen.has(char), false, `kana ${char} is mapped twice (${seen.get(char)} and ${key})`);
+    seen.set(char, key);
+  }
+  assert.equal(canonical.kana['0xF3'], undefined, '0xF3 is the unused duplicate of ヴ');
+  assert.equal(canonical.kana['0x4D'], 'ヴ');
+
+  // The family maps in db-jp/text.json keep their own usage evidence, but their
+  // identity maps must not drift from this file.
+  for (const id of ['jp-monster-names', 'jp-item-technique-names']) {
+    const glyphs = jp.families.find((family) => family.id === id).glyphs;
+    assert.ok(glyphs, `${id} should have a glyph map`);
+    assert.deepEqual(glyphs.kana, canonical.kana, `${id} kana`);
+    assert.deepEqual(glyphs.digits, canonical.digits, `${id} digits`);
+    assert.deepEqual(glyphs.kanji, canonical.kanji, `${id} kanji`);
+  }
+
+  // The codes read from the live OBJ page must decode to the character that was
+  // read there, straight through the codec.
+  const codec = getCodec('rs1-kana-kanji');
+  for (const [key, char] of Object.entries(canonical.verification.spotChecks)) {
+    const byte = Number(key);
+    const scan = scanSlot(codec, Buffer.from([byte, 0xFF]), canonical);
+    assert.equal(scan.tokens.length, 1, key);
+    assert.equal(scan.tokens[0].text, char, key);
+    assert.equal(scan.tokens[0].resolved, true, key);
   }
 });
 

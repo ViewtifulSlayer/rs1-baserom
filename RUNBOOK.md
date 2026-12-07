@@ -289,8 +289,8 @@ The JP town family is the 16-byte map overlay structure from `rs1re.txt`:
 
 Codec rules:
 
-- JP (`rs1-kana-kanji`): `0x00` is EOT; `0xFF` is terminator and padding. `0x3F` plus one byte is a kanji. The monster and item families share one 159-kana, 10-digit and 101-kanji name-page map: `0x8A`-`0xBB` hiragana, `0xBC`-`0xF6` katakana (with `0x4D` as ヴ), `0x4E`-`0x61` and `0x62`-`0x75` voiced kana, `0x76`-`0x7A` and `0x7B`-`0x7F` semi-voiced kana, and `0x80`-`0x89` digits. The monster table uses 115 kana and 7 kanji; the item table uses 140 kana, 97 kanji and 8 digit codes. The base offsets come from `tests/rs1_baserom_scratch/rs1re.txt`.
-- JP town (`rs1-town`): `0x00` and `0xFF` end the string. Bytes `>= 0x80` are base tile codes; bytes `< 0x40` are dakuten marker tiles; bytes `0x40`-`0x7F` are handakuten marker tiles. `0x3F` is a marker here, not a kanji escape. The base tile page is not the monster-name glyph page, so the proof records raw tile tokens instead of claiming character identities.
+- JP (`rs1-kana-kanji`): `0x00` is EOT; `0xFF` is terminator and padding. `0x3F` plus one byte is a kanji. The monster and item families share one 159-kana, 10-digit and 101-kanji name-page map: `0x8A`-`0xBB` hiragana, `0xBC`-`0xF6` katakana (with `0x4D` as ヴ), `0x4E`-`0x61` and `0x62`-`0x75` voiced kana, `0x76`-`0x7A` and `0x7B`-`0x7F` semi-voiced kana, and `0x80`-`0x89` digits. The monster table uses 115 kana and 7 kanji; the item table uses 140 kana, 97 kanji and 8 digit codes. The base offsets come from `tests/rs1_baserom_scratch/rs1re.txt`. The identity map is recorded once as canonical data in `db-jp/charset/rs1-kana-kanji.json` (159 kana, 10 digits, 101 kanji); the family maps in `db-jp/text.json` carry per-family usage evidence, and a test requires them to stay equal to that file. The page is OBJ tiles `0x180`-`0x1FF`: OAM attribute `0x25` sets name bit 8, so the tile read is `code + 0x100`. Codes `0x80`-`0xDB` were rendered from a live VRAM dump and agree with the table-derived map, including `0x80`-`0x89` as the digits and `0x8A` as あ.
+- JP town (`rs1-town`): `0x00` and `0xFF` end the string. A byte `>= 0x80` is used directly as the OBJ tile number. A byte `< 0x40` draws mark tile `0xBF` eight pixels above the glyph and then the base tile for `code + 0x80`; a byte in `0x40`-`0x7F` draws mark tile `0xBE` and the base tile for `code + 0x40`. `0x3F` is a marker here, not a kanji escape. The base page is not the name-table page: applying the `rs1-kana-kanji` identities to the blocks produces nonsense, so the codec records raw tile tokens and the identities stay unassigned.
 - EN (`ddst-latin`): `0x8A`-`0xA3` are A-Z, `0xA4`-`0xBD` are a-z, `0xD1` is space, and `0xFF` is terminator and padding. The monster family uses no punctuation.
 
 Proofs are generated, not hand-written:
@@ -317,10 +317,11 @@ Completed text targets:
 - Full shared JP name-page map: 159 kana, 10 digits and 101 kanji, resolving all 192 monster slots and all 471 non-empty item, technique and location slots.
 - JP counterpart of the 504-slot EN item and technique table: located at `0x0E4A20`, round-trip proven, and decoded into `db-jp/item-technique-names.json` with the EN name beside every slot.
 - 16-byte town-block family: located at `0xC8040` / `0xC80D0` and structurally proven against the 65-block count in `rs1re.txt`.
+- Canonical glyph map: recorded in `db-jp/charset/rs1-kana-kanji.json`, cross-checked against a live VRAM rendering of the page, and pinned by a test that compares it with both JP family maps.
 
 Remaining text work is content-level, not Tier 1 gating:
 
-- Assign the JP town tile identities if decoded names are needed. The town strings use a separate tile page, so do not assume the name-page glyph map applies.
+- Assign the JP town tile identities if decoded names are needed. The town strings use a separate tile page, so do not assume the name-page glyph map applies. The fonts are compressed in ROM, so that page has to be read from a live map screen that is displaying labels; the capture and contact-sheet scripts are under `tests/rs1_baserom_scratch/`.
 - Index the separate 5-byte country/town-symbol block family at `0xC8060` if overworld symbols become a target.
 - The Tier 1 gate requires at least one family per target with `roundTrip: true` and matching source/encoded hashes; both targets exceed that.
 
