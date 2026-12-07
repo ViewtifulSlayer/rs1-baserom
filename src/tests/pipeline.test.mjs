@@ -261,3 +261,67 @@ test('character discovery finds the synthetic HP fingerprint', () => {
   assert.equal(dump.records[0x12].fields.hp, 100);
   assert.equal(dump.records[0x16].nameEn, null);
 });
+
+test('layout-v1 dumps all 60 slots with confirmed fields', () => {
+  const seed = loadSeed();
+  const data = Buffer.alloc(0x40000, 0);
+  const tableStart = 0x20000;
+  const stride = 64;
+  const slotCount = 60;
+  const fatherCodes = { warrior: 0, 'holy-warrior': 1, 'martial-artist': 2, 'magic-warrior': 3, priest: 4, thief: 5, poet: 6, magician: 7 };
+  const motherCodes = { 'female-warrior': 0, 'holy-warrior': 1, 'martial-artist': 2, 'magic-warrior': 3, priest: 4, thief: 5, magician: 6, diviner: 7 };
+
+  for (let slot = 0; slot < slotCount; slot += 1) {
+    const base = tableStart + slot * stride;
+    const record = seed.records[slot];
+    if (record && Number.isInteger(record.hp)) {
+      data[base] = (record.sex === 'female' ? 0x80 : 0) | (record.handedness === 'left' ? 0x40 : 0);
+      data.writeUInt16LE(record.hp, base + 1);
+      data[base + 3] = (motherCodes[record.motherClass] << 4) | fatherCodes[record.fatherClass];
+      data[base + 58] = record.defense;
+      data[base + 59] = record.weight;
+    } else {
+      data.fill(0xFF, base + 36, base + 50);
+    }
+  }
+  // Make slot 0x1A a flag-only placeholder, matching the ROM.
+  data[tableStart + 0x1A * stride] = 0x01;
+  // Fill Albert's confirmed base-stat row.
+  Buffer.from([4, 5, 4, 4, 5, 5, 5, 4]).copy(data, tableStart + 0x00 * stride + 7);
+
+  const locator = {
+    target: 'jp',
+    status: 'confirmed',
+    tableOffset: tableStart,
+    stride,
+    hpOffset: 1,
+    recordLayout: 'layout-v1',
+    slotCount,
+    confidence: 1,
+    confirmedBy: ['synthetic layout-v1 fixture']
+  };
+  const dump = dumpCharacterTable(data, seed, locator, null);
+
+  assert.equal(dump.records.length, 60);
+  assert.equal(dump.table.slotCount, 60);
+  assert.equal(dump.table.sha256.length, 64);
+  assert.equal(dump.table.populatedCount, 25);
+  assert.equal(dump.table.blankCount, 34);
+  assert.equal(dump.table.unusedCount, 1);
+  assert.equal(dump.records[0].slotStatus, 'populated');
+  assert.equal(dump.records[0].fields.sexHand, 0x40);
+  assert.equal(dump.records[0].fields.hp, 50);
+  assert.equal(dump.records[0].fields.parents, 0x41);
+  assert.deepEqual(dump.records[0].fields.baseStats, [4, 5, 4, 4, 5, 5, 5, 4]);
+  assert.equal(dump.records[0].fields.defense, 6);
+  assert.equal(dump.records[0].fields.weight, 39);
+  assert.equal(dump.records[0x1C].fields.hp, 500);
+  assert.equal(dump.records[0x1A].slotStatus, 'unused');
+  assert.equal(dump.records[0x3B].slotStatus, 'blank');
+  assert.deepEqual(dump.table.slotMap.find((group) => group.start === '0x1F'), {
+    start: '0x1F',
+    end: '0x3B',
+    status: 'blank',
+    count: 29
+  });
+});

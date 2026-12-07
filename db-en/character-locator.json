@@ -1,21 +1,30 @@
 {
   "schemaVersion": 1,
   "target": "en",
-  "status": "unlocated",
-  "method": "stat-fingerprint",
-  "tableOffset": null,
-  "stride": null,
-  "hpOffset": null,
-  "recordLayout": "layout-v0-unconfirmed",
-  "confidence": 0,
-  "confirmedBy": [],
+  "status": "confirmed",
+  "method": "stat-fingerprint+field-confirmation",
+  "tableOffset": 991752,
+  "tableOffsetHex": "0x0F2208",
+  "stride": 64,
+  "hpOffset": 1,
+  "recordLayout": "layout-v1",
+  "slotCount": 60,
+  "confidence": 1,
+  "confirmedBy": [
+    "EN discovery independently found the same 25/25 HP fingerprint as JP.",
+    "The EN table is byte-identical to JP across the 0xF00-byte span 0x0F2208-0x0F3107, including the blank slots and enemy records.",
+    "The 60-record span ends exactly where the next table begins at 0x0F3108.",
+    "Tiger's Nest page 81 fields agree: 25/25 packed parents, 25/25 packed sex/hand, 24/25 base stats, 25/25 defense, 23/25 weight."
+  ],
   "notes": [
-    "The English patch may relocate the character table; do not reuse the JP offset.",
-    "Discovery must run independently against the EN ROM.",
-    "The patch's text expansion can change bank boundaries, so a JP-derived offset is not evidence.",
-    "Parents and sex/handedness are packed bytes; confirm their order and offsets independently of JP."
+    "The English patch did not relocate or alter this table; the independent EN dump is still the proof.",
+    "HP is at +1, not +0: +0 is the packed sex/hand byte (X0), +1-2 is HP, +3 is the packed parents byte (XY), and +7-14 is the base stat row.",
+    "Defense is at +58 and weight at +59. Bytes +4-6 and +15-57 remain unmapped and must not be decoded as growth or resistance data yet.",
+    "Slots 0x00-0x15 are populated named characters; 0x16-0x19, 0x1B and 0x1F-0x3B are blank records; 0x1A has a lone 0x01 flag and no stats; 0x1C-0x1E are enemy records.",
+    "The six generic-name entries are not distinct populated records in this table. Do not assign them IDs from this dump."
   ],
   "evidence": [
-    "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html"
+    "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html",
+    "https://w.atwiki.jp/romancing/pages/99.html"
   ]
 }

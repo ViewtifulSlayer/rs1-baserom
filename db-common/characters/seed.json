@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "description": "Character identity seed for the 0x00-0x1E ID space. Values are from Tiger's Nest page 81 (sub-character initial stats). Records are not yet tied to ROM offsets; the dump fills offsets and raw records.",
+  "description": "Character identity seed for the 60-slot (0x00-0x3B) table. Values are from Tiger's Nest page 81 (sub-character initial stats). Records 0x00-0x1E carry identity data; slots 0x1F-0x3B are blank and are enumerated by the dump.",
   "idSpace": {
     "first": "0x00",
-    "last": "0x1E",
-    "note": "The table continues past 0x1E; the last confirmed ID is 0x1E (Soldier 2). Empty slots are explicit, not absent rows."
+    "last": "0x3B",
+    "note": "The table is 60 slots. Slots 0x00-0x1E carry identity data; 0x1F-0x3B are blank. Slot 0x1A contains only a 0x01 flag, not a stat record."
   },
   "classKeys": {
     "holy-warrior": { "en": "Holy warrior", "jp": "聖戦士" },
@@ -703,8 +703,8 @@
     }
   ],
   "unresolved": [
-    "IDs for the six generic name entries are not defined; do not assign them to 0x12-0x17.",
-    "Schirach's record and battle sprite are not confirmed separately from Schiele's.",
-    "No ID beyond 0x1E is confirmed, but the table may continue."
+    "IDs for the six generic name entries are not defined; they are not distinct populated slots in the 0x00-0x3B table.",
+    "Schirach's record and battle sprite are not confirmed separately from Schiele's; slot 0x1A contains only a 0x01 flag.",
+    "No populated character record was found beyond 0x1E; slots 0x1F-0x3B are blank."
   ]
 }

@@ -1,6 +1,6 @@
 # RS1 Baserom Runbook
 
-Status: Tier 1 is scaffolded. The Tier 1 gate is blocked on ROM inputs and on a located text family. Tiers 2-5 have contracts, not implementations.
+Status: Tier 1 has both ROMs, byte-perfect rebuilds, and a confirmed 60-slot character dump. The Tier 1 gate is blocked on a located text family. Tiers 2-5 have contracts, not implementations.
 
 This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
 
@@ -203,10 +203,13 @@ The confirmed IDs are:
 | `0x08`-`0x11` | Diana, Galahad, Myriam, Guella-Ha, Elman, Dowd, Sylvan, Brau, Theodore, Neidhart | Subcharacters |
 | `0x12`-`0x13` | Schiele, Haoran | Full NPC data, never join in vanilla |
 | `0x14`-`0x15` | Jean, Raphael | Subcharacters |
-| `0x16`-`0x19` | empty | No character data recorded |
-| `0x1A`-`0x1E` | Schirach, Death, Red Mage, Soldier 1, Soldier 2 | Unused or enemy data |
+| `0x16`-`0x19` | empty | Blank record template |
+| `0x1A` | Schirach placeholder | Lone `0x01` flag, no HP or stat record |
+| `0x1B` | Death placeholder | Blank record; no stat record |
+| `0x1C`-`0x1E` | Red Mage, Soldier 1, Soldier 2 | Enemy data |
+| `0x1F`-`0x3B` | empty | Blank record template |
 
-The table may continue past `0x1E`. The shared-thread claim of a 24-entry table ending at `0x17`, with six free generic slots at `0x12-0x17`, is wrong and is recorded as contradicted. The six generic name entries are real, but their IDs are not mapped and must not be inferred.
+The table is 60 slots from `0x0F2208` to `0x0F3107`, stride 64, HP at `+1`. Slots `0x1F`-`0x3B` are blank, and the next table begins at `0x0F3108`. The shared-thread claim of a 24-entry table ending at `0x17`, with six free generic slots at `0x12-0x17`, is wrong and is recorded as contradicted. The six generic name entries are real, but they are not distinct populated records in this table and must not be inferred.
 
 Schiele and Haoran each have 100 HP, a Rapier and out-of-party growth in the documented stat rows. That is evidence of data, not evidence that the SFC intended either as a protagonist.
 
@@ -217,33 +220,44 @@ Schiele and Haoran each have 100 HP, a Rapier and out-of-party growth in the doc
 - The sparse layout, where empty IDs still occupy record slots (`0x00-0x1E`).
 - The compact layout, where records are packed without empty slots.
 - Strides from 16 to 128 bytes in 2-byte steps.
-- HP field offsets 0, 2, 4, 6 and 8.
+- HP field offsets 0, 1, 2, 4, 6 and 8.
 
 A candidate must match at least 20 of 25 HP values, including the first four. Results are ranked by matches, confidence, HP offset and offset.
 
-An HP-only fingerprint can alias: shifting the table start and the HP field by the same amount produces the same matches. The documented layout puts HP first, so offset 0 is preferred, but the record origin still needs a second field to confirm it.
+An HP-only fingerprint can alias: shifting the table start and the HP field by the same amount produces the same matches. The confirmed record starts with the packed sex/hand byte, so HP is at `+1`; the built-in scan is an alias finder, not a confirmation. Use the confirmed locator values for a dump.
 
 #### Confirmation
 
 Before writing a locator as confirmed:
 
 1. Check father and mother class bytes against the documented classes for at least four records.
-2. Check one equipment or technique row against the documented row.
-3. Record `tableOffset`, `stride`, `hpOffset`, `recordLayout`, `confidence` and `confirmedBy` in `db-<target>/character-locator.json`.
-4. Re-run `characters dump` and verify that HP matches the seed for every populated record.
+2. Check the base-stat row, defense and weight against the documented rows.
+3. Record `tableOffset`, `stride`, `hpOffset`, `recordLayout`, `slotCount`, `confidence` and `confirmedBy` in `db-<target>/character-locator.json`.
+4. Re-run `characters dump` and verify that HP matches the seed for every populated record and that blank slots are enumerated.
 
-`layout-v0-unconfirmed` currently decodes only HP with confidence. The struct supplement documents parents as one packed byte (`XY`: mother high nibble, father low nibble) and sex/handedness as one packed byte (`X0`), not four separate fields. The dump therefore exposes raw bytes plus candidate growth, base-stat and resistance spans. Byte order and offsets remain unconfirmed.
+`layout-v1` is the confirmed record layout:
 
-Output: `artifacts/characters-<target>.json`, with raw hex, decoded fields, offsets, confidence and unresolved items.
+| Offset | Field |
+|---|---|
+| `+0` | packed sex/handedness (`X0`) |
+| `+1`-`+2` | HP, u16le |
+| `+3` | packed parents (`XY`: mother high nibble, father low nibble) |
+| `+7`-`+14` | base stats (腕-魅) |
+| `+58` | defense |
+| `+59` | weight |
+
+Bytes `+4`-`+6` and `+15`-`+57` remain unmapped. The dump enumerates all 60 slots, including blank records, and records `slotStatus`, raw hex, decoded fields, offsets, confidence and unresolved items. A blank slot is either all zeroes or the observed 36-zero / 14-`0xFF` / 14-zero template.
+
+Output: `artifacts/characters-<target>.json`.
 
 #### Free-slot audit
 
 Do not assign a B-side ID from the seed alone. The dump must establish:
 
-- Which IDs have real records and which are empty.
-- Where the six generic names sit.
-- Whether Schirach has a separate record from Schiele.
-- Whether the table continues past `0x1E`.
+- Which IDs have real records and which are blank.
+- Where the six generic names sit; they are not populated records in `0x00`-`0x3B`.
+- Whether Schirach has a separate record from Schiele; `0x1A` is flag-only, not a stat record.
+- The table ends at `0x3B`; no populated character record exists beyond `0x1E`.
 - Which records can be relocated without breaking event references.
 
 Only then can `modules/protagonists` choose four candidates.

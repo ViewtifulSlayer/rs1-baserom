@@ -67,12 +67,14 @@ export function runCharacters(subcommand, targets, flags = {}) {
 
       if (!json) {
         kv('Candidates', discovery.candidates.length);
-        if (top) {
-          kv('Best', `table ${top.tableStartHex}, stride ${top.stride}, HP offset ${top.hpOffset}, ${top.matches}/${top.expected} matches`);
-          kv('Confidence', top.confidence);
-          kv('Layout', top.layout);
-        } else {
-          warn('No candidate passed the 20/25 HP fingerprint.');
+        if (subcommand === 'discover') {
+          if (top) {
+            kv('Best', `table ${top.tableStartHex}, stride ${top.stride}, HP offset ${top.hpOffset}, ${top.matches}/${top.expected} matches`);
+            kv('Confidence', top.confidence);
+            kv('Layout', top.layout);
+          } else {
+            warn('No candidate passed the 20/25 HP fingerprint.');
+          }
         }
         kv('Discovery file', discoveryPath);
       }
@@ -89,9 +91,10 @@ export function runCharacters(subcommand, targets, flags = {}) {
       results.push({ target, status: 'ok', table: dump.table, path: dumpPath });
 
       if (!json) {
-        kv('Table', `${dump.table.offsetHex}, stride ${dump.table.stride}, layout ${dump.table.layout}`);
+        kv('Table', `${dump.table.offsetHex}-${dump.table.endOffsetHex}, stride ${dump.table.stride}, layout ${dump.table.layout}`);
         kv('Confidence', dump.table.confidence);
-        kv('Records', dump.records.length);
+        kv('Slots', `${dump.table.populatedCount} populated, ${dump.table.blankCount} blank, ${dump.table.unusedCount} unused, ${dump.table.unmappedCount} unmapped`);
+        kv('Records', `${dump.records.length} (${dump.table.seedRecordCount} from seed)`);
         const decoded = dump.records.filter((record) => record.hpMatchesSeed).length;
         kv('HP matches seed', `${decoded}/${dump.records.filter((record) => Number.isInteger(record.hp)).length}`);
         kv('Dump', dumpPath);

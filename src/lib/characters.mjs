@@ -1,9 +1,9 @@
 import { join } from 'node:path';
-import { hex, PATHS, readJson, targetDir } from './io.mjs';
+import { hex, PATHS, readJson, sha256, targetDir } from './io.mjs';
 
 const STRIDES = [];
 for (let stride = 16; stride <= 128; stride += 2) STRIDES.push(stride);
-const HP_OFFSETS = [0, 2, 4, 6, 8];
+const HP_OFFSETS = [0, 1, 2, 4, 6, 8];
 const FIRST_HP = 50;
 const MIN_MATCHES = 20;
 
@@ -20,7 +20,7 @@ export function loadLocator(target) {
   return readJson(`${targetDir(target)}/character-locator.json`);
 }
 
-function layoutsFor(seed) {
+function seedLayoutsFor(seed) {
   const rows = seed.records.map((record, index) => ({ index, record }));
   const sparse = rows.map(({ index, record }) => ({ index, id: record.id, hp: record.hp ?? null }));
   const compact = rows
@@ -45,7 +45,7 @@ function scoreCandidate(data, tableStart, hpOffset, stride, layout) {
 }
 
 export function discoverCharacterTable(data, seed, options = {}) {
-  const layouts = layoutsFor(seed);
+  const layouts = seedLayoutsFor(seed);
   const candidates = [];
   const seen = new Set();
   const maxCandidates = options.maxCandidates ?? 12;
@@ -104,7 +104,7 @@ export function discoverCharacterTable(data, seed, options = {}) {
     method: 'stat-fingerprint',
     fingerprint: layouts.map((layout) => ({ layout: layout.name, entries: layout.expected })),
     scannedBytes: data.length,
-    caveat: 'An HP-only sequence can alias by shifting tableStart and hpOffset together. The documented layout puts HP at offset 0, so hpOffset 0 is preferred; confirm the record origin with a second field.',
+    caveat: 'An HP-only sequence can alias by shifting tableStart and hpOffset together. The confirmed RS1 table starts at the sex/hand byte, so HP is at +1; the built-in scan is an alias finder, not a confirmation. Use the confirmed locator for dumps.',
     candidates: candidates.slice(0, maxCandidates)
   };
 }
@@ -123,11 +123,28 @@ const FIELD_LAYOUT_V0 = [
   { key: 'resistancesCandidate', offset: 25, type: 'u8[16]' }
 ];
 
+const FIELD_LAYOUT_V1 = [
+  { key: 'sexHand', offset: 0, type: 'u8' },
+  { key: 'hp', offset: 1, type: 'u16le' },
+  { key: 'parents', offset: 3, type: 'u8' },
+  { key: 'bytes04to06', offset: 4, type: 'u8[3]' },
+  { key: 'baseStats', offset: 7, type: 'u8[8]' },
+  { key: 'bytes15to35', offset: 15, type: 'u8[21]' },
+  { key: 'bytes36to51', offset: 36, type: 'u8[16]' },
+  { key: 'bytes52to57', offset: 52, type: 'u8[6]' },
+  { key: 'defense', offset: 58, type: 'u8' },
+  { key: 'weight', offset: 59, type: 'u8' },
+  { key: 'bytes60to63', offset: 60, type: 'u8[4]' }
+];
+
 const LAYOUT_NOTES = {
-  hp: 'Confirmed by the 25-value fingerprint.',
-  packedBytes: 'Parents are one packed byte (documented as XY: mother high nibble, father low nibble) and sex/handedness is one packed byte (documented as X0). Byte order and offsets inside the record are unconfirmed.',
-  candidateSpans: 'Growth, base stat and resistance spans are candidates. The romancing @Wiki struct supplement documents the encodings, not the exact record offsets.',
-  confirmation: 'Confirm the packed parent and sex/hand bytes against at least four documented records before decoding semantic fields.'
+  v1: 'Confirmed record layout: +0 packed sex/hand (X0), +1-2 HP (u16le), +3 packed parents (XY), +7-14 base stats, +58 defense, +59 weight.',
+  sexHand: 'High nibble: 8 female, 4 left-handed, 3 equipment-change disabled, 0 male/right. The low nibble is zero on populated records; 0x1A carries a lone 0x01 and is not a decoded sex/hand value.',
+  parents: 'High nibble is the mother class, low nibble is the father class. The mapping is documented in db-common/characters/seed.json.',
+  baseStats: 'Confirmed against 24 of 25 famous records. Schiele has 愛/魅 swapped relative to the Tiger page; the raw bytes are authoritative until that row is rechecked.',
+  unmapped: 'Bytes +4-6 and +15-57 are not decoded. They contain equipment, technique, resistance or other state; do not treat them as growth or resistance data yet.',
+  blank: 'A blank slot is either all zeroes or the observed template: 36 zero bytes, 14 bytes of 0xFF, then 14 zero bytes.',
+  slotCount: 'The table is 60 slots (0x00-0x3B). Slots 0x1F-0x3B are blank; the next table begins at 0x0F3108.'
 };
 
 function readField(record, field) {
@@ -137,13 +154,64 @@ function readField(record, field) {
   return [...record.subarray(field.offset, field.offset + count)];
 }
 
-function decodeRecord(record) {
+function decodeRecord(record, fieldLayout) {
   const fields = {};
-  for (const field of FIELD_LAYOUT_V0) {
+  for (const field of fieldLayout) {
     if (field.offset >= record.length) continue;
     fields[field.key] = readField(record, field);
   }
   return fields;
+}
+
+function fieldLayoutFor(locator) {
+  if (locator.recordLayout === 'layout-v1' || locator.recordLayout === 'layout-v1-confirmed' || locator.hpOffset === 1) {
+    return { name: 'layout-v1', fields: FIELD_LAYOUT_V1 };
+  }
+  return { name: 'layout-v0', fields: FIELD_LAYOUT_V0 };
+}
+
+function isBlankRecord(raw) {
+  if (raw.length < 64) return false;
+  if (raw.every((byte) => byte === 0)) return true;
+  for (let i = 0; i < 36; i += 1) if (raw[i] !== 0) return false;
+  for (let i = 36; i < 50; i += 1) if (raw[i] !== 0xFF) return false;
+  for (let i = 50; i < 64; i += 1) if (raw[i] !== 0) return false;
+  return true;
+}
+
+function slotId(slot) {
+  return `0x${slot.toString(16).toUpperCase().padStart(2, '0')}`;
+}
+
+function summarizeSlots(records) {
+  const groups = [];
+  for (const record of records) {
+    const status = record.slotStatus ?? 'unknown';
+    const last = groups[groups.length - 1];
+    if (last && last.status === status) {
+      last.end = record.id;
+      last.count += 1;
+    } else {
+      groups.push({ start: record.id, end: record.id, status, count: 1 });
+    }
+  }
+  return groups;
+}
+
+function emptySeedRecord(id) {
+  return {
+    id,
+    nameEn: null,
+    nameJp: null,
+    aliases: [],
+    role: 'empty',
+    recruitable: false,
+    vanillaPlayable: false,
+    battleSpriteId: null,
+    statsComplete: false,
+    evidenceStatus: 'confirmed',
+    notes: ['Blank character slot observed in the ROM; no seed record exists for this ID.']
+  };
 }
 
 export function dumpCharacterTable(data, seed, locator, discovery) {
@@ -151,8 +219,9 @@ export function dumpCharacterTable(data, seed, locator, discovery) {
   const tableOffset = locator.tableOffset ?? candidate?.tableStart ?? null;
   const stride = locator.stride ?? candidate?.stride ?? null;
   const hpOffset = locator.hpOffset ?? candidate?.hpOffset ?? 0;
-  const layoutName = locator.recordLayout ?? candidate?.layout ?? 'layout-v0-unconfirmed';
+  const slotCount = locator.slotCount ?? seed.records.length;
   const confidence = locator.confidence || candidate?.confidence || 0;
+  const fieldLayout = fieldLayoutFor(locator);
 
   if (tableOffset === null || stride === null) {
     const error = new Error('Character table is not located. Run characters discover and confirm a candidate first.');
@@ -160,36 +229,54 @@ export function dumpCharacterTable(data, seed, locator, discovery) {
     throw error;
   }
 
-  const layout = layoutsFor(seed).find((entry) => entry.name === layoutName) ?? layoutsFor(seed)[0];
-  const sparselyIndexed = layout.name !== 'compact';
+  const seedById = new Map(seed.records.map((record) => [record.id, record]));
+  const records = [];
 
-  const records = seed.records.map((seedRecord, seedIndex) => {
-    const recordIndex = sparselyIndexed
-      ? seedIndex
-      : seed.records.slice(0, seedIndex).filter((record) => Number.isInteger(record.hp)).length;
-    const offset = tableOffset + recordIndex * stride;
+  for (let slot = 0; slot < slotCount; slot += 1) {
+    const id = slotId(slot);
+    const seedRecord = seedById.get(id) ?? null;
+    const offset = tableOffset + slot * stride;
     const end = offset + stride;
+
     if (end > data.length) {
-      return {
-        ...seedRecord,
+      records.push({
+        ...(seedRecord ?? emptySeedRecord(id)),
         offset: null,
+        offsetHex: null,
         rawHex: null,
         fields: null,
-        decodeStatus: 'out-of-range'
-      };
+        slotStatus: 'out-of-range',
+        hpMatchesSeed: null
+      });
+      continue;
     }
+
     const raw = data.subarray(offset, end);
-    const fields = decodeRecord(raw);
-    return {
-      ...seedRecord,
+    const fields = decodeRecord(raw, fieldLayout.fields);
+    const seedHp = Number.isInteger(seedRecord?.hp) ? seedRecord.hp : null;
+    const blank = isBlankRecord(raw);
+    let slotStatus = 'blank';
+    if (seedHp !== null) slotStatus = 'populated';
+    else if (!blank) slotStatus = seedRecord ? 'unused' : 'unmapped';
+
+    const baseRecord = seedRecord ?? emptySeedRecord(id);
+    records.push({
+      ...baseRecord,
       offset,
       offsetHex: hex(offset),
       rawHex: raw.toString('hex').toUpperCase(),
       fields,
-      decodeStatus: 'decoded-layout-v0-unconfirmed',
-      hpMatchesSeed: fields.hp === seedRecord.hp
-    };
-  });
+      slotStatus,
+      hpMatchesSeed: seedHp === null ? null : fields.hp === seedHp
+    });
+  }
+
+  const populatedCount = records.filter((record) => record.slotStatus === 'populated').length;
+  const blankCount = records.filter((record) => record.slotStatus === 'blank').length;
+  const unusedCount = records.filter((record) => record.slotStatus === 'unused').length;
+  const unmappedCount = records.filter((record) => record.slotStatus === 'unmapped').length;
+  const tableEnd = tableOffset + slotCount * stride;
+  const tableHash = tableEnd <= data.length ? sha256(data.subarray(tableOffset, tableEnd)) : null;
 
   return {
     schemaVersion: 1,
@@ -198,13 +285,24 @@ export function dumpCharacterTable(data, seed, locator, discovery) {
     table: {
       offset: tableOffset,
       offsetHex: hex(tableOffset),
+      endOffset: tableEnd,
+      endOffsetHex: hex(tableEnd),
+      sha256: tableHash,
       stride,
       hpOffset,
-      layout: layoutName,
-      recordCount: seed.records.length,
+      layout: fieldLayout.name,
+      recordLayout: locator.recordLayout ?? null,
+      slotCount,
+      recordCount: records.length,
+      seedRecordCount: seed.records.length,
+      populatedCount,
+      blankCount,
+      unusedCount,
+      unmappedCount,
       confidence,
       confirmedBy: locator.confirmedBy ?? [],
       method: locator.status === 'confirmed' ? 'confirmed-locator' : 'stat-fingerprint',
+      slotMap: summarizeSlots(records),
       layoutNotes: LAYOUT_NOTES
     },
     discovery,
@@ -214,8 +312,8 @@ export function dumpCharacterTable(data, seed, locator, discovery) {
     unresolved: seed.unresolved,
     caveat: confidence < 0.9
       ? 'Low-confidence locator. Do not assign B-side protagonist IDs from this dump until a second field confirms the record layout.'
-      : 'Layout still requires manual confirmation against two known records before it is treated as authoritative.'
+      : 'Layout-v1 is confirmed for HP, sex/hand, parents, base stats, defense and weight. Bytes +4-6 and +15-57 remain unmapped; blank slots are not playable characters.'
   };
 }
 
-export { FIELD_LAYOUT_V0 };
+export { FIELD_LAYOUT_V0, FIELD_LAYOUT_V1 };

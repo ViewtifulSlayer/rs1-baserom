@@ -12,10 +12,38 @@
       "required": ["offset", "stride", "layout", "confidence"],
       "properties": {
         "offset": { "type": ["integer", "null"], "minimum": 0 },
+        "offsetHex": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
+        "endOffset": { "type": ["integer", "null"], "minimum": 0 },
+        "endOffsetHex": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
+        "sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
         "stride": { "type": ["integer", "null"], "minimum": 1 },
+        "hpOffset": { "type": "integer", "minimum": 0 },
         "layout": { "type": "string" },
+        "recordLayout": { "type": ["string", "null"] },
+        "slotCount": { "type": "integer", "minimum": 1 },
+        "recordCount": { "type": "integer", "minimum": 0 },
+        "seedRecordCount": { "type": "integer", "minimum": 0 },
+        "populatedCount": { "type": "integer", "minimum": 0 },
+        "blankCount": { "type": "integer", "minimum": 0 },
+        "unusedCount": { "type": "integer", "minimum": 0 },
+        "unmappedCount": { "type": "integer", "minimum": 0 },
         "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
-        "confirmedBy": { "type": "array", "items": { "type": "string" } }
+        "confirmedBy": { "type": "array", "items": { "type": "string" } },
+        "method": { "type": "string" },
+        "slotMap": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["start", "end", "status", "count"],
+            "properties": {
+              "start": { "type": "string", "pattern": "^0x[0-9A-F]{2}$" },
+              "end": { "type": "string", "pattern": "^0x[0-9A-F]{2}$" },
+              "status": { "enum": ["populated", "blank", "unused", "unmapped", "out-of-range"] },
+              "count": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "layoutNotes": { "type": "object" }
       }
     },
     "records": {
@@ -42,8 +70,11 @@
           "recruitable": { "type": "boolean" },
           "vanillaPlayable": { "type": "boolean" },
           "offset": { "type": ["integer", "null"] },
+          "offsetHex": { "type": ["string", "null"] },
           "rawHex": { "type": ["string", "null"] },
           "fields": { "type": ["object", "null"] },
+          "slotStatus": { "enum": ["populated", "blank", "unused", "unmapped", "out-of-range"] },
+          "hpMatchesSeed": { "type": ["boolean", "null"] },
           "evidenceStatus": {
             "enum": ["confirmed", "corroborated", "reported", "contradicted", "unmapped"]
           },

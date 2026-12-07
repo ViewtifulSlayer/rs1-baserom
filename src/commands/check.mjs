@@ -56,7 +56,6 @@ function checkCharacterSeed(seed) {
     const record = seed.records.find((candidate) => candidate.id === required);
     if (!record || record.role !== 'npc-data') errors.push(`Character ${required} should be an npc-data record.`);
   }
-  warnings.push('Character offsets are not populated; run characters discover/dump with a ROM.');
   return { errors, warnings };
 }
 
@@ -141,6 +140,16 @@ export function runCheck(flags = {}) {
     const text = readJson(join(targetDir(target), 'text.json'));
     if (!['unlocated', 'candidate', 'confirmed'].includes(locator.status)) {
       errors.push(`${target.toUpperCase()} character locator has invalid status "${locator.status}".`);
+    }
+    if (locator.status === 'confirmed') {
+      for (const field of ['tableOffset', 'stride', 'hpOffset', 'slotCount']) {
+        if (!Number.isInteger(locator[field]) || locator[field] < 0) {
+          errors.push(`${target.toUpperCase()} confirmed character locator has invalid ${field}.`);
+        }
+      }
+      if (!Array.isArray(locator.confirmedBy) || locator.confirmedBy.length === 0) {
+        errors.push(`${target.toUpperCase()} confirmed character locator needs confirmedBy evidence.`);
+      }
     }
     if (!['unlocated', 'partial', 'located'].includes(text.status)) {
       errors.push(`${target.toUpperCase()} text map has invalid status "${text.status}".`);
