@@ -12,7 +12,7 @@ function textGate(target) {
   const path = join(targetDir(target), 'text.json');
   if (!exists(path)) return { ok: false, detail: `missing ${path}` };
   const text = readJson(path);
-  const family = (text.families ?? []).find((entry) => (
+  const families = (text.families ?? []).filter((entry) => (
     entry.roundTrip === true
     && entry.proof
     && entry.proof.match === true
@@ -20,10 +20,11 @@ function textGate(target) {
     && entry.proof.sourceSha256 === entry.proof.encodedSha256
   ));
   if (text.status !== 'located') return { ok: false, detail: `status is ${text.status}` };
-  if (!family) return { ok: false, detail: 'no family with roundTrip: true and matching source/encoded hashes' };
+  if (families.length === 0) return { ok: false, detail: 'no family with roundTrip: true and matching source/encoded hashes' };
+  const labels = families.map((entry) => `${entry.id ?? 'family'} (${entry.slotCount ?? '?'} slots at ${entry.offsetHex ?? '?'})`);
   return {
     ok: true,
-    detail: `${family.id ?? 'family'} (${family.slotCount ?? '?'} slots at ${family.offsetHex ?? '?'}) round-trips byte-identically`
+    detail: `${families.length} families round-trip byte-identically: ${labels.join('; ')}`
   };
 }
 

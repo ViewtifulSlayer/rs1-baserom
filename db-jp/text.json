@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "target": "jp",
   "status": "located",
-  "encoding": "rs1-kana-kanji",
+  "encoding": "rs1-kana-kanji, rs1-town",
   "families": [
     {
       "id": "jp-monster-names",
@@ -20,8 +20,8 @@
       "confirmedBy": [
         "192/192 slots are non-empty and 0xFF-padded; one slot is exactly 10 bytes",
         "slot-for-slot alignment with the 192-slot English monster table at 0x10A400",
-        "0x3F-prefixed kanji pairs match the aligned names Imperial Soldier, Pirate and Giant",
-        "rs1re.txt documents 0x00 EOT, 0xFF end and the marked-kana base offsets"
+        "all 115 kana codes and all 7 kanji indices used by the table are mapped",
+        "the Tiger's Nest monster pages 12-27 supply 168 slot cribs; the remaining 24 are event enemies"
       ],
       "alignment": {
         "target": "en",
@@ -42,11 +42,56 @@
           "evidenceStatus": "corroborated"
         },
         {
+          "slot": 1,
+          "en": "Juju",
+          "rawHex": "68F068F0",
+          "text": "ジュジュ",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 2,
+          "en": "Ghoul",
+          "rawHex": "64F6E4",
+          "text": "グール",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 3,
+          "en": "Revenant",
+          "rawHex": "E573D0E8CF",
+          "text": "レブナント",
+          "evidenceStatus": "corroborated"
+        },
+        {
           "slot": 4,
           "en": "Mud Golem",
           "rawHex": "DAEE7066F6E5DC",
           "text": "マッドゴーレム",
           "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 8,
+          "en": "Cursed Corpse",
+          "rawHex": "A2B4B5B3999595B9",
+          "text": "のろわれたししゃ",
+          "evidenceStatus": "corroborated",
+          "tigerName": "呪われた死者"
+        },
+        {
+          "slot": 9,
+          "en": "Corrupted Corpse",
+          "rawHex": "58B09195999595B9",
+          "text": "だらくしたししゃ",
+          "evidenceStatus": "corroborated",
+          "tigerName": "堕落した死者"
+        },
+        {
+          "slot": 10,
+          "en": "Vengeful Corpse",
+          "rawHex": "8CB0A9AC9B9595B9",
+          "text": "うらみもつししゃ",
+          "evidenceStatus": "corroborated",
+          "tigerName": "恨み持つ死者"
         },
         {
           "slot": 11,
@@ -59,7 +104,158 @@
           "slot": 12,
           "en": "Skeleton",
           "rawHex": "C8C4E4CFE8",
-          "text": "スケレトン",
+          "text": "スケルトン",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 28,
+          "en": "Fire Phantom",
+          "rawHex": "A4A2D7E9E86CDC",
+          "text": "ひのファンダム",
+          "evidenceStatus": "corroborated",
+          "tigerName": "火のファンダム"
+        },
+        {
+          "slot": 29,
+          "en": "Wind Phantom",
+          "rawHex": "8F56A2D7E9E86CDC",
+          "text": "かぜのファンダム",
+          "evidenceStatus": "corroborated",
+          "tigerName": "風のファンダム"
+        },
+        {
+          "slot": 30,
+          "en": "Water Phantom",
+          "rawHex": "A955A2D7E9E86CDC",
+          "text": "みずのファンダム",
+          "evidenceStatus": "corroborated",
+          "tigerName": "水のファンダム"
+        },
+        {
+          "slot": 31,
+          "en": "Earth Phantom",
+          "rawHex": "9B9AA2D7E9E86CDC",
+          "text": "つちのファンダム",
+          "evidenceStatus": "corroborated",
+          "tigerName": "土のファンダム"
+        },
+        {
+          "slot": 32,
+          "en": "Fire Spirit",
+          "rawHex": "A4A2978BB38B",
+          "text": "ひのせいれい",
+          "evidenceStatus": "corroborated",
+          "tigerName": "火の精霊"
+        },
+        {
+          "slot": 55,
+          "en": "Dark Spider",
+          "rawHex": "91B0ADA950AC",
+          "text": "くらやみぐも",
+          "evidenceStatus": "corroborated",
+          "tigerName": "暗闇ぐも"
+        },
+        {
+          "slot": 60,
+          "en": "Giant Frog",
+          "rawHex": "90BB588B4E8DB2",
+          "text": "きょだいがえる",
+          "evidenceStatus": "corroborated",
+          "tigerName": "巨大がえる"
+        },
+        {
+          "slot": 63,
+          "en": "Venomous Snake",
+          "rawHex": "74D4DAC8D3F6C3",
+          "text": "ベノマスネーク",
+          "evidenceStatus": "corroborated",
+          "tigerName": "べノマスネーク"
+        },
+        {
+          "slot": 66,
+          "en": "Lizard Soldier",
+          "rawHex": "9D8F5197B795",
+          "text": "とかげせんし",
+          "evidenceStatus": "corroborated",
+          "tigerName": "とかげ戦士"
+        },
+        {
+          "slot": 67,
+          "en": "Fishman",
+          "rawHex": "A3B74FBB54B7",
+          "text": "はんぎょじん",
+          "evidenceStatus": "corroborated",
+          "tigerName": "半魚人"
+        },
+        {
+          "slot": 76,
+          "en": "Dragonian",
+          "rawHex": "B1BA8C54B75791",
+          "text": "りゅうじんぞく",
+          "evidenceStatus": "corroborated",
+          "tigerName": "竜神族"
+        },
+        {
+          "slot": 99,
+          "en": "Protozoa",
+          "rawHex": "51B7978B9ABA8C",
+          "text": "げんせいちゅう",
+          "evidenceStatus": "corroborated",
+          "tigerName": "原生虫"
+        },
+        {
+          "slot": 100,
+          "en": "Giant Octopus",
+          "rawHex": "8E8E5893",
+          "text": "おおだこ",
+          "evidenceStatus": "corroborated",
+          "tigerName": "大だこ"
+        },
+        {
+          "slot": 101,
+          "en": "Sea Devil",
+          "rawHex": "8CA9A28A91A8",
+          "text": "うみのあくま",
+          "evidenceStatus": "corroborated",
+          "tigerName": "海の悪魔"
+        },
+        {
+          "slot": 124,
+          "en": "Tree Spirit",
+          "rawHex": "54BAB38B",
+          "text": "じゅれい",
+          "evidenceStatus": "corroborated",
+          "tigerName": "樹霊"
+        },
+        {
+          "slot": 133,
+          "en": "Giant Bat",
+          "rawHex": "8E8E938CACB1",
+          "text": "おおこうもり",
+          "evidenceStatus": "corroborated",
+          "tigerName": "大こうもり"
+        },
+        {
+          "slot": 140,
+          "en": "Paradise Condor",
+          "rawHex": "5291B091C5E870E4",
+          "text": "ごくらくコンドル",
+          "evidenceStatus": "corroborated",
+          "tigerName": "極楽コンドル"
+        },
+        {
+          "slot": 154,
+          "en": "Fossil King",
+          "rawHex": "8F97908C8E",
+          "text": "かせきうお",
+          "evidenceStatus": "corroborated",
+          "tigerName": "化石魚"
+        },
+        {
+          "slot": 156,
+          "en": "Pirate",
+          "rawHex": "8F8B5791",
+          "text": "かいぞく",
           "evidenceStatus": "corroborated"
         },
         {
@@ -70,6 +266,27 @@
           "evidenceStatus": "corroborated"
         },
         {
+          "slot": 158,
+          "en": "Assassin",
+          "rawHex": "8AB7949B95B9",
+          "text": "あんさつしゃ",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 160,
+          "en": "Mugger",
+          "rawHex": "528C9D8C",
+          "text": "ごうとう",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 165,
+          "en": "Sorcerer",
+          "rawHex": "A8A78C9B8F8B",
+          "text": "まほうつかい",
+          "evidenceStatus": "corroborated"
+        },
+        {
           "slot": 167,
           "en": "Pirate",
           "rawHex": "3F363FBB",
@@ -77,10 +294,40 @@
           "evidenceStatus": "corroborated"
         },
         {
+          "slot": 168,
+          "en": "Pirate",
+          "rawHex": "3F363FBB",
+          "text": "海賊",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 177,
+          "en": "Green Dragon",
+          "rawHex": "64E3F6E870E266E8",
+          "text": "グリーンドラゴン",
+          "evidenceStatus": "corroborated",
+          "tigerName": "グリーンドラゴンS",
+          "note": "The Tiger page appends S; the ROM name table stores the base name only."
+        },
+        {
           "slot": 186,
           "en": "Giant",
           "rawHex": "3F323F33",
           "text": "巨人",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 187,
+          "en": "Cyclops",
+          "rawHex": "C6BDC3E67DC8",
+          "text": "サイクロプス",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 188,
+          "en": "Minotaur",
+          "rawHex": "DBD4CBBEE6C8",
+          "text": "ミノタウロス",
           "evidenceStatus": "corroborated"
         }
       ],
@@ -98,6 +345,12 @@
         "sourceSha256": "6809cfcdf845008aa5347e8620a8f6941121c72966b4251bc6efab28012b422e",
         "encodedSha256": "6809cfcdf845008aa5347e8620a8f6941121c72966b4251bc6efab28012b422e",
         "match": true,
+        "glyphsComplete": true,
+        "unresolvedGlyphs": 0,
+        "glyphsDeclared": {
+          "kana": 115,
+          "kanji": 7
+        },
         "slots": {
           "total": 192,
           "nonEmpty": 192,
@@ -113,8 +366,10 @@
           ]
         },
         "glyphs": {
-          "kana-high": 201,
-          "kana": 918,
+          "katakana-dakuten": 182,
+          "katakana": 776,
+          "hiragana": 142,
+          "hiragana-dakuten": 19,
           "kanji": 9
         },
         "bytes": {
@@ -132,7 +387,7 @@
             "offset": 942912,
             "offsetHex": "0x0E6340",
             "rawHex": "6BE872",
-            "text": "{H6B}{GE8}{H72}",
+            "text": "ゾンビ",
             "glyphs": 3,
             "full": false
           },
@@ -141,7 +396,7 @@
             "offset": 942922,
             "offsetHex": "0x0E634A",
             "rawHex": "68F068F0",
-            "text": "{H68}{GF0}{H68}{GF0}",
+            "text": "ジュジュ",
             "glyphs": 4,
             "full": false
           },
@@ -150,7 +405,7 @@
             "offset": 942932,
             "offsetHex": "0x0E6354",
             "rawHex": "64F6E4",
-            "text": "{H64}{GF6}{GE4}",
+            "text": "グール",
             "glyphs": 3,
             "full": false
           },
@@ -159,7 +414,7 @@
             "offset": 942942,
             "offsetHex": "0x0E635E",
             "rawHex": "E573D0E8CF",
-            "text": "{GE5}{H73}{GD0}{GE8}{GCF}",
+            "text": "レブナント",
             "glyphs": 5,
             "full": false
           },
@@ -168,7 +423,7 @@
             "offset": 942952,
             "offsetHex": "0x0E6368",
             "rawHex": "DAEE7066F6E5DC",
-            "text": "{GDA}{GEE}{H70}{H66}{GF6}{GE5}{GDC}",
+            "text": "マッドゴーレム",
             "glyphs": 7,
             "full": false
           },
@@ -177,7 +432,7 @@
             "offset": 942962,
             "offsetHex": "0x0E6372",
             "rawHex": "BEE3C8C3",
-            "text": "{GBE}{GE3}{GC8}{GC3}",
+            "text": "ウリスク",
             "glyphs": 4,
             "full": false
           },
@@ -186,7 +441,7 @@
             "offset": 942972,
             "offsetHex": "0x0E637C",
             "rawHex": "C6E87072F6C8CF",
-            "text": "{GC6}{GE8}{H70}{H72}{GF6}{GC8}{GCF}",
+            "text": "サンドビースト",
             "glyphs": 7,
             "full": false
           },
@@ -195,7 +450,2233 @@
             "offset": 942982,
             "offsetHex": "0x0E6386",
             "rawHex": "73E47462F6",
-            "text": "{H73}{GE4}{H74}{H62}{GF6}",
+            "text": "ブルベガー",
+            "glyphs": 5,
+            "full": false
+          }
+        ]
+      },
+      "glyphs": {
+        "codec": "rs1-kana-kanji",
+        "page": "RS1 monster-name glyph page",
+        "prefix": "0x3F, followed by one kanji index",
+        "kana": {
+          "0x4E": "が",
+          "0x4F": "ぎ",
+          "0x50": "ぐ",
+          "0x51": "げ",
+          "0x52": "ご",
+          "0x54": "じ",
+          "0x55": "ず",
+          "0x56": "ぜ",
+          "0x57": "ぞ",
+          "0x58": "だ",
+          "0x62": "ガ",
+          "0x63": "ギ",
+          "0x64": "グ",
+          "0x65": "ゲ",
+          "0x66": "ゴ",
+          "0x67": "ザ",
+          "0x68": "ジ",
+          "0x69": "ズ",
+          "0x6B": "ゾ",
+          "0x6C": "ダ",
+          "0x6F": "デ",
+          "0x70": "ド",
+          "0x71": "バ",
+          "0x72": "ビ",
+          "0x73": "ブ",
+          "0x74": "ベ",
+          "0x75": "ボ",
+          "0x7B": "パ",
+          "0x7C": "ピ",
+          "0x7D": "プ",
+          "0x7E": "ペ",
+          "0x7F": "ポ",
+          "0x8A": "あ",
+          "0x8B": "い",
+          "0x8C": "う",
+          "0x8D": "え",
+          "0x8E": "お",
+          "0x8F": "か",
+          "0x90": "き",
+          "0x91": "く",
+          "0x93": "こ",
+          "0x94": "さ",
+          "0x95": "し",
+          "0x97": "せ",
+          "0x99": "た",
+          "0x9A": "ち",
+          "0x9B": "つ",
+          "0x9D": "と",
+          "0xA2": "の",
+          "0xA3": "は",
+          "0xA4": "ひ",
+          "0xA7": "ほ",
+          "0xA8": "ま",
+          "0xA9": "み",
+          "0xAC": "も",
+          "0xAD": "や",
+          "0xB0": "ら",
+          "0xB1": "り",
+          "0xB2": "る",
+          "0xB3": "れ",
+          "0xB4": "ろ",
+          "0xB5": "わ",
+          "0xB7": "ん",
+          "0xB9": "ゃ",
+          "0xBA": "ゅ",
+          "0xBB": "ょ",
+          "0xBC": "ア",
+          "0xBD": "イ",
+          "0xBE": "ウ",
+          "0xBF": "エ",
+          "0xC0": "オ",
+          "0xC1": "カ",
+          "0xC2": "キ",
+          "0xC3": "ク",
+          "0xC4": "ケ",
+          "0xC5": "コ",
+          "0xC6": "サ",
+          "0xC7": "シ",
+          "0xC8": "ス",
+          "0xC9": "セ",
+          "0xCB": "タ",
+          "0xCC": "チ",
+          "0xCD": "ツ",
+          "0xCE": "テ",
+          "0xCF": "ト",
+          "0xD0": "ナ",
+          "0xD1": "ニ",
+          "0xD3": "ネ",
+          "0xD4": "ノ",
+          "0xD5": "ハ",
+          "0xD6": "ヒ",
+          "0xD7": "フ",
+          "0xD9": "ホ",
+          "0xDA": "マ",
+          "0xDB": "ミ",
+          "0xDC": "ム",
+          "0xDD": "メ",
+          "0xDE": "モ",
+          "0xE0": "ユ",
+          "0xE2": "ラ",
+          "0xE3": "リ",
+          "0xE4": "ル",
+          "0xE5": "レ",
+          "0xE6": "ロ",
+          "0xE7": "ワ",
+          "0xE8": "ン",
+          "0xE9": "ァ",
+          "0xEA": "ィ",
+          "0xEC": "ェ",
+          "0xED": "ォ",
+          "0xEE": "ッ",
+          "0xEF": "ャ",
+          "0xF0": "ュ",
+          "0xF1": "ョ",
+          "0xF6": "ー"
+        },
+        "kanaEvidence": {
+          "0x4E": {
+            "count": 1,
+            "slots": [
+              60
+            ],
+            "row": "hiragana-dakuten"
+          },
+          "0x4F": {
+            "count": 1,
+            "slots": [
+              67
+            ],
+            "row": "hiragana-dakuten"
+          },
+          "0x50": {
+            "count": 1,
+            "slots": [
+              55
+            ],
+            "row": "hiragana-dakuten"
+          },
+          "0x51": {
+            "count": 2,
+            "slots": [
+              66,
+              99
+            ],
+            "row": "hiragana-dakuten"
+          },
+          "0x52": {
+            "count": 2,
+            "slots": [
+              140,
+              160
+            ],
+            "row": "hiragana-dakuten"
+          },
+          "0x54": {
+            "count": 3,
+            "slots": [
+              67,
+              76,
+              124
+            ],
+            "row": "hiragana-dakuten"
+          },
+          "0x55": {
+            "count": 2,
+            "slots": [
+              30,
+              34
+            ],
+            "row": "hiragana-dakuten"
+          },
+          "0x56": {
+            "count": 2,
+            "slots": [
+              29,
+              33
+            ],
+            "row": "hiragana-dakuten"
+          },
+          "0x57": {
+            "count": 2,
+            "slots": [
+              76,
+              156
+            ],
+            "row": "hiragana-dakuten"
+          },
+          "0x58": {
+            "count": 3,
+            "slots": [
+              9,
+              60,
+              100
+            ],
+            "row": "hiragana-dakuten"
+          },
+          "0x62": {
+            "count": 16,
+            "slots": [
+              7,
+              20,
+              44,
+              45,
+              46
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x63": {
+            "count": 1,
+            "slots": [
+              58
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x64": {
+            "count": 12,
+            "slots": [
+              2,
+              19,
+              24,
+              69,
+              77
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x65": {
+            "count": 1,
+            "slots": [
+              97
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x66": {
+            "count": 21,
+            "slots": [
+              4,
+              15,
+              16,
+              17,
+              38
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x67": {
+            "count": 1,
+            "slots": [
+              64
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x68": {
+            "count": 9,
+            "slots": [
+              1,
+              1,
+              19,
+              26,
+              46
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x69": {
+            "count": 5,
+            "slots": [
+              25,
+              90,
+              131,
+              131,
+              175
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x6B": {
+            "count": 1,
+            "slots": [
+              0
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x6C": {
+            "count": 10,
+            "slots": [
+              20,
+              28,
+              29,
+              30,
+              31
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x6F": {
+            "count": 8,
+            "slots": [
+              16,
+              25,
+              54,
+              74,
+              78
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x70": {
+            "count": 32,
+            "slots": [
+              4,
+              6,
+              36,
+              37,
+              40
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x71": {
+            "count": 12,
+            "slots": [
+              20,
+              23,
+              84,
+              93,
+              93
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x72": {
+            "count": 7,
+            "slots": [
+              0,
+              6,
+              51,
+              98,
+              141
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x73": {
+            "count": 13,
+            "slots": [
+              3,
+              7,
+              25,
+              38,
+              39
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x74": {
+            "count": 10,
+            "slots": [
+              7,
+              19,
+              52,
+              56,
+              63
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x75": {
+            "count": 6,
+            "slots": [
+              15,
+              36,
+              37,
+              106,
+              170
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x7B": {
+            "count": 5,
+            "slots": [
+              69,
+              114,
+              130,
+              163,
+              171
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x7C": {
+            "count": 2,
+            "slots": [
+              81,
+              144
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x7D": {
+            "count": 7,
+            "slots": [
+              40,
+              73,
+              81,
+              94,
+              123
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x7E": {
+            "count": 1,
+            "slots": [
+              69
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x7F": {
+            "count": 2,
+            "slots": [
+              96,
+              131
+            ],
+            "row": "katakana-dakuten"
+          },
+          "0x8A": {
+            "count": 2,
+            "slots": [
+              101,
+              158
+            ],
+            "row": "hiragana"
+          },
+          "0x8B": {
+            "count": 14,
+            "slots": [
+              32,
+              32,
+              33,
+              33,
+              34
+            ],
+            "row": "hiragana"
+          },
+          "0x8C": {
+            "count": 11,
+            "slots": [
+              10,
+              76,
+              99,
+              101,
+              132
+            ],
+            "row": "hiragana"
+          },
+          "0x8D": {
+            "count": 1,
+            "slots": [
+              60
+            ],
+            "row": "hiragana"
+          },
+          "0x8E": {
+            "count": 5,
+            "slots": [
+              100,
+              100,
+              133,
+              133,
+              154
+            ],
+            "row": "hiragana"
+          },
+          "0x8F": {
+            "count": 6,
+            "slots": [
+              29,
+              33,
+              66,
+              154,
+              156
+            ],
+            "row": "hiragana"
+          },
+          "0x90": {
+            "count": 2,
+            "slots": [
+              60,
+              154
+            ],
+            "row": "hiragana"
+          },
+          "0x91": {
+            "count": 7,
+            "slots": [
+              9,
+              55,
+              76,
+              101,
+              140
+            ],
+            "row": "hiragana"
+          },
+          "0x93": {
+            "count": 3,
+            "slots": [
+              100,
+              132,
+              133
+            ],
+            "row": "hiragana"
+          },
+          "0x94": {
+            "count": 1,
+            "slots": [
+              158
+            ],
+            "row": "hiragana"
+          },
+          "0x95": {
+            "count": 10,
+            "slots": [
+              8,
+              8,
+              9,
+              9,
+              9
+            ],
+            "row": "hiragana"
+          },
+          "0x97": {
+            "count": 8,
+            "slots": [
+              32,
+              33,
+              34,
+              35,
+              66
+            ],
+            "row": "hiragana"
+          },
+          "0x99": {
+            "count": 2,
+            "slots": [
+              8,
+              9
+            ],
+            "row": "hiragana"
+          },
+          "0x9A": {
+            "count": 3,
+            "slots": [
+              31,
+              35,
+              99
+            ],
+            "row": "hiragana"
+          },
+          "0x9B": {
+            "count": 5,
+            "slots": [
+              10,
+              31,
+              35,
+              158,
+              165
+            ],
+            "row": "hiragana"
+          },
+          "0x9D": {
+            "count": 2,
+            "slots": [
+              66,
+              160
+            ],
+            "row": "hiragana"
+          },
+          "0xA2": {
+            "count": 10,
+            "slots": [
+              8,
+              28,
+              29,
+              30,
+              31
+            ],
+            "row": "hiragana"
+          },
+          "0xA3": {
+            "count": 1,
+            "slots": [
+              67
+            ],
+            "row": "hiragana"
+          },
+          "0xA4": {
+            "count": 2,
+            "slots": [
+              28,
+              32
+            ],
+            "row": "hiragana"
+          },
+          "0xA7": {
+            "count": 1,
+            "slots": [
+              165
+            ],
+            "row": "hiragana"
+          },
+          "0xA8": {
+            "count": 2,
+            "slots": [
+              101,
+              165
+            ],
+            "row": "hiragana"
+          },
+          "0xA9": {
+            "count": 5,
+            "slots": [
+              10,
+              30,
+              34,
+              55,
+              101
+            ],
+            "row": "hiragana"
+          },
+          "0xAC": {
+            "count": 4,
+            "slots": [
+              10,
+              55,
+              132,
+              133
+            ],
+            "row": "hiragana"
+          },
+          "0xAD": {
+            "count": 1,
+            "slots": [
+              55
+            ],
+            "row": "hiragana"
+          },
+          "0xB0": {
+            "count": 4,
+            "slots": [
+              9,
+              10,
+              55,
+              140
+            ],
+            "row": "hiragana"
+          },
+          "0xB1": {
+            "count": 3,
+            "slots": [
+              76,
+              132,
+              133
+            ],
+            "row": "hiragana"
+          },
+          "0xB2": {
+            "count": 1,
+            "slots": [
+              60
+            ],
+            "row": "hiragana"
+          },
+          "0xB3": {
+            "count": 6,
+            "slots": [
+              8,
+              32,
+              33,
+              34,
+              35
+            ],
+            "row": "hiragana"
+          },
+          "0xB4": {
+            "count": 1,
+            "slots": [
+              8
+            ],
+            "row": "hiragana"
+          },
+          "0xB5": {
+            "count": 1,
+            "slots": [
+              8
+            ],
+            "row": "hiragana"
+          },
+          "0xB7": {
+            "count": 8,
+            "slots": [
+              66,
+              67,
+              67,
+              76,
+              99
+            ],
+            "row": "hiragana"
+          },
+          "0xB9": {
+            "count": 4,
+            "slots": [
+              8,
+              9,
+              10,
+              158
+            ],
+            "row": "hiragana"
+          },
+          "0xBA": {
+            "count": 3,
+            "slots": [
+              76,
+              99,
+              124
+            ],
+            "row": "hiragana"
+          },
+          "0xBB": {
+            "count": 3,
+            "slots": [
+              60,
+              67,
+              166
+            ],
+            "row": "hiragana"
+          },
+          "0xBC": {
+            "count": 24,
+            "slots": [
+              14,
+              18,
+              37,
+              43,
+              62
+            ],
+            "row": "katakana"
+          },
+          "0xBD": {
+            "count": 36,
+            "slots": [
+              13,
+              17,
+              18,
+              24,
+              26
+            ],
+            "row": "katakana"
+          },
+          "0xBE": {
+            "count": 13,
+            "slots": [
+              5,
+              16,
+              25,
+              57,
+              69
+            ],
+            "row": "katakana"
+          },
+          "0xBF": {
+            "count": 3,
+            "slots": [
+              26,
+              59,
+              190
+            ],
+            "row": "katakana"
+          },
+          "0xC0": {
+            "count": 8,
+            "slots": [
+              41,
+              42,
+              44,
+              45,
+              46
+            ],
+            "row": "katakana"
+          },
+          "0xC1": {
+            "count": 17,
+            "slots": [
+              14,
+              17,
+              18,
+              52,
+              59
+            ],
+            "row": "katakana"
+          },
+          "0xC2": {
+            "count": 6,
+            "slots": [
+              19,
+              40,
+              104,
+              107,
+              116
+            ],
+            "row": "katakana"
+          },
+          "0xC3": {
+            "count": 26,
+            "slots": [
+              5,
+              41,
+              42,
+              47,
+              59
+            ],
+            "row": "katakana"
+          },
+          "0xC4": {
+            "count": 8,
+            "slots": [
+              11,
+              12,
+              13,
+              103,
+              107
+            ],
+            "row": "katakana"
+          },
+          "0xC5": {
+            "count": 13,
+            "slots": [
+              36,
+              37,
+              43,
+              50,
+              50
+            ],
+            "row": "katakana"
+          },
+          "0xC6": {
+            "count": 7,
+            "slots": [
+              6,
+              78,
+              104,
+              112,
+              129
+            ],
+            "row": "katakana"
+          },
+          "0xC7": {
+            "count": 15,
+            "slots": [
+              37,
+              43,
+              50,
+              61,
+              82
+            ],
+            "row": "katakana"
+          },
+          "0xC8": {
+            "count": 43,
+            "slots": [
+              5,
+              6,
+              12,
+              13,
+              14
+            ],
+            "row": "katakana"
+          },
+          "0xC9": {
+            "count": 1,
+            "slots": [
+              81
+            ],
+            "row": "katakana"
+          },
+          "0xCB": {
+            "count": 12,
+            "slots": [
+              13,
+              22,
+              91,
+              111,
+              112
+            ],
+            "row": "katakana"
+          },
+          "0xCC": {
+            "count": 2,
+            "slots": [
+              21,
+              58
+            ],
+            "row": "katakana"
+          },
+          "0xCD": {
+            "count": 5,
+            "slots": [
+              71,
+              134,
+              142,
+              172,
+              172
+            ],
+            "row": "katakana"
+          },
+          "0xCE": {
+            "count": 2,
+            "slots": [
+              71,
+              117
+            ],
+            "row": "katakana"
+          },
+          "0xCF": {
+            "count": 25,
+            "slots": [
+              3,
+              6,
+              12,
+              13,
+              43
+            ],
+            "row": "katakana"
+          },
+          "0xD0": {
+            "count": 11,
+            "slots": [
+              3,
+              22,
+              62,
+              81,
+              98
+            ],
+            "row": "katakana"
+          },
+          "0xD1": {
+            "count": 5,
+            "slots": [
+              37,
+              75,
+              80,
+              113,
+              144
+            ],
+            "row": "katakana"
+          },
+          "0xD3": {
+            "count": 6,
+            "slots": [
+              47,
+              48,
+              63,
+              65,
+              68
+            ],
+            "row": "katakana"
+          },
+          "0xD4": {
+            "count": 4,
+            "slots": [
+              57,
+              63,
+              109,
+              188
+            ],
+            "row": "katakana"
+          },
+          "0xD5": {
+            "count": 3,
+            "slots": [
+              56,
+              159,
+              164
+            ],
+            "row": "katakana"
+          },
+          "0xD6": {
+            "count": 2,
+            "slots": [
+              89,
+              122
+            ],
+            "row": "katakana"
+          },
+          "0xD7": {
+            "count": 30,
+            "slots": [
+              11,
+              13,
+              18,
+              28,
+              29
+            ],
+            "row": "katakana"
+          },
+          "0xD9": {
+            "count": 3,
+            "slots": [
+              39,
+              48,
+              150
+            ],
+            "row": "katakana"
+          },
+          "0xDA": {
+            "count": 15,
+            "slots": [
+              4,
+              27,
+              56,
+              63,
+              64
+            ],
+            "row": "katakana"
+          },
+          "0xDB": {
+            "count": 5,
+            "slots": [
+              14,
+              79,
+              169,
+              169,
+              188
+            ],
+            "row": "katakana"
+          },
+          "0xDC": {
+            "count": 21,
+            "slots": [
+              4,
+              15,
+              22,
+              24,
+              27
+            ],
+            "row": "katakana"
+          },
+          "0xDD": {
+            "count": 4,
+            "slots": [
+              46,
+              78,
+              116,
+              122
+            ],
+            "row": "katakana"
+          },
+          "0xDE": {
+            "count": 2,
+            "slots": [
+              85,
+              102
+            ],
+            "row": "katakana"
+          },
+          "0xE0": {
+            "count": 1,
+            "slots": [
+              113
+            ],
+            "row": "katakana"
+          },
+          "0xE2": {
+            "count": 50,
+            "slots": [
+              14,
+              18,
+              23,
+              24,
+              25
+            ],
+            "row": "katakana"
+          },
+          "0xE3": {
+            "count": 29,
+            "slots": [
+              5,
+              19,
+              21,
+              24,
+              27
+            ],
+            "row": "katakana"
+          },
+          "0xE4": {
+            "count": 54,
+            "slots": [
+              2,
+              7,
+              12,
+              13,
+              14
+            ],
+            "row": "katakana"
+          },
+          "0xE5": {
+            "count": 10,
+            "slots": [
+              3,
+              4,
+              15,
+              40,
+              44
+            ],
+            "row": "katakana"
+          },
+          "0xE6": {
+            "count": 14,
+            "slots": [
+              11,
+              26,
+              47,
+              50,
+              50
+            ],
+            "row": "katakana"
+          },
+          "0xE7": {
+            "count": 3,
+            "slots": [
+              59,
+              146,
+              150
+            ],
+            "row": "katakana"
+          },
+          "0xE8": {
+            "count": 70,
+            "slots": [
+              0,
+              3,
+              6,
+              11,
+              12
+            ],
+            "row": "katakana"
+          },
+          "0xE9": {
+            "count": 10,
+            "slots": [
+              13,
+              28,
+              29,
+              30,
+              31
+            ],
+            "row": "katakana"
+          },
+          "0xEA": {
+            "count": 11,
+            "slots": [
+              16,
+              25,
+              89,
+              117,
+              119
+            ],
+            "row": "katakana"
+          },
+          "0xEC": {
+            "count": 6,
+            "slots": [
+              16,
+              26,
+              72,
+              87,
+              98
+            ],
+            "row": "katakana"
+          },
+          "0xED": {
+            "count": 2,
+            "slots": [
+              118,
+              135
+            ],
+            "row": "katakana"
+          },
+          "0xEE": {
+            "count": 24,
+            "slots": [
+              4,
+              11,
+              21,
+              25,
+              40
+            ],
+            "row": "katakana"
+          },
+          "0xEF": {
+            "count": 5,
+            "slots": [
+              40,
+              104,
+              150,
+              162,
+              164
+            ],
+            "row": "katakana"
+          },
+          "0xF0": {
+            "count": 9,
+            "slots": [
+              1,
+              1,
+              75,
+              78,
+              145
+            ],
+            "row": "katakana"
+          },
+          "0xF1": {
+            "count": 1,
+            "slots": [
+              97
+            ],
+            "row": "katakana"
+          },
+          "0xF6": {
+            "count": 100,
+            "slots": [
+              2,
+              4,
+              6,
+              7,
+              13
+            ],
+            "row": "katakana"
+          }
+        },
+        "kanji": {
+          "0x32": "巨",
+          "0x33": "人",
+          "0x36": "海",
+          "0x4D": "国",
+          "0x4E": "帝",
+          "0x74": "兵",
+          "0xBB": "賊"
+        },
+        "kanjiEvidence": {
+          "0x32": {
+            "count": 1,
+            "slots": [
+              186
+            ]
+          },
+          "0x33": {
+            "count": 1,
+            "slots": [
+              186
+            ]
+          },
+          "0x36": {
+            "count": 2,
+            "slots": [
+              167,
+              168
+            ]
+          },
+          "0x4D": {
+            "count": 1,
+            "slots": [
+              157
+            ]
+          },
+          "0x4E": {
+            "count": 1,
+            "slots": [
+              157
+            ]
+          },
+          "0x74": {
+            "count": 1,
+            "slots": [
+              157
+            ]
+          },
+          "0xBB": {
+            "count": 2,
+            "slots": [
+              167,
+              168
+            ]
+          }
+        },
+        "layout": {
+          "hiragana": {
+            "start": "0x8A",
+            "end": "0xBB",
+            "order": "gojuon, then small っゃゅょ"
+          },
+          "hiraganaDakuten": {
+            "start": "0x4E",
+            "end": "0x61",
+            "order": "が-ぼ"
+          },
+          "katakana": {
+            "start": "0xBC",
+            "end": "0xF6",
+            "order": "gojuon, small kana, ヲ ヴ ヵ ヶ ー"
+          },
+          "katakanaDakuten": {
+            "start": "0x62",
+            "end": "0x7F",
+            "order": "ガ-ボ, ヴ, ヷ-ヺ, パ-ポ"
+          },
+          "kanji": {
+            "prefix": "0x3F"
+          }
+        },
+        "coverage": {
+          "tableSlots": 192,
+          "nonEmptySlots": 192,
+          "kanaCodes": 115,
+          "hiraganaCodes": 34,
+          "hiraganaDakutenCodes": 10,
+          "katakanaCodes": 49,
+          "katakanaDakutenCodes": 22,
+          "kanjiIndices": 7,
+          "kanjiPairs": 9,
+          "totalTokens": 1128,
+          "unresolvedTokens": 0,
+          "exactTigerMatches": 136,
+          "readingMatches": 32,
+          "slotsWithoutTigerCrib": 24
+        },
+        "evidence": {
+          "primary": "Aligned 192-slot JP table at 0x0E6340 against the 192-slot EN table at 0x10A400 and the Tiger's Nest monster pages 12-27.",
+          "cribs": "Monster pages 24, 23, 12-22, 25-27 provide slot IDs 0x00-0x9B and 0xB1-0xBF; slots 0x9C-0xB0 are event enemies and are decoded from the same glyph page plus the EN names.",
+          "kanjiCribs": "帝国兵 at slot 157, 海賊 at slots 167/168 and 巨人 at slot 186.",
+          "note": "All 192 slots decode without an unresolved glyph. 136 slots match the Tiger name exactly; the other 32 are kana readings of names the guide prints with kanji."
+        }
+      },
+      "notes": [
+        "The full glyph map is under glyphs; every kana code used by this table has a character and every 0x3F index has a kanji.",
+        "The page is gojuon-based: 0x8A-0xBB hiragana, 0x4E-0x61 hiragana dakuten, 0xBC-0xF6 katakana, 0x62-0x7F katakana dakuten, 0x3F plus an index for kanji.",
+        "0x00 is EOT and 0xFF is the terminator and padding for this family.",
+        "The 504-slot item and technique table is a separate family; do not merge it into this one.",
+        "Proofs are generated by: node src/cli.mjs text verify --target=jp --write"
+      ]
+    },
+    {
+      "id": "jp-item-technique-names",
+      "label": "Item, technique, armor and place-name table",
+      "kind": "shared-name-table",
+      "semantics": "504 name slots shared by weapons, techniques, consumables, armor, accessories and locations",
+      "offset": 936480,
+      "offsetHex": "0xE4A20",
+      "stride": 10,
+      "slotCount": 504,
+      "size": 5040,
+      "terminator": "0xFF",
+      "codec": "rs1-kana-kanji",
+      "confidence": 1,
+      "confirmedBy": [
+        "slots 0-2 decode as レイピア, エストック and ヴェルニーレイピア, matching the EN table at 0x108000",
+        "slots 0x80-0x89 decode as リングメイル through 死の鎧, matching Ring Mail through Death's Armor",
+        "slots 0xB0-0xC9 decode as デステニィストーン through フロンティア, matching Destiny Stone through Frontier",
+        "the 504 x 10 table ends at 0xE5DD0, before the monster-name table at 0x0E6340"
+      ],
+      "alignment": {
+        "target": "en",
+        "family": "en-item-technique-names",
+        "offset": 1081344,
+        "offsetHex": "0x108000",
+        "stride": 16,
+        "slotCount": 504
+      },
+      "cribs": [
+        {
+          "slot": 0,
+          "en": "Rapier",
+          "rawHex": "E5BD7CBC",
+          "text": "レイピア",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 1,
+          "en": "Estoc",
+          "rawHex": "BFC8CFEEC3",
+          "text": "エストック",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 2,
+          "en": "Vernie Rapier",
+          "rawHex": "4DECE4D1F6E5BD7CBC",
+          "text": "ヴェルニーレイピア",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 3,
+          "en": "Earth Sword",
+          "rawHex": "3F183F19A23F1A",
+          "text": "大地の剣",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 8,
+          "en": "Axe",
+          "rawHex": "BCC3C8",
+          "text": "アクス",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 16,
+          "en": "Spear",
+          "rawHex": "C87CBC",
+          "text": "スピア",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 20,
+          "en": "Bow",
+          "rawHex": "3F1B",
+          "text": "弓",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 24,
+          "en": "Mace",
+          "rawHex": "DDBDC8",
+          "text": "メイス",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 28,
+          "en": "Wood Shield",
+          "rawHex": "90A2999C",
+          "text": "木の盾",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 35,
+          "en": "Schiele's Ring",
+          "rawHex": "C7ECE3E4A23F113F24",
+          "text": "シェリルの指輪",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 40,
+          "en": "Death's Sword",
+          "rawHex": "3F3DA23F1A",
+          "text": "死の剣",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 41,
+          "en": "Saruin's Sword",
+          "rawHex": "C6E4F6BDE8CAF670",
+          "text": "サルーインソード",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 44,
+          "en": "Flame",
+          "rawHex": "A7A28E",
+          "text": "ほのお",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 59,
+          "en": "Double Attack",
+          "rawHex": "6C73E4BCCBEEC3",
+          "text": "ダブルアタック",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 64,
+          "en": "Balm",
+          "rawHex": "90555096B1",
+          "text": "傷薬",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 77,
+          "en": "Cure Petrify",
+          "rawHex": "97908FB69D91",
+          "text": "石化を解く",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 128,
+          "en": "Ring Mail",
+          "rawHex": "E3E864DDBDE4",
+          "text": "リングメイル",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 137,
+          "en": "Death's Armor",
+          "rawHex": "3F3DA2AFB48B",
+          "text": "死の鎧",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 176,
+          "en": "Destiny Stone",
+          "rawHex": "6FC8CED1EAC8CFF6E8",
+          "text": "デステニィストーン",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 201,
+          "en": "Frontier",
+          "rawHex": "D7E6E8CEEABC",
+          "text": "フロンティア",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 202,
+          "en": "Kjaraht",
+          "rawHex": "C368EFE2F6CF",
+          "text": "クジャラート",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 203,
+          "en": "Knights Dominion",
+          "rawHex": "3F5C3F2F3F643F6F",
+          "text": "騎士団領",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 219,
+          "en": "Item placeholder",
+          "rawHex": "BCBDCEDC828189",
+          "text": "アイテム",
+          "evidenceStatus": "corroborated"
+        }
+      ],
+      "notes": [
+        "This is a shared name table, not an item-only table: slots 0xCA and above are locations.",
+        "The family is located and round-trips byte-identically. Its full glyph identity map is a follow-up; the monster map covers the shared kana page, while this table adds kanji and control codes.",
+        "Do not merge this family with the monster-name table at 0x0E6340."
+      ],
+      "roundTrip": true,
+      "proof": {
+        "method": "decode-reencode",
+        "codec": "rs1-kana-kanji",
+        "offset": 936480,
+        "offsetHex": "0x0E4A20",
+        "endOffset": 941520,
+        "endOffsetHex": "0x0E5DD0",
+        "stride": 10,
+        "slotCount": 504,
+        "terminator": "0xFF",
+        "sourceSha256": "361f3e37fc3cdcfeccb36b4274d369c6366b5b2e733b1b9840cbb4980b782eb5",
+        "encodedSha256": "361f3e37fc3cdcfeccb36b4274d369c6366b5b2e733b1b9840cbb4980b782eb5",
+        "match": true,
+        "glyphsComplete": true,
+        "unresolvedGlyphs": 0,
+        "glyphsDeclared": null,
+        "slots": {
+          "total": 504,
+          "nonEmpty": 471,
+          "empty": 33,
+          "full": 20,
+          "mismatched": 0,
+          "paddingErrors": 0,
+          "kanjiSlots": [
+            3,
+            20,
+            21,
+            22,
+            23,
+            31,
+            35,
+            40,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            88,
+            114,
+            115,
+            116,
+            117,
+            137,
+            148,
+            150,
+            160,
+            173,
+            175,
+            190,
+            196,
+            197,
+            198,
+            203,
+            207,
+            209,
+            210,
+            212,
+            214,
+            215,
+            216,
+            234,
+            239,
+            241,
+            242,
+            248,
+            250,
+            252,
+            262,
+            264,
+            265,
+            267,
+            296,
+            312,
+            313,
+            314,
+            315,
+            316,
+            317,
+            318,
+            319,
+            328,
+            329,
+            330,
+            331,
+            332,
+            333,
+            334,
+            335,
+            336,
+            337,
+            338,
+            339,
+            340,
+            341,
+            342,
+            343,
+            344,
+            345,
+            346,
+            347,
+            348,
+            349,
+            350,
+            351,
+            352,
+            354,
+            355,
+            356,
+            358,
+            359,
+            360,
+            362,
+            363,
+            364,
+            365,
+            366,
+            367,
+            369,
+            370,
+            371,
+            373,
+            374,
+            375,
+            377,
+            378,
+            379,
+            382,
+            383,
+            385,
+            386,
+            387,
+            389,
+            390,
+            391,
+            393,
+            394,
+            397,
+            399,
+            400,
+            401,
+            402,
+            403,
+            404,
+            405,
+            406,
+            407,
+            408,
+            409,
+            410,
+            411,
+            412,
+            415,
+            416,
+            417,
+            419,
+            420,
+            421,
+            423,
+            424,
+            425,
+            428,
+            429,
+            430,
+            431,
+            434,
+            438,
+            439,
+            442,
+            446,
+            480,
+            481,
+            482,
+            483,
+            488,
+            489,
+            490,
+            491,
+            494,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503
+          ]
+        },
+        "glyphs": {
+          "kana": 1773,
+          "kana-high": 298,
+          "kanji": 415
+        },
+        "bytes": {
+          "1": 2071,
+          "2": 415
+        },
+        "sourceBytes": 5040,
+        "encodedBytes": 5040,
+        "totalGlyphs": 2486,
+        "totalTokenBytes": 2901,
+        "maxGlyphs": 10,
+        "samples": [
+          {
+            "slot": 0,
+            "offset": 936480,
+            "offsetHex": "0x0E4A20",
+            "rawHex": "E5BD7CBC",
+            "text": "{GE5}{GBD}{H7C}{GBC}",
+            "glyphs": 4,
+            "full": false
+          },
+          {
+            "slot": 1,
+            "offset": 936490,
+            "offsetHex": "0x0E4A2A",
+            "rawHex": "BFC8CFEEC3",
+            "text": "{GBF}{GC8}{GCF}{GEE}{GC3}",
+            "glyphs": 5,
+            "full": false
+          },
+          {
+            "slot": 2,
+            "offset": 936500,
+            "offsetHex": "0x0E4A34",
+            "rawHex": "4DECE4D1F6E5BD7CBC",
+            "text": "{H4D}{GEC}{GE4}{GD1}{GF6}{GE5}{GBD}{H7C}{GBC}",
+            "glyphs": 9,
+            "full": false
+          },
+          {
+            "slot": 3,
+            "offset": 936510,
+            "offsetHex": "0x0E4A3E",
+            "rawHex": "3F183F19A23F1A",
+            "text": "{K18}{K19}{GA2}{K1A}",
+            "glyphs": 4,
+            "full": false
+          },
+          {
+            "slot": 4,
+            "offset": 936520,
+            "offsetHex": "0x0E4A48",
+            "rawHex": "BCBDBCE8CAF670",
+            "text": "{GBC}{GBD}{GBC}{GE8}{GCA}{GF6}{H70}",
+            "glyphs": 7,
+            "full": false
+          },
+          {
+            "slot": 5,
+            "offset": 936530,
+            "offsetHex": "0x0E4A52",
+            "rawHex": "C8CEEAF6E4CAF670",
+            "text": "{GC8}{GCE}{GEA}{GF6}{GE4}{GCA}{GF6}{H70}",
+            "glyphs": 8,
+            "full": false
+          },
+          {
+            "slot": 6,
+            "offset": 936540,
+            "offsetHex": "0x0E4A5C",
+            "rawHex": "62F6E2E4CAF670",
+            "text": "{H62}{GF6}{GE2}{GE4}{GCA}{GF6}{H70}",
+            "glyphs": 7,
+            "full": false
+          },
+          {
+            "slot": 7,
+            "offset": 936550,
+            "offsetHex": "0x0E4A66",
+            "rawHex": "E5D7CFD5E870CAF670",
+            "text": "{GE5}{GD7}{GCF}{GD5}{GE8}{H70}{GCA}{GF6}{H70}",
+            "glyphs": 9,
+            "full": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "jp-town-blocks",
+      "label": "Town overlay blocks",
+      "kind": "town-blocks",
+      "semantics": "16 screen pointers to 65 16-byte map overlay blocks; each block carries a string type, condition mask, tile position, a 10-byte tile string and two global bytes",
+      "offset": 819264,
+      "offsetHex": "0xC8040",
+      "stride": 16,
+      "slotCount": 65,
+      "terminator": "0xFF",
+      "codec": "rs1-town",
+      "confidence": 1,
+      "pointerTable": {
+        "offset": 819264,
+        "offsetHex": "0xC8040",
+        "count": 16,
+        "entrySize": 2,
+        "base": 786432,
+        "baseHex": "0xC0000",
+        "snesBase": "0x19:8000",
+        "note": "Each entry is a 16-bit $8000-based SNES address in bank $19; file offset = base + pointer."
+      },
+      "blockPool": {
+        "start": 819408,
+        "startHex": "0xC80D0",
+        "end": 820704,
+        "endHex": "0xC85E0"
+      },
+      "maxBlocksPerMap": 64,
+      "confirmedBy": [
+        "all 16 pointer entries resolve to 16-byte records in 0xC80D0-0xC85DF",
+        "65 blocks and 16 0xFF end-of-block records parse with no structural errors",
+        "every block condition is one of 0x01, 0x02, 0x04, 0x08 and every tile position is <= 0x3F",
+        "every inline string is 0x00/0xFF-terminated within its 10-byte field and 0xFF-padded",
+        "the 65-block count matches the RS1E Tech Notes' '65 Blocks of Town String Data'"
+      ],
+      "notes": [
+        "Town strings are tile strings, not the monster-name glyph page: bytes >=0x80 are base tiles, bytes <0x40 are dakuten markers, bytes 0x40-0x7F are handakuten markers.",
+        "The pointer table sits at 0xC8040; the country/town-symbol pointer table at 0xC8060 is a separate 5-byte country block family and is not part of this family.",
+        "Proofs are generated by: node src/cli.mjs text verify --target=jp --write"
+      ],
+      "roundTrip": true,
+      "proof": {
+        "method": "town-block-parse-reencode",
+        "codec": "rs1-town",
+        "offset": 819264,
+        "offsetHex": "0x0C8040",
+        "endOffset": 820704,
+        "endOffsetHex": "0x0C85E0",
+        "stride": 16,
+        "slotCount": 65,
+        "terminator": "0xFF",
+        "sourceSha256": "b60344ca2dec164d2416b309701bb261bfc83871cb2da9196418093c3b047fe1",
+        "encodedSha256": "b60344ca2dec164d2416b309701bb261bfc83871cb2da9196418093c3b047fe1",
+        "match": true,
+        "glyphsComplete": true,
+        "unresolvedGlyphs": 0,
+        "glyphsDeclared": null,
+        "pointerTable": {
+          "offset": 819264,
+          "offsetHex": "0x0C8040",
+          "count": 16,
+          "entrySize": 2,
+          "base": 786432,
+          "baseHex": "0x0C0000",
+          "sourceSha256": "86fc1ef412604f1f1e2259321e045c9b8f0acaf84dded5b905728076ab1a5b81",
+          "encodedSha256": "86fc1ef412604f1f1e2259321e045c9b8f0acaf84dded5b905728076ab1a5b81",
+          "match": true
+        },
+        "blocks": 65,
+        "eob": 16,
+        "records": 81,
+        "maps": [
+          {
+            "map": 0,
+            "pointer": 33771,
+            "pointerHex": "0x0083EB",
+            "start": 820203,
+            "startHex": "0x0C83EB",
+            "blocks": 5,
+            "eobOffset": 820283,
+            "eobHex": "0x0C843B"
+          },
+          {
+            "map": 1,
+            "pointer": 33868,
+            "pointerHex": "0x00844C",
+            "start": 820300,
+            "startHex": "0x0C844C",
+            "blocks": 6,
+            "eobOffset": 820396,
+            "eobHex": "0x0C84AC"
+          },
+          {
+            "map": 2,
+            "pointer": 33986,
+            "pointerHex": "0x0084C2",
+            "start": 820418,
+            "startHex": "0x0C84C2",
+            "blocks": 7,
+            "eobOffset": 820530,
+            "eobHex": "0x0C8532"
+          },
+          {
+            "map": 3,
+            "pointer": 34100,
+            "pointerHex": "0x008534",
+            "start": 820532,
+            "startHex": "0x0C8534",
+            "blocks": 4,
+            "eobOffset": 820596,
+            "eobHex": "0x0C8574"
+          },
+          {
+            "map": 4,
+            "pointer": 34176,
+            "pointerHex": "0x008580",
+            "start": 820608,
+            "startHex": "0x0C8580",
+            "blocks": 4,
+            "eobOffset": 820672,
+            "eobHex": "0x0C85C0"
+          },
+          {
+            "map": 5,
+            "pointer": 34252,
+            "pointerHex": "0x0085CC",
+            "start": 820684,
+            "startHex": "0x0C85CC",
+            "blocks": 0,
+            "eobOffset": 820684,
+            "eobHex": "0x0C85CC"
+          },
+          {
+            "map": 6,
+            "pointer": 34254,
+            "pointerHex": "0x0085CE",
+            "start": 820686,
+            "startHex": "0x0C85CE",
+            "blocks": 0,
+            "eobOffset": 820686,
+            "eobHex": "0x0C85CE"
+          },
+          {
+            "map": 7,
+            "pointer": 34256,
+            "pointerHex": "0x0085D0",
+            "start": 820688,
+            "startHex": "0x0C85D0",
+            "blocks": 0,
+            "eobOffset": 820688,
+            "eobHex": "0x0C85D0"
+          },
+          {
+            "map": 8,
+            "pointer": 32976,
+            "pointerHex": "0x0080D0",
+            "start": 819408,
+            "startHex": "0x0C80D0",
+            "blocks": 8,
+            "eobOffset": 819536,
+            "eobHex": "0x0C8150"
+          },
+          {
+            "map": 9,
+            "pointer": 33146,
+            "pointerHex": "0x00817A",
+            "start": 819578,
+            "startHex": "0x0C817A",
+            "blocks": 7,
+            "eobOffset": 819690,
+            "eobHex": "0x0C81EA"
+          },
+          {
+            "map": 10,
+            "pointer": 33285,
+            "pointerHex": "0x008205",
+            "start": 819717,
+            "startHex": "0x0C8205",
+            "blocks": 0,
+            "eobOffset": 819717,
+            "eobHex": "0x0C8205"
+          },
+          {
+            "map": 11,
+            "pointer": 33287,
+            "pointerHex": "0x008207",
+            "start": 819719,
+            "startHex": "0x0C8207",
+            "blocks": 8,
+            "eobOffset": 819847,
+            "eobHex": "0x0C8287"
+          },
+          {
+            "map": 12,
+            "pointer": 33452,
+            "pointerHex": "0x0082AC",
+            "start": 819884,
+            "startHex": "0x0C82AC",
+            "blocks": 0,
+            "eobOffset": 819884,
+            "eobHex": "0x0C82AC"
+          },
+          {
+            "map": 13,
+            "pointer": 33459,
+            "pointerHex": "0x0082B3",
+            "start": 819891,
+            "startHex": "0x0C82B3",
+            "blocks": 3,
+            "eobOffset": 819939,
+            "eobHex": "0x0C82E3"
+          },
+          {
+            "map": 14,
+            "pointer": 33514,
+            "pointerHex": "0x0082EA",
+            "start": 819946,
+            "startHex": "0x0C82EA",
+            "blocks": 5,
+            "eobOffset": 820026,
+            "eobHex": "0x0C833A"
+          },
+          {
+            "map": 15,
+            "pointer": 33606,
+            "pointerHex": "0x008346",
+            "start": 820038,
+            "startHex": "0x0C8346",
+            "blocks": 8,
+            "eobOffset": 820166,
+            "eobHex": "0x0C83C6"
+          }
+        ],
+        "conditions": {
+          "0x01": 19,
+          "0x02": 17,
+          "0x04": 16,
+          "0x08": 13
+        },
+        "positions": {
+          "minH": 0,
+          "maxH": 19,
+          "minV": 0,
+          "maxV": 23
+        },
+        "glyphs": {
+          "base-unresolved": 298,
+          "dakuten": 47,
+          "handakuten": 9
+        },
+        "bytes": {
+          "1": 354
+        },
+        "slots": {
+          "total": 81,
+          "nonEmpty": 65,
+          "empty": 16,
+          "full": 0,
+          "mismatched": 0,
+          "paddingErrors": 0,
+          "kanjiSlots": []
+        },
+        "sourceBytes": 1328,
+        "encodedBytes": 1328,
+        "totalGlyphs": 354,
+        "totalTokenBytes": 354,
+        "maxGlyphs": 9,
+        "samples": [
+          {
+            "map": 0,
+            "index": 0,
+            "slot": 0,
+            "offset": 820203,
+            "offsetHex": "0x0C83EB",
+            "type": "0x0F",
+            "condition": "0x01",
+            "hPos": 17,
+            "vPos": 5,
+            "rawHex": "B1B52AB5",
+            "recordHex": "0F011105B1B52AB5FFFFFFFFFFFF2C03",
+            "text": "{TB1}{TB5}{D2A}{TB5}",
+            "glyphs": 4,
+            "full": false
+          },
+          {
+            "map": 0,
+            "index": 1,
+            "slot": 1,
+            "offset": 820219,
+            "offsetHex": "0x0C83FB",
+            "type": "0x0F",
+            "condition": "0x02",
+            "hPos": 0,
+            "vPos": 12,
+            "rawHex": "B7B929B9B8AC",
+            "recordHex": "0F02000CB7B929B9B8ACFFFFFFFF110D",
+            "text": "{TB7}{TB9}{D29}{TB9}{TB8}{TAC}",
+            "glyphs": 6,
+            "full": false
+          },
+          {
+            "map": 0,
+            "index": 2,
+            "slot": 2,
+            "offset": 820235,
+            "offsetHex": "0x0C840B",
+            "type": "0x0F",
+            "condition": "0x04",
+            "hPos": 11,
+            "vPos": 17,
+            "rawHex": "928A8B8991B4",
+            "recordHex": "0F040B11928A8B8991B4FFFFFFFF2F03",
+            "text": "{T92}{T8A}{T8B}{T89}{T91}{TB4}",
+            "glyphs": 6,
+            "full": false
+          },
+          {
+            "map": 0,
+            "index": 3,
+            "slot": 3,
+            "offset": 820251,
+            "offsetHex": "0x0C841B",
+            "type": "0x0F",
+            "condition": "0x08",
+            "hPos": 2,
+            "vPos": 19,
+            "rawHex": "1EB9B526AE96B8",
+            "recordHex": "0F0802131EB9B526AE96B8FFFFFF7C0C",
+            "text": "{D1E}{TB9}{TB5}{D26}{TAE}{T96}{TB8}",
+            "glyphs": 7,
+            "full": false
+          },
+          {
+            "map": 0,
+            "index": 4,
+            "slot": 4,
+            "offset": 820267,
+            "offsetHex": "0x0C842B",
+            "type": "0x10",
+            "condition": "0x01",
+            "hPos": 0,
+            "vPos": 23,
+            "rawHex": "2C96B58788",
+            "recordHex": "100100172C96B58788FFFFFFFFFF6905",
+            "text": "{D2C}{T96}{TB5}{T87}{T88}",
+            "glyphs": 5,
+            "full": false
+          },
+          {
+            "map": 1,
+            "index": 0,
+            "slot": 5,
+            "offset": 820300,
+            "offsetHex": "0x0C844C",
+            "type": "0x11",
+            "condition": "0x01",
+            "hPos": 7,
+            "vPos": 1,
+            "rawHex": "96A1AEA1AC",
+            "recordHex": "1101070196A1AEA1ACFFFFFFFFFF6A03",
+            "text": "{T96}{TA1}{TAE}{TA1}{TAC}",
+            "glyphs": 5,
+            "full": false
+          },
+          {
+            "map": 1,
+            "index": 1,
+            "slot": 6,
+            "offset": 820316,
+            "offsetHex": "0x0C845C",
+            "type": "0x11",
+            "condition": "0x02",
+            "hPos": 16,
+            "vPos": 1,
+            "rawHex": "B1B52AB5AC",
+            "recordHex": "11021001B1B52AB5ACFFFFFFFFFF100D",
+            "text": "{TB1}{TB5}{D2A}{TB5}{TAC}",
+            "glyphs": 5,
+            "full": false
+          },
+          {
+            "map": 1,
+            "index": 2,
+            "slot": 7,
+            "offset": 820332,
+            "offsetHex": "0x0C846C",
+            "type": "0x11",
+            "condition": "0x04",
+            "hPos": 7,
+            "vPos": 4,
+            "rawHex": "B7B929B9B8",
+            "recordHex": "11040704B7B929B9B8FFFFFFFFFF2A05",
+            "text": "{TB7}{TB9}{D29}{TB9}{TB8}",
             "glyphs": 5,
             "full": false
           }
@@ -206,14 +2687,18 @@
   "notes": [
     "The 192 slots align one-for-one with the English monster table at 0x10A400; both have 192 non-empty slots.",
     "Text uses the RS1 glyph page documented by rs1re: 0x00 EOT, 0xFF terminator and padding, 0x01-0x3E and 0x40-0x7F marked kana, 0x80-0xFE plain kana, and 0x3F plus one byte for a kanji.",
-    "The high marked-kana range is the voiced set in the monster cribs (ガ, グ, ゴ, ジ, ゾ, ド, ビ, ブ, ベ, ボ); the low range and the exact mark identity remain font-relative.",
-    "Kana and kanji identities are only partially assigned. The cribs in this file are the confirmed subset; the codec preserves every byte.",
-    "This is not the town-block format: town blocks are 16-byte records with 0x00-terminated 10-byte strings. This family is a fixed-width 10-byte name table padded with 0xFF.",
+    "The monster family has a complete 115-kana and 7-kanji identity map; all 192 slots resolve without placeholders.",
+    "The item and technique family at 0x0E4A20 is a 504-slot shared name table; its cribs cover slots 0-2, 0x80-0x89, 0xB0-0xC9 and 0xDA-0xDB.",
+    "The town-overlay family at 0xC8040 uses a 16-entry pointer table and 65 16-byte blocks at 0xC80D0-0xC85DF; town strings are tile strings with separate dakuten and handakuten markers, not the monster-name glyph page.",
     "Proofs are generated by: node src/cli.mjs text verify --target=jp --write"
   ],
   "evidence": [
     "tests/rs1_baserom_scratch/rs1re.txt (town string decoder: 0x00 EOT, 0xFF end, kana ranges)",
+    "tests/rs1_baserom_scratch/rs1re.txt (16-byte townBlock_s, 16 screen pointers, 65 blocks)",
+    "roms/romancing-saga-jp.sfc (0x0C8040-0x0C85DF)",
+    "roms/romancing-saga-jp.sfc (0x0E4A20-0x0E5DCF)",
     "roms/romancing-saga-jp.sfc (0x0E6340-0x0E6ABF)",
-    "roms/romancing-saga-en.sfc (0x10A400-0x10AFFF alignment)"
+    "roms/romancing-saga-en.sfc (0x10A400-0x10AFFF monster alignment)",
+    "db-en/text.json (0x108000 504-slot item alignment)"
   ]
 }

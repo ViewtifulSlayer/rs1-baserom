@@ -90,6 +90,9 @@
         "sourceSha256": "6dc95f1b08b9aab5e39fdca86f5cfa22c699bf476bb85eb8f66c8edf344425eb",
         "encodedSha256": "6dc95f1b08b9aab5e39fdca86f5cfa22c699bf476bb85eb8f66c8edf344425eb",
         "match": true,
+        "glyphsComplete": true,
+        "unresolvedGlyphs": 0,
+        "glyphsDeclared": null,
         "slots": {
           "total": 192,
           "nonEmpty": 192,
@@ -182,6 +185,266 @@
             "rawHex": "8BB8AFAFA5A8AAAAA4B5",
             "text": "Bullbeggar",
             "glyphs": 10,
+            "full": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "en-item-technique-names",
+      "label": "Item, technique, armor and place-name table",
+      "kind": "shared-name-table",
+      "semantics": "504 translated name slots shared by weapons, techniques, consumables, armor, accessories and locations",
+      "offset": 1081344,
+      "offsetHex": "0x108000",
+      "stride": 16,
+      "slotCount": 504,
+      "size": 8064,
+      "terminator": "0xFF",
+      "codec": "ddst-latin",
+      "confidence": 1,
+      "confirmedBy": [
+        "slots 0-2 are Rapier, Estoc and Vernie Rapier, aligned with the JP table at 0xE4A20",
+        "slots 0x80-0x89 are Ring Mail through Death's Armor, aligned with the JP armor names",
+        "slots 0xB0-0xC9 are Destiny Stone through Frontier, aligned with the JP shared-name slots",
+        "the 504 x 16 table ends at 0x109F80, before the monster-name table at 0x10A400"
+      ],
+      "alignment": {
+        "target": "jp",
+        "family": "jp-item-technique-names",
+        "offset": 936480,
+        "offsetHex": "0xE4A20",
+        "stride": 10,
+        "slotCount": 504
+      },
+      "cribs": [
+        {
+          "slot": 0,
+          "text": "Rapier",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 1,
+          "text": "Estoc",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 2,
+          "text": "Vernie Rapier",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 3,
+          "text": "Earth Sword",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 8,
+          "text": "Axe",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 16,
+          "text": "Spear",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 20,
+          "text": "Bow",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 24,
+          "text": "Mace",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 28,
+          "text": "Wood Shield",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 35,
+          "text": "Schiele's Ring",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 40,
+          "text": "Death's Sword",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 41,
+          "text": "Saruin's Sword",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 44,
+          "text": "Flame",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 59,
+          "text": "Double Attack",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 64,
+          "text": "Balm",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 77,
+          "text": "Cure Petrify",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 128,
+          "text": "Ring Mail",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 137,
+          "text": "Death's Armor",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 176,
+          "text": "Destiny Stone",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 201,
+          "text": "Frontier",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 202,
+          "text": "Kjaraht",
+          "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 203,
+          "text": "Knights Dominion",
+          "evidenceStatus": "corroborated"
+        }
+      ],
+      "notes": [
+        "This is a shared name table, not an item-only table: slots 0xCA and above are locations.",
+        "Some slots contain unresolved control bytes in both tables; the codec preserves them for a byte-identical round-trip.",
+        "Do not merge this family with the monster-name table at 0x10A400."
+      ],
+      "roundTrip": true,
+      "proof": {
+        "method": "decode-reencode",
+        "codec": "ddst-latin",
+        "offset": 1081344,
+        "offsetHex": "0x108000",
+        "endOffset": 1089408,
+        "endOffsetHex": "0x109F80",
+        "stride": 16,
+        "slotCount": 504,
+        "terminator": "0xFF",
+        "sourceSha256": "28cd429b8886d37934fdbd768a3cdfe707b501f4ab250c5a6cf2fbe58914f5e3",
+        "encodedSha256": "28cd429b8886d37934fdbd768a3cdfe707b501f4ab250c5a6cf2fbe58914f5e3",
+        "match": true,
+        "glyphsComplete": true,
+        "unresolvedGlyphs": 0,
+        "glyphsDeclared": null,
+        "slots": {
+          "total": 504,
+          "nonEmpty": 471,
+          "empty": 33,
+          "full": 11,
+          "mismatched": 0,
+          "paddingErrors": 0,
+          "kanjiSlots": []
+        },
+        "glyphs": {
+          "glyph": 4418,
+          "space": 321,
+          "punctuation": 25,
+          "unresolved": 45
+        },
+        "bytes": {
+          "1": 4809
+        },
+        "sourceBytes": 8064,
+        "encodedBytes": 8064,
+        "totalGlyphs": 4809,
+        "totalTokenBytes": 4809,
+        "maxGlyphs": 16,
+        "samples": [
+          {
+            "slot": 0,
+            "offset": 1081344,
+            "offsetHex": "0x108000",
+            "rawHex": "9BA4B3ACA8B5",
+            "text": "Rapier",
+            "glyphs": 6,
+            "full": false
+          },
+          {
+            "slot": 1,
+            "offset": 1081360,
+            "offsetHex": "0x108010",
+            "rawHex": "8EB6B7B2A6",
+            "text": "Estoc",
+            "glyphs": 5,
+            "full": false
+          },
+          {
+            "slot": 2,
+            "offset": 1081376,
+            "offsetHex": "0x108020",
+            "rawHex": "9FA8B5B1ACA8D19BA4B3ACA8B5",
+            "text": "Vernie Rapier",
+            "glyphs": 13,
+            "full": false
+          },
+          {
+            "slot": 3,
+            "offset": 1081392,
+            "offsetHex": "0x108030",
+            "rawHex": "8EA4B5B7ABD19CBAB2B5A7",
+            "text": "Earth Sword",
+            "glyphs": 11,
+            "full": false
+          },
+          {
+            "slot": 4,
+            "offset": 1081408,
+            "offsetHex": "0x108040",
+            "rawHex": "92B5B2B1D19CBAB2B5A7",
+            "text": "Iron Sword",
+            "glyphs": 10,
+            "full": false
+          },
+          {
+            "slot": 5,
+            "offset": 1081424,
+            "offsetHex": "0x108050",
+            "rawHex": "9CB7A8A8AFD19CBAB2B5A7",
+            "text": "Steel Sword",
+            "glyphs": 11,
+            "full": false
+          },
+          {
+            "slot": 6,
+            "offset": 1081440,
+            "offsetHex": "0x108060",
+            "rawHex": "90A4B5A4AFD19CBAB2B5A7",
+            "text": "Garal Sword",
+            "glyphs": 11,
+            "full": false
+          },
+          {
+            "slot": 7,
+            "offset": 1081456,
+            "offsetHex": "0x108070",
+            "rawHex": "95A8A9B7ABA4B1A7D19CBAB2B5A7",
+            "text": "Lefthand Sword",
+            "glyphs": 14,
             "full": false
           }
         ]

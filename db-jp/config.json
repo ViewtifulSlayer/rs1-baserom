@@ -39,6 +39,8 @@
   },
   "notes": [
     "The monster-name text family is located at 0x0E6340; see db-jp/text.json.",
+    "The 504-slot item and technique family is located at 0x0E4A20.",
+    "The 16-byte town-block family is located at 0xC8040 with blocks at 0xC80D0.",
     "The character table is confirmed at 0x0F2208; see db-jp/character-locator.json."
   ]
 }

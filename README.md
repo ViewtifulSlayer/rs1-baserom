@@ -14,13 +14,13 @@ The full procedure is in [RUNBOOK.md](RUNBOOK.md).
 
 | Tier | State | What exists |
 |---|---|---|
-| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character dump, monster-name text families, Tiger manifest, patch inventory |
+| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character dump, monster, item and town text families, Tiger manifest, patch inventory |
 | 2 Bugfix | Contract only | `modules/fixes`, acceptance criteria, no patches |
 | 3 QoL | Contract only | `modules/qol`, optional Fated-parity randomizer contract |
 | 4 SFC Restoration | Contract only | Core, world and magic module contracts |
 | 5 Expansion | Contract only | Systems, protagonists, Minstrel, economy contracts |
 
-Tier 1 passes with both ROMs present. The gate includes a confirmed character table, a located text family with a byte-identical round-trip, the Tiger manifest and the patch inventory.
+Tier 1 passes with both ROMs present. The gate includes a confirmed character table, located text families (monster, item and town) with byte-identical round-trips, the Tiger manifest and the patch inventory.
 
 No B-side protagonist ID has been assigned. The real character table must be dumped first.
 
@@ -71,7 +71,7 @@ npm test
 | `modules` | List contracts; `--preset=<name>` resolves dependencies and conflicts |
 | `characters discover` | Fingerprint the character table with the 25 known HP values |
 | `characters dump` | Dump records from a candidate or confirmed locator |
-| `text verify` | Decode, re-encode and prove fixed-width text families byte-identically; `--write` records the proofs |
+| `text verify` | Decode, re-encode and prove fixed-width name tables and 16-byte town blocks byte-identically; `--write` records the proofs |
 | `index:tigers` | Build the 98-page factual manifest (no article text, headings or local paths) |
 | `inventory` | Summarize the patch and claim inventory |
 | `gate tier1` | Run the Tier 1 acceptance gate |

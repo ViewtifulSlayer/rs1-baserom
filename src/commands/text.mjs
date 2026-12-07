@@ -70,7 +70,7 @@ function verifyTarget(target, flags) {
     const updated = {
       ...text,
       status: okAll ? 'located' : 'partial',
-      encoding: families.map((family) => family.proof?.codec).filter(Boolean).join(', ') || text.encoding,
+      encoding: [...new Set(families.map((family) => family.proof?.codec).filter(Boolean))].join(', ') || text.encoding,
       families: text.families.map((family, index) => {
         const result = families[index];
         return {

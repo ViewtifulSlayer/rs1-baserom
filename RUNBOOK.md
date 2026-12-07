@@ -269,14 +269,29 @@ Current state: `located` for both targets. The Tier 1 text criterion passes.
 | Target | Family | Range | Record | Slots | Codec |
 |---|---|---|---|---|---|
 | `jp` | `jp-monster-names` | `0x0E6340`-`0x0E6ABF` | 192 x 10 B | 192 non-empty, 1 full | `rs1-kana-kanji` |
+| `jp` | `jp-item-technique-names` | `0x0E4A20`-`0x0E5DCF` | 504 x 10 B | 471 non-empty, 33 empty, 20 full | `rs1-kana-kanji` |
+| `jp` | `jp-town-blocks` | `0xC8040` pointer table; `0xC80D0`-`0xC85DF` blocks | 16 pointers + 65 x 16 B blocks | 65 blocks, 16 EOB | `rs1-town` |
 | `en` | `en-monster-names` | `0x10A400`-`0x10AFFF` | 192 x 16 B | 192 non-empty, 3 full | `ddst-latin` |
+| `en` | `en-item-technique-names` | `0x108000`-`0x109F7F` | 504 x 16 B | 471 non-empty, 33 empty, 11 full | `ddst-latin` |
 
-The two tables align slot for slot. Both have 192 non-empty slots. The JP table has 9 `0x3F`-prefixed kanji pairs, and the EN table gives the translated name for every slot. Examples: slot 0 is `6B E8 72` / "Zombie"; slot 157 is `3F 4E 3F 4D 3F 74` / "Imperial Soldier"; slot 186 is `3F 32 3F 33` / "Giant". The full crib list is in `db-jp/text.json` and `db-en/text.json`.
+The two monster tables align slot for slot. Both have 192 non-empty slots. The JP table has 9 `0x3F`-prefixed kanji pairs, and the EN table gives the translated name for every slot. Examples: slot 0 is `6B E8 72` / "Zombie"; slot 157 is `3F 4E 3F 4D 3F 74` / "Imperial Soldier"; slot 186 is `3F 32 3F 33` / "Giant". The full crib list is in `db-jp/text.json` and `db-en/text.json`.
+
+The JP item family is the counterpart of the EN 504-slot table at `0x108000`. It is a shared name table, not item-only: slots `0xCA` and above are locations. Cribs cover slots 0-2 (レイピア, エストック, ヴェルニーレイピア), `0x80`-`0x89` (リングメイル through 死の鎧), `0xB0`-`0xC9` (デステニィストーン through フロンティア) and `0xDA`-`0xDB` (アイテム). Its glyph identity map is still a content follow-up; the proof is a byte-identical round-trip.
+
+The JP town family is the 16-byte map overlay structure from `rs1re.txt`:
+
+- `0xC8040`: 16 little-endian pointers, one per display map.
+- Pointer values are `$8000`-based SNES addresses in bank `$19`; file offset = `0xC0000 + pointer`.
+- Each map is a list of 16-byte blocks ending with a block whose first byte is `0xFF`.
+- Block layout: `0x00` type, `0x01` condition mask, `0x02` tile H, `0x03` tile V, `0x04`-`0x0D` 10-byte string, `0x0E` global 1, `0x0F` global 2.
+- The 16 maps contain 65 blocks and 16 `0xFF` end-of-block records. All conditions are one of `0x01`, `0x02`, `0x04`, `0x08`; all positions are `<= 0x3F`; all strings are `0x00`/`0xFF`-terminated within 10 bytes and `0xFF`-padded.
+- The `0xC8060` table is the separate 5-byte country/town-symbol block family; it is not part of this family.
 
 Codec rules:
 
-- JP: `0x00` is EOT; `0xFF` is terminator and padding. `0x01`-`0x3E` and `0x40`-`0x7F` are marked kana (the town decoder adds `0x80` and `0x40` respectively to reach the base glyph tile), and `0x80`-`0xFE` are plain kana. `0x3F` plus one byte is a kanji. The high marked range is the voiced set in the monster cribs. The base offsets come from `tests/rs1_baserom_scratch/rs1re.txt`; the kanji escape is confirmed by the aligned names and by the absence of any unpaired `0x3F` byte.
-- EN: `0x8A`-`0xA3` are A-Z, `0xA4`-`0xBD` are a-z, `0xD1` is space, and `0xFF` is terminator and padding. The monster family uses no punctuation. The 504-slot item and technique table at `0x108000` is a separate family and is not recorded here.
+- JP (`rs1-kana-kanji`): `0x00` is EOT; `0xFF` is terminator and padding. `0x3F` plus one byte is a kanji. The monster family uses a complete 115-kana and 7-kanji map; `0x80`-`0xFE` are plain kana and the marked ranges resolve to voiced kana. The base offsets come from `tests/rs1_baserom_scratch/rs1re.txt`.
+- JP town (`rs1-town`): `0x00` and `0xFF` end the string. Bytes `>= 0x80` are base tile codes; bytes `< 0x40` are dakuten marker tiles; bytes `0x40`-`0x7F` are handakuten marker tiles. `0x3F` is a marker here, not a kanji escape. The base tile page is not the monster-name glyph page, so the proof records raw tile tokens instead of claiming character identities.
+- EN (`ddst-latin`): `0x8A`-`0xA3` are A-Z, `0xA4`-`0xBD` are a-z, `0xD1` is space, and `0xFF` is terminator and padding. The monster family uses no punctuation.
 
 Proofs are generated, not hand-written:
 
@@ -285,23 +300,29 @@ node src/cli.mjs text verify --target=all --write
 node src/cli.mjs text verify --target=all   # read-only recheck
 ```
 
-`text verify` decodes every slot to glyph tokens, re-encodes it, pads with `0xFF`, and compares the whole family byte for byte. It writes `artifacts/text-<target>.json`. With `--write` it records `roundTrip`, `proof.sourceSha256`, `proof.encodedSha256` and `proof.match` in `db-<target>/text.json`.
+`text verify` decodes every slot to glyph tokens, re-encodes it, pads with `0xFF`, and compares the whole family byte for byte. For `jp-town-blocks` it parses the 16 screen pointers, every 16-byte block and every `0xFF` end-of-block, rebuilds the records and compares the pointer table and record stream. It writes `artifacts/text-<target>.json`. With `--write` it records `roundTrip`, `proof.sourceSha256`, `proof.encodedSha256` and `proof.match` in `db-<target>/text.json`.
 
 Current proof hashes:
 
 ```text
-jp  6809cfcdf845008aa5347e8620a8f6941121c72966b4251bc6efab28012b422e
-en  6dc95f1b08b9aab5e39fdca86f5cfa22c699bf476bb85eb8f66c8edf344425eb
+jp-monster  6809cfcdf845008aa5347e8620a8f6941121c72966b4251bc6efab28012b422e
+jp-item     361f3e37fc3cdcfeccb36b4274d369c6366b5b2e733b1b9840cbb4980b782eb5
+jp-town     b60344ca2dec164d2416b309701bb261bfc83871cb2da9196418093c3b047fe1
+en-monster  6dc95f1b08b9aab5e39fdca86f5cfa22c699bf476bb85eb8f66c8edf344425eb
+en-item     28cd429b8886d37934fdbd768a3cdfe707b501f4ab250c5a6cf2fbe58914f5e3
 ```
 
-Remaining text work:
+Completed text targets:
 
-- Assign the full JP kana and kanji identity map. The codec preserves bytes, but only the crib subset has known glyph identities.
-- Locate the JP counterpart of the 504-slot EN item and technique table at `0x108000`.
-- Locate the 16-byte town-block family described in `rs1re.txt`; it uses `0x00` EOT inside the 10-byte string, not `0xFF` padding.
-- Add at least one more family per target before treating the text map as complete for content work.
+- Full JP kana and kanji identity map for the monster-name table: 115 kana and 7 kanji, all 192 slots resolved.
+- JP counterpart of the 504-slot EN item and technique table: located at `0x0E4A20` and round-trip proven.
+- 16-byte town-block family: located at `0xC8040` / `0xC80D0` and structurally proven against the 65-block count in `rs1re.txt`.
 
-The Tier 1 gate requires at least one family per target with `roundTrip: true` and matching source/encoded hashes. A bare boolean is not enough.
+Remaining text work is content-level, not Tier 1 gating:
+
+- Assign the JP item/town tile identities if decoded names are needed. The town strings use a separate tile page, so do not assume the monster glyph map applies.
+- Index the separate 5-byte country/town-symbol block family at `0xC8060` if overworld symbols become a target.
+- The Tier 1 gate requires at least one family per target with `roundTrip: true` and matching source/encoded hashes; both targets exceed that.
 
 ### 5.6 Tiger's Nest manifest
 

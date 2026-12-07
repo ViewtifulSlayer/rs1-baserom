@@ -3,7 +3,7 @@ import { boolFlag, exists, parseNumber, PATHS, readJson, targetDir, writeJson } 
 import { buildRegions, loadRegionSpec } from '../lib/regions.mjs';
 import { loadModules, loadPresets, loadTiers, validateModules } from '../lib/modules.mjs';
 import { checkTigerIndex } from '../lib/tigers.mjs';
-import { getCodec } from '../lib/text.mjs';
+import { decodeHex, getCodec } from '../lib/text.mjs';
 import { heading, info, kv, ok, printJson, warn } from '../lib/report.mjs';
 
 const ROLES = new Set([
@@ -60,12 +60,153 @@ function checkCharacterSeed(seed) {
   return { errors, warnings };
 }
 
+const HEX_BYTE_KEY = /^0x[0-9A-F]{2}$/i;
+
+function checkGlyphMap(family) {
+  const errors = [];
+  const warnings = [];
+  const glyphs = family.glyphs;
+  if (!glyphs) {
+    if (family.codec === 'rs1-kana-kanji') {
+      warnings.push(`${family.id} has no glyph map; decoded text will use placeholders.`);
+    }
+    return { errors, warnings, present: false, kana: 0, kanji: 0 };
+  }
+  if (typeof glyphs !== 'object' || Array.isArray(glyphs)) {
+    errors.push(`${family.id} glyphs must be an object.`);
+    return { errors, warnings, present: true, kana: 0, kanji: 0 };
+  }
+
+  const kana = glyphs.kana;
+  const kanji = glyphs.kanji;
+  if (!kana || typeof kana !== 'object' || Array.isArray(kana)) errors.push(`${family.id} glyphs.kana must be an object.`);
+  if (!kanji || typeof kanji !== 'object' || Array.isArray(kanji)) errors.push(`${family.id} glyphs.kanji must be an object.`);
+
+  const kanaChars = new Set();
+  for (const [key, value] of Object.entries(kana ?? {})) {
+    if (!HEX_BYTE_KEY.test(key)) errors.push(`${family.id} glyphs.kana key "${key}" is not a byte.`);
+    if (typeof value !== 'string' || [...value].length !== 1) {
+      errors.push(`${family.id} glyphs.kana[${key}] must be exactly one character.`);
+    } else {
+      if (kanaChars.has(value)) errors.push(`${family.id} glyphs.kana maps more than one byte to "${value}".`);
+      kanaChars.add(value);
+    }
+  }
+  const kanjiChars = new Set();
+  for (const [key, value] of Object.entries(kanji ?? {})) {
+    if (!HEX_BYTE_KEY.test(key)) errors.push(`${family.id} glyphs.kanji key "${key}" is not a byte.`);
+    if (typeof value !== 'string' || [...value].length !== 1) {
+      errors.push(`${family.id} glyphs.kanji[${key}] must be exactly one character.`);
+    } else {
+      if (kanjiChars.has(value)) errors.push(`${family.id} glyphs.kanji maps more than one index to "${value}".`);
+      kanjiChars.add(value);
+    }
+  }
+
+  const coverage = glyphs.coverage ?? {};
+  const kanaCodes = Object.keys(kana ?? {}).length;
+  const kanjiIndices = Object.keys(kanji ?? {}).length;
+  if (coverage.kanaCodes !== kanaCodes) {
+    errors.push(`${family.id} glyphs.coverage.kanaCodes is ${coverage.kanaCodes}, but the map has ${kanaCodes}.`);
+  }
+  if (coverage.kanjiIndices !== kanjiIndices) {
+    errors.push(`${family.id} glyphs.coverage.kanjiIndices is ${coverage.kanjiIndices}, but the map has ${kanjiIndices}.`);
+  }
+  if (coverage.tableSlots !== family.slotCount) {
+    errors.push(`${family.id} glyphs.coverage.tableSlots does not match slotCount.`);
+  }
+  if (coverage.nonEmptySlots !== family.slotCount) {
+    errors.push(`${family.id} glyphs.coverage.nonEmptySlots does not match slotCount.`);
+  }
+  if (coverage.unresolvedTokens !== 0) {
+    errors.push(`${family.id} glyphs.coverage.unresolvedTokens is ${coverage.unresolvedTokens}, expected 0.`);
+  }
+
+  const kanaEvidence = glyphs.kanaEvidence ?? {};
+  const kanjiEvidence = glyphs.kanjiEvidence ?? {};
+  const missingKana = Object.keys(kana ?? {}).filter((key) => !(key in kanaEvidence));
+  const missingKanji = Object.keys(kanji ?? {}).filter((key) => !(key in kanjiEvidence));
+  if (missingKana.length) errors.push(`${family.id} glyphs.kanaEvidence is missing ${missingKana.join(', ')}.`);
+  if (missingKanji.length) errors.push(`${family.id} glyphs.kanjiEvidence is missing ${missingKanji.join(', ')}.`);
+  const kanaCount = Object.values(kanaEvidence).reduce((sum, entry) => sum + (entry?.count ?? 0), 0);
+  const kanjiCount = Object.values(kanjiEvidence).reduce((sum, entry) => sum + (entry?.count ?? 0), 0);
+  if (coverage.totalTokens !== undefined && kanaCount + kanjiCount !== coverage.totalTokens) {
+    errors.push(`${family.id} glyph evidence counts ${kanaCount + kanjiCount} tokens, but coverage.totalTokens is ${coverage.totalTokens}.`);
+  }
+  if (coverage.kanjiPairs !== undefined && kanjiCount !== coverage.kanjiPairs) {
+    errors.push(`${family.id} glyph evidence counts ${kanjiCount} kanji, but coverage.kanjiPairs is ${coverage.kanjiPairs}.`);
+  }
+
+  for (const crib of family.cribs ?? []) {
+    if (!crib.rawHex || !crib.text) continue;
+    const decoded = decodeHex(crib.rawHex, glyphs);
+    if (decoded === null) errors.push(`${family.id} crib slot ${crib.slot} has an undecodable rawHex.`);
+    else if (decoded !== crib.text) {
+      errors.push(`${family.id} crib slot ${crib.slot} decodes to "${decoded}", expected "${crib.text}".`);
+    }
+  }
+
+  return { errors, warnings, present: true, kana: kanaCodes, kanji: kanjiIndices };
+}
+
+function checkTownBlocks(family) {
+  const errors = [];
+  const warnings = [];
+  const table = family.pointerTable;
+  if (!table || typeof table !== 'object' || Array.isArray(table)) {
+    errors.push(`${family.id} town family has no pointerTable object.`);
+    return { errors, warnings };
+  }
+  for (const field of ['offset', 'count', 'entrySize', 'base']) {
+    if (!Number.isInteger(table[field]) || table[field] < 0) {
+      errors.push(`${family.id} pointerTable.${field} must be a non-negative integer.`);
+    }
+  }
+  if (table.offset !== family.offset) {
+    errors.push(`${family.id} pointerTable.offset must equal the family offset.`);
+  }
+  if (table.entrySize !== 2) {
+    errors.push(`${family.id} pointerTable.entrySize must be 2.`);
+  }
+  if (!family.blockPool || !Number.isInteger(family.blockPool.start) || !Number.isInteger(family.blockPool.end)) {
+    errors.push(`${family.id} must record blockPool.start and blockPool.end.`);
+  } else if (family.blockPool.start >= family.blockPool.end) {
+    errors.push(`${family.id} blockPool.start must be before blockPool.end.`);
+  }
+  const proof = family.proof;
+  if (family.roundTrip === true) {
+    if (!proof) {
+      errors.push(`${family.id} is roundTrip: true but has no proof.`);
+    } else {
+      if (proof.codec !== family.codec) errors.push(`${family.id} proof codec does not match.`);
+      if (proof.slotCount !== family.slotCount) errors.push(`${family.id} proof slotCount does not match.`);
+      if (proof.blocks !== family.slotCount) errors.push(`${family.id} proof.blocks does not match slotCount.`);
+      if (proof.eob !== table.count) errors.push(`${family.id} proof.eob does not match pointerTable.count.`);
+      if (proof.records !== proof.blocks + proof.eob) errors.push(`${family.id} proof.records is not blocks + eob.`);
+      if (!Array.isArray(proof.maps) || proof.maps.length !== table.count) {
+        errors.push(`${family.id} proof.maps must have one entry per pointer.`);
+      }
+      if (!proof.pointerTable || proof.pointerTable.match !== true) {
+        errors.push(`${family.id} proof.pointerTable.match is not true.`);
+      } else {
+        const source = proof.pointerTable.sourceSha256;
+        const encoded = proof.pointerTable.encodedSha256;
+        if (!/^[0-9a-f]{64}$/i.test(source ?? '')) errors.push(`${family.id} proof.pointerTable.sourceSha256 is not a SHA-256.`);
+        if (!/^[0-9a-f]{64}$/i.test(encoded ?? '')) errors.push(`${family.id} proof.pointerTable.encodedSha256 is not a SHA-256.`);
+        if (source !== encoded) errors.push(`${family.id} proof.pointerTable hashes differ.`);
+      }
+    }
+  }
+  return { errors, warnings };
+}
+
 function checkTextMap(text, size, target) {
   const errors = [];
   const warnings = [];
   const families = Array.isArray(text.families) ? text.families : [];
   const ids = new Set();
   const ranges = [];
+  const glyphSummaries = [];
 
   if (!['unlocated', 'partial', 'located'].includes(text.status)) {
     errors.push(`${target.toUpperCase()} text map has invalid status "${text.status}".`);
@@ -118,6 +259,17 @@ function checkTextMap(text, size, target) {
       errors.push(`${target.toUpperCase()} text family ${label} terminator does not match codec ${codec.id}.`);
     }
 
+    const glyphCheck = checkGlyphMap(family);
+    errors.push(...glyphCheck.errors);
+    warnings.push(...glyphCheck.warnings);
+    glyphSummaries.push({ id: family.id ?? label, ...glyphCheck });
+
+    if (family.kind === 'town-blocks') {
+      const townCheck = checkTownBlocks(family);
+      errors.push(...townCheck.errors);
+      warnings.push(...townCheck.warnings);
+    }
+
     if (family.roundTrip === true) {
       if (!family.proof) {
         errors.push(`${target.toUpperCase()} text family ${label} is roundTrip: true but has no proof.`);
@@ -141,6 +293,12 @@ function checkTextMap(text, size, target) {
         }
         if (family.proof.slotCount !== family.slotCount) {
           errors.push(`${target.toUpperCase()} text family ${label} proof slotCount does not match.`);
+        }
+        if (family.glyphs && family.proof.glyphsComplete !== true) {
+          errors.push(`${target.toUpperCase()} text family ${label} has a glyph map but proof.glyphsComplete is not true.`);
+        }
+        if (family.glyphs && family.proof.unresolvedGlyphs !== 0) {
+          errors.push(`${target.toUpperCase()} text family ${label} has ${family.proof.unresolvedGlyphs} unresolved glyph tokens.`);
         }
       }
     }
@@ -167,7 +325,7 @@ function checkTextMap(text, size, target) {
     warnings.push(`${target.toUpperCase()} text-family map is ${text.status}.`);
   }
 
-  return { errors, warnings, families: families.length, verified };
+  return { errors, warnings, families: families.length, verified, glyphs: glyphSummaries };
 }
 
 function checkInventory(inventory) {
@@ -270,6 +428,7 @@ export function runCheck(flags = {}) {
       status: text.status,
       families: textCheck.families,
       verified: textCheck.verified,
+      glyphs: textCheck.glyphs,
       errors: textCheck.errors.length
     };
     if (locator.status !== 'confirmed') warnings.push(`${target.toUpperCase()} character table is ${locator.status}.`);

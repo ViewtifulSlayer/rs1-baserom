@@ -47,7 +47,7 @@ const RS1_KANA_KANJI = {
   label: 'RS1 kana plus 0x3F-prefixed kanji',
   terminator: TERMINATOR,
   eot: 0x00,
-  readToken(raw, index) {
+  readToken(raw, index, glyphs = null) {
     const byte = raw[index];
     if (byte === 0x3F) {
       if (index + 1 >= raw.length) {
@@ -56,29 +56,88 @@ const RS1_KANA_KANJI = {
         throw error;
       }
       const trail = raw[index + 1];
+      const key = `0x${byteHex(trail)}`;
+      const char = glyphs?.kanji?.[key] ?? null;
       return {
-        token: { kind: 'kanji', bytes: [byte, trail], text: `{K${byteHex(trail)}}` },
+        token: {
+          kind: 'kanji',
+          bytes: [byte, trail],
+          text: char ?? `{K${byteHex(trail)}}`,
+          resolved: Boolean(char),
+          glyphKey: key
+        },
         next: index + 2
       };
     }
-    // 0x01-0x3E and 0x40-0x7F are marked kana. The town decoder adds
-    // 0x80 and 0x40 respectively to reach the base glyph tile; the monster
-    // cribs show the high half is the voiced set (ガ, グ, ゴ, ジ, ゾ, ド, ビ,
-    // ブ, ベ, ボ), so the kind names stay neutral rather than guessing the mark.
+    // With a family glyph map the byte resolves to an exact kana or kanji.
+    // Without one the codec keeps a stable placeholder so a family can still
+    // round-trip before its identity map is assigned.
+    const key = `0x${byteHex(byte)}`;
+    const char = glyphs?.kana?.[key] ?? null;
+    const row = glyphs?.kanaEvidence?.[key]?.row ?? null;
+    if (char) {
+      return {
+        token: {
+          kind: row ?? 'kana',
+          bytes: [byte],
+          text: char,
+          resolved: true,
+          glyphKey: key
+        },
+        next: index + 1
+      };
+    }
     if (byte < 0x40) {
       return {
-        token: { kind: 'kana-low', bytes: [byte], text: `{L${byteHex(byte)}}` },
+        token: { kind: 'kana-low', bytes: [byte], text: `{L${byteHex(byte)}}`, resolved: false, glyphKey: key },
         next: index + 1
       };
     }
     if (byte < 0x80) {
       return {
-        token: { kind: 'kana-high', bytes: [byte], text: `{H${byteHex(byte)}}` },
+        token: { kind: 'kana-high', bytes: [byte], text: `{H${byteHex(byte)}}`, resolved: false, glyphKey: key },
         next: index + 1
       };
     }
     return {
-      token: { kind: 'kana', bytes: [byte], text: `{G${byteHex(byte)}}` },
+      token: { kind: 'kana', bytes: [byte], text: `{G${byteHex(byte)}}`, resolved: false, glyphKey: key },
+      next: index + 1
+    };
+  },
+  encodeToken(token) {
+    return token.bytes;
+  }
+};
+
+const RS1_TOWN = {
+  id: 'rs1-town',
+  label: 'RS1 town overlay tile string',
+  terminator: TERMINATOR,
+  eot: 0x00,
+  readToken(raw, index, glyphs = null) {
+    const byte = raw[index];
+    if (byte < 0x40) {
+      return {
+        token: { kind: 'dakuten', bytes: [byte], text: `{D${byteHex(byte)}}`, resolved: true },
+        next: index + 1
+      };
+    }
+    if (byte < 0x80) {
+      return {
+        token: { kind: 'handakuten', bytes: [byte], text: `{H${byteHex(byte)}}`, resolved: true },
+        next: index + 1
+      };
+    }
+    const key = `0x${byteHex(byte)}`;
+    const char = glyphs?.kana?.[key] ?? null;
+    return {
+      token: {
+        kind: char ? 'base' : 'base-unresolved',
+        bytes: [byte],
+        text: char ?? `{T${byteHex(byte)}}`,
+        resolved: Boolean(char),
+        glyphKey: key
+      },
       next: index + 1
     };
   },
@@ -89,7 +148,8 @@ const RS1_KANA_KANJI = {
 
 const CODECS = new Map([
   [DDST_LATIN.id, DDST_LATIN],
-  [RS1_KANA_KANJI.id, RS1_KANA_KANJI]
+  [RS1_KANA_KANJI.id, RS1_KANA_KANJI],
+  [RS1_TOWN.id, RS1_TOWN]
 ]);
 
 export function getCodec(id) {
@@ -109,7 +169,7 @@ export function loadTextMap(target) {
   return readJson(join(targetDir(target), 'text.json'));
 }
 
-export function scanSlot(codec, raw) {
+export function scanSlot(codec, raw, glyphs = null) {
   const tokens = [];
   let index = 0;
   let stopByte = null;
@@ -120,7 +180,7 @@ export function scanSlot(codec, raw) {
       stopByte = byte;
       break;
     }
-    const { token, next } = codec.readToken(raw, index);
+    const { token, next } = codec.readToken(raw, index, glyphs);
     if (!Number.isInteger(next) || next <= index) {
       const error = new Error(`Codec ${codec.id} did not advance at byte ${index}.`);
       error.code = 'TEXT_CODEC_STALL';
@@ -145,8 +205,8 @@ export function scanSlot(codec, raw) {
   };
 }
 
-export function encodeSlot(codec, tokens, stride) {
-  const bytes = tokens.flatMap((token) => codec.encodeToken(token));
+export function encodeSlot(codec, tokens, stride, glyphs = null) {
+  const bytes = tokens.flatMap((token) => codec.encodeToken(token, glyphs));
   if (bytes.length > stride) {
     const error = new Error(`Encoded slot is ${bytes.length} bytes, longer than stride ${stride}.`);
     error.code = 'TEXT_SLOT_OVERFLOW';
@@ -154,6 +214,29 @@ export function encodeSlot(codec, tokens, stride) {
   }
   const out = Buffer.alloc(stride, TERMINATOR);
   for (let i = 0; i < bytes.length; i += 1) out[i] = bytes[i];
+  return out;
+}
+
+export function decodeHex(hexText, glyphs = null) {
+  const clean = String(hexText ?? '').replace(/\s+/g, '');
+  if (clean.length % 2 !== 0 || !/^[0-9a-f]*$/i.test(clean)) return null;
+  const raw = Buffer.from(clean, 'hex');
+  let out = '';
+  for (let index = 0; index < raw.length; index += 1) {
+    const byte = raw[index];
+    if (byte === TERMINATOR) break;
+    if (byte === 0x3F) {
+      if (index + 1 >= raw.length) return null;
+      const char = glyphs?.kanji?.[`0x${byteHex(raw[index + 1])}`];
+      if (!char) return null;
+      out += char;
+      index += 1;
+      continue;
+    }
+    const char = glyphs?.kana?.[`0x${byteHex(byte)}`];
+    if (!char) return null;
+    out += char;
+  }
   return out;
 }
 
@@ -170,13 +253,279 @@ function addCount(map, key, amount = 1) {
   map[key] = (map[key] ?? 0) + amount;
 }
 
-export function verifyTextFamily(data, family) {
+export function verifyTownBlocks(data, family) {
   const codec = getCodec(family.codec);
   if (!codec) {
     const error = new Error(`Unknown text codec "${family.codec}".`);
     error.code = 'TEXT_CODEC_UNKNOWN';
     throw error;
   }
+  const glyphs = family.glyphs ?? null;
+  const table = family.pointerTable;
+  if (!table || typeof table !== 'object') {
+    throw new Error(`Town family ${family.id} has no pointerTable.`);
+  }
+  const tableOffset = table.offset;
+  const count = table.count;
+  const entrySize = table.entrySize ?? 2;
+  const base = table.base;
+  const stride = family.stride;
+  const slotCount = family.slotCount;
+  if (!Number.isInteger(tableOffset) || tableOffset < 0) throw new Error(`Town family ${family.id} has an invalid pointerTable.offset.`);
+  if (!Number.isInteger(count) || count < 1) throw new Error(`Town family ${family.id} has an invalid pointerTable.count.`);
+  if (entrySize !== 2) throw new Error(`Town family ${family.id} must use two-byte pointer entries.`);
+  if (!Number.isInteger(base) || base < 0) throw new Error(`Town family ${family.id} has an invalid pointerTable.base.`);
+  if (stride !== 16) throw new Error(`Town family ${family.id} must use a 16-byte block stride.`);
+  if (!Number.isInteger(slotCount) || slotCount < 1) throw new Error(`Town family ${family.id} has an invalid slotCount.`);
+  const tableEnd = tableOffset + count * entrySize;
+  if (tableEnd > data.length) {
+    const error = new Error(`Town family ${family.id} pointer table ends past the ROM.`);
+    error.code = 'TEXT_FAMILY_RANGE';
+    throw error;
+  }
+
+  const pointerBytes = data.subarray(tableOffset, tableEnd);
+  const encodedPointers = Buffer.alloc(pointerBytes.length);
+  const sourceRecords = [];
+  const encodedRecords = [];
+  const maps = [];
+  const samples = [];
+  const errors = [];
+  const mismatched = [];
+  const paddingErrors = [];
+  const conditions = {};
+  const glyphKinds = {};
+  const byteKinds = {};
+  const positions = { minH: null, maxH: null, minV: null, maxV: null };
+  let blocks = 0;
+  let eob = 0;
+  let records = 0;
+  let fullSlots = 0;
+  let unresolvedGlyphs = 0;
+  let totalGlyphs = 0;
+  let totalTokenBytes = 0;
+  let maxGlyphs = 0;
+  let endOffset = tableEnd;
+
+  for (let map = 0; map < count; map += 1) {
+    const pointer = data.readUInt16LE(tableOffset + map * entrySize);
+    const start = base + pointer;
+    if (start < 0 || start + stride > data.length) {
+      errors.push({ map, error: `pointer 0x${pointer.toString(16).toUpperCase()} resolves past the ROM.` });
+      maps.push({ map, pointer, pointerHex: hex(pointer), start, startHex: hex(start), blocks: 0, eobOffset: null, eobHex: null });
+      continue;
+    }
+
+    let offset = start;
+    let mapBlocks = 0;
+    let eobOffset = null;
+    for (let index = 0; index < (family.maxBlocksPerMap ?? 64); index += 1) {
+      const raw = data.subarray(offset, offset + stride);
+      if (raw[0] === 0xFF) {
+        eob += 1;
+        records += 1;
+        eobOffset = offset;
+        sourceRecords.push(Buffer.from(raw));
+        encodedRecords.push(Buffer.from(raw));
+        endOffset = Math.max(endOffset, offset + stride);
+        break;
+      }
+
+      const type = raw[0];
+      const condition = raw[1];
+      const hPos = raw[2];
+      const vPos = raw[3];
+      if (condition === 0 || (condition & (condition - 1)) !== 0) {
+        errors.push({ map, index, error: `invalid condition mask 0x${byteHex(condition)}.` });
+      }
+      if (hPos > 0x3F) errors.push({ map, index, error: `tile H position ${hPos} exceeds 0x3F.` });
+      if (vPos > 0x3F) errors.push({ map, index, error: `tile V position ${vPos} exceeds 0x3F.` });
+
+      const stringRaw = raw.subarray(4, 14);
+      let scan;
+      try {
+        scan = scanSlot(codec, stringRaw, glyphs);
+      } catch (error) {
+        errors.push({ map, index, error: error.message });
+        offset += stride;
+        continue;
+      }
+      if (scan.full) fullSlots += 1;
+      if (scan.paddingErrors.length) {
+        paddingErrors.push({ map, index, positions: scan.paddingErrors });
+        errors.push({ map, index, error: `string has ${scan.paddingErrors.length} non-0xFF padding bytes.` });
+      }
+
+      let encodedString;
+      try {
+        encodedString = encodeSlot(codec, scan.tokens, 10, glyphs);
+      } catch (error) {
+        errors.push({ map, index, error: error.message });
+        offset += stride;
+        continue;
+      }
+
+      const rebuilt = Buffer.alloc(stride);
+      rebuilt[0] = type;
+      rebuilt[1] = condition;
+      rebuilt[2] = hPos;
+      rebuilt[3] = vPos;
+      encodedString.copy(rebuilt, 4);
+      rebuilt[14] = raw[14];
+      rebuilt[15] = raw[15];
+      if (!rebuilt.equals(raw)) mismatched.push({ map, index, offset });
+      sourceRecords.push(Buffer.from(raw));
+      encodedRecords.push(rebuilt);
+
+      blocks += 1;
+      records += 1;
+      mapBlocks += 1;
+      endOffset = Math.max(endOffset, offset + stride);
+      addCount(conditions, `0x${byteHex(condition)}`);
+      positions.minH = positions.minH === null ? hPos : Math.min(positions.minH, hPos);
+      positions.maxH = positions.maxH === null ? hPos : Math.max(positions.maxH, hPos);
+      positions.minV = positions.minV === null ? vPos : Math.min(positions.minV, vPos);
+      positions.maxV = positions.maxV === null ? vPos : Math.max(positions.maxV, vPos);
+      maxGlyphs = Math.max(maxGlyphs, scan.tokens.length);
+      totalGlyphs += scan.tokens.length;
+      for (const token of scan.tokens) {
+        addCount(glyphKinds, token.kind);
+        addCount(byteKinds, String(token.bytes.length));
+        if (glyphs && token.resolved === false) unresolvedGlyphs += 1;
+        totalTokenBytes += token.bytes.length;
+      }
+
+      if (samples.length < 8) {
+        samples.push({
+          map,
+          index,
+          slot: blocks - 1,
+          offset,
+          offsetHex: hex(offset),
+          type: `0x${byteHex(type)}`,
+          condition: `0x${byteHex(condition)}`,
+          hPos,
+          vPos,
+          rawHex: stringRaw.subarray(0, scan.terminatorIndex).toString('hex').toUpperCase(),
+          recordHex: raw.toString('hex').toUpperCase(),
+          text: scan.tokens.map((token) => token.text).join(''),
+          glyphs: scan.tokens.length,
+          full: scan.full
+        });
+      }
+      offset += stride;
+    }
+
+    if (eobOffset === null) {
+      errors.push({ map, error: `no 0xFF end-of-block within ${family.maxBlocksPerMap ?? 64} records.` });
+    }
+    maps.push({
+      map,
+      pointer,
+      pointerHex: hex(pointer),
+      start,
+      startHex: hex(start),
+      blocks: mapBlocks,
+      eobOffset,
+      eobHex: eobOffset === null ? null : hex(eobOffset)
+    });
+  }
+
+  for (let map = 0; map < count; map += 1) {
+    encodedPointers.writeUInt16LE(data.readUInt16LE(tableOffset + map * entrySize), map * entrySize);
+  }
+
+  const source = Buffer.concat([pointerBytes, ...sourceRecords]);
+  const encoded = Buffer.concat([encodedPointers, ...encodedRecords]);
+  const sourceSha256 = sha256(source);
+  const encodedSha256 = sha256(encoded);
+  const pointerSha256 = sha256(pointerBytes);
+  const encodedPointerSha256 = sha256(encodedPointers);
+  const pointerMatch = pointerSha256 === encodedPointerSha256;
+  const glyphsComplete = !glyphs || unresolvedGlyphs === 0;
+  const match = (
+    errors.length === 0
+    && mismatched.length === 0
+    && paddingErrors.length === 0
+    && glyphsComplete
+    && pointerMatch
+    && sourceSha256 === encodedSha256
+  );
+
+  const proof = {
+    method: 'town-block-parse-reencode',
+    codec: codec.id,
+    offset: tableOffset,
+    offsetHex: hex(tableOffset),
+    endOffset,
+    endOffsetHex: hex(endOffset),
+    stride,
+    slotCount,
+    terminator: `0x${codec.terminator.toString(16).toUpperCase().padStart(2, '0')}`,
+    sourceSha256,
+    encodedSha256,
+    match,
+    glyphsComplete,
+    unresolvedGlyphs,
+    glyphsDeclared: glyphs ? {
+      kana: Object.keys(glyphs.kana ?? {}).length,
+      kanji: Object.keys(glyphs.kanji ?? {}).length
+    } : null,
+    pointerTable: {
+      offset: tableOffset,
+      offsetHex: hex(tableOffset),
+      count,
+      entrySize,
+      base,
+      baseHex: hex(base),
+      sourceSha256: pointerSha256,
+      encodedSha256: encodedPointerSha256,
+      match: pointerMatch
+    },
+    blocks,
+    eob,
+    records,
+    maps,
+    conditions,
+    positions,
+    glyphs: glyphKinds,
+    bytes: byteKinds,
+    slots: {
+      total: records,
+      nonEmpty: blocks,
+      empty: eob,
+      full: fullSlots,
+      mismatched: mismatched.length,
+      paddingErrors: paddingErrors.length,
+      kanjiSlots: []
+    },
+    sourceBytes: source.length,
+    encodedBytes: encoded.length,
+    totalGlyphs,
+    totalTokenBytes,
+    maxGlyphs,
+    samples
+  };
+
+  return {
+    id: family.id,
+    ok: match,
+    proof,
+    errors,
+    paddingErrorSlots: paddingErrors,
+    mismatchedSlots: mismatched
+  };
+}
+
+export function verifyTextFamily(data, family) {
+  if (family.kind === 'town-blocks') return verifyTownBlocks(data, family);
+  const codec = getCodec(family.codec);
+  if (!codec) {
+    const error = new Error(`Unknown text codec "${family.codec}".`);
+    error.code = 'TEXT_CODEC_UNKNOWN';
+    throw error;
+  }
+  const glyphs = family.glyphs ?? null;
   const offset = family.offset;
   const stride = family.stride;
   const slotCount = family.slotCount;
@@ -210,6 +559,7 @@ export function verifyTextFamily(data, family) {
   const mismatchedSlots = [];
   const paddingErrorSlots = [];
   const kanjiSlots = [];
+  let unresolvedGlyphs = 0;
   let nonEmpty = 0;
   let empty = 0;
   let fullSlots = 0;
@@ -221,7 +571,7 @@ export function verifyTextFamily(data, family) {
     const raw = source.subarray(slot * stride, (slot + 1) * stride);
     let scan;
     try {
-      scan = scanSlot(codec, raw);
+      scan = scanSlot(codec, raw, glyphs);
     } catch (error) {
       errors.push({ slot, error: error.message });
       continue;
@@ -238,12 +588,13 @@ export function verifyTextFamily(data, family) {
     for (const token of scan.tokens) {
       addCount(glyphKinds, token.kind);
       addCount(byteKinds, token.bytes.length);
+      if (glyphs && token.resolved === false) unresolvedGlyphs += 1;
       totalBytes += token.bytes.length;
     }
 
     let rebuilt;
     try {
-      rebuilt = encodeSlot(codec, scan.tokens, stride);
+      rebuilt = encodeSlot(codec, scan.tokens, stride, glyphs);
     } catch (error) {
       errors.push({ slot, error: error.message });
       continue;
@@ -256,10 +607,12 @@ export function verifyTextFamily(data, family) {
 
   const sourceSha256 = sha256(source);
   const encodedSha256 = sha256(encoded);
+  const glyphsComplete = !glyphs || unresolvedGlyphs === 0;
   const match = (
     errors.length === 0
     && paddingErrorSlots.length === 0
     && mismatchedSlots.length === 0
+    && glyphsComplete
     && sourceSha256 === encodedSha256
   );
 
@@ -268,7 +621,7 @@ export function verifyTextFamily(data, family) {
     const raw = source.subarray(slot * stride, (slot + 1) * stride);
     let scan;
     try {
-      scan = scanSlot(codec, raw);
+      scan = scanSlot(codec, raw, glyphs);
     } catch {
       continue;
     }
@@ -297,6 +650,12 @@ export function verifyTextFamily(data, family) {
     sourceSha256,
     encodedSha256,
     match,
+    glyphsComplete,
+    unresolvedGlyphs,
+    glyphsDeclared: glyphs ? {
+      kana: Object.keys(glyphs.kana ?? {}).length,
+      kanji: Object.keys(glyphs.kanji ?? {}).length
+    } : null,
     slots: {
       total: slotCount,
       nonEmpty,

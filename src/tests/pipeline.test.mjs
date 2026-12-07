@@ -351,7 +351,86 @@ test('rs1-kana-kanji round-trips kana and kanji tokens', () => {
   assert.deepEqual(kanjiScan.tokens.map((token) => token.bytes), [[0x3F, 0x36], [0x3F, 0xBB]]);
   assert.deepEqual(encodeSlot(codec, kanjiScan.tokens, kanji.length), kanji);
 
+  const glyphs = {
+    kana: { '0x6B': 'ゾ', '0xE8': 'ン', '0x72': 'ビ' },
+    kanaEvidence: {
+      '0x6B': { row: 'katakana', count: 1, slots: [0] },
+      '0xE8': { row: 'katakana', count: 1, slots: [0] },
+      '0x72': { row: 'katakana', count: 1, slots: [0] }
+    },
+    kanji: { '0x36': '海', '0xBB': '賊' },
+    kanjiEvidence: {
+      '0x36': { count: 1, slots: [167] },
+      '0xBB': { count: 1, slots: [167] }
+    }
+  };
+  const textScan = scanSlot(codec, kana, glyphs);
+  assert.equal(textScan.tokens.map((token) => token.text).join(''), 'ゾンビ');
+  assert.deepEqual(textScan.tokens.map((token) => token.kind), ['katakana', 'katakana', 'katakana']);
+  assert.deepEqual(encodeSlot(codec, textScan.tokens, kana.length, glyphs), kana);
+
+  const kanjiTextScan = scanSlot(codec, kanji, glyphs);
+  assert.equal(kanjiTextScan.tokens.map((token) => token.text).join(''), '海賊');
+  assert.deepEqual(encodeSlot(codec, kanjiTextScan.tokens, kanji.length, glyphs), kanji);
+
   assert.throws(() => scanSlot(codec, Buffer.from([0x3F])), /Truncated 0x3F/);
+});
+
+test('rs1-kana-kanji resolves the full monster glyph map', {
+  skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
+}, () => {
+  const jp = loadTarget('jp', { rom: jpRomPath });
+  const family = loadTextMap('jp').families.find((candidate) => candidate.id === 'jp-monster-names');
+  const glyphs = family.glyphs;
+  assert.ok(glyphs, 'JP monster family should have a glyph map');
+  assert.equal(Object.keys(glyphs.kana).length, 115);
+  assert.equal(Object.keys(glyphs.kanji).length, 7);
+  assert.equal(glyphs.coverage.unresolvedTokens, 0);
+
+  const codec = getCodec('rs1-kana-kanji');
+  const decodeSlot = (slot) => scanSlot(
+    codec,
+    jp.data.subarray(family.offset + slot * family.stride, family.offset + (slot + 1) * family.stride),
+    glyphs
+  );
+  const text = (slot) => decodeSlot(slot).tokens.map((token) => token.text).join('');
+
+  assert.equal(text(0), 'ゾンビ');
+  assert.equal(text(8), 'のろわれたししゃ');
+  assert.equal(text(9), 'だらくしたししゃ');
+  assert.equal(text(10), 'うらみもつししゃ');
+  assert.equal(text(28), 'ひのファンダム');
+  assert.equal(text(55), 'くらやみぐも');
+  assert.equal(text(60), 'きょだいがえる');
+  assert.equal(text(63), 'ベノマスネーク');
+  assert.equal(text(100), 'おおだこ');
+  assert.equal(text(124), 'じゅれい');
+  assert.equal(text(154), 'かせきうお');
+  assert.equal(text(156), 'かいぞく');
+  assert.equal(text(157), '帝国兵');
+  assert.equal(text(160), 'ごうとう');
+  assert.equal(text(165), 'まほうつかい');
+  assert.equal(text(167), '海賊');
+  assert.equal(text(186), '巨人');
+  assert.equal(text(188), 'ミノタウロス');
+
+  const usedKana = new Set();
+  const usedKanji = new Set();
+  for (let slot = 0; slot < family.slotCount; slot += 1) {
+    for (const token of decodeSlot(slot).tokens) {
+      assert.equal(token.resolved, true, `slot ${slot} token ${token.glyphKey} is unresolved`);
+      if (token.kind === 'kanji') usedKanji.add(token.glyphKey);
+      else usedKana.add(token.glyphKey);
+    }
+  }
+  assert.equal(usedKana.size, 115);
+  assert.equal(usedKanji.size, 7);
+
+  const result = verifyTextFamily(jp.data, family);
+  assert.equal(result.ok, true, result.errors.map((error) => error.error).join('; '));
+  assert.equal(result.proof.glyphsComplete, true);
+  assert.equal(result.proof.unresolvedGlyphs, 0);
+  assert.equal(result.proof.glyphs.kanji, 9);
 });
 
 test('real monster-name families round-trip byte-identically', {
@@ -365,6 +444,8 @@ test('real monster-name families round-trip byte-identically', {
   assert.equal(jpResult.proof.slots.nonEmpty, 192);
   assert.equal(jpResult.proof.slots.empty, 0);
   assert.equal(jpResult.proof.glyphs.kanji, 9);
+  assert.equal(jpResult.proof.glyphsComplete, true);
+  assert.equal(jpResult.proof.unresolvedGlyphs, 0);
   assert.equal(jpResult.proof.sourceSha256, '6809cfcdf845008aa5347e8620a8f6941121c72966b4251bc6efab28012b422e');
   assert.equal(jpResult.proof.encodedSha256, jpResult.proof.sourceSha256);
 
@@ -397,4 +478,33 @@ test('real monster-name families round-trip byte-identically', {
   assert.equal(jpSlotHex(0), '6BE872');
   assert.equal(jpSlotHex(157), '3F4E3F4D3F74');
   assert.equal(jpSlotHex(186), '3F323F33');
+});
+
+test('jp-town-blocks parses the 16 screen pointers and 65 blocks', {
+  skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
+}, () => {
+  const jp = loadTarget('jp', { rom: jpRomPath });
+  const family = loadTextMap('jp').families.find((candidate) => candidate.id === 'jp-town-blocks');
+  assert.ok(family, 'JP town family should exist');
+  assert.equal(family.kind, 'town-blocks');
+  assert.equal(family.pointerTable.count, 16);
+
+  const result = verifyTextFamily(jp.data, family);
+  assert.equal(result.ok, true, result.errors.map((error) => error.error).join('; '));
+  assert.equal(result.proof.blocks, 65);
+  assert.equal(result.proof.eob, 16);
+  assert.equal(result.proof.records, 81);
+  assert.equal(result.proof.maps.length, 16);
+  assert.equal(result.proof.conditions['0x01'], 19);
+  assert.equal(result.proof.positions.maxH, 19);
+  assert.equal(result.proof.positions.maxV, 23);
+  assert.equal(result.proof.pointerTable.match, true);
+  assert.equal(result.proof.sourceSha256, result.proof.encodedSha256);
+
+  const codec = getCodec('rs1-town');
+  const block = Buffer.from('0F011105B1B52AB5FFFFFFFFFFFF2C03', 'hex');
+  const scan = scanSlot(codec, block.subarray(4, 14));
+  assert.equal(scan.terminatorIndex, 4);
+  assert.deepEqual(scan.tokens.map((token) => token.kind), ['base-unresolved', 'base-unresolved', 'dakuten', 'base-unresolved']);
+  assert.deepEqual(encodeSlot(codec, scan.tokens, 10), block.subarray(4, 14));
 });
