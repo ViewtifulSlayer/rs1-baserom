@@ -312,7 +312,7 @@
       "0xDB": "ミ"
     },
     "tableAlignment": "All 504 slots of the 0x0E4A20 JP table aligned one byte to one character against their decoded text with zero conflicts (148 single-byte codes and 97 kanji indices in that corpus).",
-    "rendererSource": "tests/rs1_baserom_scratch/rs1re.txt, WriteTownString at 0x00ED5A-0x00EDEC"
+    "rendererSource": "rs1re.txt reference, WriteTownString at 0x00ED5A-0x00EDEC; local scratch copy not retained"
   },
   "notes": [
     "The identity map is stored here once; the family glyph maps in db-jp/text.json carry per-family usage evidence and must stay equal to this file.",
