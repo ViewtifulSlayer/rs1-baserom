@@ -480,6 +480,58 @@ to the earlier live dump; the fresh screenshot matches the full-map reference. T
 older `artifacts/rs1-worldmap.mss` remains mislabeled: its frame 2007 is the castle
 prologue, so keep it out of label provenance.
 
+The clean Rosalia reference is `artifacts/rs1-map15-clean-20261208.mss` (frame 23938,
+`$1681 = 15`, SHA-256
+`15577243e7967fcd63db9aac0719006536339780c756b5d4a85d1c2d7b05cc4f`), saved during
+Albert's scenario. It was originally named `rs1-map8-clean-20261208.mss`; the map
+check showed it is map 15, not map 8, so it was renamed. Its OAM carries the map-15
+country label `ローザリア。` at tiles `0x20`-`0x2B` and the 15:3 town label `イスマス`
+at tiles `0x96`, `0xA1`, `0xAE`, `0xA1` with icon `0x7D`; both match the inventory. The
+clean screenshot is `artifacts/map15-clean-state.png`. The state is a playthrough
+reference for the Rosalia map, not the 8:3 capture. The 8:3 screen evidence remains the
+forced render above; the new normal-play Frontier pair is map 8, but its `$109F` high
+nibble is 0, so it does not show 8:3 (see the region atlas below).
+
+**World-map region atlas (EN/JP).** Six normal-play pairs were captured from both
+targets. The EN and JP states in each pair read the same map ID at `$1681` and show
+the same region layer. The screenshots are
+`artifacts/rs1-en-map-<region>-20261208.png` and
+`artifacts/rs1-jp-map-<region>-20261208.png`, except the Rosalia pair, whose files
+are `artifacts/rs1-{en,jp}-rosalia-20261208.png`.
+
+| Region | `$1681` | EN labels | JP labels |
+|---|---:|---|---|
+| Bafal | 0 | `Bafal`; `MAZEWOOD` | `バファル`; `迷いの森` |
+| Coral Sea | 2 | `PIRATE COAST`; `CORAL SEA` | `パイレーツコースト`; `サンゴ海` |
+| Frontier | 8 | `Frontier`; `WESTON`; `NEW ROAD` | `フロンティア`; `ウェストン`; `ニューロード` |
+| Kjaraht | 9 | `Kjaraht`; `TARMITTA`; `ESTAMIR`; `TO FRONTIER` | `クジャラート`; `タルミッタ`; `エスタミル`; `フロンティア` |
+| Knights Dominion | 11 | `Knights Dominion`; `TO VALHALLAND` | `騎士団領`; `ヴァルハランド` |
+| Rosalia | 15 | `Rosalia`; `ESTAMIR` | `ローサリア`; `エスタミル` |
+
+These are the world-map region layer, not the `0xC8060` local-map overlay. In
+particular, the Frontier labels `Frontier`, `WESTON` and `NEW ROAD` are not the map-8
+town identities (`ウエストエンド`, `ムラ`, `ムラ`, `ゴドンゴ`, ...); do not add them
+to `countryTownSymbols` without a separate table proof.
+
+The Frontier pair (`artifacts/rs1-en-map-frontier-20261208.mss` and
+`artifacts/rs1-jp-map-frontier-20261208.mss`) is the first clean normal-play state
+with `$1681 = 8`. It is not the clean 8:3 capture: both states read
+`$109F = 0x0A`, so the 8:3 condition high nibble is 0 and the 8:3 OAM strip
+(`0x1BF`, `0x190`, `0x18F`, `0x18E`, `0x184`) is absent. The forced render above
+remains the 8:3 screen evidence. A clean verification requires a normal state with
+`$1681 = 8` and `$109F` high nibble `0x2`; merely opening map 8 is not enough.
+
+The Rosalia pair is from Albert's map, not Aisha's. It is a region screen and does
+not replace the clean map-15 reference; it does not show the 15:3 `イスマス` label.
+
+The special Valhalland states
+(`artifacts/rs1-{en,jp}-map-valhalland-select-20261208.mss`) are map 12
+(`$1681 = 0x0C`), with `Valhalland` / `ヴァルハラント`. They were captured with Select
+inside Valhalland because the region is not normally reachable on the map. The
+Knights Dominion sign uses `ヴァルハランド` (`ド`), while the Valhalland map itself uses
+`ヴァルハラント` (`ト`). These states are a special Select-only capture, not part of
+the six-region set.
+
 `0xC8060` follows the 16 town-block pointers at `0xC8040`. Any edit to one table must
 preserve the other.
 
