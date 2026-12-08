@@ -347,6 +347,10 @@ export function checkCountryTownSymbols(inventory, size, target) {
     }
     const seen = new Set();
     const labels = new Set();
+    const glyphVariantKeys = [];
+    if (typeof identities.labelPolicy !== 'string' || identities.labelPolicy.length === 0) {
+      errors.push(`${label}.townSymbolIdentities.labelPolicy must be a non-empty string.`);
+    }
     for (const [index, entry] of identityRecords.entries()) {
       const prefix = `${label}.townSymbolIdentities.records[${index}]`;
       if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
@@ -376,6 +380,30 @@ export function checkCountryTownSymbols(inventory, size, target) {
       if (typeof entry.pairedRawHex !== 'string' || !/^[0-9A-F]+$/i.test(entry.pairedRawHex) || entry.pairedRawHex.length % 2 !== 0) {
         errors.push(`${prefix}.pairedRawHex is not an even-length hex string.`);
       }
+      if (entry.glyphText !== undefined && (typeof entry.glyphText !== 'string' || entry.glyphText.length === 0)) {
+        errors.push(`${prefix}.glyphText must be a non-empty string when present.`);
+      }
+      const glyphText = typeof entry.glyphText === 'string' && entry.glyphText.length > 0 ? entry.glyphText : entry.identity;
+      if (typeof glyphText === 'string' && typeof entry.pairedRawHex === 'string' && entry.pairedRawHex.length % 2 === 0) {
+        const glyphCount = [...glyphText].length;
+        const byteCount = entry.pairedRawHex.length / 2;
+        if (glyphCount !== byteCount) {
+          errors.push(`${prefix}.glyphText has ${glyphCount} characters, but pairedRawHex has ${byteCount} bytes.`);
+        }
+      }
+      if (typeof entry.glyphText === 'string' && entry.glyphText !== entry.identity) {
+        if (typeof entry.glyphVariant !== 'string' || entry.glyphVariant.length === 0) {
+          errors.push(`${prefix}.glyphVariant must explain why glyphText differs from identity.`);
+        }
+        glyphVariantKeys.push(key);
+      }
+    }
+    if (Number.isInteger(identities.glyphVariants) && glyphVariantKeys.length !== identities.glyphVariants) {
+      errors.push(`${label}.townSymbolIdentities.glyphVariants is ${identities.glyphVariants}, but ${glyphVariantKeys.length} records differ.`);
+    }
+    const declaredVariantKeys = Array.isArray(identities.glyphVariantKeys) ? identities.glyphVariantKeys : [];
+    if (declaredVariantKeys.length !== glyphVariantKeys.length || declaredVariantKeys.some((key, index) => key !== glyphVariantKeys[index])) {
+      errors.push(`${label}.townSymbolIdentities.glyphVariantKeys does not match the records with glyphText.`);
     }
     if (Number.isInteger(identities.uniqueLabels) && labels.size !== identities.uniqueLabels) {
       errors.push(`${label}.townSymbolIdentities.uniqueLabels is ${identities.uniqueLabels}, but ${labels.size} unique labels are recorded.`);

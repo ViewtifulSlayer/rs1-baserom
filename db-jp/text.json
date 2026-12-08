@@ -8386,6 +8386,12 @@
       "handakutenTile": "0x1BE",
       "pairs": 35,
       "uniqueLabels": 32,
+      "labelPolicy": "identity is the standard or known town name; glyphText is the exact game-font strip reading and is present only when it differs",
+      "glyphVariants": 2,
+      "glyphVariantKeys": [
+        "3:1",
+        "8:3"
+      ],
       "visiblePairs": [
         "map 15 symbol 0: クリスタルシティ",
         "map 15 symbol 3: イスマス",
@@ -8396,15 +8402,15 @@
         "path": "artifacts/town-symbol-proof.png",
         "sha256": "52b07705b52754775def272aae6286f9b29752a948b768816200fc31ffe3e669",
         "script": "artifacts/render-town-symbol-proof.py",
-        "note": "35 rows: icon tile 0x100+ObjName from fresh VRAM 0x8000, condition/position, identity, pairedBlock and pairedRawHex, and the raw 0xC8060 record. Label text is a readable Japanese-font transcription, not a game-font render; map 15 symbols 0/3/5 are marked as screen-visible."
+        "note": "35 rows: icon tile 0x100+ObjName from fresh VRAM 0x8000, condition/position, identity, pairedBlock and pairedRawHex, and the raw 0xC8060 record. Label text is a readable Japanese-font transcription, not a game-font render; map 15 symbols 0/3/5 are marked as screen-visible. The game-font sheet records the 3:1 and 8:3 glyphText variants."
       },
       "gameFontProofSheet": {
         "path": "artifacts/town-symbol-proof-gamefont.png",
-        "sha256": "5e081c7960c98ffcb39a2aaf973cfa5032a9dd56143864c34635c206811a5d9f",
+        "sha256": "2acb28011d41947f94b74ea3eb50a5723a2475df3e9da15815915eb8836d88e7",
         "script": "artifacts/render-town-symbol-proof-gamefont.py",
         "dakutenTile": "0x1BF",
         "handakutenTile": "0x1BE",
-        "note": "35 rows: each pairedRawHex byte drawn as tile 0x100+byte; bytes below 0x40 use base 0x100+byte+0x80 plus dakuten tile 0x1BF, and bytes 0x40-0x7F use base 0x100+byte+0x40 plus handakuten tile 0x1BE. The glyph strips are the actual 8x8 VRAM map font; TEXT is a readable gloss."
+        "note": "35 rows: each pairedRawHex byte drawn as tile 0x100+byte; bytes below 0x40 use base 0x100+byte+0x80 plus dakuten tile 0x1BF, and bytes 0x40-0x7F use base 0x100+byte+0x40 plus handakuten tile 0x1BE. GLYPH is the exact strip; IDENTITY is the standard name; glyphText differs at 3:1 (ウェィプ) and 8:3 (ゴドンコ)."
       },
       "records": [
         {
@@ -8453,6 +8459,8 @@
           "map": 3,
           "index": 1,
           "identity": "ウェイプ",
+          "glyphText": "ウェィプ",
+          "glyphVariant": "small ィ tile 0x1BA; the standard town name is ウェイプ",
           "pairedBlock": 2,
           "pairedRawHex": "97BBBA6B"
         },
@@ -8495,6 +8503,8 @@
           "map": 8,
           "index": 3,
           "identity": "ゴドンゴ",
+          "glyphText": "ゴドンコ",
+          "glyphVariant": "final tile 0x184 is コ-shaped with no dakuten; the standard town name is ゴドンゴ; a map 8 screen check is still needed",
           "pairedBlock": 1,
           "pairedRawHex": "108F8E84"
         },

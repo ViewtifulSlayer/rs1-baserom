@@ -230,6 +230,17 @@ test('0xC8060 check rejects a country text length that disagrees with charCount'
   );
 });
 
+test('0xC8060 check rejects a glyphText that disagrees with pairedRawHex', () => {
+  const inventory = JSON.parse(JSON.stringify(loadTextMap('jp').countryTownSymbols));
+  const entry = inventory.townSymbolIdentities.records.find((record) => record.map === 3 && record.index === 1);
+  entry.glyphText = 'ウェイププ';
+  const result = checkCountryTownSymbols(inventory, 0x100000, 'jp');
+  assert.ok(
+    result.errors.some((error) => error.includes('glyphText has 5 characters')),
+    result.errors.join('; ')
+  );
+});
+
 test('preset resolution closes dependencies and keeps exclusivity', () => {
   const modules = loadModules();
   const presets = loadPresets();
@@ -626,6 +637,23 @@ test('0xC8060 country/town-symbol inventory matches the JP ROM', { skip: !exists
   assert.equal(identityBySymbol.get('15:0').identity, 'クリスタルシティ');
   assert.equal(identityBySymbol.get('15:3').identity, 'イスマス');
   assert.equal(identityBySymbol.get('15:5').identity, 'エスタミル');
+
+  assert.equal(typeof identities.labelPolicy, 'string');
+  assert.match(identities.labelPolicy, /glyphText/);
+  assert.equal(identities.glyphVariants, 2);
+  assert.deepEqual(identities.glyphVariantKeys, ['3:1', '8:3']);
+  const variant31 = identityBySymbol.get('3:1');
+  assert.equal(variant31.identity, 'ウェイプ');
+  assert.equal(variant31.glyphText, 'ウェィプ');
+  assert.match(variant31.glyphVariant, /0x1BA/);
+  const variant83 = identityBySymbol.get('8:3');
+  assert.equal(variant83.identity, 'ゴドンゴ');
+  assert.equal(variant83.glyphText, 'ゴドンコ');
+  assert.match(variant83.glyphVariant, /0x184/);
+  for (const entry of identityBySymbol.values()) {
+    const glyphText = entry.glyphText ?? entry.identity;
+    assert.equal([...glyphText].length, entry.pairedRawHex.length / 2, `glyph count for ${entry.map}:${entry.index}`);
+  }
 
   for (const entry of identityBySymbol.values()) {
     const pointer = rom.readUInt16LE(0xC8040 + entry.map * 2);
