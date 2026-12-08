@@ -221,7 +221,217 @@ function checkTownBlocks(family) {
   return { errors, warnings };
 }
 
-function checkTextMap(text, size, target) {
+export function checkCountryTownSymbols(inventory, size, target) {
+  const errors = [];
+  const warnings = [];
+  const label = `${target.toUpperCase()} countryTownSymbols`;
+  if (!inventory || typeof inventory !== 'object' || Array.isArray(inventory)) {
+    return { errors: [`${label} must be an object.`], warnings, present: false };
+  }
+
+  if (!inventory.id) errors.push(`${label} has no id.`);
+  if (inventory.kind !== 'country-town-symbols') errors.push(`${label}.kind must be "country-town-symbols".`);
+  if (!['unlocated', 'partial', 'located'].includes(inventory.status)) {
+    errors.push(`${label} has invalid status "${inventory.status}".`);
+  } else if (inventory.status !== 'located') {
+    warnings.push(`${label} is ${inventory.status}.`);
+  }
+  if (!Number.isInteger(inventory.offset) || inventory.offset < 0) errors.push(`${label}.offset must be a non-negative integer.`);
+  if (inventory.stride !== 5) errors.push(`${label}.stride must be 5.`);
+  if (inventory.recordCount !== 42) errors.push(`${label}.recordCount must be 42.`);
+  if (inventory.countryCount !== 7) errors.push(`${label}.countryCount must be 7.`);
+  if (inventory.symbolCount !== 35) errors.push(`${label}.symbolCount must be 35.`);
+  const decode = inventory.countryLabelDecode;
+  if (!decode || typeof decode !== 'object' || Array.isArray(decode)) {
+    errors.push(`${label}.countryLabelDecode must be an object.`);
+  } else {
+    if (decode.status !== 'decoded') errors.push(`${label}.countryLabelDecode.status must be "decoded".`);
+    if (!/^[0-9a-f]{64}$/i.test(decode.sourceSha256 ?? '')) {
+      errors.push(`${label}.countryLabelDecode.sourceSha256 is not a SHA-256.`);
+    }
+    if (decode.recordLabels !== 7) errors.push(`${label}.countryLabelDecode.recordLabels must be 7.`);
+    if (decode.uniqueLabels !== 6) errors.push(`${label}.countryLabelDecode.uniqueLabels must be 6.`);
+  }
+
+  let terminator = null;
+  try {
+    terminator = parseNumber(String(inventory.terminator), `${label}.terminator`);
+  } catch {
+    errors.push(`${label}.terminator is not a number.`);
+  }
+  if (terminator !== 0xFF) errors.push(`${label}.terminator must be 0xFF.`);
+
+  let countryMarker = null;
+  try {
+    countryMarker = parseNumber(String(inventory.countryMarker), `${label}.countryMarker`);
+  } catch {
+    errors.push(`${label}.countryMarker is not a number.`);
+  }
+  if (countryMarker !== 0xFE) errors.push(`${label}.countryMarker must be 0xFE.`);
+
+  const table = inventory.pointerTable;
+  if (!table || typeof table !== 'object' || Array.isArray(table)) {
+    errors.push(`${label}.pointerTable must be an object.`);
+  } else {
+    for (const field of ['offset', 'count', 'entrySize', 'base']) {
+      if (!Number.isInteger(table[field]) || table[field] < 0) {
+        errors.push(`${label}.pointerTable.${field} must be a non-negative integer.`);
+      }
+    }
+    if (table.offset !== inventory.offset) errors.push(`${label}.pointerTable.offset must equal the inventory offset.`);
+    if (table.count !== 16) errors.push(`${label}.pointerTable.count must be 16.`);
+    if (table.entrySize !== 2) errors.push(`${label}.pointerTable.entrySize must be 2.`);
+    if (table.base !== 0xC0000) errors.push(`${label}.pointerTable.base must be 0xC0000.`);
+    if (Number.isInteger(table.offset) && Number.isInteger(table.count) && Number.isInteger(table.entrySize)) {
+      const end = table.offset + table.count * table.entrySize;
+      if (end > size) errors.push(`${label}.pointerTable ends at 0x${end.toString(16).toUpperCase()}, past the ROM.`);
+    }
+  }
+
+  const maps = Array.isArray(inventory.maps) ? inventory.maps : [];
+  const records = Array.isArray(inventory.records) ? inventory.records : [];
+  if (maps.length !== 16) errors.push(`${label}.maps must have 16 entries.`);
+  if (records.length !== 42) errors.push(`${label}.records must have 42 entries.`);
+  if (inventory.recordCount !== records.length) {
+    errors.push(`${label}.recordCount is ${inventory.recordCount}, but records has ${records.length}.`);
+  }
+
+  const mapByIndex = new Map();
+  for (const [index, map] of maps.entries()) {
+    const prefix = `${label}.maps[${index}]`;
+    if (!map || typeof map !== 'object' || Array.isArray(map)) {
+      errors.push(`${prefix} must be an object.`);
+      continue;
+    }
+    mapByIndex.set(index, map);
+    if (map.map !== index) errors.push(`${prefix}.map must be ${index}.`);
+    for (const field of ['pointer', 'start', 'records', 'countries', 'symbols', 'eobOffset']) {
+      if (!Number.isInteger(map[field]) || map[field] < 0) {
+        errors.push(`${prefix}.${field} must be a non-negative integer.`);
+      }
+    }
+    if (Number.isInteger(map.pointer) && map.pointer > 0xFFFF) errors.push(`${prefix}.pointer is not a 16-bit value.`);
+    if (Number.isInteger(table?.base) && Number.isInteger(map.pointer) && Number.isInteger(map.start) && map.start !== table.base + map.pointer) {
+      errors.push(`${prefix}.start does not equal pointerTable.base + pointer.`);
+    }
+    if (Number.isInteger(map.start) && map.startHex !== `0x${map.start.toString(16).toUpperCase().padStart(6, '0')}`) {
+      errors.push(`${prefix}.startHex does not match start.`);
+    }
+    if (Number.isInteger(map.pointer) && map.pointerHex !== `0x${map.pointer.toString(16).toUpperCase().padStart(4, '0')}`) {
+      errors.push(`${prefix}.pointerHex does not match pointer.`);
+    }
+    if (Number.isInteger(map.records) && map.records !== map.countries + map.symbols) {
+      errors.push(`${prefix}.records must equal countries + symbols.`);
+    }
+    if (Number.isInteger(map.start) && map.start >= size) errors.push(`${prefix}.start is past the ROM.`);
+    if (Number.isInteger(map.eobOffset) && Number.isInteger(map.start) && Number.isInteger(map.records)) {
+      const expected = map.start + map.records * inventory.stride;
+      if (map.eobOffset !== expected) errors.push(`${prefix}.eobOffset must be start + records * stride.`);
+      if (map.eobOffset >= size) errors.push(`${prefix}.eobOffset is past the ROM.`);
+    }
+  }
+
+  const declaredEmpty = Array.isArray(inventory.emptyMaps) ? inventory.emptyMaps : [];
+  const computedEmpty = maps.filter((map) => map?.records === 0).map((map) => map.map);
+  if (declaredEmpty.length !== computedEmpty.length || declaredEmpty.some((value, index) => value !== computedEmpty[index])) {
+    errors.push(`${label}.emptyMaps does not match the maps with zero records.`);
+  }
+
+  const offsets = new Set();
+  for (const [index, record] of records.entries()) {
+    const prefix = `${label}.records[${index}]`;
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      errors.push(`${prefix} must be an object.`);
+      continue;
+    }
+    if (!Number.isInteger(record.map) || !mapByIndex.has(record.map)) {
+      errors.push(`${prefix}.map is not a valid map index.`);
+      continue;
+    }
+    const map = mapByIndex.get(record.map);
+    if (!Number.isInteger(record.index) || record.index < 0 || record.index >= map.records) {
+      errors.push(`${prefix}.index is outside map ${record.map}.`);
+    }
+    if (Number.isInteger(record.offset)) {
+      const expected = map.start + record.index * inventory.stride;
+      if (record.offset !== expected) errors.push(`${prefix}.offset does not equal start + index * stride.`);
+      if (record.offsetHex !== `0x${record.offset.toString(16).toUpperCase().padStart(6, '0')}`) {
+        errors.push(`${prefix}.offsetHex does not match offset.`);
+      }
+      if (record.offset + inventory.stride > size) errors.push(`${prefix}.offset is past the ROM.`);
+      if (offsets.has(record.offset)) errors.push(`${prefix}.offset ${record.offsetHex} is duplicated.`);
+      offsets.add(record.offset);
+    } else {
+      errors.push(`${prefix}.offset must be a non-negative integer.`);
+    }
+    if (!/^[0-9A-F]{10}$/i.test(record.rawHex ?? '')) {
+      errors.push(`${prefix}.rawHex is not a 5-byte hex string.`);
+      continue;
+    }
+    const raw = record.rawHex.toUpperCase();
+    if (raw.startsWith('FF')) errors.push(`${prefix}.rawHex starts with the terminator 0xFF.`);
+    const expectedType = raw.startsWith('FE') ? 'country' : 'symbol';
+    if (record.type !== expectedType) errors.push(`${prefix}.type is ${record.type}, expected ${expectedType}.`);
+    if (record.byte0 !== `0x${raw.slice(0, 2)}`) errors.push(`${prefix}.byte0 does not match rawHex.`);
+    if (record.tileH !== Number.parseInt(raw.slice(4, 6), 16)) errors.push(`${prefix}.tileH does not match rawHex.`);
+    if (record.tileV !== Number.parseInt(raw.slice(6, 8), 16)) errors.push(`${prefix}.tileV does not match rawHex.`);
+    if (record.objName !== Number.parseInt(raw.slice(8, 10), 16)) errors.push(`${prefix}.objName does not match rawHex.`);
+    if (expectedType === 'country') {
+      if (record.conditionMask !== null) errors.push(`${prefix}.conditionMask must be null for a country record.`);
+      if (record.charCount !== Number.parseInt(raw.slice(2, 4), 16)) errors.push(`${prefix}.charCount does not match rawHex.`);
+      if (typeof record.text !== 'string' || record.text.length === 0) {
+        errors.push(`${prefix}.text is missing.`);
+      } else if ([...record.text].length !== record.charCount) {
+        errors.push(`${prefix}.text length does not match charCount.`);
+      }
+      if (record.glyphPage !== 0x100 + record.objName) errors.push(`${prefix}.glyphPage does not equal 0x100 + objName.`);
+    } else {
+      if (record.charCount !== null) errors.push(`${prefix}.charCount must be null for a town symbol.`);
+      if (record.conditionMask !== `0x${raw.slice(2, 4)}`) errors.push(`${prefix}.conditionMask does not match rawHex.`);
+    }
+  }
+
+  for (const [index, map] of maps.entries()) {
+    const mapRecords = records.filter((record) => record?.map === index);
+    if (mapRecords.length !== map.records) {
+      errors.push(`${label}.maps[${index}].records is ${map.records}, but ${mapRecords.length} records point at it.`);
+    }
+    const countryCount = mapRecords.filter((record) => record.type === 'country').length;
+    if (map.countries !== countryCount) {
+      errors.push(`${label}.maps[${index}].countries is ${map.countries}, but ${countryCount} records are countries.`);
+    }
+    const symbolCount = mapRecords.filter((record) => record.type === 'symbol').length;
+    if (map.symbols !== symbolCount) {
+      errors.push(`${label}.maps[${index}].symbols is ${map.symbols}, but ${symbolCount} records are symbols.`);
+    }
+    const indices = new Set(mapRecords.map((record) => record.index));
+    for (let recordIndex = 0; recordIndex < map.records; recordIndex += 1) {
+      if (!indices.has(recordIndex)) errors.push(`${label}.maps[${index}] is missing record index ${recordIndex}.`);
+    }
+  }
+
+  const countryCount = records.filter((record) => record?.type === 'country').length;
+  const symbolCount = records.filter((record) => record?.type === 'symbol').length;
+  if (countryCount !== inventory.countryCount) {
+    errors.push(`${label}.countryCount is ${inventory.countryCount}, but ${countryCount} records are countries.`);
+  }
+  if (symbolCount !== inventory.symbolCount) {
+    errors.push(`${label}.symbolCount is ${inventory.symbolCount}, but ${symbolCount} records are symbols.`);
+  }
+
+  return {
+    errors,
+    warnings,
+    present: true,
+    maps: maps.length,
+    records: records.length,
+    countries: countryCount,
+    symbols: symbolCount,
+    emptyMaps: computedEmpty
+  };
+}
+
+function checkTextMap(text, size, target, expectedSize = size) {
   const errors = [];
   const warnings = [];
   const families = Array.isArray(text.families) ? text.families : [];
@@ -346,7 +556,16 @@ function checkTextMap(text, size, target) {
     warnings.push(`${target.toUpperCase()} text-family map is ${text.status}.`);
   }
 
-  return { errors, warnings, families: families.length, verified, glyphs: glyphSummaries };
+  let countryTownSymbols = { present: false };
+  if (text.countryTownSymbols === undefined) {
+    if (target === 'jp') errors.push(`${target.toUpperCase()} text map is missing countryTownSymbols.`);
+  } else {
+    countryTownSymbols = checkCountryTownSymbols(text.countryTownSymbols, expectedSize, target);
+    errors.push(...countryTownSymbols.errors);
+    warnings.push(...countryTownSymbols.warnings);
+  }
+
+  return { errors, warnings, families: families.length, verified, glyphs: glyphSummaries, countryTownSymbols };
 }
 
 function checkInventory(inventory) {
@@ -442,7 +661,7 @@ export function runCheck(flags = {}) {
         errors.push(`${target.toUpperCase()} confirmed character locator needs confirmedBy evidence.`);
       }
     }
-    const textCheck = checkTextMap(text, maxSize, target);
+    const textCheck = checkTextMap(text, maxSize, target, size);
     errors.push(...textCheck.errors);
     warnings.push(...textCheck.warnings);
     sections[`text_${target}`] = {
@@ -450,6 +669,7 @@ export function runCheck(flags = {}) {
       families: textCheck.families,
       verified: textCheck.verified,
       glyphs: textCheck.glyphs,
+      countryTownSymbols: textCheck.countryTownSymbols,
       errors: textCheck.errors.length
     };
     if (locator.status !== 'confirmed') warnings.push(`${target.toUpperCase()} character table is ${locator.status}.`);
@@ -525,6 +745,10 @@ export function runCheck(flags = {}) {
     const section = sections[`regions_${target}`];
     kv(`${target.toUpperCase()} region map`, section.valid ? `${section.regions} regions over ${section.size} bytes` : 'invalid');
   }
+  const symbolSection = sections.text_jp?.countryTownSymbols;
+  kv('JP country/town symbols', symbolSection?.present
+    ? `${symbolSection.records} records across ${symbolSection.maps} maps (${symbolSection.countries} country, ${symbolSection.symbols} town), ${symbolSection.emptyMaps.length} empty`
+    : 'missing');
   for (const warning of warnings) warn(warning);
   for (const error of errors) warn(error);
   if (result.ok) ok('Project data is internally consistent.');

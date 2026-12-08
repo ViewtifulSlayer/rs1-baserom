@@ -10,7 +10,7 @@ import { loadModules, loadPresets, resolvePreset } from '../lib/modules.mjs';
 import { discoverCharacterTable, dumpCharacterTable, loadSeed } from '../lib/characters.mjs';
 import { encodeSlot, getCodec, loadTextMap, scanSlot, verifyTextFamily } from '../lib/text.mjs';
 import { ROOT, readJson } from '../lib/io.mjs';
-import { runCheck } from '../commands/check.mjs';
+import { checkCountryTownSymbols, runCheck } from '../commands/check.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'rs1-baserom-'));
 const jpRomPath = join(ROOT, 'roms', 'romancing-saga-jp.sfc');
@@ -194,6 +194,40 @@ test('EN region check uses the expanded 1.5 MiB size', () => {
   assert.equal(result.sections.regions_en.valid, true);
   assert.equal(result.sections.regions_en.size, 0x180000);
   assert.equal(result.sections.regions_en.regions, 50);
+});
+
+test('project check validates the 0xC8060 inventory without a ROM', () => {
+  const result = runCheck({ json: true, silent: true });
+  assert.equal(result.ok, true, result.errors.join('; '));
+  const section = result.sections.text_jp.countryTownSymbols;
+  assert.equal(section.present, true);
+  assert.equal(section.maps, 16);
+  assert.equal(section.records, 42);
+  assert.equal(section.countries, 7);
+  assert.equal(section.symbols, 35);
+  assert.deepEqual(section.emptyMaps, [2, 5, 6, 7, 10]);
+});
+
+test('0xC8060 check rejects a record offset that drifts from its map', () => {
+  const inventory = JSON.parse(JSON.stringify(loadTextMap('jp').countryTownSymbols));
+  inventory.records[0].offset += 1;
+  const result = checkCountryTownSymbols(inventory, 0x100000, 'jp');
+  assert.equal(result.present, true);
+  assert.ok(
+    result.errors.some((error) => error.includes('offset does not equal start + index * stride')),
+    result.errors.join('; ')
+  );
+});
+
+test('0xC8060 check rejects a country text length that disagrees with charCount', () => {
+  const inventory = JSON.parse(JSON.stringify(loadTextMap('jp').countryTownSymbols));
+  const country = inventory.records.find((record) => record.map === 8 && record.type === 'country');
+  country.text += '。';
+  const result = checkCountryTownSymbols(inventory, 0x100000, 'jp');
+  assert.ok(
+    result.errors.some((error) => error.includes('text length does not match charCount')),
+    result.errors.join('; ')
+  );
 });
 
 test('preset resolution closes dependencies and keeps exclusivity', () => {
@@ -548,6 +582,28 @@ test('0xC8060 country/town-symbol inventory matches the JP ROM', { skip: !exists
   assert.equal(inventory.countryCount, 7);
   assert.equal(inventory.symbolCount, 35);
   assert.deepEqual(inventory.emptyMaps, [2, 5, 6, 7, 10]);
+
+  const labels = new Map(inventory.records
+    .filter((record) => record.type === 'country')
+    .map((record) => [record.map, record.text]));
+  assert.equal(labels.get(0), 'エスタミル');
+  assert.equal(labels.get(1), 'エスタミル');
+  assert.equal(labels.get(8), 'クリスタルシティ');
+  assert.equal(labels.get(9), 'イスマス王国。');
+  assert.equal(labels.get(11), 'タルミッタ王国');
+  assert.equal(labels.get(12), 'サラマンダー王国。');
+  assert.equal(labels.get(15), 'ローザリア。');
+  for (const record of inventory.records) {
+    if (record.type !== 'country') continue;
+    assert.equal([...record.text].length, record.charCount, `map ${record.map} text length`);
+    assert.equal(record.glyphPage, 0x100 + record.objName, `map ${record.map} glyph page`);
+  }
+  assert.equal(inventory.countryLabelDecode.status, 'decoded');
+  assert.equal(inventory.countryLabelDecode.source, 'artifacts/rs1-worldmap-vram-fresh-20261208.bin');
+  assert.equal(inventory.countryLabelDecode.stateFrame, 9769);
+  assert.equal(inventory.countryLabelDecode.sourceSha256, '6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838');
+  assert.equal(inventory.countryLabelDecode.recordLabels, 7);
+  assert.equal(inventory.countryLabelDecode.uniqueLabels, 6);
 
   const pointers = Array.from({ length: 16 }, (_, map) => rom.readUInt16LE(0xC8060 + map * 2));
   assert.deepEqual(pointers, inventory.maps.map((entry) => entry.pointer));
