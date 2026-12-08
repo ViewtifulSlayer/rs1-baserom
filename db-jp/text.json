@@ -8412,6 +8412,24 @@
         "handakutenTile": "0x1BE",
         "note": "35 rows: each pairedRawHex byte drawn as tile 0x100+byte; bytes below 0x40 use base 0x100+byte+0x80 plus dakuten tile 0x1BF, and bytes 0x40-0x7F use base 0x100+byte+0x40 plus handakuten tile 0x1BE. GLYPH is the exact strip; IDENTITY is the standard name; glyphText differs at 3:1 (ウェィプ) and 8:3 (ゴドンコ)."
       },
+      "screenCheck": {
+        "status": "forced-render",
+        "symbol": "8:3",
+        "method": "ProcessMapText ($00ECC5) with $1681=8 and the 8:3 visibility nibble at $109F high nibble set to 0x2; OAM shadow captured before the per-frame refresh",
+        "state": "artifacts/rs1-worldmap-fresh-20261208.mss",
+        "oam": [
+          "0x1BF dakuten at (56,104)",
+          "0x190 at (56,112)",
+          "0x18F at (64,112)",
+          "0x18E at (72,112)",
+          "0x184 at (80,112)"
+        ],
+        "glyphText": "ゴドンコ",
+        "identity": "ゴドンゴ",
+        "screen": "artifacts/map8-forced-screen.png",
+        "proofSheet": "artifacts/map8-forced-8-3.png",
+        "note": "The label strip is the baserom's own OAM output; the background is the shared world-map BG with OBJ labels suppressed. Tile 0x184 is コ-shaped with no dakuten."
+      },
       "records": [
         {
           "map": 0,
@@ -8504,7 +8522,7 @@
           "index": 3,
           "identity": "ゴドンゴ",
           "glyphText": "ゴドンコ",
-          "glyphVariant": "final tile 0x184 is コ-shaped with no dakuten; the standard town name is ゴドンゴ; a map 8 screen check is still needed",
+          "glyphVariant": "final tile 0x184 is コ-shaped with no dakuten; the forced map 8 OAM render reads ゴドンコ; the standard town name is ゴドンゴ",
           "pairedBlock": 1,
           "pairedRawHex": "108F8E84"
         },
