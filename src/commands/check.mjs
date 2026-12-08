@@ -701,10 +701,13 @@ function checkRamMap(map, target) {
     if (ids.has(entry.id)) errors.push(`Duplicate RAM id "${entry.id}".`);
     ids.add(entry.id);
     if (!RAM_EVIDENCE.has(entry.evidenceStatus)) errors.push(`RAM "${entry.id}" has invalid evidenceStatus.`);
-    if (typeof entry.cpuAddress !== 'string' || !/^0x7E[0-9A-F]{4}$/.test(entry.cpuAddress)) {
-      errors.push(`RAM "${entry.id}" needs a $7E cpuAddress such as 0x7E0096.`);
-    } else if (Number.parseInt(entry.cpuAddress.slice(4), 16) !== entry.wramOffset) {
-      errors.push(`RAM "${entry.id}" wramOffset does not match its cpuAddress.`);
+    if (typeof entry.cpuAddress !== 'string' || !/^0x7[EF][0-9A-F]{4}$/.test(entry.cpuAddress)) {
+      errors.push(`RAM "${entry.id}" needs a $7E or $7F cpuAddress such as 0x7E0096 or 0x7F600E.`);
+    } else if (Number.parseInt(entry.cpuAddress.slice(2), 16) !== 0x7E0000 + entry.wramOffset) {
+      errors.push(
+        `RAM "${entry.id}" wramOffset does not match its cpuAddress; ` +
+          `expected 0x${(0x7E0000 + entry.wramOffset).toString(16).toUpperCase()}.`
+      );
     }
     if (!Number.isInteger(entry.width) || entry.width < 1 || entry.width > 4) {
       errors.push(`RAM "${entry.id}" has an invalid width.`);

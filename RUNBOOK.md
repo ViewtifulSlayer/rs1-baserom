@@ -739,14 +739,20 @@ item finish" (`references/tigers/module-map.json`, `tiger-074`); the page loses 
 target ROM under the evidence ladder. Rank will not creep upward from fleeing.
 
 **Party HP fields (verified).** In battle the four party units keep live HP as 16-bit
-little-endian values at `$7E:1600E + $100*n` for n = 0-3, current HP at `+0x0E` and max HP
-at `+0x10` relative to `$7E:16000 + $100*n`. The roster copies sit at `$7E:0000 + $80*n`
-with the same offsets and hold the uninjured value; the `$16xx` copies are the live ones.
+little-endian values at `$7F:600E + $100*n` for n = 0-3, current HP at `+0x0E` and max HP
+at `+0x10`. The roster copies sit at `$7E:0000 + $80*n` with the same relative offsets and
+hold the uninjured value; the `$7F:6xxx` copies are the live ones.
 
-Evidence: at the map 15 battle the `$16xx` copies read `3C`, `45`, `28`, `28` against a
+Address caution: these were found through Mesen's *linear* work-RAM offset
+(`0x1600E`), which is not a CPU address. Linear `0x1600E` is CPU `$7F:600E`, because
+`$7E` covers linear `0x00000-0x0FFFF` and `$7F` covers `0x10000-0x1FFFF`. Do not write
+`$7E:1600E`; that offset does not exist in a 64 KiB bank.
+
+Evidence: at the map 15 battle the `$7F:6xxx` copies read `3C`, `45`, `28`, `28` against a
 HUD of 60, 68-69, 40, 40, while the roster copies read 60/60, 70/70, 40/40, 40/40. Writing
 `1` to all four current-HP fields produced a party wipe in 1,387 frames, after which the
-copies read `00`. That is a functional confirmation, not just a value match.
+copies read `00`. That is a functional confirmation, not just a value match. Re-read
+through CPU space after the battle: `$7F:600E` = `39 00 3C 00`, i.e. 57/60.
 
 **Defeat does not increment it, and does not preserve it either.** With the party at 1 HP
 the battle ended at frame 27428 and the interpreter never wrote `$0096`; the only hits in

@@ -13,18 +13,27 @@
       "endian": "le",
       "name": "Battle counter",
       "kind": "counter",
-      "meaning": "Advances once per battle that ends in victory. Not touched when an encounter begins, and not touched by a successful escape. Presumed to select the enemy-formation rank / time stage, which is not yet proven.",
+      "meaning": "Advances once per battle that ends in victory. Not written when an encounter begins, not written by a successful escape, and not written by a defeat. Presumed to select the enemy-formation rank / time stage, which is not yet proven.",
       "evidenceStatus": "confirmed",
-      "codeRefs": ["0x00E0E4 (writes the low byte via STA [$69] at 0x00E0E2)"],
+      "codeRefs": [
+        "0x00E0E4 (halting breakpoint reports this pc; the store is STA [$69] at 0x00E0E2, inside the script block-copy reached from 0x00DF02)",
+        "0x00DF02 (builds dest 0x1649, bank 0x164B, length 0x164C, mode 0x164D from the script stream)",
+        "0x00DE3B (increment opcode; cannot reach 0x0096 because it fixes the destination high byte at 0x13)"
+      ],
       "verifiedBy": [
-        "Write breakpoint on $7E:0096-$0097 logged exactly one hit across a complete battle: value 0x07, pc 0x00E0E4, on the frame the victory screen cleared.",
-        "Differential read: 1798 on the field, 1798 at entry, 1798 mid-battle, 1799 once the field returned, on two separate battles.",
-        "Unchanged at 1798 after ordering flee (にげる) every round and returning to the field, where a victory from the same state gives 1799.",
-        "Unchanged across 400 idle field frames, so it is not a timer or a step counter."
+        "Halting breakpoint on $7E:0096 stopped before the store at frame 32160 with dest $1649=0x0096, bank 0x00, length 0x0003, mode 0, source 0x164E=07 00 00, script pointer $7F:5800=$D7C8. Mode returned to 7 at frame 32730.",
+        "Differential read across that battle: $0090-$009F 46 00 00 05 00 04 06 07 05 04 06 07 07 05 06 07 became 4E 00 00 05 00 04 07 07 05 04 07 07 07 05 07 07. The word at $0096 moved 0x0706 to 0x0707, so only the low byte moves; $0097 was already 0x07.",
+        "Reproduced on a second run of the same state: identical pc 0x00E0E4 and value 0x07 at frame 77055.",
+        "Unchanged at 1798 after ordering flee every round and returning to the field, where a victory from the same state gives 1799.",
+        "Unchanged across 400 idle field frames, so it is not a timer or a step counter.",
+        "Not written on defeat: with the party reduced to 1 HP the battle ended at frame 27428 with no interpreter write to $0096, and the game-over path cleared the block instead."
       ],
       "notes": [
-        "The store is indirect, so this word is a mirror of a byte in the block copy, not necessarily the authoritative counter.",
-        "Behaviour on defeat is unmeasured; see mappingDebt."
+        "An earlier row here claimed exactly one write per battle. That is wrong: $0096-0097 is also written mid-battle. Key on the $1712 mode change, not on the hit count.",
+        "The destination is reached by indirection. $1396 holds 0x0096 around the battle end, written at frame 32591 by the same copy routine (pc 0x00E0E4) and touched at 32620 by the increment handler (pc 0x00DE6A).",
+        "No routine computes 0x0096: there is no immediate-load of 0x0096 in the ROM and no absolute or long store to 0x0096. The value is script-authored and restored per battle.",
+        "The script stream lives in RAM, not ROM: $7F:5800 pointed at $90EC mid-battle and $D7C8 at the counter write.",
+        "Not written to SRAM at battle end; the increment is not persisted until an explicit save. See mappingDebt counter_sram."
       ]
     },
     {
@@ -107,23 +116,56 @@
       "notes": [
         "Recorded as a rejected candidate: it was the reason the HP search produced 143,962 spurious hits."
       ]
+    },
+    {
+      "id": "party_battle_hp",
+      "cpuAddress": "0x7F600E",
+      "wramOffset": 90126,
+      "width": 2,
+      "endian": "le",
+      "name": "Party battle HP (unit 0, current)",
+      "kind": "stat",
+      "meaning": "Current HP of party unit 0 during a battle, 16-bit little-endian. The other three units repeat every 0x100 bytes: $7F:610E, $7F:620E and $7F:630E. Each slot's max HP is the same slot at +0x10.",
+      "evidenceStatus": "confirmed",
+      "verifiedBy": [
+        "Value match against the battle HUD: the four slots read 0x3C, 0x45, 0x28, 0x28 (60, 69, 40, 40) where the HUD showed 60, 68-69, 40, 40, and the +0x10 words read 60, 70, 40, 40.",
+        "Functional confirmation: writing 1 to all four current-HP words produced a party wipe 1,387 frames later, after which the four slots read 0x00.",
+        "Re-read through CPU space at $7F:600E on the field after that battle: 39 00 3C 00, i.e. 57 of 60."
+      ],
+      "notes": [
+        "Found through Mesen's linear work-RAM offset 0x1600E, which is CPU $7F:600E, not $7E:1600E. $7E covers linear 0x00000-0x0FFFF and $7F covers 0x10000-0x1FFFF, so offset 0x1600E cannot exist inside a 64 KiB bank.",
+        "The write routine that applies damage has not been located; the field was proven dynamically. See mappingDebt hp_write_routine."
+      ]
+    },
+    {
+      "id": "party_roster_hp",
+      "cpuAddress": "0x7E000E",
+      "wramOffset": 14,
+      "width": 2,
+      "endian": "le",
+      "name": "Party roster HP (unit 0, current)",
+      "kind": "stat",
+      "meaning": "Current HP in the roster copy that the field and menus read. Party records repeat every 0x80 bytes at $7E:0000, $7E:0080, $7E:0100 and $7E:0180, with current HP at +0x0E and max HP at +0x10, the same relative offsets as the $7F:6xxx battle copies.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 60/60, 70/70, 40/40, 40/40 at the start of a battle while the live $7F:6xxx copies read 60, 69, 40, 40, so the roster keeps the uninjured value.",
+        "Record layout is the same 0x80 stride and +0x0E/+0x10 offsets as the battle copies, which are confirmed."
+      ],
+      "notes": [
+        "Observed by value and position, not proven by a write trace. The corresponding offsets inside the save file appear two bytes earlier (+0x0C/+0x0E), so the serialised record is not byte-identical to the RAM record."
+      ]
     }
   ],
   "mappingDebt": [
     {
-      "id": "party_hp",
-      "question": "Where are the party's current HP values stored during battle?",
-      "evidence": "Not a plain four-value array. On a battle-start dump taken at the frame the status display read 60/60, 70/70, 40/40, 40/40, neither the 8-bit nor the 16-bit form of those four values appeared inside any 24-byte window of either 64 KB bank; every near hit was a timer or HDMA table."
+      "id": "hp_write_routine",
+      "question": "Which routine writes party battle HP when damage is applied?",
+      "evidence": "The fields are confirmed and the party wipes when they are set to 1, but no write breakpoint on $7F:600E was captured, so no code address is recorded for the damage path. The earlier search missed them because the fields sit in the $7F half of work RAM and were looked for in a 24-byte window around the HUD values in both banks."
     },
     {
-      "id": "counter_source_byte",
-      "question": "Which byte in the copy block holds the authoritative battle count?",
-      "evidence": "The loop is entered with LDX #$164E and stores through STA [$69], but $7E:164E reads 0 on the field while the store wrote 7, so the source of the stored byte has not been identified."
-    },
-    {
-      "id": "defeat_path",
-      "question": "Does a lost battle advance the battle counter?",
-      "evidence": "Unmeasured. Party HP is not located, so a real wipe has not been produced; two complete battles resolved as victories and the counter advanced on each."
+      "id": "counter_sram",
+      "question": "Is the battle counter included in the save block, so that saving after a win persists the increment?",
+      "evidence": "Not established. A write breakpoint over the whole 8 KiB of SRAM counted zero writes across a complete battle and its result screen, so the increment is not persisted automatically. The save path is at 0x008655 onward: at 0x00868E and 0x008698 it uses MVN $70,$00 to copy from work RAM into SRAM, with a 0x0500-byte clear region per slot, a 0x0A00 slot stride and the slot index stored at $70:1E00. Whether the copied chunks cover offset 0x0096 is not proven; the routine copies selected spans rather than one contiguous block, so the answer needs an in-game save followed by an SRAM diff."
     }
   ]
 }
