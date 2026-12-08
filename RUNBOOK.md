@@ -671,10 +671,66 @@ path, so the copier cannot settle it. Whether `$0096` is written depends on whic
 stream runs at battle end. This replaces the earlier assumption that `$00:E0E4` sat in a
 battle-end handler.
 
+**Measured on a real battle end.** JP v1.1, state `artifacts/rs1-battle-live-20261208.mss`
+(map 15 battle, mode 8, counter `$0706`), input override held on A. A halting write
+breakpoint on `$7E:0096` stopped before the store at frame 32160, pc `$00:E0E2`:
+
+| Parameter | Address | Value |
+|---|---|---|
+| dest | `$1649` | `$0096` |
+| dest bank | `$164B` | `$00` |
+| length | `$164C` | `$0003` |
+| mode | `$164D` | `$00` |
+| source | `$164E` | `07 00 00` |
+| script pointer | `$7F:5800` | `$D7C8` |
+
+Mode 7 left at frame 32730. Before: `$0090-$009F` = `46 00 00 05 00 04 06 07 05 04 06 07 07
+05 06 07`. After: `4E 00 00 05 00 04 07 07 05 04 07 07 07 05 07 07`. The word at
+`$0096` goes `$0706` to `$0707`, so only the low byte moves; `$0097` was already `$07`.
+Five other bytes in `$0090-$00A5` also step `06` to `07` in the same pass, and `$0090`
+steps `46` to `4E`. Another run of the same state reproduced the identical
+`pc $00:E0E4` / value `0x07` hit at frame 77055.
+
+**Correction: `$0096` is written during the battle too.** The earlier note that a complete
+battle produces exactly one hit is wrong. A log breakpoint on `$0096`-`$0097` across one
+battle recorded a write at frame 32160 and again at 77055, both `pc $00:E0E4`, both value
+`0x07`. The battle-end write is the one followed by `$1712` returning to 7. Treat the raw
+hit count as noise and key on the mode change.
+
+**Why ROM searches miss the script.** `$7F:5800` holds a *RAM* pointer, `$90EC` mid-battle
+and `$D7C8` at the counter write, not a ROM address. The bytecode stream is staged into
+bank `$7F` before it runs, so a ROM scan for the opcode sequence cannot find it. Search the
+`$7F` image instead, or breakpoint `$7F:5800` and correlate with whatever copied it there.
+
+**The page-13 pointer path is how `$0096` is reached.** At frame 32062 a 4-byte copy ran
+with dest `$1649 = $0090`, produced by the word at `$1390` holding `$0090` (`$164B = 0`,
+length `$0004`, source `4E 00 00 4E`). That established page-13 slots as copy
+destinations, and a second pass closed the loop on the counter itself. Watching `$1396`
+for the value `0x96` across the same battle:
+
+| Frame | Address written | Value | pc | PRG |
+|---|---|---|---|---|
+| 32160 | `$0096` | `0x07` | `$00:E0E4` | `0x60E4` |
+| 32591 | `$1396` | `0x96` | `$00:E0E4` | `0x60E4` |
+| 32620 | `$13xx` | `0x96` | `$00:DE6A` | `0x5E6A` |
+
+So `$1396` does hold `$0096` around the battle end, put there by the same copy routine that
+writes the counter, and touched again by the increment handler at `$00:DE6A`. The
+length-3 pointer indirection is therefore consistent: the script names the slot, and the
+slot names `$0096`.
+
+No routine computes `$0096` from a base. A ROM scan finds no `LDA`/`LDX`/`LDY #$0096`, no
+`STA`/`INC`/`STZ` absolute or long to `$0096`, and the slot is empty on the field. The
+value is script-authored and restored on each battle, which is why every static search for
+a hardcoded `$0096` comes back empty. The slot was observed being rewritten at 32591 and
+32620, after the counter write at 32160, so it is repopulated as part of the battle-end
+script rather than being the trigger for it.
+
 Calibration from the field: a logging breakpoint on `$1649`-`$164E` produced 103 writes
 from one menu interaction, with destinations including `$10B5`, `$10BB`, `$13F6`, `$13B6`,
 `$1301`, `$15F0`, `$1702` and `$1700`, and lengths 0-6. Every destination outside page `$13`
 implies length above 4, so those scripts supply their own high byte.
+
 
 **Escape does not increment it.** From the same field state, ordering にげる each round
 left the counter at 1798 where a victory from that state gives 1799. This contradicts the
