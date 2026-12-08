@@ -88,8 +88,8 @@ Tiers are cumulative only through explicit presets. A Tier 5 build does not sile
 | Path | Contents |
 |---|---|
 | `db-common/` | Tiers, presets, schemas, character seed, shared policy |
-| `db-jp/` | JP config, region map, character locator, text map |
-| `db-en/` | EN config, region map, character locator, text map |
+| `db-jp/` | JP config, region map, character locator, text map, RAM map, `tables/index.json` |
+| `db-en/` | EN config, region map, character locator, text map; RAM map and table index pending |
 | `modules/` | One `module.json` contract per module |
 | `references/` | Tiger manifest, patch inventory, Fated behavior log |
 | `src/` | Zero-dependency ESM toolchain |
@@ -150,6 +150,47 @@ Validation fails on duplicate ids, unknown dependencies, cycles, duplicate `prov
 The randomizer conflicts with B-side protagonists and Minstrel events. It is never in a release preset.
 
 `build` first proves the baseline, then applies patches. A build with zero patches writes the verified vanilla baseline and reports `changedBytes: 0`; that is a scaffold state, not a completed module.
+
+### 4.6 Data map: ROM, RAM and tables
+
+The data map is split by what a fact describes, not by which file was easiest to write.
+
+| Part | File | Holds |
+|---|---|---|
+| ROM | `db-<target>/regions.json` | Semantic regions over the byte partition: `id`, `kind`, `start`, `end`, `status`, `note`, `evidence` |
+| RAM | `db-<target>/ram-map.json` | Work-RAM addresses: `cpuAddress`, `wramOffset`, `width`, `name`, `kind`, `meaning`, `evidenceStatus`, `codeRefs`, `verifiedBy` |
+| Tables | `db-<target>/tables/index.json` | Registry of known ROM tables: `location`, `record` (stride, count, terminator, layout), `codec`, `dataHome`, `evidenceStatus` |
+
+Schemas are `db-common/schema/region.schema.json`, `ram-map.schema.json` and
+`table-index.schema.json`.
+
+Rules:
+
+- One home per fact. A table's data stays in the file named by `dataHome`; the registry
+  records shape and location and never copies the records.
+- `confirmed` requires a method. A confirmed RAM entry carries `verifiedBy`, and `check`
+  warns when it does not.
+- `codeRefs` names the code that touches the address. It is the difference between a map
+  and a list of numbers, and it is the field most often deferred. Leave it empty rather
+  than guessing.
+- RAM evidence statuses are `confirmed` (a breakpoint hit or a differential observation),
+  `observed` (read live, meaning unproven), `reported` (external only) and `contradicted`.
+- `mappingDebt` records what is known to be missing, with the failed search attached so it
+  is not repeated.
+- `check` validates both files: address and offset must agree, spans must not silently
+  overlap, and every `dataHome` must exist.
+
+Current state: JP declares 2 semantic regions inside the 34-region partition (64 bytes),
+7 RAM entries of which 4 are confirmed, and 5 tables. EN has neither file yet, which
+`check` reports as a warning rather than an error.
+
+Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
+far broader than anything in this repo, but its rows carry no per-fact evidence status and
+no reader column; ours carries both, at the cost of covering almost nothing. Treat such
+maps as leads for where to look, never as the record.
+
+The `codeRefs` column needs a disassembly, so it stays mostly empty until code and data
+separation is done. Section 5.12 is the downstream visualization for this same data.
 
 ## 5. Tier 1: Foundation
 
@@ -553,6 +594,100 @@ preserve the other.
 The full town atlas is deferred until there is one save state per map, the renderer is
 moved out of gitignored `artifacts/`, and the 64x64 BG3 layout and window overlay are
 implemented.
+
+### 5.11 Runtime memory: the battle counter (non-gating)
+
+This section exists because no other part of the runbook owns a WRAM address. Emulator
+observation against JP v1.1; the behaviour is `confirmed`, the rank link is `reported`.
+Re-measure rather than trusting this prose if a later session contradicts it.
+
+**`$7E:0096`** (16-bit little-endian, mirrored at `$7E:009E`) advances when the result
+screen clears and the field returns, not when the encounter begins.
+
+| Moment | `$7E:0096` | `$1712` mode |
+|---|---|---|
+| Field, before battle | 1798 | 7 |
+| Battle entry | 1798 | 8 |
+| Mid-battle | 1798 | 8 |
+| Field, after victory | 1799 | 7 |
+| Second battle, entry | 1798 | 8 |
+| Second battle, after victory | 1799 | 7 |
+
+The baseline held at 1798 through 400 idle field frames, so it is not a timer or a step
+counter. A logging write breakpoint on `$7E:0096`-`$0097` recorded exactly one hit across
+a complete battle: value `0x07`, `pc` `$00:E0E4` (PRG offset `0x60E4`), on the frame the
+victory screen cleared. Nothing writes it during entry or the roughly 20,000 combat
+frames between.
+
+**The write is indirect.** The store is `STA [$69]` at `$00:E0E2`, inside a copy loop
+entered with `LDX #$164E`:
+
+```text
+LDX #$164E
+LDA $0000,X
+INX
+STA [$69]
+LDY $69
+INY
+STY $69
+```
+
+So `$7E:0096` is a mirror of a byte in the copied block, not the authoritative value.
+`INC $96` at `$81:BCAE` is unrelated: the D register is non-zero at runtime (`$1200`,
+`$1700`, `$7857` observed), so direct-page `$96` is never `$7E:0096`.
+
+**Escape does not increment it.** From the same field state, ordering にげる each round
+left the counter at 1798 where a victory from that state gives 1799. This contradicts the
+page 74 prediction that "every battle entry counts, regardless of win, loss, escape or
+item finish" (`references/tigers/module-map.json`, `tiger-074`); the page loses to the
+target ROM under the evidence ladder. Rank will not creep upward from fleeing.
+
+**What is not established.**
+
+- Whether `$7E:0096` drives formation rank or is a parallel "battles resolved" tally.
+  Page 74's stage 62 at 32,639 battles is not reachable inside a test session, so the
+  threshold link stays `reported`.
+- Defeat. The party's HP was not located in WRAM, so a real wipe could not be produced
+  and the loss path is untested. HP is not stored as a plain four-value array: on a
+  battle-start dump taken at the frame the display reads 60/70/40/40, neither the 8-bit
+  nor the 16-bit form of those four values appears inside any 24-byte window of either
+  64 KB bank; every near hit is a timer or HDMA table, not a stat block.
+- The copy source. `$7E:164E` reads 0 on the field while the store wrote 7, so the
+  authoritative byte inside that block is still unidentified.
+- EN. Every measurement is JP v1.1.
+
+`$7F:C79E` is dead: it reads 0 on the field, 1 at battle start and 0 again later in the
+same battle, and no absolute or long instruction reads or writes it.
+
+**Probe artifacts.** `artifacts/rs1-field-f0-20261208.mss` (pre-battle field) and
+`artifacts/rs1-battle-live-20261208.mss`, with analysis in the workspace-level
+`tests/rs1_baserom_scratch/diff_battle_wram.py`. Both trees are gitignored, so this
+section is the durable record.
+
+### 5.12 Candidate visualization: symbol-file treemaps (not adopted)
+
+`https://github.com/gingerbeardman/snes-memory-maps` (MIT, Python 3 standard library only)
+renders SVG and CSV treemaps of the ROM and of WRAM. It is a presentation layer, not a
+discovery tool: it parses a linker map or a symbol file and draws it. It contributes no
+addresses and resolves no structure.
+
+It cannot be used yet. It needs either a linker map from a build system this project does
+not use, or a wla-dx `.sym` / asar symbol file, and the project has neither a
+disassembler nor a symbol file. Run today it has nothing to read.
+
+The work order is unchanged. Code and data separation comes first, then a disassembly
+that emits a symbol file; only then is a treemap of that output worth rendering.
+
+Two properties make it a reasonable fit once that exists:
+
+- The wla-dx and asar modes take label-to-address pairs and infer sizes from label gaps.
+  Romancing SaGa is LoROM, so the physical-bank assumption those modes make holds here.
+- The RAM view is address-preserving and does not need a linker script.
+
+Its documented limits matter when reading any result: inferred sizes are approximate,
+trailing free space inside a bank is invisible, and dynamic stack and heap high-water
+marks cannot be derived from a static map. A rendered treemap is not evidence of what a
+region contains; the region map stays the authority. Sections 13 and 14 are unaffected.
 
 ## 6. Tier 2: Bugfix
 

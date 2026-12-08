@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rs1/ram-map.schema.json",
+  "title": "RS1 RAM map",
+  "description": "Work-RAM addresses with a stated meaning and the code that touches them. Evidence statuses: confirmed = dynamic proof (breakpoint hit or differential observation); observed = read live but the meaning is not proven; reported = external documentation only; contradicted = evidence against. A row without verifiedBy is not confirmed.",
+  "type": "object",
+  "required": ["schemaVersion", "target", "status", "entries"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "target": { "enum": ["jp", "en"] },
+    "status": { "enum": ["unmapped", "partial", "mapped"] },
+    "description": { "type": "string" },
+    "addressSpace": { "type": "string" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "cpuAddress", "wramOffset", "width", "name", "kind", "evidenceStatus"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "cpuAddress": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
+          "wramOffset": { "type": "integer", "minimum": 0, "maximum": 131071 },
+          "width": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "endian": { "enum": ["le", "be"] },
+          "name": { "type": "string" },
+          "kind": {
+            "enum": [
+              "counter",
+              "mode",
+              "map",
+              "flag",
+              "pointer",
+              "buffer",
+              "timer",
+              "unknown"
+            ]
+          },
+          "meaning": { "type": "string" },
+          "evidenceStatus": { "enum": ["confirmed", "observed", "reported", "contradicted"] },
+          "codeRefs": { "type": "array", "items": { "type": "string" } },
+          "verifiedBy": { "type": "array", "items": { "type": "string" } },
+          "notes": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "mappingDebt": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "question"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "question": { "type": "string" },
+          "evidence": { "type": "string" }
+        }
+      }
+    }
+  }
+}

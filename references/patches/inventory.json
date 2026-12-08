@@ -703,6 +703,31 @@
         "Do not decode four separate father, mother, sex and hand bytes.",
         "Confirm byte order and offsets against known records before decoding semantic fields."
       ]
+    },
+    {
+      "id": "tiger-074-every-battle-entry-counts",
+      "name": "Every battle entry counts toward the battle count",
+      "sourceType": "research",
+      "category": "claim",
+      "tier": 5,
+      "evidenceStatus": "contradicted",
+      "decision": "record",
+      "summary": "Tiger's Nest page 74 states that every battle entry counts toward the battle count regardless of win, loss, escape or item finish. Emulator observation against JP v1.1 contradicts the timing: the counter is not touched at entry and rises only as the result screen clears after a won battle, so escaping leaves it unchanged.",
+      "romEvidence": "JP v1.1, $7E:0096 (16-bit, mirrored at $7E:009E): 1798 on the field, 1798 at entry, 1798 through the fight, 1798 after fleeing, 1799 on the field after a victory. A logging write breakpoint on $7E:0096-$0097 logged one hit per won battle, pc $00:E0E4, on the frame the result screen cleared.",
+      "releaseLabel": null,
+      "refs": [
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/74 - Progression - Battles and Time Elapsed.html",
+        "https://alice4.ie-t.net/74.htm",
+        "references/tigers/module-map.json"
+      ],
+      "notes": [
+        "The page is right that the count is one shared 16-bit value, not a per-encounter tally; the failed parts are the entry timing and the escape case.",
+        "Loss is untested. Party HP was not located in WRAM, so no real wipe was produced and the defeat path is unmeasured.",
+        "The write is a block copy (STA [$69] at $00:E0E2, source block entered at $7E:164E), so $7E:0096 may be a mirror of the authoritative byte rather than the source of truth.",
+        "The rank and threshold claims on the same page stay reported; stage 62 at 32,639 battles is not reachable in a test session.",
+        "Retained as the record of a page prediction that lost to the ROM. Do not delete it if the entry timing is later re-measured; supersede it with a new entry.",
+        "Recorded in RUNBOOK.md section 5.11."
+      ]
     }
   ]
 }

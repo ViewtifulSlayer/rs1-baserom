@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "target": "jp",
+  "description": "Registry of known ROM tables. Records where each table lives and how it is shaped; the extracted data stays in its owning file, named by dataHome, so no table has two homes.",
+  "entries": [
+    {
+      "id": "character-table",
+      "name": "Character table",
+      "location": { "fileOffset": "0x0F2208" },
+      "record": {
+        "stride": 64,
+        "count": 60,
+        "layout": "layout-v1, 32 fields per record; HP at +1"
+      },
+      "dataHome": "db-jp/character-locator.json",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "Discovery and dump agree on offset, stride and slot count at confidence 1."
+      ]
+    },
+    {
+      "id": "item-technique-names",
+      "name": "Item and technique names",
+      "location": { "fileOffset": "0x0E4A20" },
+      "record": {
+        "stride": 10,
+        "count": 504,
+        "layout": "fixed-width 10-byte name records, 5040 bytes"
+      },
+      "codec": "rs1-kana-kanji",
+      "dataHome": "db-jp/text.json#families[jp-item-technique-names]",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "Round-trips byte-identically; the decoded names are also mirrored in db-jp/item-technique-names.json."
+      ]
+    },
+    {
+      "id": "monster-names",
+      "name": "Monster names",
+      "location": { "fileOffset": "0x0E6340" },
+      "record": {
+        "stride": 10,
+        "count": 192,
+        "layout": "fixed-width 10-byte name records, 1920 bytes"
+      },
+      "codec": "rs1-kana-kanji",
+      "dataHome": "db-jp/text.json#families[jp-monster-names]",
+      "evidenceStatus": "confirmed",
+      "notes": ["One of the five text families proven to round-trip byte-identically."]
+    },
+    {
+      "id": "town-blocks",
+      "name": "Town blocks",
+      "location": {
+        "fileOffset": "0xC8040",
+        "pointerBase": "0xC8040",
+        "bankBase": "0xC0000"
+      },
+      "record": {
+        "stride": 16,
+        "count": 65,
+        "terminator": "0xFF end-of-block marker",
+        "layout": "16 little-endian word pointers to 16-byte blocks"
+      },
+      "codec": "rs1-town",
+      "dataHome": "db-jp/text.json#families[jp-town-blocks]",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "The pointer walk yields exactly 65 data records plus 16 end-of-block slots, not 81 blocks.",
+        "File offset is 0xC0000 + pointer, because bank $19 exposes ROM from $8000; do not use 0xC8000 + pointer."
+      ]
+    },
+    {
+      "id": "country-town-symbols",
+      "name": "Country strings and town symbols",
+      "location": {
+        "fileOffset": "0xC8060",
+        "pointerBase": "0xC8060",
+        "bankBase": "0xC0000"
+      },
+      "record": {
+        "stride": 5,
+        "count": 42,
+        "terminator": "0xFF end-of-list; 0xFE starts a country string",
+        "layout": "+0 selector or marker, +1 count or condition mask, +2 tile H, +3 tile V, +4 OAM or text tile base"
+      },
+      "dataHome": "db-jp/text.json#countryTownSymbols",
+      "evidenceStatus": "confirmed",
+      "codeRefs": ["0x00EC0A WriteCountryString"],
+      "notes": [
+        "42 records across 16 maps: 7 country strings and 35 town symbols. Maps 2, 5, 6, 7 and 10 are empty; maps 0 and 1 share a byte-identical country record.",
+        "All 35 town-symbol identities are decoded. This table follows the 16 town-block pointers at 0xC8040; editing one requires preserving the other."
+      ]
+    }
+  ]
+}

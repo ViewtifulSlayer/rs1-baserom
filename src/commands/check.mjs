@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { boolFlag, exists, parseNumber, PATHS, readJson, targetDir, writeJson } from '../lib/io.mjs';
+import { boolFlag, exists, parseNumber, PATHS, readJson, ROOT, targetDir, writeJson } from '../lib/io.mjs';
 import { buildRegions, loadRegionSpec } from '../lib/regions.mjs';
 import { loadModules, loadPresets, loadTiers, validateModules } from '../lib/modules.mjs';
 import { checkTigerIndex } from '../lib/tigers.mjs';
@@ -685,6 +685,93 @@ function checkInventory(inventory) {
   return { errors, warnings, counts };
 }
 
+const RAM_EVIDENCE = new Set(['confirmed', 'observed', 'reported', 'contradicted']);
+
+function checkRamMap(map, target) {
+  const errors = [];
+  const warnings = [];
+  const ids = new Set();
+  const spans = [];
+  if (map.target !== target) errors.push(`${target.toUpperCase()} RAM map declares target "${map.target}".`);
+  if (!['unmapped', 'partial', 'mapped'].includes(map.status)) {
+    errors.push(`${target.toUpperCase()} RAM map has invalid status "${map.status}".`);
+  }
+  for (const entry of map.entries ?? []) {
+    if (!entry.id) errors.push('RAM entry without an id.');
+    if (ids.has(entry.id)) errors.push(`Duplicate RAM id "${entry.id}".`);
+    ids.add(entry.id);
+    if (!RAM_EVIDENCE.has(entry.evidenceStatus)) errors.push(`RAM "${entry.id}" has invalid evidenceStatus.`);
+    if (typeof entry.cpuAddress !== 'string' || !/^0x7E[0-9A-F]{4}$/.test(entry.cpuAddress)) {
+      errors.push(`RAM "${entry.id}" needs a $7E cpuAddress such as 0x7E0096.`);
+    } else if (Number.parseInt(entry.cpuAddress.slice(4), 16) !== entry.wramOffset) {
+      errors.push(`RAM "${entry.id}" wramOffset does not match its cpuAddress.`);
+    }
+    if (!Number.isInteger(entry.width) || entry.width < 1 || entry.width > 4) {
+      errors.push(`RAM "${entry.id}" has an invalid width.`);
+      continue;
+    }
+    const end = entry.wramOffset + entry.width - 1;
+    if (end > 0x1FFFF) errors.push(`RAM "${entry.id}" runs past the end of WRAM.`);
+    for (const span of spans) {
+      if (entry.wramOffset <= span.end && end >= span.start) warnings.push(`RAM "${entry.id}" overlaps "${span.id}"; confirm that is intended.`);
+    }
+    spans.push({ id: entry.id, start: entry.wramOffset, end });
+    if (entry.evidenceStatus === 'confirmed' && (!Array.isArray(entry.verifiedBy) || entry.verifiedBy.length === 0)) {
+      warnings.push(`RAM "${entry.id}" is confirmed but records no verifiedBy method.`);
+    }
+  }
+  const debt = map.mappingDebt ?? [];
+  const debtIds = new Set();
+  for (const item of debt) {
+    if (!item.id) errors.push('RAM mapping debt without an id.');
+    if (debtIds.has(item.id)) errors.push(`Duplicate RAM mapping debt id "${item.id}".`);
+    debtIds.add(item.id);
+    if (!item.question || item.question.length < 15) errors.push(`RAM mapping debt "${item.id}" needs a substantive question.`);
+  }
+  const entries = map.entries ?? [];
+  if (entries.length === 0) warnings.push(`${target.toUpperCase()} RAM map has no entries.`);
+  return {
+    errors,
+    warnings,
+    counts: {
+      entries: entries.length,
+      confirmed: entries.filter((entry) => entry.evidenceStatus === 'confirmed').length,
+      debt: debt.length
+    }
+  };
+}
+
+function checkTableIndex(index, target) {
+  const errors = [];
+  const warnings = [];
+  const ids = new Set();
+  if (index.target !== target) errors.push(`${target.toUpperCase()} table index declares target "${index.target}".`);
+  for (const entry of index.entries ?? []) {
+    if (!entry.id) errors.push('Table entry without an id.');
+    if (ids.has(entry.id)) errors.push(`Duplicate table id "${entry.id}".`);
+    ids.add(entry.id);
+    if (!RAM_EVIDENCE.has(entry.evidenceStatus)) errors.push(`Table "${entry.id}" has invalid evidenceStatus.`);
+    if (typeof entry.location?.fileOffset !== 'string' || !/^0x[0-9A-F]+$/.test(entry.location.fileOffset)) {
+      errors.push(`Table "${entry.id}" needs a hex fileOffset.`);
+    }
+    if (!Number.isInteger(entry.record?.stride) || entry.record.stride < 1) {
+      errors.push(`Table "${entry.id}" has an invalid stride.`);
+    }
+    if (entry.record?.count !== undefined && (!Number.isInteger(entry.record.count) || entry.record.count < 0)) {
+      errors.push(`Table "${entry.id}" has an invalid record count.`);
+    }
+    if (entry.dataHome === undefined) {
+      warnings.push(`Table "${entry.id}" names no dataHome; extracted data has no stated home.`);
+    } else if (entry.dataHome !== null) {
+      const file = entry.dataHome.split('#')[0];
+      if (!exists(join(ROOT, file))) errors.push(`Table "${entry.id}" dataHome does not exist: ${file}`);
+    }
+  }
+  const entries = index.entries ?? [];
+  if (entries.length === 0) warnings.push(`${target.toUpperCase()} table index has no entries.`);
+  return { errors, warnings, counts: { tables: entries.length } };
+}
+
 export function runCheck(flags = {}) {
   const json = boolFlag(flags, 'json');
   const silent = boolFlag(flags, 'silent');
@@ -803,6 +890,30 @@ export function runCheck(flags = {}) {
     sections.leads = { entries: leads.entries?.length ?? 0 };
   }
 
+  for (const target of ['jp', 'en']) {
+    const ramPath = join(targetDir(target), 'ram-map.json');
+    if (!exists(ramPath)) {
+      warnings.push(`${target.toUpperCase()} RAM map is missing; the data model expects db-${target}/ram-map.json.`);
+      sections[`ram_${target}`] = { present: false };
+    } else {
+      const ramCheck = checkRamMap(readJson(ramPath), target);
+      errors.push(...ramCheck.errors);
+      warnings.push(...ramCheck.warnings);
+      sections[`ram_${target}`] = { present: true, ...ramCheck.counts };
+    }
+
+    const tablePath = join(targetDir(target), 'tables', 'index.json');
+    if (!exists(tablePath)) {
+      warnings.push(`${target.toUpperCase()} table index is missing; the data model expects db-${target}/tables/index.json.`);
+      sections[`tables_${target}`] = { present: false };
+    } else {
+      const tableCheck = checkTableIndex(readJson(tablePath), target);
+      errors.push(...tableCheck.errors);
+      warnings.push(...tableCheck.warnings);
+      sections[`tables_${target}`] = { present: true, ...tableCheck.counts };
+    }
+  }
+
   const result = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
@@ -827,6 +938,14 @@ export function runCheck(flags = {}) {
   for (const target of ['jp', 'en']) {
     const section = sections[`regions_${target}`];
     kv(`${target.toUpperCase()} region map`, section.valid ? `${section.regions} regions over ${section.size} bytes` : 'invalid');
+  }
+  for (const target of ['jp', 'en']) {
+    const ram = sections[`ram_${target}`];
+    kv(`${target.toUpperCase()} RAM map`, ram?.present
+      ? `${ram.entries} entries (${ram.confirmed} confirmed), ${ram.debt} open questions`
+      : 'missing');
+    const tables = sections[`tables_${target}`];
+    kv(`${target.toUpperCase()} table index`, tables?.present ? `${tables.tables} tables` : 'missing');
   }
   const symbolSection = sections.text_jp?.countryTownSymbols;
   kv('JP country/town symbols', symbolSection?.present

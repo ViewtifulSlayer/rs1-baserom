@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "target": "jp",
+  "status": "partial",
+  "addressSpace": "WRAM $7E:0000-$7E:FFFF (64 KiB), plus the $7F mirror bank at $7F:0000-$7F:FFFF",
+  "description": "Seeded from dynamic proof only. Every confirmed row was observed in a running emulator with a stated method; nothing here is copied from a guide or another hack. Rows marked observed were read live but their meaning is not yet proven, and rows are kept in address order so gaps are visible.",
+  "entries": [
+    {
+      "id": "battle_counter",
+      "cpuAddress": "0x7E0096",
+      "wramOffset": 150,
+      "width": 2,
+      "endian": "le",
+      "name": "Battle counter",
+      "kind": "counter",
+      "meaning": "Advances once per battle that ends in victory. Not touched when an encounter begins, and not touched by a successful escape. Presumed to select the enemy-formation rank / time stage, which is not yet proven.",
+      "evidenceStatus": "confirmed",
+      "codeRefs": ["0x00E0E4 (writes the low byte via STA [$69] at 0x00E0E2)"],
+      "verifiedBy": [
+        "Write breakpoint on $7E:0096-$0097 logged exactly one hit across a complete battle: value 0x07, pc 0x00E0E4, on the frame the victory screen cleared.",
+        "Differential read: 1798 on the field, 1798 at entry, 1798 mid-battle, 1799 once the field returned, on two separate battles.",
+        "Unchanged at 1798 after ordering flee (にげる) every round and returning to the field, where a victory from the same state gives 1799.",
+        "Unchanged across 400 idle field frames, so it is not a timer or a step counter."
+      ],
+      "notes": [
+        "The store is indirect, so this word is a mirror of a byte in the block copy, not necessarily the authoritative counter.",
+        "Behaviour on defeat is unmeasured; see mappingDebt."
+      ]
+    },
+    {
+      "id": "battle_counter_mirror",
+      "cpuAddress": "0x7E009E",
+      "wramOffset": 158,
+      "width": 2,
+      "endian": "le",
+      "name": "Battle counter mirror",
+      "kind": "counter",
+      "meaning": "Second copy of the 16-bit battle count, eight bytes after the first. Which of the two the block copy treats as source has not been established.",
+      "evidenceStatus": "observed",
+      "notes": [
+        "Recorded so the pair is not mistaken for two independent counters."
+      ]
+    },
+    {
+      "id": "condition_byte_109d",
+      "cpuAddress": "0x7E109D",
+      "wramOffset": 4253,
+      "width": 1,
+      "name": "Map condition byte (lower)",
+      "kind": "unknown",
+      "meaning": "Read as an identical value by the two map-15 states. Role unknown; recorded because it was tested as a possible display/travel discriminator and was not one.",
+      "evidenceStatus": "observed"
+    },
+    {
+      "id": "condition_byte_109f",
+      "cpuAddress": "0x7E109F",
+      "wramOffset": 4255,
+      "width": 1,
+      "name": "Map condition byte (display gate)",
+      "kind": "unknown",
+      "meaning": "High nibble gates whether the 8:3 town-symbol strip is drawn. Both clean Frontier states read 0x0A (high nibble 0), so the 8:3 strip was absent.",
+      "evidenceStatus": "observed"
+    },
+    {
+      "id": "map_number",
+      "cpuAddress": "0x7E1681",
+      "wramOffset": 5761,
+      "width": 1,
+      "name": "Current map number",
+      "kind": "map",
+      "meaning": "Low nibble is the active map id used by the map screen and by WriteCountryString. Read 0x08 on the Frontier states, 0x0F on Rosalia, 0x0C on the Valhalland capture, and 0 on the select-button overlay.",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00E5D7 (writes, masking the low nibble)",
+        "0x00EC0A WriteCountryString (reads, indexes 16 pointers at 0x198060)"
+      ],
+      "verifiedBy": [
+        "Values tracked the displayed region across five captured states, and the select overlay read 0 while the same state read 0x0F on the field."
+      ]
+    },
+    {
+      "id": "battle_mode",
+      "cpuAddress": "0x7E1712",
+      "wramOffset": 5906,
+      "width": 1,
+      "name": "Scene mode",
+      "kind": "mode",
+      "meaning": "7 while walking the field, 8 during a battle including command entry, and 224 (0xE0) as a transition when the battle ends. Returns to 8 immediately when another encounter begins.",
+      "evidenceStatus": "confirmed",
+      "verifiedBy": [
+        "Sampled at every observation point in two battles; flipped to 8 on entry, held through combat, passed through 0xE0 as the result screen cleared, then returned to 7 on the field."
+      ]
+    },
+    {
+      "id": "countdown_timer",
+      "cpuAddress": "0x7E1EE9",
+      "wramOffset": 7913,
+      "width": 1,
+      "name": "Frame countdown",
+      "kind": "timer",
+      "meaning": "Rewrites itself every frame, counting down 63, 62, 61 and so on. A loop counter or delay, not game state.",
+      "evidenceStatus": "confirmed",
+      "codeRefs": ["0x02 84D5 (writes)"],
+      "verifiedBy": [
+        "Decremented every frame during a battle dump comparison, which flooded any write log covering the range."
+      ],
+      "notes": [
+        "Recorded as a rejected candidate: it was the reason the HP search produced 143,962 spurious hits."
+      ]
+    }
+  ],
+  "mappingDebt": [
+    {
+      "id": "party_hp",
+      "question": "Where are the party's current HP values stored during battle?",
+      "evidence": "Not a plain four-value array. On a battle-start dump taken at the frame the status display read 60/60, 70/70, 40/40, 40/40, neither the 8-bit nor the 16-bit form of those four values appeared inside any 24-byte window of either 64 KB bank; every near hit was a timer or HDMA table."
+    },
+    {
+      "id": "counter_source_byte",
+      "question": "Which byte in the copy block holds the authoritative battle count?",
+      "evidence": "The loop is entered with LDX #$164E and stores through STA [$69], but $7E:164E reads 0 on the field while the store wrote 7, so the source of the stored byte has not been identified."
+    },
+    {
+      "id": "defeat_path",
+      "question": "Does a lost battle advance the battle counter?",
+      "evidence": "Unmeasured. Party HP is not located, so a real wipe has not been produced; two complete battles resolved as victories and the counter advanced on each."
+    }
+  ]
+}

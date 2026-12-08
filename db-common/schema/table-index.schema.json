@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rs1/table-index.schema.json",
+  "title": "RS1 table index",
+  "description": "A registry of known ROM tables. Each entry records where a table lives, how its records are shaped, and which file holds the extracted data. The registry does not copy table data; dataHome points at the owning file so a table has exactly one home.",
+  "type": "object",
+  "required": ["schemaVersion", "target", "entries"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "target": { "enum": ["jp", "en"] },
+    "description": { "type": "string" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "location", "record", "evidenceStatus"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+          "name": { "type": "string" },
+          "location": {
+            "type": "object",
+            "required": ["fileOffset"],
+            "properties": {
+              "fileOffset": { "type": "string", "pattern": "^0x[0-9A-F]+$" },
+              "pointerBase": { "type": "string" },
+              "bankBase": { "type": "string" }
+            }
+          },
+          "record": {
+            "type": "object",
+            "required": ["stride"],
+            "properties": {
+              "stride": { "type": "integer", "minimum": 1 },
+              "count": { "type": "integer", "minimum": 0 },
+              "terminator": { "type": "string" },
+              "layout": { "type": "string" }
+            }
+          },
+          "codec": { "type": "string" },
+          "dataHome": { "type": ["string", "null"] },
+          "evidenceStatus": { "enum": ["confirmed", "observed", "reported", "contradicted"] },
+          "codeRefs": { "type": "array", "items": { "type": "string" } },
+          "notes": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}
