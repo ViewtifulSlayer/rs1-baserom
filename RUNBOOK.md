@@ -789,11 +789,11 @@ assisted, and the HP write is the only non-game input.
 - Whether `$7E:0096` drives formation rank or is a parallel "battles resolved" tally.
   Page 74's stage 62 at 32,639 battles is not reachable inside a test session, so the
   threshold link stays `reported`.
-- Defeat. The party's HP was not located in WRAM, so a real wipe could not be produced
-  and the loss path is untested. HP is not stored as a plain four-value array: on a
-  battle-start dump taken at the frame the display reads 60/70/40/40, neither the 8-bit
-  nor the 16-bit form of those four values appears inside any 24-byte window of either
-  64 KB bank; every near hit is a timer or HDMA table, not a stat block.
+- Defeat. Measured, but with an assisted setup: see the method caveat above. The party HP
+  fields were found afterwards at `$7F:600E` (four units, `0x100` stride) and set to 1 to
+  force the game-over path, so an unassisted wipe is still untested. The earlier failure to
+  find them came from searching both 64 KB banks for the HUD values in a 24-byte window;
+  the fields sit in the `$7F` half of work RAM. Their writer is in 5.14.
 - The copy source. `$7E:164E` reads 0 on the field while the store wrote 7, so the
   authoritative byte inside that block is still unidentified.
 - EN. Every measurement is JP v1.1.
@@ -830,6 +830,83 @@ Its documented limits matter when reading any result: inferred sizes are approxi
 trailing free space inside a bank is invisible, and dynamic stack and heap high-water
 marks cannot be derived from a static map. A rendered treemap is not evidence of what a
 region contains; the region map stays the authority. Sections 13 and 14 are unaffected.
+
+### 5.13 The save block: what the `MVN` spans cover
+
+The save path starts at `$00:8654`. It stores the slot index to `$70:1E00`, clears the
+slot, then fills it with repacked copies. Three slots of `0x0A00` bytes sit at `$70:0000`,
+`$70:0A00` and `$70:1400`; the index at `$70:1E00` falls just past the third one. The
+clear is a `STA $70:0000,X` loop over `0x0500` words.
+
+The copies are `MVN` spans, not one block. The machine encoding is destination bank first,
+source second, so `54 70 00` is `MVN $70,$00` (work RAM into SRAM). The mirror routine at
+`$00:0797` copies the other way with `54 00 70` and validates a slot by comparing
+`$70:09FC,X` with the checksum from `$00:8866` and `$70:09FE,X` with `$CDCD`, which fixes
+the direction beyond doubt.
+
+Per record, three spans are copied out of a `0x80`-stride source record:
+
+| Span | Source | Bytes | Packed destination |
+|---|---|---|---|
+| 1 | `+0x00..+0x07` | 8 | `+0x00..+0x07` |
+| gap | `+0x08..+0x09` | 2 | zero-filled, never saved |
+| 2 | `+0x0A..+0x1D` | 20 | `+0x08..+0x1B` |
+| gap | `+0x1E..+0x25` | 8 | zero-filled, never saved |
+| 3 | `+0x26..+0x46` | 33 | `+0x1C..+0x3C` |
+
+Loop 1 runs 7 records from `$0000` (`LDX #$0000`, counter `#$0006`). Loop 2 runs 24 records
+from `$030A` at the same stride, copying only spans 2 and 3. Both loops call `$8702`
+between spans; that address is a bare `RTS`, so it copies nothing.
+
+Loop 1's seventh record (`$0300`) and loop 2's first (`$030A`) overlap, so the 20- and
+33-byte spans of `$030A` are packed twice. That is what the code does, not a transcription
+slip.
+
+So each record occupies 61 packed bytes (`8 + 20 + 33`). Total written: `7*61 + 24*53` =
+1699 bytes, covering `slot+0x0000..0x06A2`. A final `MVN` copies 508 bytes from
+`$1000..$11FB` to `slot+0x0800`, and the checksum plus `$CDCD` marker go to `slot+0x09FC`
+and `slot+0x09FE`. `slot+0x06A3..0x07FF` stays zero.
+
+**The battle counter is inside a saved span.** `$7E:0096` is record 1 (`$80` base) at
+`+0x16`, inside span 2 (`+0x0A..+0x1D`), which packs to `slot+0x51` (low byte) and
+`slot+0x52` (high byte). The same arithmetic maps roster HP `$7E:008E` (`+0x0E`) to
+`slot+0x0C` and max HP (`+0x10`) to `slot+0x0E`; an independent JP save dump reads
+`32 00` at both of those offsets, which is what validates the packing model.
+
+Consequence for 5.11: the counter is durable, but only through an explicit save. Nothing
+writes SRAM at battle end, so the increment stays in WRAM until the player saves, and a
+game-over clears WRAM before any save can run.
+
+### 5.14 Party battle HP: what writes damage
+
+`$7F:600E` is written by the same interpreter copy opcode that writes the battle counter.
+A halting write breakpoint on `$7F:600E` stops at `$00:E0E2` (`STA [$69]`) with `A=$3B`
+(59), `X=$164F`, and this parameter block:
+
+| Address | Value | Meaning |
+|---|---|---|
+| `$1649` | `$600E` | destination offset |
+| `$164B` | `$7F` | destination bank |
+| `$164C` | `$0004` | length code, not a byte count |
+| `$164E` | `3B 00 00 01` | staged source bytes |
+
+The handler at `$00:E0BB` is `LDA $164B / STA $6B / LDX $1649 / STX $69 / LDA $164C`, then
+it converts the length code: 1-2 copy `code+1` bytes, 3 copies 1, 4 copies 2, and 5 or more
+copy `code-4`. Code 4 is therefore one 16-bit word, and code 3 is the single byte the
+counter uses.
+
+One battle, driven from a fixed savestate, walked `$7F:600E` through 60, 59 (frame 26595),
+58 (27801) and 57 (29523), every store through `$00:E0E2`. The write is script-authored:
+the battle script stages the post-damage word at `$164E` and the copy opcode stores it. No
+dedicated damage routine was found, and none is expected in this engine.
+
+A second writer exists and did not change the value. At frame 33095 a routine running from
+work RAM (`pc $09:1EB4`, which is `$7E:1EB4` code installed at boot) rewrote 57/0 to
+`$7F:600E`. Its role is unestablished, but it carries no damage.
+
+**What is not established.** The copy is generic; it names no damage source. Which script
+stream stages the value, and how the subtraction is expressed in that stream, is not
+resolved.
 
 ## 6. Tier 2: Bugfix
 

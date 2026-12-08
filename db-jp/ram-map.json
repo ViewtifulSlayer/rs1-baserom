@@ -33,7 +33,7 @@
         "The destination is reached by indirection. $1396 holds 0x0096 around the battle end, written at frame 32591 by the same copy routine (pc 0x00E0E4) and touched at 32620 by the increment handler (pc 0x00DE6A).",
         "No routine computes 0x0096: there is no immediate-load of 0x0096 in the ROM and no absolute or long store to 0x0096. The value is script-authored and restored per battle.",
         "The script stream lives in RAM, not ROM: $7F:5800 pointed at $90EC mid-battle and $D7C8 at the counter write.",
-        "Not written to SRAM at battle end; the increment is not persisted until an explicit save. See mappingDebt counter_sram."
+        "Not written to SRAM at battle end; the increment is persisted only when the player saves. The save routine at $00:8654 repacks this word to slot+0x51/+0x52, so a save taken after a win does carry it."
       ]
     },
     {
@@ -130,11 +130,18 @@
       "verifiedBy": [
         "Value match against the battle HUD: the four slots read 0x3C, 0x45, 0x28, 0x28 (60, 69, 40, 40) where the HUD showed 60, 68-69, 40, 40, and the +0x10 words read 60, 70, 40, 40.",
         "Functional confirmation: writing 1 to all four current-HP words produced a party wipe 1,387 frames later, after which the four slots read 0x00.",
-        "Re-read through CPU space at $7F:600E on the field after that battle: 39 00 3C 00, i.e. 57 of 60."
+        "Re-read through CPU space at $7F:600E on the field after that battle: 39 00 3C 00, i.e. 57 of 60.",
+        "Damage write capture: a halting write breakpoint on $7F:600E stopped at $00:E0E2 (STA [$69]) with A=$3B and dest $7F:600E, bank $7F, length code $0004, source $164E = 3B 00 00 01. Driven from one savestate the word walked 60, 59 (frame 26595), 58 (27801) and 57 (29523), every store through that pc."
+      ],
+      "codeRefs": [
+        "0x00E0BB (interpreter copy handler: LDA $164B / STA $6B / LDX $1649 / STX $69 / LDA $164C)",
+        "0x00E0E2 (STA [$69]: the store that lands on $7F:600E)",
+        "0x00E0F1 (second STA [$69], the high byte of the same word)"
       ],
       "notes": [
         "Found through Mesen's linear work-RAM offset 0x1600E, which is CPU $7F:600E, not $7E:1600E. $7E covers linear 0x00000-0x0FFFF and $7F covers 0x10000-0x1FFFF, so offset 0x1600E cannot exist inside a 64 KiB bank.",
-        "The write routine that applies damage has not been located; the field was proven dynamically. See mappingDebt hp_write_routine."
+        "Damage is script-authored, not a dedicated routine: the battle script stages the post-damage word at $164E and the copy opcode stores it. The length at $164C is a code, not a byte count (4 = one 16-bit word).",
+        "A second writer runs from work RAM at $7E:1EB4 and rewrote 57 to the same 57 at frame 33095, so it does not carry damage; its role is unestablished."
       ]
     },
     {
@@ -152,20 +159,10 @@
         "Record layout is the same 0x80 stride and +0x0E/+0x10 offsets as the battle copies, which are confirmed."
       ],
       "notes": [
-        "Observed by value and position, not proven by a write trace. The corresponding offsets inside the save file appear two bytes earlier (+0x0C/+0x0E), so the serialised record is not byte-identical to the RAM record."
+        "Observed by value and position, not proven by a write trace. The save file offsets are two bytes earlier (+0x0C/+0x0E) because the save routine repacks the record: it copies +0x00..+0x07, then +0x0A..+0x1D, then +0x26..+0x46, skipping the two-byte and eight-byte gaps (RUNBOOK 5.13).",
+        "Packed destination for this word is slot+0x0C/+0x0E, which an independent JP save dump confirms by reading 32 00 at both offsets."
       ]
     }
   ],
-  "mappingDebt": [
-    {
-      "id": "hp_write_routine",
-      "question": "Which routine writes party battle HP when damage is applied?",
-      "evidence": "The fields are confirmed and the party wipes when they are set to 1, but no write breakpoint on $7F:600E was captured, so no code address is recorded for the damage path. The earlier search missed them because the fields sit in the $7F half of work RAM and were looked for in a 24-byte window around the HUD values in both banks."
-    },
-    {
-      "id": "counter_sram",
-      "question": "Is the battle counter included in the save block, so that saving after a win persists the increment?",
-      "evidence": "Not established. A write breakpoint over the whole 8 KiB of SRAM counted zero writes across a complete battle and its result screen, so the increment is not persisted automatically. The save path is at 0x008655 onward: at 0x00868E and 0x008698 it uses MVN $70,$00 to copy from work RAM into SRAM, with a 0x0500-byte clear region per slot, a 0x0A00 slot stride and the slot index stored at $70:1E00. Whether the copied chunks cover offset 0x0096 is not proven; the routine copies selected spans rather than one contiguous block, so the answer needs an in-game save followed by an SRAM diff."
-    }
-  ]
+  "mappingDebt": []
 }
