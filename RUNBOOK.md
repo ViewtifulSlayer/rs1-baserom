@@ -738,6 +738,46 @@ page 74 prediction that "every battle entry counts, regardless of win, loss, esc
 item finish" (`references/tigers/module-map.json`, `tiger-074`); the page loses to the
 target ROM under the evidence ladder. Rank will not creep upward from fleeing.
 
+**Party HP fields (verified).** In battle the four party units keep live HP as 16-bit
+little-endian values at `$7E:1600E + $100*n` for n = 0-3, current HP at `+0x0E` and max HP
+at `+0x10` relative to `$7E:16000 + $100*n`. The roster copies sit at `$7E:0000 + $80*n`
+with the same offsets and hold the uninjured value; the `$16xx` copies are the live ones.
+
+Evidence: at the map 15 battle the `$16xx` copies read `3C`, `45`, `28`, `28` against a
+HUD of 60, 68-69, 40, 40, while the roster copies read 60/60, 70/70, 40/40, 40/40. Writing
+`1` to all four current-HP fields produced a party wipe in 1,387 frames, after which the
+copies read `00`. That is a functional confirmation, not just a value match.
+
+**Defeat does not increment it, and does not preserve it either.** With the party at 1 HP
+the battle ended at frame 27428 and the interpreter never wrote `$0096`; the only hits in
+the whole run were the win-path writes recorded above. Instead the clear loop at
+`$00:8191` ran; the store is at `$00:8194`, and the breakpoint reports `pc $00:8198`
+because that is the next instruction:
+
+```text
+$8191  LDA #$0000
+$8194  STA $000000,X
+$8198  INX
+$8199  INX
+$819A  CPX #$1700
+$819D  BNE $008194
+$819F  STA $7F0000
+       ...  MVN $7F,$7F
+```
+
+That zeroes `$0000-$16FF`, the whole block holding `$0096`, then copies `$7F` blocks and
+falls through to the title and name-entry screen. A wipe is therefore a full game-over
+reset, so the counter cannot be read as "unchanged" from RAM: it is cleared and only the
+save file carries the durable value.
+
+Consequence: page 74's claim that every battle entry counts regardless of outcome is
+contradicted on defeat as well as on escape. Neither a lost battle nor a fled one writes
+the counter; only a win does, through the script copy at `$00:E0E4`.
+
+Method caveat: the defeat was induced by writing the party HP fields, not by playing the
+party to death. The branch that executes is the game's own game-over path, but the setup is
+assisted, and the HP write is the only non-game input.
+
 **What is not established.**
 
 - Whether `$7E:0096` drives formation rank or is a parallel "battles resolved" tally.
