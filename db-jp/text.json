@@ -8346,7 +8346,7 @@
     "label": "Country and town symbols",
     "kind": "country-town-symbols",
     "status": "located",
-    "semantics": "16 map pointers to 5-byte country strings and town-symbol records; 7 country records (6 unique labels) and 35 town symbols; country labels decoded, town-symbol identities not assigned",
+    "semantics": "16 map pointers to 5-byte country strings and town-symbol records; 7 country records (6 unique labels) and 35 town symbols; country labels and all 35 town-symbol identities decoded",
     "offset": 819296,
     "offsetHex": "0xC8060",
     "stride": 5,
@@ -8371,6 +8371,288 @@
       "recordLabels": 7,
       "uniqueLabels": 6,
       "note": "Fresh full world map at frame 9769 from the new-game route; the VRAM is byte-identical to the earlier live dump. artifacts/rs1-worldmap.mss remains mislabeled: its frame 2007 is the castle prologue."
+    },
+    "townSymbolIdentities": {
+      "status": "decoded",
+      "method": "paired each 0xC8060 symbol with the same-map 0xC8040 town-overlay block of the same condition and nearest tile position; decoded the block text from the live map font page at VRAM 0x8000, tiles 0x180-0x1FE, with dakuten tile 0x1BF and handakuten tile 0x1BE",
+      "source": "artifacts/rs1-worldmap-vram-fresh-20261208.bin",
+      "sourceSha256": "6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838",
+      "state": "artifacts/rs1-worldmap-fresh-20261208.mss",
+      "stateFrame": 9769,
+      "screenshot": "artifacts/rs1-worldmap-fresh-20261208.png",
+      "screenshotSha256": "45dab1eabb80295fe0526cc0733cc155ec64200048103ed8795b4ba33cf3dfff",
+      "fontPageBase": "0x8000",
+      "dakutenTile": "0x1BF",
+      "handakutenTile": "0x1BE",
+      "pairs": 35,
+      "uniqueLabels": 32,
+      "visiblePairs": [
+        "map 15 symbol 0: クリスタルシティ",
+        "map 15 symbol 3: イスマス",
+        "map 15 symbol 5: エスタミル"
+      ],
+      "note": "Each entry is keyed by the 0xC8060 map and symbol index. pairedBlock is the index of the 16-byte 0xC8040 town block. ムラ and ダンジョン/モンスター are generic map labels; ムラ covers two separate village symbols. オービル is the SFC label; later sources use ヨービル.",
+      "proofSheet": {
+        "path": "artifacts/town-symbol-proof.png",
+        "sha256": "52b07705b52754775def272aae6286f9b29752a948b768816200fc31ffe3e669",
+        "script": "artifacts/render-town-symbol-proof.py",
+        "note": "35 rows: icon tile 0x100+ObjName from fresh VRAM 0x8000, condition/position, identity, pairedBlock and pairedRawHex, and the raw 0xC8060 record. Label text is a readable Japanese-font transcription, not a game-font render; map 15 symbols 0/3/5 are marked as screen-visible."
+      },
+      "gameFontProofSheet": {
+        "path": "artifacts/town-symbol-proof-gamefont.png",
+        "sha256": "5e081c7960c98ffcb39a2aaf973cfa5032a9dd56143864c34635c206811a5d9f",
+        "script": "artifacts/render-town-symbol-proof-gamefont.py",
+        "dakutenTile": "0x1BF",
+        "handakutenTile": "0x1BE",
+        "note": "35 rows: each pairedRawHex byte drawn as tile 0x100+byte; bytes below 0x40 use base 0x100+byte+0x80 plus dakuten tile 0x1BF, and bytes 0x40-0x7F use base 0x100+byte+0x40 plus handakuten tile 0x1BE. The glyph strips are the actual 8x8 VRAM map font; TEXT is a readable gloss."
+      },
+      "records": [
+        {
+          "map": 0,
+          "index": 0,
+          "identity": "メルビル",
+          "pairedBlock": 0,
+          "pairedRawHex": "B1B52AB5"
+        },
+        {
+          "map": 0,
+          "index": 1,
+          "identity": "ゴールドマイン",
+          "pairedBlock": 3,
+          "pairedRawHex": "1EB9B526AE96B8"
+        },
+        {
+          "map": 1,
+          "index": 0,
+          "identity": "ローバーン",
+          "pairedBlock": 2,
+          "pairedRawHex": "B7B929B9B8"
+        },
+        {
+          "map": 1,
+          "index": 1,
+          "identity": "ブルエーレ",
+          "pairedBlock": 4,
+          "pairedRawHex": "2BB598B9B6"
+        },
+        {
+          "map": 1,
+          "index": 2,
+          "identity": "アイアンロック",
+          "pairedBlock": 5,
+          "pairedRawHex": "959695B8B7BC9C"
+        },
+        {
+          "map": 3,
+          "index": 0,
+          "identity": "ゴドンゴ",
+          "pairedBlock": 0,
+          "pairedRawHex": "1E26B81E"
+        },
+        {
+          "map": 3,
+          "index": 1,
+          "identity": "ウェイプ",
+          "pairedBlock": 2,
+          "pairedRawHex": "97BBBA6B"
+        },
+        {
+          "map": 4,
+          "index": 0,
+          "identity": "ジェルトン",
+          "pairedBlock": 1,
+          "pairedRawHex": "20BBB5A6B8"
+        },
+        {
+          "map": 4,
+          "index": 1,
+          "identity": "トマエ火山",
+          "pairedBlock": 2,
+          "pairedRawHex": "A6AE988683"
+        },
+        {
+          "map": 8,
+          "index": 0,
+          "identity": "ウエストエンド",
+          "pairedBlock": 5,
+          "pairedRawHex": "9798A1A698B826"
+        },
+        {
+          "map": 8,
+          "index": 1,
+          "identity": "ムラ",
+          "pairedBlock": 4,
+          "pairedRawHex": "B0B3"
+        },
+        {
+          "map": 8,
+          "index": 2,
+          "identity": "ムラ",
+          "pairedBlock": 3,
+          "pairedRawHex": "B0B3"
+        },
+        {
+          "map": 8,
+          "index": 3,
+          "identity": "ゴドンゴ",
+          "pairedBlock": 1,
+          "pairedRawHex": "108F8E84"
+        },
+        {
+          "map": 8,
+          "index": 4,
+          "identity": "ダンジョン",
+          "pairedBlock": 2,
+          "pairedRawHex": "23B82094B8"
+        },
+        {
+          "map": 8,
+          "index": 5,
+          "identity": "バンパイア",
+          "pairedBlock": 6,
+          "pairedRawHex": "29B8699695"
+        },
+        {
+          "map": 8,
+          "index": 6,
+          "identity": "ジュエルビースト",
+          "pairedBlock": 0,
+          "pairedRawHex": "20BD98B52AB9A1A6"
+        },
+        {
+          "map": 9,
+          "index": 0,
+          "identity": "タルミッタ",
+          "pairedBlock": 4,
+          "pairedRawHex": "A3B5AFBCA3"
+        },
+        {
+          "map": 9,
+          "index": 1,
+          "identity": "ドラドール",
+          "pairedBlock": 2,
+          "pairedRawHex": "26B326B9B5"
+        },
+        {
+          "map": 9,
+          "index": 2,
+          "identity": "アサシンギルド",
+          "pairedBlock": 5,
+          "pairedRawHex": "959FA0B81BB526"
+        },
+        {
+          "map": 9,
+          "index": 3,
+          "identity": "エスタミル",
+          "pairedBlock": 1,
+          "pairedRawHex": "98A1A3AFB5"
+        },
+        {
+          "map": 11,
+          "index": 0,
+          "identity": "ミルザブール",
+          "pairedBlock": 1,
+          "pairedRawHex": "AFB51F2BB9B5"
+        },
+        {
+          "map": 11,
+          "index": 1,
+          "identity": "オイゲンシュタット",
+          "pairedBlock": 5,
+          "pairedRawHex": "99961DB8A0BDA3BCA6"
+        },
+        {
+          "map": 11,
+          "index": 2,
+          "identity": "バイゼルハイム",
+          "pairedBlock": 3,
+          "pairedRawHex": "299622B5A996B0"
+        },
+        {
+          "map": 11,
+          "index": 3,
+          "identity": "モンスター",
+          "pairedBlock": 2,
+          "pairedRawHex": "B2B8A1A3B9"
+        },
+        {
+          "map": 11,
+          "index": 4,
+          "identity": "コンスタンツ",
+          "pairedBlock": 4,
+          "pairedRawHex": "9EB8A1A3B8A4"
+        },
+        {
+          "map": 11,
+          "index": 5,
+          "identity": "テオドール",
+          "pairedBlock": 6,
+          "pairedRawHex": "A59926B9B5"
+        },
+        {
+          "map": 13,
+          "index": 0,
+          "identity": "ノースポイント",
+          "pairedBlock": 0,
+          "pairedRawHex": "A8B9A16D96B8A6"
+        },
+        {
+          "map": 14,
+          "index": 0,
+          "identity": "ウロ",
+          "pairedBlock": 3,
+          "pairedRawHex": "97B7"
+        },
+        {
+          "map": 14,
+          "index": 1,
+          "identity": "オールドキャッスル",
+          "pairedBlock": 2,
+          "pairedRawHex": "99B9B5269B93BCA1B5"
+        },
+        {
+          "map": 15,
+          "index": 0,
+          "identity": "クリスタルシティ",
+          "pairedBlock": 2,
+          "pairedRawHex": "9CB4A1A3B5A0A5BA"
+        },
+        {
+          "map": 15,
+          "index": 1,
+          "identity": "アルツール",
+          "pairedBlock": 4,
+          "pairedRawHex": "95B5A4B9B5"
+        },
+        {
+          "map": 15,
+          "index": 2,
+          "identity": "オービル",
+          "pairedBlock": 6,
+          "pairedRawHex": "99B92AB5"
+        },
+        {
+          "map": 15,
+          "index": 3,
+          "identity": "イスマス",
+          "pairedBlock": 5,
+          "pairedRawHex": "96A1AEA1"
+        },
+        {
+          "map": 15,
+          "index": 4,
+          "identity": "スカーブ山",
+          "pairedBlock": 1,
+          "pairedRawHex": "A19AB92B83"
+        },
+        {
+          "map": 15,
+          "index": 5,
+          "identity": "エスタミル",
+          "pairedBlock": 7,
+          "pairedRawHex": "98A1A3AFB5"
+        }
+      ]
     },
     "pointerTable": {
       "offset": 819296,

@@ -331,6 +331,61 @@ export function checkCountryTownSymbols(inventory, size, target) {
     }
   }
 
+  const identities = inventory.townSymbolIdentities;
+  if (!identities || typeof identities !== 'object' || Array.isArray(identities)) {
+    errors.push(`${label}.townSymbolIdentities must be an object.`);
+  } else {
+    if (identities.status !== 'decoded') errors.push(`${label}.townSymbolIdentities.status must be "decoded".`);
+    if (!/^[0-9a-f]{64}$/i.test(identities.sourceSha256 ?? '')) {
+      errors.push(`${label}.townSymbolIdentities.sourceSha256 is not a SHA-256.`);
+    }
+    if (identities.stateFrame !== 9769) errors.push(`${label}.townSymbolIdentities.stateFrame must be 9769.`);
+    if (identities.pairs !== 35) errors.push(`${label}.townSymbolIdentities.pairs must be 35.`);
+    const identityRecords = Array.isArray(identities.records) ? identities.records : [];
+    if (identityRecords.length !== 35) {
+      errors.push(`${label}.townSymbolIdentities.records must have 35 entries.`);
+    }
+    const seen = new Set();
+    const labels = new Set();
+    for (const [index, entry] of identityRecords.entries()) {
+      const prefix = `${label}.townSymbolIdentities.records[${index}]`;
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        errors.push(`${prefix} must be an object.`);
+        continue;
+      }
+      if (!Number.isInteger(entry.map) || !mapByIndex.has(entry.map)) {
+        errors.push(`${prefix}.map is not a valid map index.`);
+        continue;
+      }
+      const map = mapByIndex.get(entry.map);
+      if (!Number.isInteger(entry.index) || entry.index < 0 || entry.index >= map.records) {
+        errors.push(`${prefix}.index is outside map ${entry.map}.`);
+        continue;
+      }
+      const key = `${entry.map}:${entry.index}`;
+      if (seen.has(key)) errors.push(`${prefix} duplicates symbol ${key}.`);
+      seen.add(key);
+      if (typeof entry.identity !== 'string' || entry.identity.length === 0) {
+        errors.push(`${prefix}.identity must be a non-empty string.`);
+      } else {
+        labels.add(entry.identity);
+      }
+      if (!Number.isInteger(entry.pairedBlock) || entry.pairedBlock < 0 || entry.pairedBlock > 63) {
+        errors.push(`${prefix}.pairedBlock must be an integer from 0 to 63.`);
+      }
+      if (typeof entry.pairedRawHex !== 'string' || !/^[0-9A-F]+$/i.test(entry.pairedRawHex) || entry.pairedRawHex.length % 2 !== 0) {
+        errors.push(`${prefix}.pairedRawHex is not an even-length hex string.`);
+      }
+    }
+    if (Number.isInteger(identities.uniqueLabels) && labels.size !== identities.uniqueLabels) {
+      errors.push(`${label}.townSymbolIdentities.uniqueLabels is ${identities.uniqueLabels}, but ${labels.size} unique labels are recorded.`);
+    }
+    for (const record of records.filter((candidate) => candidate?.type === 'symbol')) {
+      const key = `${record.map}:${record.index}`;
+      if (!seen.has(key)) errors.push(`${label}.townSymbolIdentities is missing symbol ${key}.`);
+    }
+  }
+
   const declaredEmpty = Array.isArray(inventory.emptyMaps) ? inventory.emptyMaps : [];
   const computedEmpty = maps.filter((map) => map?.records === 0).map((map) => map.map);
   if (declaredEmpty.length !== computedEmpty.length || declaredEmpty.some((value, index) => value !== computedEmpty[index])) {

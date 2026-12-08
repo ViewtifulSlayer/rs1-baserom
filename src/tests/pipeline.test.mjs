@@ -605,6 +605,46 @@ test('0xC8060 country/town-symbol inventory matches the JP ROM', { skip: !exists
   assert.equal(inventory.countryLabelDecode.recordLabels, 7);
   assert.equal(inventory.countryLabelDecode.uniqueLabels, 6);
 
+  const identities = inventory.townSymbolIdentities;
+  assert.equal(identities.status, 'decoded');
+  assert.equal(identities.pairs, 35);
+  assert.equal(identities.uniqueLabels, 32);
+  assert.equal(identities.sourceSha256, '6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838');
+  const identityBySymbol = new Map(identities.records.map((entry) => [`${entry.map}:${entry.index}`, entry]));
+  assert.equal(identityBySymbol.size, 35);
+  for (const record of inventory.records.filter((candidate) => candidate.type === 'symbol')) {
+    const entry = identityBySymbol.get(`${record.map}:${record.index}`);
+    assert.ok(entry, `symbol ${record.map}:${record.index} should have an identity`);
+    assert.equal(typeof entry.identity, 'string');
+    assert.ok(entry.identity.length > 0);
+  }
+  assert.equal(identityBySymbol.get('0:0').identity, 'メルビル');
+  assert.equal(identityBySymbol.get('8:5').identity, 'バンパイア');
+  assert.equal(identityBySymbol.get('11:1').identity, 'オイゲンシュタット');
+  assert.equal(identityBySymbol.get('11:5').identity, 'テオドール');
+  assert.equal(identityBySymbol.get('14:1').identity, 'オールドキャッスル');
+  assert.equal(identityBySymbol.get('15:0').identity, 'クリスタルシティ');
+  assert.equal(identityBySymbol.get('15:3').identity, 'イスマス');
+  assert.equal(identityBySymbol.get('15:5').identity, 'エスタミル');
+
+  for (const entry of identityBySymbol.values()) {
+    const pointer = rom.readUInt16LE(0xC8040 + entry.map * 2);
+    let offset = 0xC0000 + pointer;
+    let block = 0;
+    let found = null;
+    while (rom[offset] !== 0xFF) {
+      if (block === entry.pairedBlock) {
+        const raw = rom.subarray(offset + 4, offset + 14);
+        const end = raw.indexOf(0xFF);
+        found = raw.subarray(0, end < 0 ? raw.length : end).toString('hex').toUpperCase();
+        break;
+      }
+      offset += 16;
+      block += 1;
+    }
+    assert.equal(found, entry.pairedRawHex, `paired town block for symbol ${entry.map}:${entry.index}`);
+  }
+
   const pointers = Array.from({ length: 16 }, (_, map) => rom.readUInt16LE(0xC8060 + map * 2));
   assert.deepEqual(pointers, inventory.maps.map((entry) => entry.pointer));
 

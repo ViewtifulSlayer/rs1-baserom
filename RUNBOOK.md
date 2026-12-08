@@ -1,6 +1,6 @@
 # RS1 Baserom Runbook
 
-Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and five proven text families (JP monster, item and town; EN monster and item). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json` with its seven country labels decoded. The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
+Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and five proven text families (JP monster, item and town; EN monster and item). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json` with its seven country labels and all 35 town-symbol identities decoded. The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
 
 This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
 
@@ -274,7 +274,7 @@ Current state: `located` for both targets. The Tier 1 text criterion passes.
 | `en` | `en-monster-names` | `0x10A400`-`0x10AFFF` | 192 x 16 B | 192 non-empty, 3 full | `ddst-latin` |
 | `en` | `en-item-technique-names` | `0x108000`-`0x109F7F` | 504 x 16 B | 471 non-empty, 33 empty, 11 full | `ddst-latin` |
 
-The structurally verified `0xC8060` inventory is recorded separately under `countryTownSymbols`: 16 map pointers, 42 five-byte records (7 country strings and 35 town symbols); the country labels are decoded and the town-symbol identities remain unassigned.
+The structurally verified `0xC8060` inventory is recorded separately under `countryTownSymbols`: 16 map pointers, 42 five-byte records (7 country strings and 35 town symbols); the country labels and all 35 town-symbol identities are decoded.
 
 The two monster tables align slot for slot. Both have 192 non-empty slots. The JP table has 9 `0x3F`-prefixed kanji pairs, and the EN table gives the translated name for every slot. Examples: slot 0 is `6B E8 72` / "Zombie"; slot 157 is `3F 4E 3F 4D 3F 74` / "Imperial Soldier"; slot 186 is `3F 32 3F 33` / "Giant". The full crib list is in `db-jp/text.json` and `db-en/text.json`.
 
@@ -324,7 +324,7 @@ Completed text targets:
 Remaining text work is content-level, not Tier 1 gating:
 
 - Assign the JP town tile identities if decoded names are needed. The town strings use a separate tile page, so do not assume the name-page glyph map applies. The fonts are compressed in ROM, so that page has to be read from a live map screen that is displaying labels; the original capture and contact-sheet scripts are not retained, so a fresh VRAM capture is required.
-- The separate 5-byte country/town-symbol family at `0xC8060` is structurally verified: 16 pointers, 42 records (7 country strings, 35 town symbols), recorded under `countryTownSymbols` in `db-jp/text.json`; country labels decoded, town-symbol identities not decoded. See 5.10.
+- The separate 5-byte country/town-symbol family at `0xC8060` is structurally verified: 16 pointers, 42 records (7 country strings, 35 town symbols), recorded under `countryTownSymbols` in `db-jp/text.json`; country labels and all 35 town-symbol identities decoded. See 5.10.
 - The Tier 1 gate requires at least one family per target with `roundTrip: true` and matching source/encoded hashes; both targets exceed that.
 
 ### 5.6 Tiger's Nest manifest
@@ -393,24 +393,64 @@ Two text-adjacent items sit outside the Tier 1 gate.
 reads the map number from `$1681`, indexes 16 little-endian word pointers at `$198060`
 (`0xC8060`), then walks 5-byte records at file offset `0xC0000 + pointer` (bank `$19`
 exposes ROM from `$8000`, so do not use `0xC8000 + pointer`). Record layout: `+0` is
-`0xFF` at end of list, `0xFE` starts a country string, any other value is a town-symbol
-condition mask; `+1` is the character count or mask; `+2` is tile H; `+3` is tile V;
-`+4` is ObjName, the OAM tile base.
+`0xFF` at end of list, `0xFE` starts a country string, and any other value is a
+town-symbol selector; `+1` is the character count for a country or the condition mask
+for a town symbol; `+2` is tile H; `+3` is tile V; `+4` is ObjName, the OAM icon tile
+base for a town symbol or the text tile base for a country.
 
 JP v1.1 holds 42 records across the 16 maps: 7 country strings and 35 town symbols.
 Maps 2, 5, 6, 7 and 10 are empty; maps 0 and 1 share a byte-identical country record.
-The structure is verified; the seven country labels are decoded and the 35 town-symbol
-glyph identities are not. The `+4` byte is already an OAM tile number, so do not decode
-it with `rs1-kana-kanji`; read the page from VRAM at `0x100 + ObjName`. Each country
-character is 8x16: the first N tiles form the top row and the next N form the bottom row
-(2N tiles per string). The family is recorded under `countryTownSymbols` in
-`db-jp/text.json` with the 42-record inventory; the country labels are decoded and the
-town-symbol identities remain unassigned.
+The structure is verified, and all 35 town-symbol identities are decoded in
+`countryTownSymbols.townSymbolIdentities`. Each symbol was paired with the `0xC8040`
+town-overlay block on the same map and condition whose tile position is nearest; the
+block's 10-byte string was decoded with the live map font page (VRAM `0x8000`, tiles
+`0x180`-`0x1FE`, dakuten `0x1BF`, handakuten `0x1BE`). The `+4` byte is not a text code:
+it is an OAM icon tile (`0x7D`-`0x7F`), so do not apply `rs1-kana-kanji` to it. The
+direct screen check is map 15, where the fresh world map displays `クリスタルシティ` at
+symbol 0, `イスマス` at 3 and `エスタミル` at 5; all three pairings match. Country text is
+8x16: the first N tiles at `0x100 + ObjName` form the top row and the next N form the
+bottom row (2N tiles per string). The full pair list, including the paired block index
+and raw block text, is in `db-jp/text.json`.
 
 The seven records decode as: `エスタミル` (maps 0 and 1), `クリスタルシティ` (map 8),
 `イスマス王国。` (map 9), `タルミッタ王国` (map 11), `サラマンダー王国。` (map 12) and
 `ローザリア。` (map 15). The stored character counts include the trailing `。` where
 present; every decoded text length matches its stored count.
+
+The 35 identities, in symbol-index order per map, are:
+
+| Map | Town-symbol identities |
+|---|---|
+| 0 | メルビル; ゴールドマイン |
+| 1 | ローバーン; ブルエーレ; アイアンロック |
+| 3 | ゴドンゴ; ウェイプ |
+| 4 | ジェルトン; トマエ火山 |
+| 8 | ウエストエンド; ムラ; ムラ; ゴドンゴ; ダンジョン; バンパイア; ジュエルビースト |
+| 9 | タルミッタ; ドラドール; アサシンギルド; エスタミル |
+| 11 | ミルザブール; オイゲンシュタット; バイゼルハイム; モンスター; コンスタンツ; テオドール |
+| 13 | ノースポイント |
+| 14 | ウロ; オールドキャッスル |
+| 15 | クリスタルシティ; アルツール; オービル; イスマス; スカーブ山; エスタミル |
+
+`ムラ` is a generic village label and covers two separate map-8 symbols. Maps absent
+from the table have no town symbols.
+
+The rendered proof sheet is `artifacts/town-symbol-proof.png` (SHA-256
+`52b07705b52754775def272aae6286f9b29752a948b768816200fc31ffe3e669`), generated by
+`artifacts/render-town-symbol-proof.py`. It shows each row's `+4` icon tile, condition
+and tile position, assigned identity, paired `0xC8040` block and both raw byte strings;
+the three map-15 rows visible on the fresh world map are marked. The label text is a
+readable Japanese-font transcription, not a game-font render, so use the proof sheet
+for the pair audit and the raw block bytes for glyph work.
+
+The game-font proof is `artifacts/town-symbol-proof-gamefont.png` (SHA-256
+`5e081c7960c98ffcb39a2aaf973cfa5032a9dd56143864c34635c206811a5d9f`), generated by
+`artifacts/render-town-symbol-proof-gamefont.py`. It draws each `pairedRawHex` byte as
+tile `0x100 + byte`. A byte below `0x40` uses base tile `0x100 + byte + 0x80` plus
+dakuten tile `0x1BF`; a byte in `0x40`-`0x7F` uses base tile `0x100 + byte + 0x40`
+plus handakuten tile `0x1BE`. The glyph strips are the actual 8x8 VRAM map font; the
+`TEXT` column is a readable gloss. The map-15 strips match the labels visible on the
+fresh world map.
 
 The fresh state `artifacts/rs1-worldmap-fresh-20261208.mss` is a correctly labeled full
 world map at frame 9769 from the new-game route. Its VRAM dump
