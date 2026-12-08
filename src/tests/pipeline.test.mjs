@@ -530,6 +530,64 @@ test('rs1-kana-kanji resolves the 504-slot item and technique table', {
   }
 });
 
+test('0xC8060 country/town-symbol inventory matches the JP ROM', { skip: !existsSync(jpRomPath) }, () => {
+  const rom = readFileSync(jpRomPath);
+  const inventory = loadTextMap('jp').countryTownSymbols;
+  assert.ok(inventory, 'JP text map should record countryTownSymbols');
+  assert.equal(inventory.id, 'jp-country-town-symbols');
+  assert.equal(inventory.kind, 'country-town-symbols');
+  assert.equal(inventory.status, 'located');
+  assert.equal(inventory.offset, 0xC8060);
+  assert.equal(inventory.stride, 5);
+  assert.equal(inventory.pointerTable.offset, 0xC8060);
+  assert.equal(inventory.pointerTable.count, 16);
+  assert.equal(inventory.pointerTable.entrySize, 2);
+  assert.equal(inventory.pointerTable.base, 0xC0000);
+  assert.equal(inventory.maps.length, 16);
+  assert.equal(inventory.records.length, 42);
+  assert.equal(inventory.countryCount, 7);
+  assert.equal(inventory.symbolCount, 35);
+  assert.deepEqual(inventory.emptyMaps, [2, 5, 6, 7, 10]);
+
+  const pointers = Array.from({ length: 16 }, (_, map) => rom.readUInt16LE(0xC8060 + map * 2));
+  assert.deepEqual(pointers, inventory.maps.map((entry) => entry.pointer));
+
+  const parsed = [];
+  for (const [map, pointer] of pointers.entries()) {
+    let offset = 0xC0000 + pointer;
+    let index = 0;
+    while (rom[offset] !== 0xFF) {
+      parsed.push({ map, index, offset, raw: rom.subarray(offset, offset + 5) });
+      index += 1;
+      offset += 5;
+    }
+  }
+  assert.equal(parsed.length, 42);
+  assert.deepEqual(parsed.map((entry) => entry.offset), inventory.records.map((entry) => entry.offset));
+  assert.deepEqual(
+    parsed.map((entry) => entry.raw.toString('hex').toUpperCase()),
+    inventory.records.map((entry) => entry.rawHex)
+  );
+
+  const countries = parsed.filter((entry) => entry.raw[0] === 0xFE);
+  const symbols = parsed.filter((entry) => entry.raw[0] !== 0xFE);
+  assert.equal(countries.length, 7);
+  assert.equal(symbols.length, 35);
+
+  const countryAt = (map) => countries.find((entry) => entry.map === map).raw.toString('hex').toUpperCase();
+  assert.equal(countryAt(0), countryAt(1));
+  assert.equal(countryAt(0), 'FE0509092C');
+  assert.equal(countryAt(12), 'FE09080D00');
+
+  // The old session log said every town symbol used ObjName 125 or 126. Map 4
+  // has one at 127, so pin the actual distribution.
+  const objNames = new Map();
+  for (const entry of symbols) {
+    objNames.set(entry.raw[4], (objNames.get(entry.raw[4]) ?? 0) + 1);
+  }
+  assert.deepEqual([...objNames.entries()].sort((a, b) => a[0] - b[0]), [[125, 24], [126, 10], [127, 1]]);
+});
+
 test('canonical charset matches every JP family glyph map', () => {
   const canonical = readJson(join(ROOT, 'db-jp', 'charset', 'rs1-kana-kanji.json'));
   const jp = loadTextMap('jp');

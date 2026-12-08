@@ -1,6 +1,6 @@
 # RS1 Baserom Runbook
 
-Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and five proven text families (JP monster, item and town; EN monster and item). The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
+Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and five proven text families (JP monster, item and town; EN monster and item). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json`. The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
 
 This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
 
@@ -274,6 +274,8 @@ Current state: `located` for both targets. The Tier 1 text criterion passes.
 | `en` | `en-monster-names` | `0x10A400`-`0x10AFFF` | 192 x 16 B | 192 non-empty, 3 full | `ddst-latin` |
 | `en` | `en-item-technique-names` | `0x108000`-`0x109F7F` | 504 x 16 B | 471 non-empty, 33 empty, 11 full | `ddst-latin` |
 
+The structurally verified `0xC8060` inventory is recorded separately under `countryTownSymbols`: 16 map pointers, 42 five-byte records (7 country strings and 35 town symbols), identities unassigned.
+
 The two monster tables align slot for slot. Both have 192 non-empty slots. The JP table has 9 `0x3F`-prefixed kanji pairs, and the EN table gives the translated name for every slot. Examples: slot 0 is `6B E8 72` / "Zombie"; slot 157 is `3F 4E 3F 4D 3F 74` / "Imperial Soldier"; slot 186 is `3F 32 3F 33` / "Giant". The full crib list is in `db-jp/text.json` and `db-en/text.json`.
 
 The JP item family is the counterpart of the EN 504-slot table at `0x108000`. It is a shared name table, not item-only: slots `0xCA` and above are locations. The shared name-page map decodes 471 non-empty slots and leaves 33 empty; the decoded table is in `db-jp/item-technique-names.json`, aligned slot for slot with the EN names. Cribs cover slots 0-2 (レイピア, エストック, ヴェルニーレイピア), `0x80`-`0x89` (リングメイル through 死の鎧), `0xB0`-`0xC9` (デステニィストーン through フロンティア) and `0xDB` (アイテム219). Where the ROM stores a kana reading (きのたて, きずぐすり, せきかをとく, 死のよろい), the crib keeps the ROM text and records the guide spelling in `guideText`.
@@ -322,7 +324,7 @@ Completed text targets:
 Remaining text work is content-level, not Tier 1 gating:
 
 - Assign the JP town tile identities if decoded names are needed. The town strings use a separate tile page, so do not assume the name-page glyph map applies. The fonts are compressed in ROM, so that page has to be read from a live map screen that is displaying labels; the original capture and contact-sheet scripts are not retained, so a fresh VRAM capture is required.
-- The separate 5-byte country/town-symbol family at `0xC8060` is structurally verified: 16 pointers, 42 records (7 country strings, 35 town symbols), identities not decoded and not yet recorded in `db-jp/text.json`. See 5.10.
+- The separate 5-byte country/town-symbol family at `0xC8060` is structurally verified: 16 pointers, 42 records (7 country strings, 35 town symbols), recorded under `countryTownSymbols` in `db-jp/text.json`; identities not decoded. See 5.10.
 - The Tier 1 gate requires at least one family per target with `roundTrip: true` and matching source/encoded hashes; both targets exceed that.
 
 ### 5.6 Tiger's Nest manifest
@@ -397,8 +399,9 @@ JP v1.1 holds 42 records across the 16 maps: 7 country strings and 35 town symbo
 Maps 2, 5, 6, 7 and 10 are empty; maps 0 and 1 share a byte-identical country record.
 The structure is verified, the glyph identities are not. The `+4` byte is already an
 OAM tile number, so do not decode it with `rs1-kana-kanji`; read the page from VRAM at
-`0x100 + ObjName`, using 2N consecutive tiles per country string. The family is not yet
-recorded in `db-jp/text.json`.
+`0x100 + ObjName`, using 2N consecutive tiles per country string. The family is
+recorded under `countryTownSymbols` in `db-jp/text.json` with the 42-record inventory;
+the glyph identities remain unassigned.
 
 `0xC8060` follows the 16 town-block pointers at `0xC8040`. Any edit to one table must
 preserve the other.
