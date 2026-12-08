@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 1,
+  "title": "Tiger's Nest page-to-module reference index",
+  "purpose": "Map each captured guide page to the module it supports and the falsifiable prediction it gives us. The guide supplies the model and the test oracles; the ROM supplies every address and encoding.",
+  "source": {
+    "manifest": "references/tigers/index.json",
+    "corpus": "projects/current/rs-guide-english/docs/romancing-tigers-nest/",
+    "variants": {
+      "raw": "Japanese capture",
+      "google-translate": "machine translation, readable but terminologically unreliable"
+    },
+    "note": "The corpus is not in references/tigers/. That directory holds the generated manifest only."
+  },
+  "rules": [
+    "Never treat a page as an offset. Pages describe behavior and values, not ROM locations.",
+    "Mine the page into predictions before tracing a subsystem, then test the predictions against the ROM.",
+    "A prediction that fails on the target ROM outranks the page; record the contradiction in references/patches/inventory.json.",
+    "Machine-translated names are wrong often enough to mislead. Confirm any proper noun against db-jp or the ROM before using it.",
+    "The English release has no guide coverage. Every prediction is JP-only until checked on the EN target."
+  ],
+  "moduleKeys": {
+    "fixes": "Tier 2 bugfix",
+    "qol": "Tier 3 convenience, including debug aids",
+    "restoration-core": "Tier 4 unused content",
+    "restoration-world": "Tier 4 world and event restoration",
+    "restoration-magic": "Tier 4 magic restoration",
+    "systems": "Tier 5 save and progression systems",
+    "protagonists": "Tier 5 B-side protagonists",
+    "minstrel": "Tier 5 Minstrel Song reimagining",
+    "economy": "Tier 5 economy",
+    "randomizer": "Tier 5 randomizer, reference only"
+  },
+  "entries": [
+    {
+      "id": "tiger-074",
+      "page": 74,
+      "category": "progression",
+      "titleEn": "Progression - Battles and Time Elapsed",
+      "modules": ["qol", "systems", "restoration-world"],
+      "status": "mined",
+      "predictions": [
+        {
+          "statement": "The battle count is a 16-bit value counted from 0 to 65535 and wraps to 0 at 65536.",
+          "test": "A candidate word must step by exactly 1 per battle entry and must be 0 after a 65536th entry."
+        },
+        {
+          "statement": "Starting counts are per protagonist: Alberto 0, Jamil 80, Gray 48, Hawk 32, Aisha 64, Claudia 64, Barbara 64, Shif 0.",
+          "test": "A fresh save per protagonist must read the listed value at the same address. One mismatch kills the candidate."
+        },
+        {
+          "statement": "Every battle entry counts, regardless of win, loss, escape or item finish.",
+          "test": "Fleeing a battle must increment the candidate exactly as winning does."
+        },
+        {
+          "statement": "There are 256 time stages, 00-FF, each with a battle threshold; a check advances to the stage just before the first threshold greater than the current count.",
+          "test": "A monotonic 256-entry threshold table must exist in ROM, and writes to the counter must reproduce the documented stage transitions."
+        },
+        {
+          "statement": "From stage 62 no threshold exceeds 32639, so a check in the 32640-65535 range never stops and the game freezes.",
+          "test": "The table's maximum from index 0x62 onward must be 32639. This validates a found table cheaply."
+        },
+        {
+          "statement": "Alberto's Siliryfuzz event resets the count to 0.",
+          "test": "The event path must write zero to the counter address."
+        },
+        {
+          "statement": "Time checks occur at a fixed list of map exits, event steps and specific battles.",
+          "test": "Each listed point is a breakpoint site that should read the counter."
+        }
+      ]
+    },
+    {
+      "id": "tiger-054",
+      "page": 54,
+      "category": "data",
+      "titleEn": "Monster Formation - Inorganic Composition",
+      "modules": ["qol", "systems", "randomizer"],
+      "status": "mined",
+      "predictions": [
+        {
+          "statement": "Enemy formations are organized as levels L0 through L22, one ladder per monster type.",
+          "test": "A rank value selects one level row; a 23-entry ladder should exist per type in ROM."
+        },
+        {
+          "statement": "Each monster in a level carries an appearance frequency graded 1-9, A-F, with F guaranteed.",
+          "test": "Frequency nibbles should be a single hex digit per entry, and a slot marked F must appear in every roll."
+        },
+        {
+          "statement": "Page 74 states the battle count changes the level of enemy formations that appear.",
+          "test": "Writing the counter to different bands in the emulator must change the level row used in the same area."
+        }
+      ],
+      "openQuestions": [
+        "The corpus does not state the battle-count thresholds that select a level. Resolve from ROM, not from the page."
+      ]
+    },
+    {
+      "id": "tiger-100",
+      "page": 100,
+      "category": "data",
+      "titleEn": "Monster Formation - Enemy Ability Score Calculation",
+      "modules": ["systems", "randomizer"],
+      "status": "mined",
+      "predictions": [
+        {
+          "statement": "Monster stats derive from a per-type letter-grade coefficient table rather than per-monster constants alone.",
+          "test": "Two monsters of the same type and level should differ only by their individual modifiers."
+        }
+      ],
+      "caveats": [
+        "The translated column headers are unreliable; re-read the Japanese table before using specific columns."
+      ]
+    },
+    {
+      "id": "tiger-117",
+      "page": 117,
+      "category": "progression",
+      "titleEn": "Enemy Symbol Placement I",
+      "modules": ["qol", "restoration-world"],
+      "status": "mined",
+      "predictions": [
+        {
+          "statement": "Enemy symbols have exactly four movement behaviors: immovable, random, following, vague.",
+          "test": "A per-symbol byte should take four distinct values, and forcing each value must reproduce the described motion."
+        },
+        {
+          "statement": "Following moves only toward the protagonist on each axis and never reverses; vague wanders while approaching.",
+          "test": "Observation against a forced value distinguishes following from vague without ambiguity."
+        },
+        {
+          "statement": "Per-map placement tables give symbol counts and speeds, and some symbols appear only at a specific event stage.",
+          "test": "Frontier symbols marked B-E must be absent before that stage and present after it."
+        }
+      ]
+    },
+    {
+      "id": "tiger-118",
+      "page": 118,
+      "category": "progression",
+      "titleEn": "Enemy Placement II",
+      "modules": ["qol", "restoration-world"],
+      "status": "mined",
+      "predictions": [
+        {
+          "statement": "Placement and behavior tables continue per area, including event-only symbols such as fake Theodore.",
+          "test": "Event-only symbols must be absent from the normal spawn list and appear only through the event path."
+        }
+      ]
+    },
+    {
+      "id": "tiger-051",
+      "page": 51,
+      "category": "data",
+      "titleEn": "Combat Related - Enemies",
+      "modules": ["fixes", "systems"],
+      "status": "mined",
+      "predictions": [
+        {
+          "statement": "An enemy flees only when it has no non-magic attack and all magic power categories are zero.",
+          "test": "A forced zero on all magic pools plus no equipped weapon must produce fled enemies."
+        },
+        {
+          "statement": "Enemy illusion and magic maximum MP are not initialized at battle start, which is why those spells ignore magic power.",
+          "test": "The battle-init path should write maxima for the other categories but not these two; Saruin is the exception at 255."
+        },
+        {
+          "statement": "Multi-attack order is fixed per monster, not random.",
+          "test": "Repeated turns of the same monster must show the same sequence."
+        }
+      ]
+    },
+    {
+      "id": "tiger-032",
+      "page": 32,
+      "category": "data",
+      "titleEn": "Rate Related",
+      "modules": ["restoration-magic", "fixes"],
+      "status": "mined",
+      "predictions": [
+        {
+          "statement": "Each character carries a live combat status and a zeroed reserve combat status; a substitute swaps them.",
+          "test": "Two adjacent status blocks per character, one zeroed, must swap on summon."
+        },
+        {
+          "statement": "Transformation status restores the reserve block when the substitute falls.",
+          "test": "Clearing the status first must leave the substitute's zeros in place, which the page reports as a full-body rapier."
+        }
+      ]
+    },
+    {
+      "id": "tiger-012",
+      "page": 12,
+      "category": "data",
+      "titleEn": "Monsters - Inorganic System",
+      "modules": ["systems", "randomizer"],
+      "status": "mined",
+      "predictions": [
+        {
+          "statement": "Each monster record carries HP, six physical stats, eight resistances and gold.",
+          "test": "A record layout candidate must place HP as a paired current/max word, as the page prints it."
+        }
+      ]
+    },
+    {
+      "id": "tiger-081",
+      "page": 81,
+      "category": "data",
+      "titleEn": "Sub Character Initial Stats",
+      "modules": ["protagonists"],
+      "status": "mined",
+      "predictions": [
+        {
+          "statement": "Every recruitable sub character has a fixed initial stat block.",
+          "test": "Cross-check each decoded record against db-common characters seed; a mismatch is a decode error, not a guide error."
+        }
+      ]
+    },
+    {
+      "id": "tiger-082",
+      "page": 82,
+      "category": "data",
+      "titleEn": "Protagonist Initial Stats",
+      "modules": ["protagonists"],
+      "status": "mined",
+      "predictions": [
+        {
+          "statement": "Protagonist age and gender gate events and starting stats.",
+          "test": "Two protagonists with the same parent occupation must differ only by the documented personal values."
+        },
+        {
+          "statement": "Left-handed characters deal slightly less physical damage and have slightly lower physical accuracy; a left-handed weapon adds attack power for a left-handed user.",
+          "test": "Damage and hit-rate comparisons on the same weapon and stats, varying only handedness."
+        },
+        {
+          "statement": "Initial stats, equipment, starting magic and growth rates come from the chosen parents, with the opposite-sex parent weighted more.",
+          "test": "The parent occupation table must reproduce observed initial stats for a known parent pair."
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "tiger-data-tables",
+      "pages": [1, 2, 3, 4, 5, 6, 9, 11, 112],
+      "label": "Attributes, weapons, techniques, items, magic, armor",
+      "modules": ["economy", "restoration-magic", "systems", "protagonists"],
+      "status": "indexed",
+      "use": "Cross-check decoded name and stat tables; the pages are JP-only and use community terminology."
+    },
+    {
+      "id": "tiger-monster-stats",
+      "pages": [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+      "label": "Per-type monster stat blocks",
+      "modules": ["systems", "randomizer"],
+      "status": "indexed",
+      "use": "Validate a monster record decoder against printed HP, stats, resistances and gold."
+    },
+    {
+      "id": "tiger-combat-calc",
+      "pages": [28, 29, 31, 33, 35, 36, 38, 72, 73],
+      "label": "Damage, technique and persistence formulas",
+      "modules": ["systems", "fixes"],
+      "status": "indexed",
+      "use": "Predicted formula terms and rounding for a reimplementation; verify each term against the ROM before adopting."
+    },
+    {
+      "id": "tiger-formations",
+      "pages": [55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 75, 76, 77, 79],
+      "label": "Enemy formation ladders by type",
+      "modules": ["qol", "systems", "randomizer"],
+      "status": "partially-mined",
+      "use": "Page 54 establishes the L0-L22 ladder and the 1-F frequency encoding; the rest are the per-type tables."
+    },
+    {
+      "id": "tiger-events",
+      "pages": [83, 84, 85, 86],
+      "label": "Event conditions and branches",
+      "modules": ["restoration-world", "minstrel"],
+      "status": "indexed",
+      "use": "Event trigger and prerequisite list for restoration work; check against flags once the flag map exists."
+    },
+    {
+      "id": "tiger-maps",
+      "pages": [50],
+      "label": "Maps and place names",
+      "modules": ["restoration-world", "protagonists"],
+      "status": "indexed",
+      "use": "Canonical place-name glossary; confirmed against the decoded town and country labels."
+    },
+    {
+      "id": "tiger-chests",
+      "pages": [126],
+      "label": "Treasure chests",
+      "modules": ["economy", "restoration-world"],
+      "status": "indexed",
+      "use": "Chest contents and gold per location; pairs with the chest gold encoding lead in references/offsets/leads.json."
+    },
+    {
+      "id": "tiger-index-primer",
+      "pages": [0, 39],
+      "label": "Site index and beginner primer",
+      "modules": [],
+      "status": "background",
+      "use": "Orientation only; no module claims are drawn from these."
+    },
+    {
+      "id": "tiger-theory",
+      "pages": [30, 34, 37, 40, 69, 70, 71, 78, 80, 102, 103, 104, 105, 106, 107, 110, 111, 113, 116, 119, 120, 121, 124, 125, 127, 128, 129, 131, 133],
+      "label": "Theory and analysis essays",
+      "modules": [],
+      "status": "background",
+      "use": "Background only. This is 49 percent of the corpus prose and the least useful for module work."
+    }
+  ],
+  "openQuestions": [
+    "Battle-count thresholds that select a formation level are not stated in the corpus.",
+    "Whether the battle count is persisted in SRAM per slot is not stated.",
+    "Whether the formation level is global or area-scoped is not stated.",
+    "No page covers the English release, so every prediction needs an EN check before use."
+  ]
+}
