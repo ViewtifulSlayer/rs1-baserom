@@ -636,6 +636,46 @@ So `$7E:0096` is a mirror of a byte in the copied block, not the authoritative v
 `INC $96` at `$81:BCAE` is unrelated: the D register is non-zero at runtime (`$1200`,
 `$1700`, `$7857` observed), so direct-page `$96` is never `$7E:0096`.
 
+**This is not a battle routine.** Confirmed against JP v1.1 (CRC32 `9684526D`) by
+disassembling `$00DDA2`-`$00DF47` and `$00DE3B`-`$00DEB7`. The copier is opcode 0 of the
+event/text bytecode interpreter, and it takes its parameters from the script stream: dest
+`$1649`, bank `$164B`, length `$164C`, mode `$164D`, source `$164E`.
+
+- `$00DDA2` is the interpreter step. It mirrors the read pointer `$6F`/`$70` to `$7F:5800`
+  and `$7F:5801`, then `LDA [$6F]`, masks `AND #$1F`, and returns when that equals `$1F`.
+  Otherwise it indexes `JMP ($DDCF,X)` with `X = (opcode & $1F) * 2`.
+- The table at `$DDCF` holds 13 entries. Entry 0 is `$DF02`, the block copy. Entries 7
+  and 8 share `$DE3B`, which adds 1 to the first byte and carries into the bytes after it,
+  up to `((opcode >> 4) & 7) + 1` (1-8) of them; id 8 branches to `$DE8C` before that loop.
+- `$DF02` sets mode 0, stores length `(opcode >> 4) & 7` (0-7) in `$22`, reads the dest low
+  byte from the stream and defaults the dest high byte to `$13`. Length 3-4 treats the
+  operand as a pointer and loads a word from page `$13` as the destination (`$00DF29`);
+  length 5 and above takes the high byte from the stream (`$00DF33`). It then clears
+  `$164B` (bank 0), writes `$1649`/`$164C` and continues at `$DDC1`.
+- `$00E0BB` performs the copy three bytes unrolled, ending `STZ $6B` / `JMP $DDA2`.
+- `$00E4CE` advances `$6F` by 1; `$00E4DE` advances it by 2.
+
+The increment opcode is ruled out as the counter's writer. It fixes the destination high
+byte at `$13` with no override path and takes its bank from `$1648`, so its targets always
+land in page `$13`-`$16` and never at `$0096`. Only the copy opcode can name `$0096`, and
+it does so from script data: one stream byte supplies the low byte, and the high byte
+comes either from a further stream byte (length 5-7) or from a pointer slot (length 3-4).
+A ROM-wide scan for the stream form that would carry a literal `$00` high byte
+(`60 96 00`, opcode 0 at length 6) finds nothing, so the surviving path is the pointer
+one: a script copies to whatever word sits in page `$13`, and that word is `$0096` at the
+time of the write. The counter is reached by indirection, which is why searching for a
+hardcoded `$0096` in the script data cannot find it.
+
+Consequence for the defeat question: there is no victory or defeat branch anywhere in this
+path, so the copier cannot settle it. Whether `$0096` is written depends on which script
+stream runs at battle end. This replaces the earlier assumption that `$00:E0E4` sat in a
+battle-end handler.
+
+Calibration from the field: a logging breakpoint on `$1649`-`$164E` produced 103 writes
+from one menu interaction, with destinations including `$10B5`, `$10BB`, `$13F6`, `$13B6`,
+`$1301`, `$15F0`, `$1702` and `$1700`, and lengths 0-6. Every destination outside page `$13`
+implies length above 4, so those scripts supply their own high byte.
+
 **Escape does not increment it.** From the same field state, ordering にげる each round
 left the counter at 1798 where a victory from that state gives 1799. This contradicts the
 page 74 prediction that "every battle entry counts, regardless of win, loss, escape or
