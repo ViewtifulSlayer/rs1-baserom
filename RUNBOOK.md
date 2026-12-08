@@ -521,8 +521,10 @@ with `$1681 = 8`. It is not the clean 8:3 capture: both states read
 remains the 8:3 screen evidence. A clean verification requires a normal state with
 `$1681 = 8` and `$109F` high nibble `0x2`; merely opening map 8 is not enough.
 
-The Rosalia pair is from Albert's map, not Aisha's. It is a region screen and does
-not replace the clean map-15 reference; it does not show the 15:3 `イスマス` label.
+The Rosalia pair is from Albert's map, not Aisha's. Its OAM carries the same 15:3
+`イスマス` tiles (`0x96`, `0xA1`, `0xAE`, `0xA1`) as the clean map-15 reference;
+the clean reference remains the screen-visible proof. The region screen is not a
+second display block.
 
 The special Valhalland states
 (`artifacts/rs1-{en,jp}-map-valhalland-select-20261208.mss`) are map 12
@@ -531,6 +533,16 @@ inside Valhalland because the region is not normally reachable on the map. The
 Knights Dominion sign uses `ヴァルハランド` (`ド`), while the Valhalland map itself uses
 `ヴァルハラント` (`ト`). These states are a special Select-only capture, not part of
 the six-region set.
+
+**Map-loader check.** The map-screen loader at `$00:E5D7` masks the low nibble into
+`$1681`, then calls `$E655` (fixed graphics `$0CC000` -> VRAM and fixed palette),
+`$E7CE`, `$E732` and `$E94B`. It does not index a display block by `$1681`; the
+map-specific tables are the compass at `$198000`, town labels at `$198040` and
+country labels at `$198060`. The two map-15 states read `$1681 = 0x0F`, have
+identical `$109D` condition bytes, and produce identical OAM label strips
+(`ローザリア。`, `イスマス`). The map-15 screen therefore uses one shared display
+dataset, not a display/travel duplicate. The field/travel map is a separate load
+path, not a second copy fetched by `$E5D7`.
 
 `0xC8060` follows the 16 town-block pointers at `0xC8040`. Any edit to one table must
 preserve the other.
