@@ -6,7 +6,7 @@
   "rom": {
     "defaultPath": "roms/romancing-saga-en.sfc",
     "envVar": "RS1_ROM_EN",
-    "expectedSize": null,
+    "expectedSize": 1572864,
     "sizeRange": [1048576, 4194304],
     "allowCopierHeader": true,
     "knownCrc32": [],

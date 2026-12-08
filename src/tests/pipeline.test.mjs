@@ -188,6 +188,14 @@ test('project check exposes sections for gate consumers', () => {
   assert.ok(result.sections.inventory.entries >= 20);
 });
 
+test('EN region check uses the expanded 1.5 MiB size', () => {
+  const result = runCheck({ json: true, silent: true });
+  assert.equal(result.ok, true, result.errors.join('; '));
+  assert.equal(result.sections.regions_en.valid, true);
+  assert.equal(result.sections.regions_en.size, 0x180000);
+  assert.equal(result.sections.regions_en.regions, 50);
+});
+
 test('preset resolution closes dependencies and keeps exclusivity', () => {
   const modules = loadModules();
   const presets = loadPresets();
