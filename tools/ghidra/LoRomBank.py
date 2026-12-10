@@ -19,6 +19,8 @@ import json
 
 from java.math import BigInteger
 from ghidra.app.cmd.disassemble import DisassembleCommand
+from ghidra.program.model.address import AddressSet
+from ghidra.program.model.symbol import SourceType
 
 args = getScriptArgs()
 if len(args) < 1:
@@ -150,6 +152,11 @@ def scan_calls():
         elif op == 0x22 and len(raw) == 4:
             to = (raw[1] & 0xFF) | ((raw[2] & 0xFF) << 8) | ((raw[3] & 0xFF) << 16)
             calls.append({'from': ins.getAddress().getOffset(), 'to': to, 'op': 'JSL'})
+        elif op == 0x5C and len(raw) == 4:
+            # JML is a tail call: no return address, but the target is still a
+            # routine entry, and this is how code leaves its bank.
+            to = (raw[1] & 0xFF) | ((raw[2] & 0xFF) << 8) | ((raw[3] & 0xFF) << 16)
+            calls.append({'from': ins.getAddress().getOffset(), 'to': to, 'op': 'JML'})
     return calls
 
 
@@ -211,7 +218,7 @@ def instruction_span(addr_int):
             break
         count += 1
         last = cur.getOffset() + ins.getLength()
-        if ins.getMnemonicString() in ('RTS', 'RTL', 'RTI', 'JMP', 'JML'):
+        if ins.getMnemonicString() in ('RTS', 'RTL', 'RTI', 'JMP', 'JML', 'BRA', 'BRL'):
             break
         cur = cur.add(ins.getLength())
     return count, last
@@ -233,7 +240,9 @@ for entry in entries:
     DisassembleCommand(start, None, True).applyTo(prog, monitor)
 
     outcome = ''
-    if kind == 'jumptable':
+    if kind in ('jumptable', 'label'):
+        # A header stub or a table base is an address, not a routine: creating a
+        # function here would follow its branch and swallow the code it jumps to.
         createLabel(start, name, True)
         outcome = 'label'
     else:
@@ -244,7 +253,7 @@ for entry in entries:
             createLabel(start, name, True)
             outcome = 'label only (function create failed)'
         else:
-            outcome = 'function, %d bytes' % func.getBody().getNumAddresses()
+            outcome = 'function'
 
     note = entry.get('note')
     evidence = entry.get('evidence') or []
@@ -295,7 +304,7 @@ for pass_index in range(16):
     added = 0
     for call in calls:
         target_addr = call['to']
-        if call['op'] == 'JSL':
+        if call['op'] in ('JSL', 'JML'):
             if ((target_addr >> 16) & 0xFF) != bank:
                 continue
             target_addr = target_addr & 0xFFFF
@@ -304,12 +313,68 @@ for pass_index in range(16):
         processed.add(target_addr)
         if ensure_disassembled(target_addr, 0, 0):
             added += 1
-            note_source(target_addr, 'jsr' if call['op'] == 'JSR' else 'jsl')
+            note_source(target_addr, call['op'].lower())
             try_create_function(target_addr)
     if added == 0:
         break
 
 calls = scan_calls()
+
+# ---- keep declared entries whole -----------------------------------------
+
+# A CDL seed elsewhere in the bank can be fitted around an undecoded island and
+# create a body that overlaps a declared entry, truncating it. Extend each
+# declared entry over its own linear run, stopping at a return, an unconditional
+# jump, or the next declared entry so two routines never merge.
+ENTRY_KINDS = ('function',)
+declared_names = {}
+for entry in entries:
+    if str(entry.get('kind', 'function')) in ENTRY_KINDS and entry.get('name'):
+        declared_names[int(str(entry['address']), 0)] = str(entry['name'])
+declared_starts = sorted(declared_names)
+for index, addr_int in enumerate(declared_starts):
+    func = getFunctionAt(space.getAddress(addr_int))
+    if func is None:
+        continue
+    limit = declared_starts[index + 1] if index + 1 < len(declared_starts) else 0x10000
+    run = AddressSet()
+    cur = space.getAddress(addr_int)
+    while cur.getOffset() < limit:
+        ins = listing.getInstructionAt(cur)
+        if ins is None:
+            break
+        run.addRange(cur, cur.add(ins.getLength() - 1))
+        if ins.getMnemonicString() in ('RTS', 'RTL', 'RTI', 'JMP', 'JML'):
+            break
+        cur = cur.add(ins.getLength())
+    merged = AddressSet(func.getBody())
+    merged.add(run)
+    if merged.getNumAddresses() != func.getBody().getNumAddresses():
+        try:
+            func.setBody(merged)
+        except Exception as exc:
+            print('WARN: could not extend %s: %s' % (func.getName(), exc))
+    # A CDL fit or the call walk can recreate the function under an auto name;
+    # the declared name is the one the entry table promises.
+    if func.getName() != declared_names[addr_int]:
+        try:
+            func.setName(declared_names[addr_int], SourceType.USER_DEFINED)
+        except Exception as exc:
+            print('WARN: could not rename %04X: %s' % (addr_int, exc))
+
+print('Declared entries:')
+for addr_int in declared_starts:
+    func = getFunctionAt(space.getAddress(addr_int))
+    if func is None:
+        continue
+    count = 0
+    it = listing.getInstructions(func.getBody(), True)
+    while it.hasNext():
+        it.next()
+        count += 1
+    print('  %04X  %-30s %3d instructions, %d bytes'
+          % (addr_int, func.getName(), count, func.getBody().getNumAddresses()))
+print('')
 
 # A routine seeded by a call may still sit on CDL-marked code; that confirms it
 # was executed, which is stronger evidence than "somebody called this address".
@@ -342,11 +407,18 @@ for addr_int in sorted(sources.keys()):
         body = [hexs(addr_int), hexs(last)]
     first = listing.getInstructionAt(start)
     stub = bool(first is not None and instructions == 1
-                and first.getMnemonicString() in ('JMP', 'JML'))
+                and first.getMnemonicString() in ('JMP', 'JML', 'BRA', 'BRL'))
+    # A label-only entry (a bank header stub, a jump-table base) has no function
+    # but still carries its declared name.
+    label_name = None
+    if func is None:
+        symbol = getSymbolAt(start)
+        if symbol is not None:
+            label_name = symbol.getName()
     routines.append({
         'address': hexs(addr_int),
         'fileOffset': hexs(bank * 0x8000 + (addr_int - 0x8000), 6),
-        'name': func.getName() if func is not None else None,
+        'name': func.getName() if func is not None else label_name,
         'kind': 'jumptable' if in_jumptable(addr_int) else 'routine',
         'stub': stub,
         'sources': sources[addr_int],
@@ -356,7 +428,7 @@ for addr_int in sorted(sources.keys()):
 
 call_rows = []
 for call in calls:
-    target_bank = ((call['to'] >> 16) & 0xFF) if call['op'] == 'JSL' else bank
+    target_bank = ((call['to'] >> 16) & 0xFF) if call['op'] in ('JSL', 'JML') else bank
     resolved = False
     container = None
     if target_bank == bank:

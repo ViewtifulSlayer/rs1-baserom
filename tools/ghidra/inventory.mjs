@@ -168,8 +168,29 @@ for (const { bank, report } of reports) {
   }
 }
 
+const entriesByBank = new Map();
+for (const entry of entries) {
+  if (!entriesByBank.has(entry.bank)) entriesByBank.set(entry.bank, []);
+  entriesByBank.get(entry.bank).push(entry);
+}
+for (const list of entriesByBank.values()) {
+  list.sort((a, b) => parseNumber(a.address) - parseNumber(b.address));
+}
+
+function containingEntry(bank, addr) {
+  const list = entriesByBank.get(bank) ?? [];
+  let found = null;
+  for (const entry of list) {
+    const start = parseNumber(entry.address);
+    if (start > addr) break;
+    const end = entry.body ? parseNumber(entry.body[1]) : start + 1;
+    if (addr < end) found = entry; // a later start is the inner routine
+  }
+  return found;
+}
+
 for (const call of calls) {
-  const fromEntry = byKey.get(`${call.fromBank}:${parseNumber(call.from) & 0xFFFF}`);
+  const fromEntry = containingEntry(call.fromBank, parseNumber(call.from) & 0xFFFF);
   if (fromEntry) {
     fromEntry.callees.push({
       to: call.target,

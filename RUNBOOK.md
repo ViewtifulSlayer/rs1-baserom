@@ -183,7 +183,7 @@ Rules:
   overlap, and every `dataHome` must exist.
 
 Current state: JP declares 2 semantic regions inside the 34-region partition (64 bytes),
-9 RAM entries of which 5 are confirmed, 5 tables and 260 routines. The routine inventory
+9 RAM entries of which 5 are confirmed, 5 tables and 268 routines. The routine inventory
 covers banks 0 and 1 only; EN has none of these files yet, which `check` reports as a
 warning rather than an error.
 
@@ -957,9 +957,12 @@ ids (`jp-b00-8220`), callers and callees per routine, and a top-level `calls` ar
 keeps every site, including the ones that leave the indexed banks.
 
 An entry is a routine boundary, not a symbol. `evidenceStatus` is `confirmed` only for a
-declared entry point (12 in bank 0); everything else is `observed`, because a call target
-or a CDL run start proves code exists there, not that it is a function entry with a known
-mode. `sources` records which of `entry`, `cdl`, `jsr` and `jsl` found it.
+declared entry point (12 in bank 0, 8 in bank 1); everything else is `observed`, because a
+call target or a CDL run start proves code exists there, not that it is a function entry
+with a known mode. `sources` records which of `entry`, `cdl`, `jsr`, `jsl` and `jml` found
+it. Internal routines stay `observed` even when every caller is confirmed: entry-point
+status is the only thing that promotes an address, and a claim of reachability is not a
+checked boundary.
 
 Every call carries a `resolution`:
 
@@ -976,27 +979,64 @@ The merge also sets `sparse` when a routine's body span is wider than its instru
 could cover. A 65816 instruction is at most 4 bytes, so a wider span means Ghidra fitted
 the function around an undecoded island: the entry is real, the extent is not a claim.
 
-Banks 0 and 1 on JP v1.1: 260 routines (12 confirmed, 10 jump-table stubs, 20 sparse) and
-421 call sites - 398 on an entry, 4 on a table slot, 12 inside a routine, 7 unresolved.
-The seven are informative rather than failures:
+Banks 0 and 1 on JP v1.1: 268 routines (20 confirmed, 14 stubs, 21 sparse) and 459 call
+sites - 437 on an entry, 4 on a table slot, 12 inside a routine, 6 unresolved. The six are
+informative rather than failures:
 
 - Three `JSR` targets are in low work RAM (`$00:16B2`, `$00:1CA6`, `$00:1CF0`). Bank 0
   addresses `$0000-$1FFF` are the WRAM mirror, so these call code installed in WRAM at
   boot, the same pattern 5.13 recorded at `$7E:1EB4`. They are the first call-site
   evidence for it and are worth a breakpoint.
 - Two `JSL` targets are in banks 2 and 18, which are not indexed yet.
-- Two targets are unindexed: `$01:8008` (called from bank 0) and `$00:980C` (called from
-  bank 1). The second sits in a second dispatch table at `$00:9800`, which three
-  consecutive `JSR`s from `$00:891D-$00:8923` already hit; it holds `JMP` slots like the
-  `$00:8000` table but its extent is unknown, so it is not declared in
-  `entry-points.json` and its slots stay unindexed.
+- One target is unindexed: `$00:980C`, called from bank 1. It sits in a second dispatch
+  table at `$00:9800`, which three consecutive `JSR`s from `$00:891D-$00:8923` already
+  hit; it holds `JMP` slots like the `$00:8000` table but its extent is unknown, so it is
+  not declared in `entry-points.json` and its slots stay unindexed.
 
-Bank 1 has 320 call sites, 311 of them in-bank, and 5,650 bytes marked as code by the
-CDL. None of its routines are confirmed because the bank has no declared entry points:
-every seed is disassembled with the default `MF=0`/`XF=0`, and Ghidra follows `REP`/`SEP`
-but not `PLP`/`RTI`, so its instruction boundaries are provisional. Treat bank 1 as a
-candidate list to confirm, not as a map. Four of its cross-bank calls go to `$00:8003`
-and four to `$00:8018`, evidence that the bank-0 dispatch table's later slots are live.
+Bank 1 has 358 call sites, 346 of them in-bank, and 5,650 bytes marked as code by the CDL.
+Twelve of its calls leave the bank: seven to `$00:8003`, four to `$00:8018` and one to
+`$00:980C`, evidence that the bank-0 dispatch table's later slots are live.
+
+#### Bank 1 entry points
+
+Bank 1 is entered through a four-slot table at its base, not through a vector. `$8000`
+holds `80 14`, a `BRA $8016` that skips the table, followed by three 3-byte `BRL` thunks:
+
+| Address | Bytes | Target | Proven by |
+|---|---|---|---|
+| `$8000` | `80 14` | `BRA $8016` | `JML $01:8000` at `$00:9333` |
+| `$8002` | `82 AA 00` | `$80AF` | `JML $01:8002` at `$00:932F` |
+| `$8005` | `82 A4 3E` | `$BEAC` | `JSL $01:8005` at `$00:A184`, CDL-executed |
+| `$8008` | `82 76 01` | `$8181` | `JSL $01:8008` at `$00:C5CC` and `$00:DCFF` |
+
+Those two jumps are the arms of a three-way dispatch selected by `$16B8` at `$00:9318`:
+`LDA $16B8` / `BEQ $9333` takes `JML $01:8000` when the value is zero (cold entry),
+otherwise `DEC A` / `BEQ $9326` takes the arm that runs `LDX #$0100` / `LDY #$0000` /
+`JSR $9F2A` and then `JML $01:8002`, and any larger value falls through to `JML $03:8006`.
+That is the mode switch out of bank 0, and it is the only place in the ROM whose bytes
+name `$01:8000` or `$01:8002`.
+
+Each target was decoded with its own mode before being declared:
+
+- `$8016` (11 instructions, 25 bytes) is the init path: `LDX #$1800` / `PHX` / `PLD`, reads
+  `$1009` into `$15F0`, seeds `$F6`, calls `$BAD6` and merges into the dispatcher.
+- `$80AF` (34 instructions, 82 bytes) is the dispatcher: copies `$0E` to `$08`, calls
+  through the pointer tables at `$8081`/`$8087`/`$809F`, `JSL $00:8003` at `$80CA`, and
+  ends in `JMP ($8081,X)`, so it never returns.
+- `$8181` (30 instructions, 51 bytes) saves B/D/Y/X/A, sets `D=$1800`, tests bits in `$80`
+  and calls `$B605`, `$815D`, `$EF27`, `$D836` and `$D2DC` before restoring and `RTL`.
+- `$BEAC` (20 instructions, 32 bytes) saves B, sets `DBR=PBR`, sets `D=$1800`, dispatches
+  on `$15F0` through `JSR ($BE8C,X)` and returns with `RTL`.
+
+`MF=1` is required for `$8016`, `$80AF` and `$8181`; under `MF=0` the immediate at `$801B`
+absorbs the next opcode (`A9 80 85` decodes as `LDA #$8580`). The two call sites of
+`$8008` both use 8-bit A (`A9 3C`, `89 10`), which agrees. `$BEAC` sets its own widths
+with `REP #$20`/`SEP #$20` and decodes the same either way.
+
+Two things this does not settle. The `$00:932F` and `$00:9333` jumps are not CDL-executed,
+so the mode-switch path is unexercised in the recordings; and the thunk targets are
+reached by `BRL`, which is a branch, so the index shows the thunks with no `callees` and
+the targets with no `callers`. The relationship lives in `entry-points.json` only.
 
 ## 6. Tier 2: Bugfix
 

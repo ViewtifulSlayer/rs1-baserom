@@ -775,7 +775,8 @@ function checkTableIndex(index, target) {
   return { errors, warnings, counts: { tables: entries.length } };
 }
 
-const CODE_SOURCES = new Set(['entry', 'cdl', 'jsr', 'jsl']);
+const CODE_SOURCES = new Set(['entry', 'cdl', 'jsr', 'jsl', 'jml']);
+const CODE_OPS = new Set(['JSR', 'JSL', 'JML']);
 const CODE_RESOLUTIONS = new Set([
   'entry', 'jumptable', 'inside-entry', 'unindexed', 'no-instruction', 'outside-indexed-banks'
 ]);
@@ -831,7 +832,7 @@ function checkCodeIndex(index, target) {
     if (!/^0x[0-9A-F]{6}$/.test(call.from ?? '') || !/^0x[0-9A-F]{6}$/.test(call.target ?? '')) {
       errors.push(`Call ${call.from} -> ${call.target} needs 24-bit hex from and target addresses.`);
     }
-    if (call.op !== 'JSR' && call.op !== 'JSL') errors.push(`Call ${call.from} has invalid op "${call.op}".`);
+    if (!CODE_OPS.has(call.op)) errors.push(`Call ${call.from} has invalid op "${call.op}".`);
     if (!CODE_RESOLUTIONS.has(call.resolution)) {
       errors.push(`Call ${call.from} -> ${call.target} has invalid resolution "${call.resolution}".`);
     }

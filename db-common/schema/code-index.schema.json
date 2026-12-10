@@ -86,7 +86,7 @@
           "sources": {
             "type": "array",
             "minItems": 1,
-            "items": { "enum": ["entry", "cdl", "jsr", "jsl"] }
+            "items": { "enum": ["entry", "cdl", "jsr", "jsl", "jml"] }
           },
           "instructions": { "type": "integer", "minimum": 1 },
           "body": {
@@ -107,7 +107,7 @@
               "properties": {
                 "from": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
                 "fromBank": { "type": "integer", "minimum": 0 },
-                "op": { "enum": ["JSR", "JSL"] }
+                "op": { "enum": ["JSR", "JSL", "JML"] }
               }
             }
           },
@@ -138,7 +138,7 @@
         "properties": {
           "from": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
           "fromBank": { "type": "integer", "minimum": 0 },
-          "op": { "enum": ["JSR", "JSL"] },
+          "op": { "enum": ["JSR", "JSL", "JML"] },
           "target": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
           "targetBank": { "type": "integer", "minimum": 0 },
           "resolution": {

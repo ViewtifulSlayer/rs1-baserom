@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "target": "jp",
-  "description": "Entry points for the JP v1.1 ROM, with the 65816 processor mode each routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Every entry here was disassembled headlessly on 2026-12-10 and matched the byte-level work recorded in RUNBOOK sections 5.10, 5.11, 5.13 and 5.14.",
+  "description": "Entry points for the JP v1.1 ROM, with the 65816 processor mode each routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Every entry here was disassembled headlessly on 2026-12-10; the bank-0 entries match the byte-level work recorded in RUNBOOK sections 5.10, 5.11, 5.13 and 5.14, and the bank-1 entries are proven by a call site, a code/data log run or both.",
   "modes": {
     "mf": "Accumulator width: 1 = 8-bit (M=1), 0 = 16-bit (M=0).",
     "xf": "Index width: 1 = 8-bit (X=1), 0 = 16-bit (X=0).",
@@ -139,6 +139,124 @@
       "window": 128,
       "note": "Town string writer referenced by the rs1re codec work. Reads $190002,X and shifts the tile base by 3.",
       "evidence": ["RUNBOOK 5.5 codec notes", "file offset 0x6D5A"]
+    },
+    {
+      "bank": 1,
+      "address": "0x8000",
+      "kind": "label",
+      "name": "Bank01_Entry_8000",
+      "mf": 0,
+      "xf": 0,
+      "window": 2,
+      "note": "Bank-1 cold entry. 80 14 is BRA $8016, which skips the three-slot thunk table at $8002-$800A and runs the init path.",
+      "evidence": [
+        "JML $01:8000 at $00:9333 (5C 00 80 01), second arm of a three-way dispatch that also JMLs $03:8006 and $01:8002",
+        "BRA $8016 at $8000 is the only instruction; the table follows at $8002"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x8002",
+      "kind": "function",
+      "name": "Bank01_Thunk_8002",
+      "mf": 0,
+      "xf": 0,
+      "window": 8,
+      "note": "First slot of the bank-1 thunk table. 82 AA 00 is BRL $80AF, the dispatcher.",
+      "evidence": [
+        "JML $01:8002 at $00:932F (5C 02 80 01), first arm of the same three-way dispatch",
+        "BRL target $80AF decodes as a dispatcher ending in JMP ($8081,X)"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x8005",
+      "kind": "function",
+      "name": "Bank01_Thunk_8005",
+      "mf": 0,
+      "xf": 0,
+      "window": 8,
+      "note": "Second slot of the bank-1 thunk table. 82 A4 3E is BRL $BEAC; the table is three 3-byte BRLs at $8002, $8005 and $8008, preceded by a BRA $8016 at $8000 that skips it.",
+      "evidence": [
+        "JSL $01:8005 at $00:A184, a CDL-executed stub: PHY/PHD/PHB/PHP, JSL, PLP/PLB/PLD/PLY/PLX, JMP $A0D2",
+        "JSL $01:8005 at $01:8149 (decoded, not CDL-executed)",
+        "CDL marks $01:8005-$01:8007 as code, and the BRL target $01:BEAC as code"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x8008",
+      "kind": "function",
+      "name": "Bank01_Thunk_8008",
+      "mf": 0,
+      "xf": 0,
+      "window": 8,
+      "note": "Third slot of the bank-1 thunk table. 82 76 01 is BRL $8181.",
+      "evidence": [
+        "JSL $01:8008 at $00:C5CC, inside a poll loop: JSL, JSR $DD5B, JSL $00:800C, BIT #$10, BEQ back to $C5CC",
+        "JSL $01:8008 at $00:DCFF, the same poll shape: JSL, JSR $DD5B, JSL $00:800C, AND #$FF, BNE",
+        "Both call sites use 8-bit A (A9 3C, 89 10), which matches the MF=1 entry at $8181"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x8016",
+      "kind": "function",
+      "name": "Bank01_Routine_8016",
+      "mf": 1,
+      "xf": 0,
+      "window": 64,
+      "note": "Init path reached by the BRA at $8000. Sets D=$1800, reads $1009 into $15F0, seeds $F6, calls $BAD6 and merges into the dispatcher at $80AF.",
+      "evidence": [
+        "BRA $8016 at $8000, the entry proven by JML $01:8000",
+        "MF=1: A9 80 / 85 80 decodes as LDA #$80 / STA $80; under MF=0 it becomes LDA #$8580 and derails",
+        "Ends in BRL $80AF, the same dispatcher the $8002 thunk reaches"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x80AF",
+      "kind": "function",
+      "name": "Bank01_Routine_80AF",
+      "mf": 1,
+      "xf": 0,
+      "window": 96,
+      "note": "Dispatcher reached by the $8002 thunk and by the init path. Copies $0E to $08, tail-calls through the pointer tables at $8081/$8087/$809F and ends in JMP ($8081,X), so it does not return.",
+      "evidence": [
+        "BRL target of the thunk at $01:8002",
+        "JSL $00:8003 at $80CA, which re-enters the bank-0 dispatch table",
+        "MF=1: A9 80 / 04 20 decodes as LDA #$80 / TSB $20; under MF=0 the immediate absorbs the next opcode"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x8181",
+      "kind": "function",
+      "name": "Bank01_Routine_8181",
+      "mf": 1,
+      "xf": 0,
+      "window": 64,
+      "note": "Target of the $01:8008 thunk. Saves B/D/Y/X/A, sets D=$1800, tests bits in $80 and calls the handlers at $B605, $815D, $EF27, $D836 and $D2DC before restoring and RTL.",
+      "evidence": [
+        "BRL target of the thunk at $01:8008",
+        "PHB/PHD/PHY/PHX/PHA/PHK/PLB ... PLA/PLX/PLY/PLD/PLB/RTL at $81B3 balances the prologue",
+        "MF=1 is forced by the caller's 8-bit A at $00:C5C8-$00:C5D7"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xBEAC",
+      "kind": "function",
+      "name": "Bank01_Routine_BEAC",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "Target of the $01:8005 thunk. PHB/PHK/PLB/PHD, REP #$20, sets D=$1800, dispatches on $15F0 through JSR ($BE8C,X), then PLD/PLB/RTL.",
+      "evidence": [
+        "BRL target of the thunk at $01:8005",
+        "CDL marks $01:BEAC-$01:BECB as code",
+        "PHB/PHK/PLB/PHD ... PLD/PLB/RTL balances the prologue; MF/XF do not change the decode before REP #$20"
+      ]
     }
   ]
 }
