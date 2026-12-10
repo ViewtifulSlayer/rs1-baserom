@@ -161,7 +161,7 @@ The data map is split by what a fact describes, not by which file was easiest to
 | ROM | `db-<target>/regions.json` | Semantic regions over the byte partition: `id`, `kind`, `start`, `end`, `status`, `note`, `evidence` |
 | RAM | `db-<target>/ram-map.json` | Work-RAM addresses: `cpuAddress`, `wramOffset`, `width`, `name`, `kind`, `meaning`, `evidenceStatus`, `codeRefs`, `verifiedBy` |
 | Tables | `db-<target>/tables/index.json` | Registry of known ROM tables: `location`, `record` (stride, count, terminator, layout), `codec`, `dataHome`, `evidenceStatus` |
-| Code | `db-<target>/code/index.json` | Routine boundaries and every `JSR`/`JSL` site: `id`, `cpuAddress`, `fileOffset`, `kind`, `stub`, `evidenceStatus`, `sources`, `instructions`, `body`, `callers`, `callees`; plus a `calls` array with `from`, `op`, `target`, `resolution` and `entryId` |
+| Code | `db-<target>/code/index.json` | Routine boundaries and every `JSR`/`JSL` site: `id`, `cpuAddress`, `fileOffset`, `kind`, `stub`, `evidenceStatus`, `sources`, `instructions`, `body`, `forwardsTo`, `callers`, `callees`; plus a `calls` array with `from`, `op`, `target`, `resolution`, `entryId` and, for a call that lands on a jump, `through` |
 
 Schemas are `db-common/schema/region.schema.json`, `ram-map.schema.json`,
 `table-index.schema.json` and `code-index.schema.json`.
@@ -183,7 +183,7 @@ Rules:
   overlap, and every `dataHome` must exist.
 
 Current state: JP declares 2 semantic regions inside the 34-region partition (64 bytes),
-9 RAM entries of which 5 are confirmed, 5 tables and 317 routines. The routine inventory
+9 RAM entries of which 5 are confirmed, 5 tables and 355 routines (77 confirmed). The routine inventory
 covers banks 0, 1, 2, 3 and 18; EN has none of these files yet, which `check` reports as
 a warning rather than an error.
 
@@ -578,7 +578,7 @@ Knights Dominion sign uses `ヴァルハランド` (`ド`), while the Valhalland
 `ヴァルハラント` (`ト`). These states are a special Select-only capture, not part of
 the six-region set.
 
-**Map-loader check.** The map-screen loader at `$00:E5D7` masks the low nibble into
+**Map-loader check.** The map-screen loader at `$00:E5D5` masks the low nibble into
 `$1681`, then calls `$E655` (fixed graphics `$0CC000` -> VRAM and fixed palette),
 `$E7CE`, `$E732` and `$E94B`. It does not index a display block by `$1681`; the
 map-specific tables are the compass at `$198000`, town labels at `$198040` and
@@ -586,7 +586,7 @@ country labels at `$198060`. The two map-15 states read `$1681 = 0x0F`, have
 identical `$109D` condition bytes, and produce identical OAM label strips
 (`ローザリア。`, `イスマス`). The map-15 screen therefore uses one shared display
 dataset, not a display/travel duplicate. The field/travel map is a separate load
-path, not a second copy fetched by `$E5D7`.
+path, not a second copy fetched by `$E5D5`.
 
 `0xC8060` follows the 16 town-block pointers at `0xC8040`. Any edit to one table must
 preserve the other.
@@ -957,8 +957,9 @@ ids (`jp-b00-8220`), callers and callees per routine, and a top-level `calls` ar
 keeps every site, including the ones that leave the indexed banks.
 
 An entry is a routine boundary, not a symbol. `evidenceStatus` is `confirmed` only for a
-declared entry point (12 in bank 0, 8 in bank 1); everything else is `observed`, because a
-call target or a CDL run start proves code exists there, not that it is a function entry
+declared entry point (53 in bank 0, 8 in bank 1, 2 in bank 2, 14 in bank 3); everything
+else is `observed`, because a call target or a CDL run start proves code exists there,
+not that it is a function entry
 with a known mode. `sources` records which of `entry`, `cdl`, `jsr`, `jsl` and `jml` found
 it. Internal routines stay `observed` even when every caller is confirmed: entry-point
 status is the only thing that promotes an address, and a claim of reachability is not a
@@ -969,7 +970,8 @@ Every call carries a `resolution`:
 | Resolution | Meaning |
 |---|---|
 | `entry` | Lands on an indexed routine |
-| `jumptable` | Lands in a declared jump-table window; the table slot is the entry |
+| `trampoline` | Lands on a jump - a dispatch-table slot or a one-instruction `JMP` stub. `entryId` is the routine behind the jump and `through` names the jump itself |
+| `jumptable` | Lands in a declared jump-table window whose slot does not decode to an indexed routine |
 | `inside-entry` | Lands inside an indexed routine's body (an internal label) |
 | `unindexed` | Decodes, but no indexed routine starts there |
 | `no-instruction` | Nothing decodes at the target in that bank |
@@ -979,23 +981,29 @@ The merge also sets `sparse` when a routine's body span is wider than its instru
 could cover. A 65816 instruction is at most 4 bytes, so a wider span means Ghidra fitted
 the function around an undecoded island: the entry is real, the extent is not a claim.
 
-Banks 0, 1, 2, 3 and 18 on JP v1.1: 317 routines (37 confirmed, 21 stubs, 22 sparse) and
-515 call sites - 486 on an entry, 5 on a table slot, 14 inside a routine, 10 unresolved.
-The ten are informative rather than failures:
+Banks 0, 1, 2, 3 and 18 on JP v1.1: 355 routines (77 confirmed, 22 stubs, 21 sparse) and
+572 call sites - 505 on an entry, 38 through a jump, 16 inside a routine, 13 unresolved.
+The thirteen are informative rather than failures:
 
 - Three `JSR` targets are in low work RAM (`$00:16B2`, `$00:1CA6`, `$00:1CF0`). Bank 0
   addresses `$0000-$1FFF` are the WRAM mirror, so these call code installed in WRAM at
   boot, the same pattern 5.13 recorded at `$7E:1EB4`. They are the first call-site
   evidence for it and are worth a breakpoint.
-- Three target banks are not indexed: bank 9 twice from bank 2 (`$09:DC15`, `$09:E7A9`),
-  bank 4 twice from bank 3 (`$04:8004`), and bank 18 once from bank 0 (`$12:9C99`).
-- Four are stray: `$00:A054`'s `JSL $12:9C99` and bank 3's `JSR $00A0` and `JSR $55BF` sit
-  in code Ghidra fitted across an undecoded island. `$12:9C99` is in the data bank 18, and
-  both `$00A0` and `$55BF` are outside the LoROM window, so none of them is a call.
+- Two target banks are not indexed: bank 9 twice from bank 2 (`$09:DC15`, `$09:E7A9`) and
+  bank 4 twice from bank 3 (`$04:8004`).
+- Bank 18 is indexed as a data bank with no routines, so bank 0's `JSL $12:9C99` at
+  `$00:A054` resolves to `unindexed`: it names an address in tile-like data.
+- Three bank-3 targets are new. The display wrappers at `$9416`, `$9424` and `$9432`
+  reach `$03:B9B1`, `$03:BB3E` and `$03:B980` with `JSL`, and bank 3 is indexed, but
+  nothing inside bank 3 reaches those addresses, so they have no entry yet. They are
+  proven call sites waiting for a declaration.
+- Two are stray: bank 3's `JSR $00A0` and `JSR $55BF` sit in code Ghidra fitted across an
+  undecoded island, and both addresses are outside the LoROM window, so neither is a call.
 
 Bank 1 has 358 call sites, 346 of them in-bank, and 5,650 bytes marked as code by the CDL.
 Twelve of its calls leave the bank: seven to `$00:8003`, four to `$00:8018` and one to
-`$00:980C`, evidence that the bank-0 dispatch table's later slots are live.
+`$00:980C`. All twelve now resolve through the bank-0 jump they name - `$88F3`, `$887B`
+and the `$9345` thunk - instead of stopping at a three-byte `JMP`.
 
 #### Bank 1 entry points
 
@@ -1078,8 +1086,65 @@ so; it declares no entries.
 Bank 0's own dispatch was extended while closing these calls. The table at `$8000` holds
 17 `JMP` slots (`$8000-$8030`), and a second table at `$9800` holds 24 (`$9800-$9845`,
 ending where `JSR $9A5E` begins). Declaring the second table as a 72-byte jump window
-resolved the bank-1 call to `$00:980C`; the slot targets of both tables are still
-unindexed, which is the next entry-point job.
+resolved the bank-1 call to `$00:980C`.
+
+#### Bank 0's two dispatch tables
+
+All 41 slots of the two tables are now declared entry points, and together they name 40
+distinct targets: `$9300` is slot `$8009` and slot `$9833`. Both tables are runs of
+three-byte `JMP`s with no header, so a slot is a jump, not a routine, and the routine is
+whatever the jump names. The targets are listed in slot order below, so the nth address
+is the nth slot.
+
+| Table | Slots | Targets in slot order |
+|---|---|---|
+| `$8000` | 17 (`$8000-$8030`) | `$8220 $88F3 $8312 $82F8 $8305 $88B8 $8652 $8797 $887B $8888 $81CB $8964 $897B $897F $8983 $8987 $898B` |
+| `$9800` | 24 (`$9800-$9845`) | `$984C $9A0C $8B00 $9300 $9345 $9452 $CAC5 $9356 $9349 $DD7C $9415 $9416 $9424 $9432 $93C9 $93E9 $93FF $9300 $930E $9848 $944A $944E $9337 $935A` |
+
+Thirteen of the 40 are not plain routines. Eleven are four-byte `JSR target; RTL` thunks
+(`$897B $897F $8983 $8987 $898B $9345 $9356 $935A $944A $944E $9452`), one is a four-byte
+`JSR $9A5E; RTS` subroutine (`$9848`), and one is a bare `RTL` (`$9415`) that makes its
+slot a no-op. `$9848` and slot `$983C`'s `$944A` chain through `$9A5E`, which the display
+wrappers at `$93E2`, `$93F9` and `$940F` also call before they restore and return.
+
+Three targets are worth singling out.
+
+- `$8012` is `REP #$20` and falls through into `SaveSlot_Write` at `$8654`. It is a
+  two-byte width-setting proxy, not a routine: a call to `$00:8012` runs the save writer
+  with 16-bit A, while a direct call to `$8654` inherits the caller's width. The index
+  keeps both as entries, so `$8652` shows one instruction and `$8654` the 174-byte body.
+- `$9806` is `Bank00_Routine_8B00`: `LDA $16BD` selects a `JSL` to `$03:8000`, `$03:8009`
+  or `$03:8012`, a RTS for 2, and a fall-through to the `$4310` DMA setup at `$8B1F` for 0.
+  Bank 0 calls bank 3 through it, and ten of the 18 calls to `$00:8003` come back from
+  bank 3, so the two banks call each other through their dispatch slots.
+- `$9836` is `$930E`, the three-way mode switch recorded in 5.15: it falls through to
+  `$931A`, where `LDA $16B8` selects `$01:8000`, `$01:8002` or `$03:8006`.
+
+The index follows the jumps. A call whose target is a slot or a one-instruction `JMP` is
+recorded as `trampoline`: `entryId` is the routine behind the jump and `through` names the
+jump, and the entry itself carries `forwardsTo`, so the hop can be crossed from either
+side. 38 calls resolve this way, 18 of them the calls to slot `$8003`, which forward to
+`$88F3`. A trampoline and its destination both list the call site, so caller counts
+across a hop double-count.
+
+Bank 3's seven slots are one-instruction `JMP`s declared as functions rather than as a
+table, so they get the same treatment: `JSL $03:8009` at `$00:8B15` now resolves to
+`$99CD`, not to the three-byte `JMP` at `$03:8009`.
+
+Two corrections came out of this pass.
+
+- `MapScreen_Load` was declared at `$E5D7`. The routine actually starts at `$E5D5`, where
+  `AND #$0F` masks the map id before `STA $1681`; `$E5D7` is the store, two bytes into the
+  routine. The proof is `JSR $E5D5` at `$00:940C`, immediately after `PLA`, from slot
+  `$9830`'s wrapper. The entry moved and the `no-instruction` gap it left closed.
+- The `$8000` table's window was 256 bytes, from when only the table's existence was
+  known. The table is 51 bytes and data begins at `$8033` (`7B FF 7F FB ...`), so the
+  window is now 51 and the entry pass no longer clears 205 bytes of data.
+
+The bank-0 report also had one body that started before its own entry: a fit had glued
+the shared epilogue at `$88E7` (`JSR $84AC; PLY; PLX; REP #$20; PLA; PLD; PLB; PLP; RTL`)
+onto `$88F3`. `LoRomBank.py` now trims any declared body back to its declared address, so
+an entry's `body[0]` is the entry.
 
 ## 6. Tier 2: Bugfix
 

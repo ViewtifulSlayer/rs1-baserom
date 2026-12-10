@@ -14,8 +14,10 @@ import { join, resolve } from 'node:path';
 import {
   PATHS, ROOT, exists, hex, parseArgs, parseNumber, readJson, rel, targetDir, writeJson
 } from '../../src/lib/io.mjs';
+import { loadTarget } from '../../src/lib/rom.mjs';
 
 const BANK_SIZE = 0x8000;
+const RESOLVED = new Set(['entry', 'jumptable', 'inside-entry', 'trampoline']);
 
 function fail(message, code = 1) {
   console.error(`ghidra:index: ${message}`);
@@ -95,6 +97,19 @@ for (const { sidecar } of reports) {
   }
 }
 
+// Following a jump trampoline needs the bytes of the jump. A bank report is only
+// meaningful next to the image it was sliced from, so a hash mismatch is fatal.
+let romData;
+try {
+  const loaded = loadTarget(target, flags);
+  if (loaded.sha256 !== rom.sha256) {
+    fail(`the ${target} ROM on disk is not the one the bank reports were sliced from.`);
+  }
+  romData = loaded.data;
+} catch (error) {
+  fail(`cannot read the ${target} ROM to follow jump trampolines: ${error.message}`);
+}
+
 const entriesPath = join(ROOT, 'tools', 'ghidra', 'entry-points.json');
 const entrySpec = exists(entriesPath) ? readJson(entriesPath) : { entries: [] };
 const declared = entrySpec.entries ?? [];
@@ -109,6 +124,48 @@ const jumptables = declared
 
 function jumptableFor(bank, addr) {
   return jumptables.find((table) => table.bank === bank && addr >= table.start && addr < table.stop) ?? null;
+}
+
+function romAt(bank, addr, count) {
+  const offset = bank * BANK_SIZE + (addr - 0x8000);
+  if (offset < 0 || offset + count > romData.length) return null;
+  return romData.subarray(offset, offset + count);
+}
+
+// A jump that carries no work of its own: JMP abs (4C) or JML long (5C).
+function jumpAt(bank, addr) {
+  const bytes = romAt(bank, addr, 4);
+  if (!bytes) return null;
+  if (bytes[0] === 0x4c) return { bank, addr: bytes[1] | (bytes[2] << 8) };
+  if (bytes[0] === 0x5c) return { bank: bytes[3], addr: bytes[1] | (bytes[2] << 8) };
+  return null;
+}
+
+// A call into a dispatch table names a slot, and a slot is three bytes of JMP.
+// Follow that jump, and any further one-instruction jump it lands on, so the
+// call names the routine that actually runs. Returns the routine reached and
+// the first jump on the way, or null when no jump is involved.
+function trampoline(bank, addr) {
+  let throughId = null;
+  let cursor = { bank, addr };
+  for (let hop = 0; hop < 4; hop += 1) {
+    const entry = byKey.get(`${cursor.bank}:${cursor.addr}`) ?? null;
+    if (entry) {
+      const jump = entry.instructions === 1 && entry.stub
+        ? jumpAt(entry.bank, cursor.addr)
+        : null;
+      if (!jump) return throughId ? { entry, throughId } : null;
+      throughId ??= entry.id;
+      cursor = jump;
+    } else {
+      const table = jumptableFor(cursor.bank, cursor.addr);
+      const jump = table ? jumpAt(cursor.bank, cursor.addr) : null;
+      if (!jump) return null;
+      throughId ??= byKey.get(`${table.bank}:${table.start}`)?.id ?? null;
+      cursor = jump;
+    }
+  }
+  return null;
 }
 
 const indexedBanks = new Set(reports.map(({ bank }) => bank));
@@ -148,6 +205,16 @@ for (const { bank, report } of reports) {
   }
 }
 
+// A routine that is one JMP is a trampoline. Record where it forwards so a
+// reader can cross the hop from the entries side as well as the calls side.
+for (const entry of entries) {
+  if (entry.instructions !== 1 || !entry.stub) continue;
+  const walk = trampoline(entry.bank, parseNumber(entry.address));
+  if (walk && walk.throughId === entry.id && walk.entry.id !== entry.id) {
+    entry.forwardsTo = walk.entry.id;
+  }
+}
+
 const calls = [];
 for (const { bank, report } of reports) {
   for (const call of report.calls ?? []) {
@@ -168,15 +235,20 @@ for (const { bank, report } of reports) {
     else if (indexedBanks.has(targetBank)) resolution = 'unindexed';
     else resolution = 'outside-indexed-banks';
 
-    calls.push({
+    // The call lands on a slot or a JMP stub; the routine it really reaches is
+    // one jump further. Only a walk that starts at a jump changes anything.
+    const walk = trampoline(targetBank, targetAddr);
+    const row = {
       from: hex((bank << 16) | from, 6),
       fromBank: bank,
       op: String(call.op),
       target: hex(target24, 6),
       targetBank,
-      resolution,
-      entryId: targetEntry?.id ?? tableId ?? container?.id ?? null
-    });
+      resolution: walk ? 'trampoline' : resolution,
+      entryId: walk?.entry.id ?? targetEntry?.id ?? tableId ?? container?.id ?? null
+    };
+    if (walk) row.through = walk.throughId;
+    calls.push(row);
   }
 }
 
@@ -201,22 +273,28 @@ function containingEntry(bank, addr) {
   return found;
 }
 
+const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
+
 for (const call of calls) {
   const fromEntry = containingEntry(call.fromBank, parseNumber(call.from) & 0xFFFF);
   if (fromEntry) {
-    fromEntry.callees.push({
+    const callee = {
       to: call.target,
       op: call.op,
       targetBank: call.targetBank,
       resolution: call.resolution,
       entryId: call.entryId
-    });
+    };
+    if (call.through) callee.through = call.through;
+    fromEntry.callees.push(callee);
   }
   if (call.entryId) {
-    const targetEntry = entries.find((entry) => entry.id === call.entryId);
-    if (targetEntry) {
-      targetEntry.callers.push({ from: call.from, fromBank: call.fromBank, op: call.op });
-    }
+    entriesById.get(call.entryId)?.callers.push({ from: call.from, fromBank: call.fromBank, op: call.op });
+  }
+  // The call physically reaches the trampoline too, so both it and the routine
+  // behind it record the site. A caller count therefore double-counts one hop.
+  if (call.through && call.through !== call.entryId) {
+    entriesById.get(call.through)?.callers.push({ from: call.from, fromBank: call.fromBank, op: call.op });
   }
 }
 
@@ -238,7 +316,7 @@ const banks = reports.map(({ bank, report }) => {
     confirmed: rows.filter((entry) => entry.evidenceStatus === 'confirmed').length,
     callSites: edges.length,
     crossBankCalls: edges.filter((call) => call.targetBank !== bank).length,
-    unresolvedCalls: edges.filter((call) => !['entry', 'jumptable', 'inside-entry'].includes(call.resolution)).length
+    unresolvedCalls: edges.filter((call) => !RESOLVED.has(call.resolution)).length
   };
 });
 
@@ -256,8 +334,10 @@ const index = {
     'Routine inventory recovered from JSR, JSL and CDL run starts in the indexed banks. ' +
     'Entries are routines, not verified symbols: evidenceStatus is confirmed only for declared ' +
     'entry points whose bytes were checked, and observed for everything reached by a call or a ' +
-    'code/data log run. calls records every site, including those that leave the indexed banks, ' +
-    'so an edge is never silently dropped.',
+    'code/data log run. A call that lands on a jump (a dispatch-table slot or a one-instruction ' +
+    'JMP stub) is followed to the routine behind it and marked trampoline, with through naming ' +
+    'the jump. calls records every site, including those that leave the indexed banks, so an ' +
+    'edge is never silently dropped.',
   rom: {
     label: rom.label ?? null,
     sha256: rom.sha256,
@@ -281,8 +361,9 @@ const index = {
     resolvedToEntry: calls.filter((call) => call.resolution === 'entry').length,
     resolvedToJumptable: calls.filter((call) => call.resolution === 'jumptable').length,
     resolvedInsideEntry: calls.filter((call) => call.resolution === 'inside-entry').length,
+    resolvedThroughTrampoline: calls.filter((call) => call.resolution === 'trampoline').length,
     crossBank: crossBank.length,
-    unresolved: calls.filter((call) => !['entry', 'jumptable', 'inside-entry'].includes(call.resolution)).length
+    unresolved: calls.filter((call) => !RESOLVED.has(call.resolution)).length
   },
   entries,
   calls
@@ -298,7 +379,7 @@ for (const bank of banks) {
       `${bank.crossBankCalls} cross-bank  ${bank.unresolvedCalls} unresolved`
   );
 }
-const gaps = calls.filter((call) => !['entry', 'jumptable', 'inside-entry'].includes(call.resolution));
+const gaps = calls.filter((call) => !RESOLVED.has(call.resolution));
 console.log(
   `  total   ${index.summary.routines} routines, ${index.summary.callSites} call sites, ` +
     `${index.summary.crossBank} cross-bank, ${gaps.length} unresolved`

@@ -778,8 +778,9 @@ function checkTableIndex(index, target) {
 const CODE_SOURCES = new Set(['entry', 'cdl', 'jsr', 'jsl', 'jml']);
 const CODE_OPS = new Set(['JSR', 'JSL', 'JML']);
 const CODE_RESOLUTIONS = new Set([
-  'entry', 'jumptable', 'inside-entry', 'unindexed', 'no-instruction', 'outside-indexed-banks'
+  'entry', 'jumptable', 'inside-entry', 'trampoline', 'unindexed', 'no-instruction', 'outside-indexed-banks'
 ]);
+const CODE_RESOLVED = new Set(['entry', 'jumptable', 'inside-entry', 'trampoline']);
 
 function checkCodeIndex(index, target) {
   const errors = [];
@@ -846,6 +847,29 @@ function checkCodeIndex(index, target) {
         errors.push(`Call ${call.from} resolves to "${entry.id}", which is not its target address.`);
       }
     }
+    if (call.resolution === 'trampoline') {
+      if (!call.entryId || !byId.has(call.entryId)) {
+        errors.push(`Call ${call.from} -> ${call.target} is marked trampoline without a destination entry.`);
+      }
+      if (!call.through || !byId.has(call.through)) {
+        errors.push(`Call ${call.from} -> ${call.target} is marked trampoline without the jump it followed.`);
+      } else {
+        const via = byId.get(call.through);
+        const targetBank = Math.floor(parseNumber(call.target) / 0x10000);
+        const targetAddr = parseNumber(call.target) & 0xFFFF;
+        const inTable = via.kind === 'jumptable'
+          && targetBank === via.bank
+          && targetAddr >= parseNumber(via.address)
+          && targetAddr < parseNumber(via.address) + 0x100;
+        const isStub = via.kind === 'routine'
+          && via.stub === true
+          && targetBank === via.bank
+          && targetAddr === parseNumber(via.address);
+        if (!inTable && !isStub) {
+          errors.push(`Call ${call.from} -> ${call.target} names "${via.id}" as its trampoline, which is not a jump at that address.`);
+        }
+      }
+    }
   }
   const summary = index.summary ?? {};
   if (summary.routines !== entries.length) errors.push(`Code index summary says ${summary.routines} routines, found ${entries.length}.`);
@@ -861,7 +885,7 @@ function checkCodeIndex(index, target) {
       entries: entries.length,
       confirmed: entries.filter((entry) => entry.evidenceStatus === 'confirmed').length,
       calls: calls.length,
-      unresolved: calls.filter((call) => !['entry', 'jumptable', 'inside-entry'].includes(call.resolution)).length
+      unresolved: calls.filter((call) => !CODE_RESOLVED.has(call.resolution)).length
     }
   };
 }

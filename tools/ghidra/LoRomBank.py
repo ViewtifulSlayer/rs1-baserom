@@ -349,6 +349,13 @@ for index, addr_int in enumerate(declared_starts):
         cur = cur.add(ins.getLength())
     merged = AddressSet(func.getBody())
     merged.add(run)
+    if merged.getMinAddress().getOffset() < addr_int:
+        # A fit or an analyzer pass can glue the code island before an entry onto
+        # its body (the shared epilogue at $88E7 in bank 0 is one). The declared
+        # address is where the routine starts, so drop everything earlier.
+        earlier = AddressSet(space.getMinAddress(), space.getAddress(addr_int - 1))
+        merged.delete(earlier)
+        print('  %04X  body trimmed to its declared start' % addr_int)
     if merged.getNumAddresses() != func.getBody().getNumAddresses():
         try:
             func.setBody(merged)

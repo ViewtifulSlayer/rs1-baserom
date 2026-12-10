@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "target": "jp",
-  "description": "Entry points for the JP v1.1 ROM, with the 65816 processor mode each routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Every entry here was disassembled headlessly on 2026-12-10; the bank-0 entries match the byte-level work recorded in RUNBOOK sections 5.10, 5.11, 5.13 and 5.14, and the bank-1 entries are proven by a call site, a code/data log run or both.",
+  "description": "Entry points for the JP v1.1 ROM, with the 65816 processor mode each routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Every entry here was disassembled headlessly on 2026-12-10; the bank-0 entries match the byte-level work recorded in RUNBOOK sections 5.10, 5.11, 5.13 and 5.14, the bank-1 entries are proven by a call site, a code/data log run or both, and the 40 Bank00_* table targets are the JMP destinations of the two dispatch tables at $8000 and $9800.",
   "modes": {
     "mf": "Accumulator width: 1 = 8-bit (M=1), 0 = 16-bit (M=0).",
     "xf": "Index width: 1 = 8-bit (X=1), 0 = 16-bit (X=0).",
@@ -15,9 +15,13 @@
       "name": "Bank00_EntryJumps",
       "mf": 0,
       "xf": 0,
-      "window": 256,
-      "note": "Bank 0 entry jump table. 0x0000 holds 4C 20 82 = JMP $8220; the table is a run of JMP instructions, not a function.",
-      "evidence": ["ROM 0x0000 = 4C 20 82", "reset vector at 0x7FFC = $811B"]
+      "window": 51,
+      "note": "Bank 0 entry jump table. 17 consecutive JMP instructions from $8000 to $8032, then data; the table is a run of JMPs, not a function.",
+      "evidence": [
+        "ROM 0x0000 = 4C 20 82 = JMP $8220",
+        "17 three-byte JMPs; the run ends at $8033 where the data bytes 7B FF 7F begin",
+        "reset vector at 0x7FFC = $811B"
+      ]
     },
     {
       "bank": 0,
@@ -36,6 +40,607 @@
     },
     {
       "bank": 0,
+      "address": "0x81CB",
+      "kind": "function",
+      "name": "Bank00_Routine_81CB",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $801E in bank 0's dispatch table ($8000); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 1 slot $801E holds 4C CB 81 = JMP $81CB",
+        "Entry bytes: DA 5A C2 20 A9 00",
+        "1 call site targets the slot (00A0EF)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8220",
+      "kind": "function",
+      "name": "Bank00_Routine_8220",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $8000 in bank 0's dispatch table ($8000); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 1 slot $8000 holds 4C 20 82 = JMP $8220",
+        "Entry bytes: 08 48 A9 03 8D 01",
+        "1 call site targets the slot (00E878)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x82F8",
+      "kind": "function",
+      "name": "Bank00_Routine_82F8",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $8009 in bank 0's dispatch table ($8000); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 1 slot $8009 holds 4C F8 82 = JMP $82F8",
+        "Entry bytes: AF 02 12 00 48 A9",
+        "1 call site targets the slot (00DCFB)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8305",
+      "kind": "function",
+      "name": "Bank00_Routine_8305",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $800C in bank 0's dispatch table ($8000); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 1 slot $800C holds 4C 05 83 = JMP $8305",
+        "Entry bytes: AF 03 12 00 48 A9",
+        "1 call site targets the slot (00DD06)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8312",
+      "kind": "function",
+      "name": "Bank00_Routine_8312",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $8006 in bank 0's dispatch table ($8000); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 1 slot $8006 holds 4C 12 83 = JMP $8312",
+        "Entry bytes: 48 C2 20 8A 0A AA",
+        "1 call site targets the slot (009A38)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8652",
+      "kind": "function",
+      "name": "Bank00_Routine_8652",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $8012 in bank 0's dispatch table ($8000); the entry sets its own widths with REP #$20.",
+      "evidence": [
+        "Table 1 slot $8012 holds 4C 52 86 = JMP $8652",
+        "Entry bytes: C2 20 29 03 00 8F",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8797",
+      "kind": "function",
+      "name": "Bank00_Routine_8797",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $8015 in bank 0's dispatch table ($8000); the entry sets its own widths with REP #$20.",
+      "evidence": [
+        "Table 1 slot $8015 holds 4C 97 87 = JMP $8797",
+        "Entry bytes: C2 20 29 03 00 AA",
+        "2 call sites target the slot (03804D, 038055)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x887B",
+      "kind": "function",
+      "name": "Bank00_Routine_887B",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $8018 in bank 0's dispatch table ($8000); the entry sets D=$1200 with PHX/PLD, so XF=0.",
+      "evidence": [
+        "Table 1 slot $8018 holds 4C 7B 88 = JMP $887B",
+        "Entry bytes: DA 0B A2 00 12 DA",
+        "4 call sites target the slot (01C7EF, 01C80D, 01C828, 01C842)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8888",
+      "kind": "function",
+      "name": "Bank00_Routine_8888",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $801B in bank 0's dispatch table ($8000); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 1 slot $801B holds 4C 88 88 = JMP $8888",
+        "Entry bytes: A5 10 0A 18 65 10",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x88B8",
+      "kind": "function",
+      "name": "Bank00_Routine_88B8",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $800F in bank 0's dispatch table ($8000); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 1 slot $800F holds 4C B8 88 = JMP $88B8",
+        "Entry bytes: 08 48 22 05 83 00",
+        "1 call site targets the slot (00E77B)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x88F3",
+      "kind": "function",
+      "name": "Bank00_Routine_88F3",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $8003 in bank 0's dispatch table ($8000); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 1 slot $8003 holds 4C F3 88 = JMP $88F3",
+        "Entry bytes: 08 8B 0B C2 10 C2",
+        "18 call sites target the slot (00DD5B, 0180CA, 018311, 01831F, ...)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8964",
+      "kind": "function",
+      "name": "Bank00_Routine_8964",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $8021 in bank 0's dispatch table ($8000); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 1 slot $8021 holds 4C 64 89 = JMP $8964",
+        "Entry bytes: 8B 0B 48 A9 00 48",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x897B",
+      "kind": "function",
+      "name": "Bank00_Thunk_897B",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $8024 in bank 0's dispatch table ($8000); a 4-byte thunk (JSR $81CB; RTL).",
+      "evidence": [
+        "Table 1 slot $8024 holds 4C 7B 89 = JMP $897B",
+        "Entry bytes: 20 CB 81 6B 20 8A",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x897F",
+      "kind": "function",
+      "name": "Bank00_Thunk_897F",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $8027 in bank 0's dispatch table ($8000); a 4-byte thunk (JSR $818A; RTL).",
+      "evidence": [
+        "Table 1 slot $8027 holds 4C 7F 89 = JMP $897F",
+        "Entry bytes: 20 8A 81 6B 20 13",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8983",
+      "kind": "function",
+      "name": "Bank00_Thunk_8983",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $802A in bank 0's dispatch table ($8000); a 4-byte thunk (JSR $8413; RTL).",
+      "evidence": [
+        "Table 1 slot $802A holds 4C 83 89 = JMP $8983",
+        "Entry bytes: 20 13 84 6B 20 97",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8987",
+      "kind": "function",
+      "name": "Bank00_Thunk_8987",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $802D in bank 0's dispatch table ($8000); a 4-byte thunk (JSR $8797; RTL).",
+      "evidence": [
+        "Table 1 slot $802D holds 4C 87 89 = JMP $8987",
+        "Entry bytes: 20 97 87 6B 20 66",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x898B",
+      "kind": "function",
+      "name": "Bank00_Thunk_898B",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $8030 in bank 0's dispatch table ($8000); a 4-byte thunk (JSR $8866; RTL).",
+      "evidence": [
+        "Table 1 slot $8030 holds 4C 8B 89 = JMP $898B",
+        "Entry bytes: 20 66 88 6B 5C 0C",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8B00",
+      "kind": "function",
+      "name": "Bank00_Routine_8B00",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $9806 in bank 0's dispatch table ($9800); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 2 slot $9806 holds 4C 00 8B = JMP $8B00",
+        "Entry bytes: AD BD 16 F0 1A C9",
+        "1 call site targets the slot (008923)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9300",
+      "kind": "function",
+      "name": "Bank00_Routine_9300",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slots $9809, $9833 in bank 0's dispatch table ($9800); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 2 slot $9809 holds 4C 00 93 = JMP $9300",
+        "Table 2 slot $9833 holds 4C 00 93 = JMP $9300",
+        "Entry bytes: 20 5E 93 A2 09 00",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x930E",
+      "kind": "function",
+      "name": "Bank00_Routine_930E",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $9836 in bank 0's dispatch table ($9800); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 2 slot $9836 holds 4C 0E 93 = JMP $930E",
+        "Entry bytes: 20 5E 93 A2 0A 00",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9337",
+      "kind": "function",
+      "name": "Bank00_Routine_9337",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $9842 in bank 0's dispatch table ($9800); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 2 slot $9842 holds 4C 37 93 = JMP $9337",
+        "Entry bytes: 20 5E 93 A2 0B 00",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9345",
+      "kind": "function",
+      "name": "Bank00_Thunk_9345",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $980C in bank 0's dispatch table ($9800); a 4-byte thunk (JSR $9F2A; RTL).",
+      "evidence": [
+        "Table 2 slot $980C holds 4C 45 93 = JMP $9345",
+        "Entry bytes: 20 2A 9F 6B 48 DA",
+        "1 call site targets the slot (018232)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9349",
+      "kind": "function",
+      "name": "Bank00_Routine_9349",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $9818 in bank 0's dispatch table ($9800); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 2 slot $9818 holds 4C 49 93 = JMP $9349",
+        "Entry bytes: 48 DA 5A AE 90 19",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9356",
+      "kind": "function",
+      "name": "Bank00_Thunk_9356",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $9815 in bank 0's dispatch table ($9800); a 4-byte thunk (JSR $935E; RTL).",
+      "evidence": [
+        "Table 2 slot $9815 holds 4C 56 93 = JMP $9356",
+        "Entry bytes: 20 5E 93 6B 20 8A",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x935A",
+      "kind": "function",
+      "name": "Bank00_Thunk_935A",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $9845 in bank 0's dispatch table ($9800); a 4-byte thunk (JSR $938A; RTL).",
+      "evidence": [
+        "Table 2 slot $9845 holds 4C 5A 93 = JMP $935A",
+        "Entry bytes: 20 8A 93 6B A9 00",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x93C9",
+      "kind": "function",
+      "name": "Bank00_Routine_93C9",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $982A in bank 0's dispatch table ($9800); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 2 slot $982A holds 4C C9 93 = JMP $93C9",
+        "Entry bytes: 08 0B 8B A9 00 48",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x93E9",
+      "kind": "function",
+      "name": "Bank00_Routine_93E9",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $982D in bank 0's dispatch table ($9800); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 2 slot $982D holds 4C E9 93 = JMP $93E9",
+        "Entry bytes: 0B 8B 48 A9 00 48",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x93FF",
+      "kind": "function",
+      "name": "Bank00_Routine_93FF",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $9830 in bank 0's dispatch table ($9800); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 2 slot $9830 holds 4C FF 93 = JMP $93FF",
+        "Entry bytes: 0B 8B 48 A9 00 48",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9415",
+      "kind": "label",
+      "name": "Bank00_Shared_9415",
+      "mf": 0,
+      "xf": 0,
+      "window": 1,
+      "note": "JMP target of slot $981E in bank 0's dispatch table ($9800); a shared RTL, so the slot is a no-op entry.",
+      "evidence": [
+        "Table 2 slot $981E holds 4C 15 94 = JMP $9415",
+        "Entry bytes: 6B A9 00 48 AB A2",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9416",
+      "kind": "function",
+      "name": "Bank00_Routine_9416",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $9821 in bank 0's dispatch table ($9800); the first instruction is an 8-bit immediate (A9 00), so MF=1.",
+      "evidence": [
+        "Table 2 slot $9821 holds 4C 16 94 = JMP $9416",
+        "Entry bytes: A9 00 48 AB A2 00",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9424",
+      "kind": "function",
+      "name": "Bank00_Routine_9424",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $9824 in bank 0's dispatch table ($9800); the first instruction is an 8-bit immediate (A9 00), so MF=1.",
+      "evidence": [
+        "Table 2 slot $9824 holds 4C 24 94 = JMP $9424",
+        "Entry bytes: A9 00 48 AB A2 00",
+        "1 call site targets the slot (01993E)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9432",
+      "kind": "function",
+      "name": "Bank00_Routine_9432",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $9827 in bank 0's dispatch table ($9800); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 2 slot $9827 holds 4C 32 94 = JMP $9432",
+        "Entry bytes: 08 8B 0B E2 20 C2",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x944A",
+      "kind": "function",
+      "name": "Bank00_Thunk_944A",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $983C in bank 0's dispatch table ($9800); a 4-byte thunk (JSR $9848; RTL).",
+      "evidence": [
+        "Table 2 slot $983C holds 4C 4A 94 = JMP $944A",
+        "Entry bytes: 20 48 98 6B 20 8C",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x944E",
+      "kind": "function",
+      "name": "Bank00_Thunk_944E",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $983F in bank 0's dispatch table ($9800); a 4-byte thunk (JSR $CA8C; RTL).",
+      "evidence": [
+        "Table 2 slot $983F holds 4C 4E 94 = JMP $944E",
+        "Entry bytes: 20 8C CA 6B 20 F0",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9452",
+      "kind": "function",
+      "name": "Bank00_Thunk_9452",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $980F in bank 0's dispatch table ($9800); a 4-byte thunk (JSR $B7F0; RTL).",
+      "evidence": [
+        "Table 2 slot $980F holds 4C 52 94 = JMP $9452",
+        "Entry bytes: 20 F0 B7 6B FF 7F",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9848",
+      "kind": "function",
+      "name": "Bank00_Sub_9848",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "JMP target of slot $9839 in bank 0's dispatch table ($9800); a 4-byte subroutine (JSR $9A5E; RTS).",
+      "evidence": [
+        "Table 2 slot $9839 holds 4C 48 98 = JMP $9848",
+        "Entry bytes: 20 5E 9A 60 A9 01",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x984C",
+      "kind": "function",
+      "name": "Bank00_Routine_984C",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $9800 in bank 0's dispatch table ($9800); the first instruction is an 8-bit immediate (A9 01), so MF=1.",
+      "evidence": [
+        "Table 2 slot $9800 holds 4C 4C 98 = JMP $984C",
+        "Entry bytes: A9 01 14 05 A9 41",
+        "1 call site targets the slot (008920)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9A0C",
+      "kind": "function",
+      "name": "Bank00_Routine_9A0C",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $9803 in bank 0's dispatch table ($9800); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 2 slot $9803 holds 4C 0C 9A = JMP $9A0C",
+        "Entry bytes: A0 00 00 20 19 9A",
+        "1 call site targets the slot (00891D)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xCAC5",
+      "kind": "function",
+      "name": "Bank00_Routine_CAC5",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $9812 in bank 0's dispatch table ($9800); the first instruction is an 8-bit immediate (A9 80), so MF=1.",
+      "evidence": [
+        "Table 2 slot $9812 holds 4C C5 CA = JMP $CAC5",
+        "Entry bytes: A9 80 8D 15 21 8E",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDD7C",
+      "kind": "function",
+      "name": "Bank00_Routine_DD7C",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "JMP target of slot $981B in bank 0's dispatch table ($9800); the entry decodes as MF=1.",
+      "evidence": [
+        "Table 2 slot $981B holds 4C 7C DD = JMP $DD7C",
+        "Entry bytes: 64 1D 0A 26 1D 85",
+        "No call site names this slot in the current index."
+      ]
+    },
+    {
+      "bank": 0,
       "address": "0x8191",
       "kind": "function",
       "name": "GameOver_ClearBlock",
@@ -43,7 +648,10 @@
       "xf": 0,
       "window": 32,
       "note": "Game-over clear. LDA #$0000 / STA $000000,X over $0000-$16FF, then STA $7F0000. This is the path that wipes $7E:0096 on a party wipe.",
-      "evidence": ["RUNBOOK 5.11", "file offset 0x0191"]
+      "evidence": [
+        "RUNBOOK 5.11",
+        "file offset 0x0191"
+      ]
     },
     {
       "bank": 0,
@@ -54,7 +662,10 @@
       "xf": 0,
       "window": 32,
       "note": "Field clock writer. LDA $119E / INC A / CMP #$3C carries into $119F at 60. Ticks on the world map, not during battle.",
-      "evidence": ["RUNBOOK 5.11", "file offset 0x056E"]
+      "evidence": [
+        "RUNBOOK 5.11",
+        "file offset 0x056E"
+      ]
     },
     {
       "bank": 0,
@@ -65,7 +676,10 @@
       "xf": 0,
       "window": 64,
       "note": "Save entry. AND #$0003 / STA $701E00 stores the slot index, then computes slot offset in $0A00 steps. The repacked MVN spans follow at 0x068A-0x06EC.",
-      "evidence": ["RUNBOOK 5.13", "file offset 0x0654"]
+      "evidence": [
+        "RUNBOOK 5.13",
+        "file offset 0x0654"
+      ]
     },
     {
       "bank": 0,
@@ -76,7 +690,10 @@
       "xf": 0,
       "window": 32,
       "note": "Event/text bytecode interpreter step. Mirrors the read pointer $6F/$70 to $7F:5800/$7F:5801, reads LDA [$6F], masks AND #$1F and returns when it equals $1F.",
-      "evidence": ["RUNBOOK 5.11", "file offset 0x5DA2"]
+      "evidence": [
+        "RUNBOOK 5.11",
+        "file offset 0x5DA2"
+      ]
     },
     {
       "bank": 0,
@@ -87,7 +704,10 @@
       "xf": 0,
       "window": 32,
       "note": "Increment opcode shared by opcode ids 7 and 8. LDA [$6F] / ROL x4 / AND #$07 gives ((opcode >> 4) & 7). It cannot reach $0096 because it fixes the destination high byte at $13.",
-      "evidence": ["RUNBOOK 5.11", "file offset 0x5E3B"]
+      "evidence": [
+        "RUNBOOK 5.11",
+        "file offset 0x5E3B"
+      ]
     },
     {
       "bank": 0,
@@ -98,7 +718,10 @@
       "xf": 0,
       "window": 48,
       "note": "Opcode 0, the block copy. Sets mode 0, stores the length code (opcode >> 4) & 7 in $22, reads the destination from the script stream. This is how $7E:0096 and $7F:600E are written.",
-      "evidence": ["RUNBOOK 5.11", "file offset 0x5F02"]
+      "evidence": [
+        "RUNBOOK 5.11",
+        "file offset 0x5F02"
+      ]
     },
     {
       "bank": 0,
@@ -109,18 +732,25 @@
       "xf": 0,
       "window": 64,
       "note": "Copy handler. Converts the length code: 1-2 copy code+1 bytes, 3 copies 1, 4 copies 2, 5+ copies code-4. Ends in STA [$69] at 0xE0E2.",
-      "evidence": ["RUNBOOK 5.14", "file offset 0x60BB"]
+      "evidence": [
+        "RUNBOOK 5.14",
+        "file offset 0x60BB"
+      ]
     },
     {
       "bank": 0,
-      "address": "0xE5D7",
+      "address": "0xE5D5",
       "kind": "function",
       "name": "MapScreen_Load",
       "mf": 1,
       "xf": 0,
       "window": 32,
-      "note": "Map-screen loader. Masks the map id into $1681, then calls $E655 (fixed graphics $0CC000), $E7CE, $E732 and $E94B.",
-      "evidence": ["RUNBOOK 5.10", "file offset 0x65D7"]
+      "note": "Map-screen loader. AND #$0F masks the map id into $1681, then it calls $E655 (fixed graphics $0CC000), $E7CE, $E732 and $E94B. Declared at $E5D7 until 2026-12-10; the mask at $E5D5 is the first instruction and the JSR at $00:940C enters there.",
+      "evidence": [
+        "RUNBOOK 5.10",
+        "file offset 0x65D5",
+        "JSR $E5D5 at $00:940C, after PLA, so A is the map id"
+      ]
     },
     {
       "bank": 0,
@@ -131,7 +761,10 @@
       "xf": 0,
       "window": 128,
       "note": "Country label writer. LDA $1681 / REP #$20 / AND #$FF / ASL A / TAX indexes the 16 word pointers at $198060, then reads 8x16 tiles from $190000,X.",
-      "evidence": ["RUNBOOK 5.10", "file offset 0x6C0A"]
+      "evidence": [
+        "RUNBOOK 5.10",
+        "file offset 0x6C0A"
+      ]
     },
     {
       "bank": 0,
@@ -142,7 +775,10 @@
       "xf": 0,
       "window": 96,
       "note": "Town-symbol label writer. Same prologue as WriteCountryString but indexes $198040 and walks the 5-byte records at $198060. This produced the forced 8:3 strip.",
-      "evidence": ["RUNBOOK 5.10", "file offset 0x6CC5"]
+      "evidence": [
+        "RUNBOOK 5.10",
+        "file offset 0x6CC5"
+      ]
     },
     {
       "bank": 0,
@@ -153,7 +789,10 @@
       "xf": 0,
       "window": 128,
       "note": "Town string writer referenced by the rs1re codec work. Reads $190002,X and shifts the tile base by 3.",
-      "evidence": ["RUNBOOK 5.5 codec notes", "file offset 0x6D5A"]
+      "evidence": [
+        "RUNBOOK 5.5 codec notes",
+        "file offset 0x6D5A"
+      ]
     },
     {
       "bank": 1,
@@ -324,7 +963,9 @@
       "xf": 0,
       "window": 3,
       "note": "Slot 1 of the JMP table: 4C 28 80 is JMP $8028.",
-      "evidence": ["JML $03:8003 at $00:813A, next to the reset vector target $811B"]
+      "evidence": [
+        "JML $03:8003 at $00:813A, next to the reset vector target $811B"
+      ]
     },
     {
       "bank": 3,
@@ -349,7 +990,9 @@
       "xf": 0,
       "window": 3,
       "note": "Slot 3 of the JMP table: 4C CD 99 is JMP $99CD.",
-      "evidence": ["JSL $03:8009 at $00:8B15"]
+      "evidence": [
+        "JSL $03:8009 at $00:8B15"
+      ]
     },
     {
       "bank": 3,
@@ -360,7 +1003,9 @@
       "xf": 0,
       "window": 3,
       "note": "Slot 4 of the JMP table: 4C 07 8D is JMP $8D07.",
-      "evidence": ["JML $03:800C at $00:A32C"]
+      "evidence": [
+        "JML $03:800C at $00:A32C"
+      ]
     },
     {
       "bank": 3,
@@ -371,7 +1016,9 @@
       "xf": 0,
       "window": 3,
       "note": "Slot 5 of the JMP table: 4C 63 8D is JMP $8D63.",
-      "evidence": ["JML $03:800F at $00:A330, adjacent to the $800C call"]
+      "evidence": [
+        "JML $03:800F at $00:A330, adjacent to the $800C call"
+      ]
     },
     {
       "bank": 3,
@@ -382,7 +1029,9 @@
       "xf": 0,
       "window": 3,
       "note": "Slot 6 of the JMP table: 4C 6E 9A is JMP $9A6E.",
-      "evidence": ["JSL $03:8012 at $00:8B1A"]
+      "evidence": [
+        "JSL $03:8012 at $00:8B1A"
+      ]
     },
     {
       "bank": 3,
@@ -407,7 +1056,9 @@
       "xf": 0,
       "window": 48,
       "note": "Target of slot 2: TSX / STX $5D / STZ $31 / JSR $88F0 / BRA $821D.",
-      "evidence": ["JMP target of the slot at $03:8006"]
+      "evidence": [
+        "JMP target of the slot at $03:8006"
+      ]
     },
     {
       "bank": 3,
@@ -460,7 +1111,10 @@
       "xf": 0,
       "window": 48,
       "note": "Target of slot 3: the same $4310 DMA setup as $8824, then RTL at $99ED.",
-      "evidence": ["JMP target of the slot at $03:8009", "Ends in RTL at $99ED"]
+      "evidence": [
+        "JMP target of the slot at $03:8009",
+        "Ends in RTL at $99ED"
+      ]
     },
     {
       "bank": 3,
@@ -471,7 +1125,10 @@
       "xf": 0,
       "window": 48,
       "note": "Target of slot 6: $4310 DMA setup with source $40/$32, then RTL at $9A8E.",
-      "evidence": ["JMP target of the slot at $03:8012", "Ends in RTL at $9A8E"]
+      "evidence": [
+        "JMP target of the slot at $03:8012",
+        "Ends in RTL at $9A8E"
+      ]
     }
   ]
 }

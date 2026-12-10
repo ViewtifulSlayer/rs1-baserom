@@ -99,6 +99,11 @@
             "type": "boolean",
             "description": "The body span is wider than its instructions could cover, so the routine was fitted around an undecoded island. The entry point is real; the extent is not a claim."
           },
+          "forwardsTo": {
+            "type": "string",
+            "pattern": "^(jp|en)-b[0-9a-f]{2}-[0-9a-f]{4}$",
+            "description": "Set on a one-instruction JMP/JML entry: the id of the routine that jump reaches."
+          },
           "callers": {
             "type": "array",
             "items": {
@@ -121,9 +126,10 @@
                 "op": { "enum": ["JSR", "JSL"] },
                 "targetBank": { "type": "integer", "minimum": 0 },
                 "resolution": {
-                  "enum": ["entry", "jumptable", "inside-entry", "unindexed", "no-instruction", "outside-indexed-banks"]
+                  "enum": ["entry", "jumptable", "inside-entry", "trampoline", "unindexed", "no-instruction", "outside-indexed-banks"]
                 },
-                "entryId": { "type": ["string", "null"] }
+                "entryId": { "type": ["string", "null"] },
+                "through": { "type": "string", "pattern": "^(jp|en)-b[0-9a-f]{2}-[0-9a-f]{4}$" }
               }
             }
           }
@@ -142,9 +148,10 @@
           "target": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
           "targetBank": { "type": "integer", "minimum": 0 },
           "resolution": {
-            "enum": ["entry", "jumptable", "inside-entry", "unindexed", "no-instruction", "outside-indexed-banks"]
+            "enum": ["entry", "jumptable", "inside-entry", "trampoline", "unindexed", "no-instruction", "outside-indexed-banks"]
           },
-          "entryId": { "type": ["string", "null"] }
+          "entryId": { "type": ["string", "null"] },
+          "through": { "type": "string", "pattern": "^(jp|en)-b[0-9a-f]{2}-[0-9a-f]{4}$" }
         }
       }
     }
