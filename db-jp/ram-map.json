@@ -88,6 +88,29 @@
       ]
     },
     {
+      "id": "script_call_stub",
+      "cpuAddress": "0x7E16B2",
+      "wramOffset": 5810,
+      "width": 5,
+      "name": "Script CALL stub",
+      "kind": "code",
+      "meaning": "Five bytes the script interpreter rebuilds for every CALL opcode: 22 <lo> <hi> <bank> 60, that is JSL <address taken from the script stream> / RTS. The content is only meaningful while the call is in flight, so the address is a call target, never a routine.",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00DFD0 (builds the stub: word to $16B3, bank byte to $16B5, $22 to $16B2, $60 to $16B6)",
+        "0x00DFFB (JSR $16B2, after pushing P, B, D, A, X and Y; returns to $E007)"
+      ],
+      "verifiedBy": [
+        "Write log over $16B2-$16B6 for 900 frames after reset: 55 writes, all of them from the block at $00:DFD0-$00:DFF5, always the same five bytes in the order $16B3, $16B4, $16B5, $16B2, $16B6",
+        "Targets read from the writes: $02:8030 and $02:8020 (the bank-2 JSR/RTL grid) and $00:9818, $9821 and $9824 (bank-0 JMP slots)",
+        "Execute breakpoint on $16B2 hit 6 times in 600 battle frames, so scripts use it outside boot"
+      ],
+      "notes": [
+        "Not boot-installed code: it is written and called inside the same opcode handler. Reached as $00:16B2 with DBR=0, which is the $7E mirror.",
+        "The JSR that reaches it is recorded in the code index as resolution \"runtime\", because the destination has no ROM address and changes per call."
+      ]
+    },
+    {
       "id": "battle_mode",
       "cpuAddress": "0x7E1712",
       "wramOffset": 5906,
@@ -109,7 +132,9 @@
       "kind": "timer",
       "meaning": "Rewrites itself every frame, counting down 63, 62, 61 and so on. A loop counter or delay, not game state.",
       "evidenceStatus": "confirmed",
-      "codeRefs": ["0x02 84D5 (writes)"],
+      "codeRefs": [
+        "0x02 84D5 (writes)"
+      ],
       "verifiedBy": [
         "Decremented every frame during a battle dump comparison, which flooded any write log covering the range."
       ],

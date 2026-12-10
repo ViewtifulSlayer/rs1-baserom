@@ -126,7 +126,8 @@
                 "op": { "enum": ["JSR", "JSL"] },
                 "targetBank": { "type": "integer", "minimum": 0 },
                 "resolution": {
-                  "enum": ["entry", "jumptable", "inside-entry", "trampoline", "unindexed", "no-instruction", "outside-indexed-banks"]
+                  "enum": ["entry", "jumptable", "inside-entry", "trampoline", "runtime", "unindexed", "no-instruction", "outside-indexed-banks"],
+                  "description": "runtime marks a JSR that lands in work RAM, where the instruction is written at run time and has no ROM address. The edge is real, but its destination is not in the image."
                 },
                 "entryId": { "type": ["string", "null"] },
                 "through": { "type": "string", "pattern": "^(jp|en)-b[0-9a-f]{2}-[0-9a-f]{4}$" }
@@ -148,10 +149,11 @@
           "target": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
           "targetBank": { "type": "integer", "minimum": 0 },
           "resolution": {
-            "enum": ["entry", "jumptable", "inside-entry", "trampoline", "unindexed", "no-instruction", "outside-indexed-banks"]
-          },
-          "entryId": { "type": ["string", "null"] },
-          "through": { "type": "string", "pattern": "^(jp|en)-b[0-9a-f]{2}-[0-9a-f]{4}$" }
+          "enum": ["entry", "jumptable", "inside-entry", "trampoline", "runtime", "unindexed", "no-instruction", "outside-indexed-banks"],
+          "description": "runtime marks a JSR that lands in work RAM, where the instruction is written at run time and has no ROM address. The edge is real, but its destination is not in the image."
+        },
+        "entryId": { "type": ["string", "null"] },
+        "through": { "type": "string", "pattern": "^(jp|en)-b[0-9a-f]{2}-[0-9a-f]{4}$" }
         }
       }
     }

@@ -17,7 +17,7 @@ import {
 import { loadTarget } from '../../src/lib/rom.mjs';
 
 const BANK_SIZE = 0x8000;
-const RESOLVED = new Set(['entry', 'jumptable', 'inside-entry', 'trampoline']);
+const RESOLVED = new Set(['entry', 'jumptable', 'inside-entry', 'trampoline', 'runtime']);
 
 function fail(message, code = 1) {
   console.error(`ghidra:index: ${message}`);
@@ -114,6 +114,13 @@ const entriesPath = join(ROOT, 'tools', 'ghidra', 'entry-points.json');
 const entrySpec = exists(entriesPath) ? readJson(entriesPath) : { entries: [] };
 const declared = entrySpec.entries ?? [];
 const entryKeys = new Set(declared.map((entry) => `${Number(entry.bank)}:${parseNumber(String(entry.address))}`));
+
+// Work-RAM code is not in the image, so it cannot be an entry: it has no file
+// offset, and the bytes only exist once something writes them. A declared
+// runtime stub marks such an edge as real-but-not-in-the-ROM instead of leaving
+// it indistinguishable from a garbage address.
+const runtimeStubs = (entrySpec.runtime ?? []).filter((stub) => !stub.target || String(stub.target) === target);
+const runtimeKeys = new Set(runtimeStubs.map((stub) => `${Number(stub.bank)}:${parseNumber(String(stub.address))}`));
 const jumptables = declared
   .filter((entry) => String(entry.kind) === 'jumptable')
   .map((entry) => ({
@@ -227,8 +234,10 @@ for (const { bank, report } of reports) {
     const tableId = table ? byKey.get(`${table.bank}:${table.start}`)?.id ?? null : null;
     const container = call.container ? byKey.get(`${targetBank}:${parseNumber(String(call.container))}`) : null;
 
+    const runtime = runtimeKeys.has(`${targetBank}:${targetAddr}`);
     let resolution;
-    if (targetEntry) resolution = 'entry';
+    if (runtime) resolution = 'runtime';
+    else if (targetEntry) resolution = 'entry';
     else if (tableId) resolution = 'jumptable';
     else if (container) resolution = 'inside-entry';
     else if (targetBank === bank) resolution = call.resolved ? 'unindexed' : 'no-instruction';

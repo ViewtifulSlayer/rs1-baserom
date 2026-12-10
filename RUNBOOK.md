@@ -183,7 +183,7 @@ Rules:
   overlap, and every `dataHome` must exist.
 
 Current state: JP declares 2 semantic regions inside the 34-region partition (64 bytes),
-9 RAM entries of which 5 are confirmed, 5 tables and 393 routines (88 confirmed). The routine inventory
+10 RAM entries of which 6 are confirmed, 5 tables and 390 routines (90 confirmed). The routine inventory
 covers banks 0, 1, 2, 3, 4, 9 and 18; EN has none of these files yet, which `check` reports as
 a warning rather than an error.
 
@@ -957,7 +957,7 @@ ids (`jp-b00-8220`), callers and callees per routine, and a top-level `calls` ar
 keeps every site, including the ones that leave the indexed banks.
 
 An entry is a routine boundary, not a symbol. `evidenceStatus` is `confirmed` only for a
-declared entry point (53 in bank 0, 8 in bank 1, 2 in bank 2, 14 in bank 3); everything
+declared entry point (55 in bank 0, 8 in bank 1, 4 in bank 2, 17 in bank 3); everything
 else is `observed`, because a call target or a CDL run start proves code exists there,
 not that it is a function entry
 with a known mode. `sources` records which of `entry`, `cdl`, `jsr`, `jsl` and `jml` found
@@ -973,6 +973,7 @@ Every call carries a `resolution`:
 | `trampoline` | Lands on a jump - a dispatch-table slot or a one-instruction `JMP` stub. `entryId` is the routine behind the jump and `through` names the jump itself |
 | `jumptable` | Lands in a declared jump-table window whose slot does not decode to an indexed routine |
 | `inside-entry` | Lands inside an indexed routine's body (an internal label) |
+| `runtime` | Lands in work RAM, where the bytes are written at run time: real code, but no ROM address. The stub is described in `entry-points.json` under `runtime` and in the RAM map |
 | `unindexed` | Decodes, but no indexed routine starts there |
 | `no-instruction` | Nothing decodes at the target in that bank |
 | `outside-indexed-banks` | Another bank that this index does not cover |
@@ -981,18 +982,16 @@ The merge also sets `sparse` when a routine's body span is wider than its instru
 could cover. A 65816 instruction is at most 4 bytes, so a wider span means Ghidra fitted
 the function around an undecoded island: the entry is real, the extent is not a claim.
 
-Banks 0, 1, 2, 3, 4, 9 and 18 on JP v1.1: 393 routines (88 confirmed, 22 stubs, 22 sparse)
-and 618 call sites - 555 on an entry, 41 through a jump, 16 inside a routine, 6 unresolved.
-The six are informative rather than failures:
+Banks 0, 1, 2, 3, 4, 9 and 18 on JP v1.1: 390 routines (90 confirmed, 22 stubs, 21 sparse)
+and 616 call sites - 556 on an entry, 41 through a jump, 16 inside a routine, 1 into work
+RAM, 2 unresolved.
 
-- Three `JSR` targets are in low work RAM (`$00:16B2`, `$00:1CA6`, `$00:1CF0`). Bank 0
-  addresses `$0000-$1FFF` are the WRAM mirror, so these call code installed in WRAM at
-  boot, the same pattern 5.13 recorded at `$7E:1EB4`. They are the first call-site
-  evidence for it and are worth a breakpoint.
-- Bank 18 is indexed as a data bank with no routines, so bank 0's `JSL $12:9C99` at
-  `$00:A054` resolves to `unindexed`: it names an address in tile-like data.
-- Two are stray: bank 3's `JSR $00A0` and `JSR $55BF` sit in code Ghidra fitted across an
-  undecoded island, and both addresses are outside the LoROM window, so neither is a call.
+The two unresolved are stray: bank 3's `JSR $00A0` and `JSR $55BF` sit in code Ghidra
+fitted across an undecoded island, and both addresses are outside the LoROM window, so
+neither is a call. The work-RAM edge is `$00:DFFB JSR $16B2`, which turned out to be a
+stub the script interpreter writes per call rather than installed code; the last
+subsection of this chapter records the breakpoint pass that settled all three low-RAM
+addresses, and with it two of the false calls this paragraph used to list.
 
 No call leaves the indexed banks any more. The four that did - bank 2's two `JSL`s to bank
 9 and bank 3's two to bank 4 - land on 4-byte `JSR target; RTL` thunks and are `entry`
@@ -1189,6 +1188,61 @@ The bank-0 report also had one body that started before its own entry: a fit had
 the shared epilogue at `$88E7` (`JSR $84AC; PLY; PLX; REP #$20; PLA; PLD; PLB; PLP; RTL`)
 onto `$88F3`. `LoRomBank.py` now trims any declared body back to its declared address, so
 an entry's `body[0]` is the entry.
+
+#### Work-RAM calls: one stub and two misreads
+
+Three edges into bank 0's low RAM (`$0000-$1FFF`, the `$7E` mirror) survived the bank pass
+because none of them names an address in the image. A breakpoint pass in Mesen settled all
+three, and two of them were never calls.
+
+**`$16B2` is a stub the interpreter writes per call.** It holds five bytes of code, but not
+the same five: `22 <lo> <hi> <bank> 60`, that is `JSL <address from the script stream>` /
+`RTS`. The handler at `$00:DFD0` builds it for a script CALL opcode - the word under the
+script pointer goes to `$16B3`, the next byte to `$16B5`, `$22` to `$16B2` and `$60` to
+`$16B6` - and `$00:DFFB` calls it after pushing `P`, `B`, `D`, `A`, `X` and `Y`. The return
+continues with `PLY`/`PLX`/`PLA`/`PLD`/`PLB`/`PLP` and `JMP $E007`, the next script opcode.
+
+A write log over `$16B2-$16B6` for 900 frames after reset recorded 55 writes, every one of
+them from that block, always the same five bytes in the order `$16B3`, `$16B4`, `$16B5`,
+`$16B2`, `$16B6`. The targets it named were `$02:8030` and `$02:8020` (the bank-2
+`JSR`/`RTL` grid) and `$00:9818`, `$9821` and `$9824` (bank-0 `JMP` slots). An execute
+breakpoint on `$16B2` hit six times in 600 battle frames, so live scripts use it.
+
+So it is neither boot-installed code nor a routine: it has no ROM address and its content
+changes. The `JSR` is recorded as `resolution: "runtime"`, a class for edges that land in
+work RAM, and the stub itself is described in `entry-points.json` under `runtime` and as
+the RAM map row `script_call_stub`.
+
+**`$00:1CA6` and `$00:1CF0` were operand bytes read as opcodes.** Both came from fragments
+that a CDL run start had created inside a routine fitted with `MF=0`:
+
+| False call | Bytes | What they are |
+|---|---|---|
+| `$A031 JSR $1CA6` | `20 A6 1C` | the operand of `BF 20 A6 1C` (`LDA $1CA620,X`) at `$A030` |
+| `$8511 JSR $1CF0` | `20 F0 1C` | the operand of `29 20` (`AND #$20`) at `$8510`, then `F0 1C` (`BEQ $8530`) at `$8512` |
+
+Mesen confirmed both by halting on the address as an operand read - pc `$A030` and `$8510`
+- rather than as an opcode fetch.
+
+The root cause is the same in both places. `$A01A` is a table reader: it copies
+`$7E:1CA61E`/`$1CA61F` to `$1C`/`$1D`, indexes `$7E:1CA620,X`/`$1CA621,X` into
+`$22`/`$23`, stores those at `$129C,Y`/`$129D,Y` and masks `$1684` with bit 0. Under
+`MF=0` its `29 01` at `$A02C` became `AND #$01D0`, and the bytes after it decoded as
+`EOR ($BF,X)` and a `JSR`. The NMI's VRAM DMA service is the same story: `$84EF` had been
+created as a CDL fragment in the middle of it, and under `MF=0` the `29 20` at `$8510` grew
+to `AND #$F020`.
+
+Declaring the two routines with `MF=1` fixed the extent as well as the edges. `$84AC`, the
+NMI handler's service routine (`JSR $84AC` at `$84A0`), is 84 instructions and 194 bytes
+ending exactly on `Clock_Tick` at `$856E`; `$A01A` is 62 instructions. Bank 0 went from 132
+routines and 158 call sites to 129 and 156: the fragments at `$84EF`, `$8559` and `$A04C`
+were absorbed, two false `JSR`s and one false `JSL` disappeared, and the corrected NMI
+decode added its own `JSR $862E` at `$84BC`.
+
+`$A054`'s `JSL $12:9C99` went with them. It was never a call either: `$A050` is `99 9C 12`
+(`STA $129C,Y`) and `$A053` is `A5 23` (`LDA $23`), so the `22 99 9C 12` the old fit read
+starts two bytes into two different instructions. Bank 18 keeps zero routines because
+nothing calls it, not because a call into its data was left open.
 
 ## 6. Tier 2: Bugfix
 

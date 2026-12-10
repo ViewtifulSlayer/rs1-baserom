@@ -1290,6 +1290,51 @@
         "JSR $C459 at $02:C455",
         "Entry bytes: 0B 08 C2 20 8B 48 3B 5B"
       ]
+    },
+    {
+      "bank": 0,
+      "address": "0x84AC",
+      "kind": "function",
+      "name": "Nmi_VramDma_Service",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "NMI service body, called from $8488. Clears $420C/$420B, resets $2102/$2103, calls $862E, then tests bits 3, 4, 5 and 7 of $04 and runs one VRAM/CGRAM transfer per set bit. Decoded MF=0 until 2026-12-10, which truncated it to five instructions at $84B7.",
+      "evidence": [
+        "JSR $84AC at $00:84A0, the NMI handler",
+        "ROM bytes at $84AC: A9 00 8D 0C 42 (LDA #$00 / STA $420C only with MF=1)",
+        "Mesen run halted at $8488 with D=$1200 and M=1"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xA01A",
+      "kind": "function",
+      "name": "Bank00_Routine_A01A",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "Reads the WRAM table at $7E:1CA61E and uses entry X to fill $22/$23, then masks $1684 with bit 0 and picks a value in A. Decoded MF=0 until 2026-12-10, where the AND #$01 at $A02C swallowed the following branch and turned the table operand into JSR $1CA6.",
+      "evidence": [
+        "JSR $A01A at $00:A015",
+        "ROM bytes at $A01A: DA AF 1E A6 1C (PHX / LDA $1CA61E only with MF=1)",
+        "Mesen halted on $A031 as an operand read with PC=$A030"
+      ]
+    }
+  ],
+  "runtime": [
+    {
+      "target": "jp",
+      "bank": 0,
+      "address": "0x16B2",
+      "name": "ScriptCallStub",
+      "writtenBy": "0x00DFD0",
+      "note": "Five bytes of work RAM that the script interpreter rebuilds for every CALL opcode: 22 <lo> <hi> <bank> 60, i.e. JSL <address from the script stream> / RTS. The interpreter at $00:DFD0 loads a word from the script pointer into $16B3, the next byte into $16B5, stores $22 at $16B2 and $60 at $16B6, then JSR $16B2 at $00:DFFB after pushing P, B, D, A, X and Y. It is not boot-installed code and it has no ROM address, so it cannot be an index entry; the JSR that reaches it is recorded as a runtime edge.",
+      "evidence": [
+        "Write logs over $16B2-$16B6 for 900 frames after reset: 55 writes, every one from the block at $00:DFD0-$00:DFF5, always the same five bytes in the order $16B3, $16B4, $16B5, $16B2, $16B6",
+        "Observed targets, read from the script stream: $02:8030, $02:8020 (bank-2 JSR/RTL thunk grid) and $00:9818, $9821, $9824 (bank-0 JMP slots)",
+        "Execution breakpoint on $16B2 hit 6 times in 600 battle frames, so the stub is called from live scripts, not only during boot"
+      ]
     }
   ]
 }

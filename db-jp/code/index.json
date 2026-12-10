@@ -27,16 +27,16 @@
       "cpuBank": "0x00",
       "fileOffsetStart": "0x000000",
       "fileOffsetEnd": "0x007FFF",
-      "entryPoints": 53,
+      "entryPoints": 55,
       "cdlSeeds": 44,
       "cdlCodeBytes": 2358,
-      "instructionCount": 2264,
-      "routines": 132,
+      "instructionCount": 2317,
+      "routines": 129,
       "stubs": 11,
-      "confirmed": 53,
-      "callSites": 158,
-      "crossBankCalls": 12,
-      "unresolvedCalls": 4
+      "confirmed": 55,
+      "callSites": 156,
+      "crossBankCalls": 11,
+      "unresolvedCalls": 0
     },
     {
       "bank": 1,
@@ -137,18 +137,18 @@
   ],
   "summary": {
     "banks": 7,
-    "routines": 393,
-    "confirmed": 88,
+    "routines": 390,
+    "confirmed": 90,
     "stubs": 22,
-    "sparse": 22,
-    "instructions": 13538,
-    "callSites": 618,
-    "resolvedToEntry": 555,
+    "sparse": 21,
+    "instructions": 13591,
+    "callSites": 616,
+    "resolvedToEntry": 556,
     "resolvedToJumptable": 0,
     "resolvedInsideEntry": 16,
     "resolvedThroughTrampoline": 41,
-    "crossBank": 43,
-    "unresolved": 6
+    "crossBank": 42,
+    "unresolved": 2
   },
   "entries": [
     {
@@ -836,12 +836,12 @@
         "jsr",
         "cdl"
       ],
-      "instructions": 47,
+      "instructions": 31,
       "body": [
         "0x8411",
-        "0x84EE"
+        "0x8488"
       ],
-      "sparse": true,
+      "sparse": false,
       "callers": [
         {
           "from": "0x008929",
@@ -893,19 +893,19 @@
       "address": "0x84AC",
       "cpuAddress": "0x0084AC",
       "fileOffset": "0x0004AC",
-      "name": "FUN_0084ac",
-      "nameSource": "ghidra",
+      "name": "Nmi_VramDma_Service",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr",
+        "entry",
         "cdl"
       ],
-      "instructions": 5,
+      "instructions": 84,
       "body": [
         "0x84AC",
-        "0x84B7"
+        "0x856E"
       ],
       "sparse": false,
       "callers": [
@@ -920,61 +920,15 @@
           "op": "JSR"
         }
       ],
-      "callees": []
-    },
-    {
-      "id": "jp-b00-84ef",
-      "bank": 0,
-      "address": "0x84EF",
-      "cpuAddress": "0x0084EF",
-      "fileOffset": "0x0004EF",
-      "name": "FUN_0084ef",
-      "nameSource": "ghidra",
-      "kind": "routine",
-      "stub": false,
-      "evidenceStatus": "observed",
-      "sources": [
-        "cdl"
-      ],
-      "instructions": 30,
-      "body": [
-        "0x84EF",
-        "0x8535"
-      ],
-      "sparse": false,
-      "callers": [],
       "callees": [
         {
-          "to": "0x001CF0",
+          "to": "0x00862E",
           "op": "JSR",
           "targetBank": 0,
-          "resolution": "no-instruction",
-          "entryId": null
+          "resolution": "entry",
+          "entryId": "jp-b00-862e"
         }
       ]
-    },
-    {
-      "id": "jp-b00-8559",
-      "bank": 0,
-      "address": "0x8559",
-      "cpuAddress": "0x008559",
-      "fileOffset": "0x000559",
-      "name": "FUN_008559",
-      "nameSource": "ghidra",
-      "kind": "routine",
-      "stub": false,
-      "evidenceStatus": "observed",
-      "sources": [
-        "cdl"
-      ],
-      "instructions": 10,
-      "body": [
-        "0x8559",
-        "0x856E"
-      ],
-      "sparse": false,
-      "callers": [],
-      "callees": []
     },
     {
       "id": "jp-b00-856e",
@@ -1034,7 +988,13 @@
         "0x8635"
       ],
       "sparse": false,
-      "callers": [],
+      "callers": [
+        {
+          "from": "0x0084BC",
+          "fromBank": 0,
+          "op": "JSR"
+        }
+      ],
       "callees": []
     },
     {
@@ -3188,19 +3148,19 @@
       "address": "0xA01A",
       "cpuAddress": "0x00A01A",
       "fileOffset": "0x00201A",
-      "name": "FUN_00a01a",
-      "nameSource": "ghidra",
+      "name": "Bank00_Routine_A01A",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr",
+        "entry",
         "cdl"
       ],
-      "instructions": 19,
+      "instructions": 62,
       "body": [
         "0xA01A",
-        "0xA047"
+        "0xA0A5"
       ],
       "sparse": false,
       "callers": [
@@ -3210,46 +3170,7 @@
           "op": "JSR"
         }
       ],
-      "callees": [
-        {
-          "to": "0x001CA6",
-          "op": "JSR",
-          "targetBank": 0,
-          "resolution": "no-instruction",
-          "entryId": null
-        }
-      ]
-    },
-    {
-      "id": "jp-b00-a04c",
-      "bank": 0,
-      "address": "0xA04C",
-      "cpuAddress": "0x00A04C",
-      "fileOffset": "0x00204C",
-      "name": "FUN_00a04c",
-      "nameSource": "ghidra",
-      "kind": "routine",
-      "stub": false,
-      "evidenceStatus": "observed",
-      "sources": [
-        "cdl"
-      ],
-      "instructions": 13,
-      "body": [
-        "0xA04C",
-        "0xA071"
-      ],
-      "sparse": false,
-      "callers": [],
-      "callees": [
-        {
-          "to": "0x129C99",
-          "op": "JSL",
-          "targetBank": 18,
-          "resolution": "unindexed",
-          "entryId": null
-        }
-      ]
+      "callees": []
     },
     {
       "id": "jp-b00-a0a5",
@@ -4216,7 +4137,7 @@
           "to": "0x0016B2",
           "op": "JSR",
           "targetBank": 0,
-          "resolution": "no-instruction",
+          "resolution": "runtime",
           "entryId": null
         },
         {
@@ -17392,13 +17313,13 @@
       "entryId": "jp-b00-84ac"
     },
     {
-      "from": "0x008511",
+      "from": "0x0084BC",
       "fromBank": 0,
       "op": "JSR",
-      "target": "0x001CF0",
+      "target": "0x00862E",
       "targetBank": 0,
-      "resolution": "no-instruction",
-      "entryId": null
+      "resolution": "entry",
+      "entryId": "jp-b00-862e"
     },
     {
       "from": "0x008616",
@@ -18040,24 +17961,6 @@
       "entryId": "jp-b00-a01a"
     },
     {
-      "from": "0x00A031",
-      "fromBank": 0,
-      "op": "JSR",
-      "target": "0x001CA6",
-      "targetBank": 0,
-      "resolution": "no-instruction",
-      "entryId": null
-    },
-    {
-      "from": "0x00A054",
-      "fromBank": 0,
-      "op": "JSL",
-      "target": "0x129C99",
-      "targetBank": 18,
-      "resolution": "unindexed",
-      "entryId": null
-    },
-    {
       "from": "0x00A0A5",
       "fromBank": 0,
       "op": "JSR",
@@ -18382,7 +18285,7 @@
       "op": "JSR",
       "target": "0x0016B2",
       "targetBank": 0,
-      "resolution": "no-instruction",
+      "resolution": "runtime",
       "entryId": null
     },
     {

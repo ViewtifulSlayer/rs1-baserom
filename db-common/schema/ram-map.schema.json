@@ -20,7 +20,12 @@
           "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
           "cpuAddress": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
           "wramOffset": { "type": "integer", "minimum": 0, "maximum": 131071 },
-          "width": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "Byte count of the described region. A value is at most one 65816 word; a kind code row may be a longer run of instructions."
+          },
           "endian": { "enum": ["le", "be"] },
           "name": { "type": "string" },
           "kind": {
@@ -33,6 +38,7 @@
               "buffer",
               "timer",
               "stat",
+              "code",
               "unknown"
             ]
           },

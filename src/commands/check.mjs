@@ -709,7 +709,10 @@ function checkRamMap(map, target) {
           `expected 0x${(0x7E0000 + entry.wramOffset).toString(16).toUpperCase()}.`
       );
     }
-    if (!Number.isInteger(entry.width) || entry.width < 1 || entry.width > 4) {
+    // A value is at most one 65816 word; a code row (kind "code") is a run of
+    // instructions, so it may be longer.
+    const maxWidth = entry.kind === 'code' ? 8 : 4;
+    if (!Number.isInteger(entry.width) || entry.width < 1 || entry.width > maxWidth) {
       errors.push(`RAM "${entry.id}" has an invalid width.`);
       continue;
     }
@@ -778,9 +781,18 @@ function checkTableIndex(index, target) {
 const CODE_SOURCES = new Set(['entry', 'cdl', 'jsr', 'jsl', 'jml']);
 const CODE_OPS = new Set(['JSR', 'JSL', 'JML']);
 const CODE_RESOLUTIONS = new Set([
-  'entry', 'jumptable', 'inside-entry', 'trampoline', 'unindexed', 'no-instruction', 'outside-indexed-banks'
+  'entry', 'jumptable', 'inside-entry', 'trampoline', 'runtime', 'unindexed', 'no-instruction',
+  'outside-indexed-banks'
 ]);
-const CODE_RESOLVED = new Set(['entry', 'jumptable', 'inside-entry', 'trampoline']);
+const CODE_RESOLVED = new Set(['entry', 'jumptable', 'inside-entry', 'trampoline', 'runtime']);
+
+// A runtime edge has no ROM address: the bytes are written into work RAM at run
+// time, so only $0000-$1FFF (the low mirror) or $7E/$7F can hold them.
+function isWorkRam(addr) {
+  const bank = Math.floor(addr / 0x10000);
+  const offset = addr & 0xFFFF;
+  return bank === 0x7E || bank === 0x7F || (bank <= 0x3F && offset < 0x2000);
+}
 
 function checkCodeIndex(index, target) {
   const errors = [];
@@ -839,6 +851,9 @@ function checkCodeIndex(index, target) {
     }
     if (call.entryId && !byId.has(call.entryId)) {
       errors.push(`Call ${call.from} -> ${call.target} names missing entry "${call.entryId}".`);
+    }
+    if (call.resolution === 'runtime' && !isWorkRam(parseNumber(call.target))) {
+      errors.push(`Call ${call.from} -> ${call.target} is marked runtime but the address is not work RAM.`);
     }
     if (call.resolution === 'entry') {
       const entry = call.entryId ? byId.get(call.entryId) : null;
