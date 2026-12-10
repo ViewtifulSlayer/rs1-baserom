@@ -183,7 +183,7 @@ Rules:
   overlap, and every `dataHome` must exist.
 
 Current state: JP declares 2 semantic regions inside the 34-region partition (64 bytes),
-9 RAM entries of which 5 are confirmed, 5 tables and 355 routines (77 confirmed). The routine inventory
+9 RAM entries of which 5 are confirmed, 5 tables and 369 routines (80 confirmed). The routine inventory
 covers banks 0, 1, 2, 3 and 18; EN has none of these files yet, which `check` reports as
 a warning rather than an error.
 
@@ -981,9 +981,9 @@ The merge also sets `sparse` when a routine's body span is wider than its instru
 could cover. A 65816 instruction is at most 4 bytes, so a wider span means Ghidra fitted
 the function around an undecoded island: the entry is real, the extent is not a claim.
 
-Banks 0, 1, 2, 3 and 18 on JP v1.1: 355 routines (77 confirmed, 22 stubs, 21 sparse) and
-572 call sites - 505 on an entry, 38 through a jump, 16 inside a routine, 13 unresolved.
-The thirteen are informative rather than failures:
+Banks 0, 1, 2, 3 and 18 on JP v1.1: 369 routines (80 confirmed, 22 stubs, 22 sparse) and
+596 call sites - 529 on an entry, 41 through a jump, 16 inside a routine, 10 unresolved.
+The ten are informative rather than failures:
 
 - Three `JSR` targets are in low work RAM (`$00:16B2`, `$00:1CA6`, `$00:1CF0`). Bank 0
   addresses `$0000-$1FFF` are the WRAM mirror, so these call code installed in WRAM at
@@ -993,10 +993,6 @@ The thirteen are informative rather than failures:
   bank 4 twice from bank 3 (`$04:8004`).
 - Bank 18 is indexed as a data bank with no routines, so bank 0's `JSL $12:9C99` at
   `$00:A054` resolves to `unindexed`: it names an address in tile-like data.
-- Three bank-3 targets are new. The display wrappers at `$9416`, `$9424` and `$9432`
-  reach `$03:B9B1`, `$03:BB3E` and `$03:B980` with `JSL`, and bank 3 is indexed, but
-  nothing inside bank 3 reaches those addresses, so they have no entry yet. They are
-  proven call sites waiting for a declaration.
 - Two are stray: bank 3's `JSR $00A0` and `JSR $55BF` sit in code Ghidra fitted across an
   undecoded island, and both addresses are outside the LoROM window, so neither is a call.
 
@@ -1074,9 +1070,26 @@ the pair into `LDX #$1F` and a garbage operand). Bank 3 was never executed in th
 recordings - 0 CDL code bytes - so none of this is confirmed by execution, only by the
 call sites and the decode.
 
-Bank 3 is also the heaviest cross-bank caller: ten of its 12 outgoing calls are
+Bank 3 is also the heaviest cross-bank caller: 12 of its 16 outgoing calls are
 `JSL $00:8003`, the bank-0 dispatch slot, so that slot is the service entry the mode
-handlers use.
+handlers use. The other four leave for bank 4 twice (`$04:8004`), bank 0's VRAM helper
+`$CAC5` once and bank 0's slot `$980F` once.
+
+Three bank-3 entries were proven by bank 0's display wrappers and are now declared. The
+wrappers at `$9416`, `$9424` and `$9432` reach them with `JSL`, which nothing inside bank
+3 does, so the bank-3 pass alone could never have found them.
+
+| Entry | Size | What it does | Proved by |
+|---|---|---|---|
+| `$B980` | 20 instructions, 49 bytes | `LDX #$6000`, `JSL $00:CAC5`, `JSR $B83D`, sets `$16CD` and `$2115`, then copies `$A0` words from `$15F0C0` to `$2118` in a 16-bit loop | `JSL $03:B980` at `$00:9442` |
+| `$B9B1` | 87 instructions, 186 bytes | sets `D=$1200` and `DBR=0` itself, clears `$16CD`, `JSR $BC41`, seeds `$28`, `$1C`, `$55`, `$57` | `JSL $03:B9B1` at `$00:941F` |
+| `$BB3E` | 75 instructions, 158 bytes | the same setup with `$3C` stored in `$2B` before the seed | `JSL $03:BB3E` at `$00:942D` |
+
+All three bodies are clean - no sparse fits - and `$B980` ends on `SEP #$20 / RTL` at
+`$B9AE` exactly where `$B9B1` begins. Declaring them pulled 11 more bank-3 routines out
+of the `JSR` walk, two of them flagged sparse (`$9688` and `$BA6B`), and added four
+cross-bank call sites: the new code calls `$00:8003` twice and slot `$980F` once, and
+`$B980` calls `$00:CAC5` directly. Bank 3 is now 54 routines, 17 confirmed, 69 call sites.
 
 Bank 18 is a data bank. It has no header code (its base is zeros), no CDL code bytes and
 no callers in the ROM, and the one `JSL` that names it (`$00:A054` to `$12:9C99`) lands in
@@ -1115,7 +1128,7 @@ Three targets are worth singling out.
   keeps both as entries, so `$8652` shows one instruction and `$8654` the 174-byte body.
 - `$9806` is `Bank00_Routine_8B00`: `LDA $16BD` selects a `JSL` to `$03:8000`, `$03:8009`
   or `$03:8012`, a RTS for 2, and a fall-through to the `$4310` DMA setup at `$8B1F` for 0.
-  Bank 0 calls bank 3 through it, and ten of the 18 calls to `$00:8003` come back from
+  Bank 0 calls bank 3 through it, and twelve of the 18 calls to `$00:8003` come back from
   bank 3, so the two banks call each other through their dispatch slots.
 - `$9836` is `$930E`, the three-way mode switch recorded in 5.15: it falls through to
   `$931A`, where `LDA $16B8` selects `$01:8000`, `$01:8002` or `$03:8006`.
@@ -1123,7 +1136,7 @@ Three targets are worth singling out.
 The index follows the jumps. A call whose target is a slot or a one-instruction `JMP` is
 recorded as `trampoline`: `entryId` is the routine behind the jump and `through` names the
 jump, and the entry itself carries `forwardsTo`, so the hop can be crossed from either
-side. 38 calls resolve this way, 18 of them the calls to slot `$8003`, which forward to
+side. 41 calls resolve this way, 18 of them the calls to slot `$8003`, which forward to
 `$88F3`. A trampoline and its destination both list the call site, so caller counts
 across a hop double-count.
 

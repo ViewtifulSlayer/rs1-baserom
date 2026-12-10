@@ -1129,6 +1129,51 @@
         "JMP target of the slot at $03:8012",
         "Ends in RTL at $9A8E"
       ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB980",
+      "kind": "function",
+      "name": "Bank03_Routine_B980",
+      "mf": 1,
+      "xf": 0,
+      "window": 64,
+      "note": "VRAM upload. LDX #$6000, JSL $00:CAC5, JSR $B83D, sets $16CD and $2115, then copies $A0 words from $15F0C0 to $2118 in a REP #$20 loop and returns through SEP #$20 / RTL.",
+      "evidence": [
+        "JSL $03:B980 at $00:9442, from slot $9827's wrapper",
+        "Entry bytes: A2 00 60 22 C5 CA 00",
+        "Body ends E2 20 / 6B at $B9AE; $B9B1 is the next entry"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB9B1",
+      "kind": "function",
+      "name": "Bank03_Routine_B9B1",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "Sets both widths itself (REP #$10 / SEP #$20), points D at $1200, clears $16CD, calls $BC41 and seeds the 16-bit loop variables $28, $1C, $55 and $57.",
+      "evidence": [
+        "JSL $03:B9B1 at $00:941F, from slot $9821's wrapper",
+        "Entry bytes: C2 10 E2 20 A9 00 48",
+        "No in-bank caller; the entry mode is moot because the first two instructions set the widths"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xBB3E",
+      "kind": "function",
+      "name": "Bank03_Routine_BB3E",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "Same setup as $B9B1 with a different counter: sets both widths, points D at $1200, clears $16CD, calls $BC41, stores $3C in $2B, then seeds $28, $1C, $55 and $57.",
+      "evidence": [
+        "JSL $03:BB3E at $00:942D, from slot $9824's wrapper",
+        "Entry bytes: C2 10 E2 20 A9 00 48",
+        "$BB3D is the RTS of the routine before it, so the boundary is clean"
+      ]
     }
   ]
 }
