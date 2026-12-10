@@ -1320,6 +1320,485 @@
         "ROM bytes at $A01A: DA AF 1E A6 1C (PHX / LDA $1CA61E only with MF=1)",
         "Mesen halted on $A031 as an operand read with PC=$A030"
       ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8020",
+      "kind": "function",
+      "name": "Bank02_Thunk_8020",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 7D C2 6B is JSR $C27D; RTL. Reached only from scripts until now: no ROM call site names it.",
+      "evidence": [
+        "Script CALL target, harvested live: the CALL handler at $00:DFD4 built JSL $02:8020 / RTS at $16B2 and called it 17 times in one 6000-frame battle and 7 times in a second",
+        "Entry bytes: 20 7D C2 6B",
+        "$C27D opens with the shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8030",
+      "kind": "function",
+      "name": "Bank02_Thunk_8030",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 C4 88 6B is JSR $88C4; RTL. Reached only from scripts until now: no ROM call site names it.",
+      "evidence": [
+        "Script CALL target, harvested live: 42 calls in one 6000-frame battle and 14 in a second",
+        "Entry bytes: 20 C4 88 6B",
+        "$88C4 opens with the shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8034",
+      "kind": "function",
+      "name": "Bank02_Thunk_8034",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 1B 89 6B is JSR $891B; RTL. Reached only from scripts until now: no ROM call site names it.",
+      "evidence": [
+        "Script CALL target, harvested live: 56 calls in one 6000-frame battle and 100 in a second",
+        "Entry bytes: 20 1B 89 6B",
+        "$891B opens with the shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCE8E",
+      "kind": "function",
+      "name": "Bank09_Thunk_CE8E",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 CE8E 6B is JSR $CE8E; RTL with the routine immediately behind it at $CE92. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:CE8E at $02:02AAB3, a bank-2 far-call stub",
+        "Entry bytes: 20 CE8E 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD056",
+      "kind": "function",
+      "name": "Bank09_Thunk_D056",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 D056 6B is JSR $D056; RTL with the routine immediately behind it at $D05A. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:D056 at $02:02AAE9, a bank-2 far-call stub",
+        "Entry bytes: 20 D056 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD0B8",
+      "kind": "function",
+      "name": "Bank09_Thunk_D0B8",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 D0B8 6B is JSR $D0B8; RTL with the routine immediately behind it at $D0BC. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:D0B8 at $02:02AAF3, a bank-2 far-call stub",
+        "Entry bytes: 20 D0B8 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD1D5",
+      "kind": "function",
+      "name": "Bank09_Thunk_D1D5",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 D1D5 6B is JSR $D1D5; RTL with the routine immediately behind it at $D1D9. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:D1D5 at $02:02AAF8, a bank-2 far-call stub",
+        "Entry bytes: 20 D1D5 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD351",
+      "kind": "function",
+      "name": "Bank09_Thunk_D351",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 D351 6B is JSR $D351; RTL with the routine immediately behind it at $D355. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:D351 at $02:02AAFD, a bank-2 far-call stub",
+        "Entry bytes: 20 D351 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDB90",
+      "kind": "function",
+      "name": "Bank09_Thunk_DB90",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 DB90 6B is JSR $DB90; RTL with the routine immediately behind it at $DB94. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:DB90 at $02:02C407, a bank-2 far-call stub",
+        "Entry bytes: 20 DB90 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDC71",
+      "kind": "function",
+      "name": "Bank09_Thunk_DC71",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 DC71 6B is JSR $DC71; RTL with the routine immediately behind it at $DC75. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:DC71 at $02:02C3F3, a bank-2 far-call stub",
+        "Entry bytes: 20 DC71 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDCEE",
+      "kind": "function",
+      "name": "Bank09_Thunk_DCEE",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 DCEE 6B is JSR $DCEE; RTL with the routine immediately behind it at $DCF2. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:DCEE at $02:02C3EE, a bank-2 far-call stub",
+        "Entry bytes: 20 DCEE 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDE09",
+      "kind": "function",
+      "name": "Bank09_Thunk_DE09",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 DE09 6B is JSR $DE09; RTL with the routine immediately behind it at $DE0D. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:DE09 at $02:02C50B, a bank-2 far-call stub",
+        "Entry bytes: 20 DE09 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDE88",
+      "kind": "function",
+      "name": "Bank09_Thunk_DE88",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 DE88 6B is JSR $DE88; RTL with the routine immediately behind it at $DE8C. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:DE88 at $02:02C510, a bank-2 far-call stub",
+        "Entry bytes: 20 DE88 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDF00",
+      "kind": "function",
+      "name": "Bank09_Thunk_DF00",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 DF00 6B is JSR $DF00; RTL with the routine immediately behind it at $DF04. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:DF00 at $02:02C51A, a bank-2 far-call stub",
+        "Entry bytes: 20 DF00 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE939",
+      "kind": "function",
+      "name": "Bank09_Thunk_E939",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 E939 6B is JSR $E939; RTL with the routine immediately behind it at $E93D. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:E939 at $02:02C56A, a bank-2 far-call stub",
+        "Entry bytes: 20 E939 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEAF1",
+      "kind": "function",
+      "name": "Bank09_Thunk_EAF1",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 EAF1 6B is JSR $EAF1; RTL with the routine immediately behind it at $EAF5. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:EAF1 at $02:02C588, a bank-2 far-call stub",
+        "Entry bytes: 20 EAF1 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEB19",
+      "kind": "function",
+      "name": "Bank09_Thunk_EB19",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 EB19 6B is JSR $EB19; RTL with the routine immediately behind it at $EB1D. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:EB19 at $02:02C58D, a bank-2 far-call stub",
+        "Entry bytes: 20 EB19 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEFD4",
+      "kind": "function",
+      "name": "Bank09_Thunk_EFD4",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 EFD4 6B is JSR $EFD4; RTL with the routine immediately behind it at $EFD8. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:EFD4 at $02:02FF89, a bank-2 far-call stub",
+        "Entry bytes: 20 EFD4 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF2DF",
+      "kind": "function",
+      "name": "Bank09_Thunk_F2DF",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 F2DF 6B is JSR $F2DF; RTL with the routine immediately behind it at $F2E3. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:F2DF at $02:02FF8E, a bank-2 far-call stub",
+        "Entry bytes: 20 F2DF 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF3E9",
+      "kind": "function",
+      "name": "Bank09_Thunk_F3E9",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 F3E9 6B is JSR $F3E9; RTL with the routine immediately behind it at $F3ED. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:F3E9 at $02:02FF98, a bank-2 far-call stub",
+        "Entry bytes: 20 F3E9 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF42A",
+      "kind": "function",
+      "name": "Bank09_Thunk_F42A",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 F42A 6B is JSR $F42A; RTL with the routine immediately behind it at $F42E. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:F42A at $02:02FFA2, a bank-2 far-call stub",
+        "Entry bytes: 20 F42A 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF492",
+      "kind": "function",
+      "name": "Bank09_Thunk_F492",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 F492 6B is JSR $F492; RTL with the routine immediately behind it at $F496. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:F492 at $02:02FFB1, a bank-2 far-call stub",
+        "Entry bytes: 20 F492 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF4C7",
+      "kind": "function",
+      "name": "Bank09_Thunk_F4C7",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 F4C7 6B is JSR $F4C7; RTL with the routine immediately behind it at $F4CB. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:F4C7 at $02:02FFB6, a bank-2 far-call stub",
+        "Entry bytes: 20 F4C7 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF4ED",
+      "kind": "function",
+      "name": "Bank09_Thunk_F4ED",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 F4ED 6B is JSR $F4ED; RTL with the routine immediately behind it at $F4F1. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:F4ED at $02:02FFBB, a bank-2 far-call stub",
+        "Entry bytes: 20 F4ED 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF53C",
+      "kind": "function",
+      "name": "Bank09_Thunk_F53C",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 F53C 6B is JSR $F53C; RTL with the routine immediately behind it at $F540. Same pattern as bank 2 and bank 4 exports.",
+      "evidence": [
+        "JSL $09:F53C at $02:02FFC5, a bank-2 far-call stub",
+        "Entry bytes: 20 F53C 6B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8182",
+      "kind": "function",
+      "name": "Bank02_Thunk_8182",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 8182 6B is JSR $8182; RTL with the routine immediately behind it. Declared from a bank-9 call, not a bank-2 one.",
+      "evidence": [
+        "JSL $02:8182 at $09DD17, inside bank 9 code indexed this pass",
+        "Entry bytes: 20 8182 6B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x81AE",
+      "kind": "function",
+      "name": "Bank02_Thunk_81AE",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 81AE 6B is JSR $81AE; RTL with the routine immediately behind it. Declared from a bank-9 call, not a bank-2 one.",
+      "evidence": [
+        "JSL $02:81AE at $09D3BC, inside bank 9 code indexed this pass",
+        "Entry bytes: 20 81AE 6B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBCFE",
+      "kind": "function",
+      "name": "Bank02_Thunk_BCFE",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 BCFE 6B is JSR $BCFE; RTL with the routine immediately behind it. Declared from a bank-9 call, not a bank-2 one.",
+      "evidence": [
+        "JSL $02:BCFE at $09D088, inside bank 9 code indexed this pass",
+        "Entry bytes: 20 BCFE 6B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC6A1",
+      "kind": "function",
+      "name": "Bank02_Thunk_C6A1",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 C6A1 6B is JSR $C6A1; RTL with the routine immediately behind it. Declared from a bank-9 call, not a bank-2 one.",
+      "evidence": [
+        "JSL $02:C6A1 at $09CBC3, inside bank 9 code indexed this pass",
+        "Entry bytes: 20 C6A1 6B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC785",
+      "kind": "function",
+      "name": "Bank02_Thunk_C785",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 C785 6B is JSR $C785; RTL with the routine immediately behind it. Declared from a bank-9 call, not a bank-2 one.",
+      "evidence": [
+        "JSL $02:C785 at $09DD27, inside bank 9 code indexed this pass",
+        "Entry bytes: 20 C785 6B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC7E8",
+      "kind": "function",
+      "name": "Bank02_Thunk_C7E8",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 C7E8 6B is JSR $C7E8; RTL with the routine immediately behind it. Declared from a bank-9 call, not a bank-2 one.",
+      "evidence": [
+        "JSL $02:C7E8 at $09D134, inside bank 9 code indexed this pass",
+        "Entry bytes: 20 C7E8 6B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC966",
+      "kind": "function",
+      "name": "Bank02_Thunk_C966",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 C966 6B is JSR $C966; RTL with the routine immediately behind it. Declared from a bank-9 call, not a bank-2 one.",
+      "evidence": [
+        "JSL $02:C966 at $09CEB5, inside bank 9 code indexed this pass",
+        "Entry bytes: 20 C966 6B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE3F6",
+      "kind": "function",
+      "name": "Bank02_Thunk_E3F6",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: 20 E3F6 6B is JSR $E3F6; RTL with the routine immediately behind it. Declared from a bank-9 call, not a bank-2 one.",
+      "evidence": [
+        "JSL $02:E3F6 at $09F301, inside bank 9 code indexed this pass",
+        "Entry bytes: 20 E3F6 6B"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB800",
+      "kind": "function",
+      "name": "Bank03_Slot_B800",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "One-instruction jump at the base of a bank-3 dispatch run: 4C 24 B8 is JMP $B824, followed by 4C 06 B8 (JMP $B806). Calling it forwards to $B824.",
+      "evidence": [
+        "JSL $03:B800 at $09F50B, inside bank 9 code indexed this pass",
+        "Entry bytes: 4C 24 B8"
+      ]
     }
   ],
   "runtime": [
@@ -1328,10 +1807,10 @@
       "bank": 0,
       "address": "0x16B2",
       "name": "ScriptCallStub",
-      "writtenBy": "0x00DFD0",
-      "note": "Five bytes of work RAM that the script interpreter rebuilds for every CALL opcode: 22 <lo> <hi> <bank> 60, i.e. JSL <address from the script stream> / RTS. The interpreter at $00:DFD0 loads a word from the script pointer into $16B3, the next byte into $16B5, stores $22 at $16B2 and $60 at $16B6, then JSR $16B2 at $00:DFFB after pushing P, B, D, A, X and Y. It is not boot-installed code and it has no ROM address, so it cannot be an index entry; the JSR that reaches it is recorded as a runtime edge.",
+      "writtenBy": "0x00DFD4",
+      "note": "Five bytes of work RAM that the script interpreter rebuilds for every CALL opcode: 22 <lo> <hi> <bank> 60, i.e. JSL <address from the script stream> / RTS. The handler is $00:DFD4, opcode 3 in the 16-entry jump table at $DDCF that the interpreter reaches through LDA [$6F] / AND #$1F / ASL / JMP ($DDCF,X). It loads a word from the script pointer into $16B3, the next byte into $16B5, stores $22 at $16B2 and $60 at $16B6, then JSR $16B2 at $00:DFFB after pushing P, B, D, A, X and Y. It is not boot-installed code and it has no ROM address, so it cannot be an index entry; the JSR that reaches it is recorded as a runtime edge.",
       "evidence": [
-        "Write logs over $16B2-$16B6 for 900 frames after reset: 55 writes, every one from the block at $00:DFD0-$00:DFF5, always the same five bytes in the order $16B3, $16B4, $16B5, $16B2, $16B6",
+        "Write logs over $16B2-$16B6 for 900 frames after reset: 55 writes, every one from the handler at $00:DFD4-$00:DFF5, always the same five bytes in the order $16B3, $16B4, $16B5, $16B2, $16B6",
         "Observed targets, read from the script stream: $02:8030, $02:8020 (bank-2 JSR/RTL thunk grid) and $00:9818, $9821, $9824 (bank-0 JMP slots)",
         "Execution breakpoint on $16B2 hit 6 times in 600 battle frames, so the stub is called from live scripts, not only during boot"
       ]

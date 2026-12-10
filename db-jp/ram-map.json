@@ -97,11 +97,11 @@
       "meaning": "Five bytes the script interpreter rebuilds for every CALL opcode: 22 <lo> <hi> <bank> 60, that is JSL <address taken from the script stream> / RTS. The content is only meaningful while the call is in flight, so the address is a call target, never a routine.",
       "evidenceStatus": "confirmed",
       "codeRefs": [
-        "0x00DFD0 (builds the stub: word to $16B3, bank byte to $16B5, $22 to $16B2, $60 to $16B6)",
+        "0x00DFD4 (CALL handler, opcode 3 in the dispatch table at $DDCF: builds the stub - word to $16B3, bank byte to $16B5, $22 to $16B2, $60 to $16B6)",
         "0x00DFFB (JSR $16B2, after pushing P, B, D, A, X and Y; returns to $E007)"
       ],
       "verifiedBy": [
-        "Write log over $16B2-$16B6 for 900 frames after reset: 55 writes, all of them from the block at $00:DFD0-$00:DFF5, always the same five bytes in the order $16B3, $16B4, $16B5, $16B2, $16B6",
+        "Write log over $16B2-$16B6 for 900 frames after reset: 55 writes, all of them from the handler at $00:DFD4-$00:DFF5, always the same five bytes in the order $16B3, $16B4, $16B5, $16B2, $16B6",
         "Targets read from the writes: $02:8030 and $02:8020 (the bank-2 JSR/RTL grid) and $00:9818, $9821 and $9824 (bank-0 JMP slots)",
         "Execute breakpoint on $16B2 hit 6 times in 600 battle frames, so scripts use it outside boot"
       ],

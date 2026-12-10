@@ -183,7 +183,7 @@ Rules:
   overlap, and every `dataHome` must exist.
 
 Current state: JP declares 2 semantic regions inside the 34-region partition (64 bytes),
-10 RAM entries of which 6 are confirmed, 5 tables and 390 routines (90 confirmed). The routine inventory
+10 RAM entries of which 6 are confirmed, 5 tables and 531 routines (124 confirmed). The routine inventory
 covers banks 0, 1, 2, 3, 4, 9 and 18; EN has none of these files yet, which `check` reports as
 a warning rather than an error.
 
@@ -957,7 +957,7 @@ ids (`jp-b00-8220`), callers and callees per routine, and a top-level `calls` ar
 keeps every site, including the ones that leave the indexed banks.
 
 An entry is a routine boundary, not a symbol. `evidenceStatus` is `confirmed` only for a
-declared entry point (55 in bank 0, 8 in bank 1, 4 in bank 2, 17 in bank 3); everything
+declared entry point (55 in bank 0, 8 in bank 1, 15 in bank 2, 18 in bank 3); everything
 else is `observed`, because a call target or a CDL run start proves code exists there,
 not that it is a function entry
 with a known mode. `sources` records which of `entry`, `cdl`, `jsr`, `jsl` and `jml` found
@@ -982,8 +982,8 @@ The merge also sets `sparse` when a routine's body span is wider than its instru
 could cover. A 65816 instruction is at most 4 bytes, so a wider span means Ghidra fitted
 the function around an undecoded island: the entry is real, the extent is not a claim.
 
-Banks 0, 1, 2, 3, 4, 9 and 18 on JP v1.1: 390 routines (90 confirmed, 22 stubs, 21 sparse)
-and 616 call sites - 556 on an entry, 41 through a jump, 16 inside a routine, 1 into work
+Banks 0, 1, 2, 3, 4, 9 and 18 on JP v1.1: 531 routines (124 confirmed, 23 stubs, 21 sparse)
+and 850 call sites - 790 on an entry, 41 through a jump, 16 inside a routine, 1 into work
 RAM, 2 unresolved.
 
 The two unresolved are stray: bank 3's `JSR $00A0` and `JSR $55BF` sit in code Ghidra
@@ -1197,9 +1197,10 @@ three, and two of them were never calls.
 
 **`$16B2` is a stub the interpreter writes per call.** It holds five bytes of code, but not
 the same five: `22 <lo> <hi> <bank> 60`, that is `JSL <address from the script stream>` /
-`RTS`. The handler at `$00:DFD0` builds it for a script CALL opcode - the word under the
-script pointer goes to `$16B3`, the next byte to `$16B5`, `$22` to `$16B2` and `$60` to
-`$16B6` - and `$00:DFFB` calls it after pushing `P`, `B`, `D`, `A`, `X` and `Y`. The return
+`RTS`. The handler is `$00:DFD4`, opcode 3 in the interpreter's 16-entry jump table at `$DDCF`
+(`LDA [$6F]` / `AND #$1F` / `ASL` / `JMP ($DDCF,X)`); it stores the word under the script
+pointer at `$16B3`, the next byte at `$16B5`, `$22` at `$16B2` and `$60` at `$16B6` - and
+`$00:DFFB` calls it after pushing `P`, `B`, `D`, `A`, `X` and `Y`. The return
 continues with `PLY`/`PLX`/`PLA`/`PLD`/`PLB`/`PLP` and `JMP $E007`, the next script opcode.
 
 A write log over `$16B2-$16B6` for 900 frames after reset recorded 55 writes, every one of
@@ -1243,6 +1244,51 @@ decode added its own `JSR $862E` at `$84BC`.
 (`STA $129C,Y`) and `$A053` is `A5 23` (`LDA $23`), so the `22 99 9C 12` the old fit read
 starts two bytes into two different instructions. Bank 18 keeps zero routines because
 nothing calls it, not because a call into its data was left open.
+
+#### Script CALL targets
+
+The CALL handler is worth one step more than the stub it builds: the operand it reads is a
+24-bit code address from the script stream, so every script call names an entry that no
+`JSR` or `JSL` in the ROM mentions. Harvesting it means watching for the `$22` write to
+`$16B2` and logging `$16B3-$16B5` at that moment. Across the saved states that gave:
+
+| Target | What it is | Calls | Seen in |
+|---|---|---|---|
+| `$00:9818` | `$9800` table slot, `JMP $9349` | 203 | both battles |
+| `$02:8034` | 4-byte thunk, `JSR $891B` | 156 | both battles |
+| `$02:8030` | 4-byte thunk, `JSR $88C4` | 56 | both battles |
+| `$00:9821` | `$9800` table slot, `JMP $9416` | 47 | both battles |
+| `$02:8020` | 4-byte thunk, `JSR $C27D` | 24 | both battles |
+| `$00:9824` | `$9800` table slot, `JMP $9424` | 14 | both battles |
+| `$04:8004` | 4-byte thunk, `JSR $8139` | 5 | second battle |
+| `$01:8005` | `BRL` thunk, `$BEAC` | 2 | second battle |
+| `$02:8000` | 4-byte thunk | 1 | second battle |
+| `$02:8004` | 4-byte thunk | 1 | second battle |
+
+That is 509 calls over 11,000 frames of two battles (`rs1-battle-live-20261208` and
+`rs1-battle1-20261208`). The castle prologue (2,320 frames), the field states (about 1,000)
+and the world map (3,000) produced none, so in these builds the opcode belongs to battle
+scripts. The same probe can count script calls per scene without a disassembler.
+
+Declaring the three bank-2 thunks is what made this pass large. Their targets pulled bank
+2's far-call stubs (`JSL $09:xxxx / RTS`, a 5-byte table from `$AA90` and another from
+`$FF85`) into the index, those named bank 9 entries, and bank 9's code called back into bank
+2 and bank 3. Three declaration batches closed the loop:
+
+- Bank 2: `$8020`, `$8030` and `$8034` from the harvest, then `$8182`, `$81AE`, `$BCFE`,
+  `$C6A1`, `$C785`, `$C7E8`, `$C966` and `$E3F6` from bank 9's calls. Bank 2 goes 11 -> 102
+  routines.
+- Bank 9: 22 export thunks `$CE8E`, `$D056`, `$D0B8`, `$D1D5`, `$D351`, `$DB90`, `$DC71`,
+  `$DCEE`, `$DE09`, `$DE88`, `$DF00`, `$E939`, `$EAF1`, `$EB19`, `$EFD4`, `$F2DF`, `$F3E9`,
+  `$F42A`, `$F492`, `$F4C7`, `$F4ED` and `$F53C`, each `JSR <address+4> / RTL` with the
+  routine immediately behind it. Bank 9 goes 18 -> 67.
+- Bank 3: `$B800`, a one-instruction `JMP $B824` at the base of a dispatch run.
+
+Every target was checked for the export shape before it was declared, and six were run in
+the emulator to separate a real entry from a decoding accident: `$02:88C4` executes 32
+times in 2,000 battle frames and its `JSR $C3F3` 15 times, while `$09:DCEE` - the wrong half
+of that pair, as it turned out - never does. The index is 531 routines and 850 call sites,
+and the only two gaps are still the strays in bank 3.
 
 ## 6. Tier 2: Bugfix
 
