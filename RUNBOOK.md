@@ -183,8 +183,8 @@ Rules:
   overlap, and every `dataHome` must exist.
 
 Current state: JP declares 2 semantic regions inside the 34-region partition (64 bytes),
-9 RAM entries of which 5 are confirmed, 5 tables and 369 routines (80 confirmed). The routine inventory
-covers banks 0, 1, 2, 3 and 18; EN has none of these files yet, which `check` reports as
+9 RAM entries of which 5 are confirmed, 5 tables and 393 routines (88 confirmed). The routine inventory
+covers banks 0, 1, 2, 3, 4, 9 and 18; EN has none of these files yet, which `check` reports as
 a warning rather than an error.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
@@ -981,20 +981,22 @@ The merge also sets `sparse` when a routine's body span is wider than its instru
 could cover. A 65816 instruction is at most 4 bytes, so a wider span means Ghidra fitted
 the function around an undecoded island: the entry is real, the extent is not a claim.
 
-Banks 0, 1, 2, 3 and 18 on JP v1.1: 369 routines (80 confirmed, 22 stubs, 22 sparse) and
-596 call sites - 529 on an entry, 41 through a jump, 16 inside a routine, 10 unresolved.
-The ten are informative rather than failures:
+Banks 0, 1, 2, 3, 4, 9 and 18 on JP v1.1: 393 routines (88 confirmed, 22 stubs, 22 sparse)
+and 618 call sites - 555 on an entry, 41 through a jump, 16 inside a routine, 6 unresolved.
+The six are informative rather than failures:
 
 - Three `JSR` targets are in low work RAM (`$00:16B2`, `$00:1CA6`, `$00:1CF0`). Bank 0
   addresses `$0000-$1FFF` are the WRAM mirror, so these call code installed in WRAM at
   boot, the same pattern 5.13 recorded at `$7E:1EB4`. They are the first call-site
   evidence for it and are worth a breakpoint.
-- Two target banks are not indexed: bank 9 twice from bank 2 (`$09:DC15`, `$09:E7A9`) and
-  bank 4 twice from bank 3 (`$04:8004`).
 - Bank 18 is indexed as a data bank with no routines, so bank 0's `JSL $12:9C99` at
   `$00:A054` resolves to `unindexed`: it names an address in tile-like data.
 - Two are stray: bank 3's `JSR $00A0` and `JSR $55BF` sit in code Ghidra fitted across an
   undecoded island, and both addresses are outside the LoROM window, so neither is a call.
+
+No call leaves the indexed banks any more. The four that did - bank 2's two `JSL`s to bank
+9 and bank 3's two to bank 4 - land on 4-byte `JSR target; RTL` thunks and are `entry`
+resolutions now.
 
 Bank 1 has 358 call sites, 346 of them in-bank, and 5,650 bytes marked as code by the CDL.
 Twelve of its calls leave the bank: seven to `$00:8003`, four to `$00:8018` and one to
@@ -1100,6 +1102,35 @@ Bank 0's own dispatch was extended while closing these calls. The table at `$800
 17 `JMP` slots (`$8000-$8030`), and a second table at `$9800` holds 24 (`$9800-$9845`,
 ending where `JSR $9A5E` begins). Declaring the second table as a 72-byte jump window
 resolved the bank-1 call to `$00:980C`.
+
+#### Banks 4 and 9
+
+Banks 4 and 9 are the last two banks named by a cross-bank call. Bank 4 has 108 CDL code
+bytes from three run starts, so its export path was executed; bank 9 has no CDL at all and
+is static evidence only. Both are entered through 4-byte `JSR target; RTL` thunks, the same
+shape bank 2 uses, so the declaration pattern is the same: the thunk is the entry the call
+names, and the target is declared because the thunk's `JSR` names it.
+
+| Bank | Entry | Size | What it does | Proved by |
+|---|---|---|---|---|
+| 4 | `$8004` | thunk, 4 bytes | `JSR $8139; RTL` | `JSL $04:8004` at `$00:809E` and `$00:8222`, CDL-executed |
+| 4 | `$8139` | 394 instructions, 787 bytes | sets both widths, `DBR=4`, `D=$1700`, then dispatches on `$00`; calls `$85B5` twice | `JSR $8139` at `$04:8004`, CDL-executed |
+| 9 | `$DC15` | thunk, 4 bytes | `JSR $DC19; RTL` | `JSL $09:DC15` at `$02:C3F8` |
+| 9 | `$DC19` | 55 instructions, 88 bytes | `PHD/PHP/REP #$20`, sets `D` from its own stack, `DBR=$7F`, then tests `$81F0` and `$8020` | `JSR $DC19` at `$09:DC15` |
+| 9 | `$E7A9` | thunk, 4 bytes | `JSR $E7AD; RTL` | `JSL $09:E7A9` at `$02:C54C` |
+| 9 | `$E7AD` | 56 instructions, 107 bytes | the same prologue trimmed by 2, stores X in `$02`, calls `$02:C455`, increments `$8028` | `JSR $E7AD` at `$09:E7A9` |
+
+Bank 4 opens with a thunk pair - `JSR $8008 / RTL` at `$8000` and `JSR $8139 / RTL` at
+`$8004` - then code at `$8008`. Only `$8004` is called, so the sibling at `$8000` stays
+undeclared until something reaches it, the same rule bank 2's other 21 thunks follow. The
+`$8139` body is the longest declared routine in the index at 787 bytes; it ends at `$844F`
+and both of the `JSR`s inside it go to `$85B5`.
+
+Bank 9's `$E7AD` calls `$02:C455`, which turned out to be another 4-byte thunk
+(`JSR $C459; RTL`) sitting immediately before its target at `$C459`. Both are declared, so
+the new edge resolved on the first merge instead of becoming a gap. The rest of bank 9 is
+one chain of `JSR`s: `$D9FD`, `$DB58`, `$DBD3`, `$DBF1`, `$E540`, `$E571`, `$E653`,
+`$E67A`, `$E6A8`, `$E6CE`, `$EED4` and `$CFC5`, each reached exactly once.
 
 #### Bank 0's two dispatch tables
 

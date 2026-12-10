@@ -1174,6 +1174,122 @@
         "Entry bytes: C2 10 E2 20 A9 00 48",
         "$BB3D is the RTS of the routine before it, so the boundary is clean"
       ]
+    },
+    {
+      "bank": 4,
+      "address": "0x8004",
+      "kind": "function",
+      "name": "Bank04_Thunk_8004",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: JSR $8139; RTL. Bank 4 opens with a thunk pair, JSR $8008 / RTL at $8000 and JSR $8139 / RTL here, then code at $8008; only this one is called, twice from bank 3.",
+      "evidence": [
+        "JSL $04:8004 at $00:809E and $00:8222 (bank 3 slots)",
+        "Entry bytes: 20 39 81 6B",
+        "$8000 holds the sibling thunk JSR $8008, which has no caller yet"
+      ]
+    },
+    {
+      "bank": 4,
+      "address": "0x8139",
+      "kind": "function",
+      "name": "Bank04_Routine_8139",
+      "mf": 0,
+      "xf": 0,
+      "window": 64,
+      "note": "Sets both widths itself (REP #$20 / REP #$10 / SEP #$20), switches DBR to 4, points D at $1700, then reads $00 and dispatches on it. Reached only through the $8004 thunk.",
+      "evidence": [
+        "JSR $8139 at $04:8004",
+        "Entry bytes: 8B 0B 08 C2 20 C2 10",
+        "The $8008 routine shares the same prologue and stores $04 in DBR too"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDC15",
+      "kind": "function",
+      "name": "Bank09_Thunk_DC15",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: JSR $DC19; RTL. $DC14 is the RTS of the routine before it, so the boundary is clean.",
+      "evidence": [
+        "JSL $09:DC15 at $02:C3F8",
+        "Entry bytes: 20 19 DC 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDC19",
+      "kind": "function",
+      "name": "Bank09_Routine_DC19",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "PHD/PHP/REP #$20 prologue that sets D from its own stack (TSC / INC A / INC A / TCD), switches DBR to $7F, then branches on $81F0 and $8020. MF is set explicitly; no instruction boundary depends on XF.",
+      "evidence": [
+        "JSR $DC19 at $09:DC15",
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE7A9",
+      "kind": "function",
+      "name": "Bank09_Thunk_E7A9",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: JSR $E7AD; RTL. $E7A8 is the RTS of the routine before it.",
+      "evidence": [
+        "JSL $09:E7A9 at $02:C54C",
+        "Entry bytes: 20 AD E7 6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE7AD",
+      "kind": "function",
+      "name": "Bank09_Routine_E7AD",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "Same prologue shape as $DC19, but it trims the stack by 2 before TCD/TCS, stores X in $02, calls $02:C455 and increments $8028. MF is set explicitly; no instruction boundary depends on XF.",
+      "evidence": [
+        "JSR $E7AD at $09:E7A9",
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9",
+        "JSL $02:C455 at $09:E7C6 is the next cross-bank edge"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC455",
+      "kind": "function",
+      "name": "Bank02_Thunk_C455",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte export thunk: JSR $C459; RTL. Unlike the bank-2 thunks at $8000-$805C, this one sits immediately before the routine it calls.",
+      "evidence": [
+        "JSL $02:C455 at $09:E7C6",
+        "Entry bytes: 20 59 C4 6B",
+        "$C454 is the RTS of the routine before it"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC459",
+      "kind": "function",
+      "name": "Bank02_Routine_C459",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$00, then stores $01 and masks the result into $02. Sets its own widths.",
+      "evidence": [
+        "JSR $C459 at $02:C455",
+        "Entry bytes: 0B 08 C2 20 8B 48 3B 5B"
+      ]
     }
   ]
 }
