@@ -53,11 +53,21 @@ function townTable(family, symbols) {
     '# Tile placeholders {TB1}, {D2A} are live map-font tile codes: the glyph identity lives',
     '# in the VRAM page at 0x8000, tiles 0x180-0x1FE, not in the ROM. Country strings and the',
     '# 35 town-symbol identities are decoded in the country-town-symbols dump',
-    '',
-    `${pad('map', 4)} ${pad('block', 6)} ${pad('offset', 10)} ${pad('type', 5)} ${pad('cond', 5)} ${num('H', 2)} ${num('V', 2)}  text`
+    ''
   ];
+  const dispatch = family.dispatch ?? null;
+  const scriptPointers = dispatch?.scriptTable?.pointers ?? [];
+  if (dispatch) {
+    lines.push(
+      `# dispatch: byte ${dispatch.kindByte} = kind, byte ${dispatch.paramByte} = param`,
+      `# kind 0x00-0x0C indexes the ${scriptPointers.length}-word script table at ${dispatch.scriptTable.address}; kind 0x${dispatch.mapTransitionKind.toString(16).toUpperCase().padStart(2, '0')} is a map transition (param low nibble = map, high nibble = next event index)`,
+      ''
+    );
+  }
+  lines.push(`${pad('map', 4)} ${pad('block', 6)} ${pad('offset', 10)} ${pad('type', 5)} ${pad('cond', 5)} ${num('H', 2)} ${num('V', 2)} ${pad('kind', 6)} ${pad('param', 5)} target  text`);
   let blocks = 0;
   let unresolved = 0;
+  const transitions = [];
   return {
     lines,
     read(data) {
@@ -70,9 +80,35 @@ function townTable(family, symbols) {
           const scan = scanSlot(codec, raw.subarray(4, 14), glyphs);
           const text = scan.tokens.map((token) => token.text).join('');
           unresolved += scan.tokens.filter((token) => token.resolved === false).length;
-          lines.push(`${num(map, 4)} ${num(index, 6)} ${hex(offset)} ${pad(`0x${raw[0].toString(16).toUpperCase().padStart(2, '0')}`, 5)} ${pad(`0x${raw[1].toString(16).toUpperCase().padStart(2, '0')}`, 5)} ${num(raw[2], 2)} ${num(raw[3], 2)}  ${text}`);
+          let kindText = '-';
+          let paramText = '-';
+          let target = '-';
+          if (dispatch) {
+            const kind = raw[dispatch.kindByte];
+            const param = raw[dispatch.paramByte];
+            kindText = `0x${kind.toString(16).toUpperCase().padStart(2, '0')}`;
+            paramText = `0x${param.toString(16).toUpperCase().padStart(2, '0')}`;
+            if (kind === dispatch.mapTransitionKind) {
+              const destination = param & 0x0F;
+              const nextIndex = param >> 4;
+              target = `map ${destination} index ${nextIndex}`;
+              transitions.push({ map, index, destination, nextIndex });
+            } else if (kind < scriptPointers.length) {
+              target = `script ${kind} -> 0x1D:${scriptPointers[kind].replace(/^0x/, '').toUpperCase()}`;
+            } else {
+              target = `unresolved kind 0x${kind.toString(16).toUpperCase().padStart(2, '0')}`;
+            }
+          }
+          lines.push(`${num(map, 4)} ${num(index, 6)} ${hex(offset)} ${pad(`0x${raw[0].toString(16).toUpperCase().padStart(2, '0')}`, 5)} ${pad(`0x${raw[1].toString(16).toUpperCase().padStart(2, '0')}`, 5)} ${num(raw[2], 2)} ${num(raw[3], 2)} ${pad(kindText, 6)} ${pad(paramText, 5)} ${pad(target, 26)}${text}`);
           blocks += 1;
           offset += stride;
+        }
+      }
+      if (transitions.length) {
+        lines.push('', '# Map transitions (kind 0x0D):');
+        lines.push(`${pad('map', 4)} ${pad('block', 6)} ${pad('to', 4)} ${pad('index', 6)}`);
+        for (const row of transitions) {
+          lines.push(`${num(row.map, 4)} ${num(row.index, 6)} ${num(row.destination, 4)} ${num(row.nextIndex, 6)}`);
         }
       }
       if (symbols?.records?.length) {

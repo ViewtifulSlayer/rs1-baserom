@@ -1471,10 +1471,56 @@ length field for every command desyncs after one or two commands.
 - The loader reads 13 pointers from `$1D:8000` (`$B6B9`, `$B4C9`, `$B9E9`, `$BD0A`, `$BD0E`,
   `$BD25`, `$BD29`, `$BE27`, `$BE2E`, `$B5BB`, `$B61B`, `$BCEF`, `$BA05`). A linear walk from
   a pointer reaches `$1F` for 6 of 13; the rest only align after an `$02` GOTO, so scripts
-  are segment graphs. Event-id mapping and the `$1D:1300` bounds remain open, so event text
-  is not yet an extractable class.
+  are segment graphs. The table index comes from the map-event records; see below. The
+  `$1D:1300` bounds remain open.
 - The `$E018` execute table has ten observed entries and a shared operand decoder at `$E42A`
   (60 instructions, `$E42A-$E4A8`, MF=1).
+
+#### The event-id mapping
+
+The 16 word pointers at `$198040` (file `0xC8040`) are not just town-overlay data. They are
+the **event lists**: each map screen owns a chain of 16-byte records at file
+`0xC0000 + pointer` (bank `$19`, reached as `$19:0000,X` because the table words already
+carry the `$8000` base). A record ends the list when `+0` is `$FF`; otherwise `+0` is a
+group byte, `+1` a condition mask (`01`/`02`/`04`/`08`), `+2`/`+3` tile position, `+4`-`+13`
+the 10-byte map-font tile string, and the last two bytes are the dispatch word.
+
+Read them little-endian: **`+$0E` is the parameter and `+$0F` is the kind**. The chain is:
+
+1. `$ECC5` walks the list for `$1681`, tests each `+1` against `$C7A4` (map flags), and for
+   a visible record calls `$ED5A` (position/tile string) then `$ED33`.
+2. `$ED33` appends an 8-byte queue entry at `$7F:2B50 + n*8`: `+0` word `$31`, `+2` word the
+   dispatch word, `+4` word `$38`, `+6` byte `$3A`.
+3. `$E7F7` reads the queue: `X = $36*8`, `LDA $7F:2B53,X` (the kind), `CMP #$0D`.
+   - kind `$0D` is **not a script**: `$1681 = param & $0F` (destination map screen) and
+     `$36 = param >> 4` (event index to resume at). It returns without touching `$15F2`.
+   - any other kind stores `param` in `$15F0` and the kind in `$15F1`, then sets `$15F2`.
+4. The bank-1 loop at `$C0FF`/`$C12A` reads `$15F0` with `REP #$20`, masks `AND #$FF00` and
+   `XBA`, so the accumulator arrives at `JSL $00:8021` holding **the kind**. That slot's thunk
+   (`$8964` -> `$981B: JMP $DD7C`) is the only caller of the loader, which indexes
+   `$1D:8000 + 2*kind`.
+
+So kind `$00`-`$0C` is the script-table index and the parameter is the script argument left
+in `$15F0`; kind `$0D` is a map transition. JP v1.1 holds 65 blocks with kinds
+`00:1 01:4 02:6 03:6 05:9 06:13 07:10 0C:8 0D:8`; nothing uses `04`, `08`, `09`, `0A` or
+`0B`, so five table entries have no map-record caller. The eight `$0D` records form a
+reciprocal graph -- 0<->1, 2<->3, 2<->4, 13<->14 -- which is what fixes the interpretation:
+a destination nibble only makes sense if it names the map that jumps back.
+
+The chain is static, not runtime-confirmed: on an idle map `$E7F7` never executes, so a
+loaded save state shows the last mirrored pointer but no dispatch. What the bytes fix is the
+width: `$C101` reads `$15F0` with `REP #$20`, masks `AND #$FF00` and `XBA`, so the value in A
+at `JSL $00:8021` is the high byte of the record word, i.e. `+$0F`. The `$0D` test runs on that
+same byte at `$E807`-`$E80D` before either path. One live observation does support the segment
+model: the Kjarat state's `$7F:5800` holds `$BE42`, which is only reachable through the
+`$02 42 BE` GOTO at `$BE91`, not from any table entry.
+
+`db-jp/text.json` family `jp-town-blocks` now carries this as `dispatch`, and
+`text verify --write` re-derives the per-map `events` arrays, so the mapping is checked
+against the ROM rather than annotated by hand. `npm run dump` writes each block with its
+kind, parameter and resolved target in `artifacts/dump/jp-town-blocks.txt`. The 10-byte
+string stays a map-font tile string: its glyphs live in the VRAM page, not the ROM, so
+this names events but does not decode their display text to kana.
 
 ## 6. Tier 2: Bugfix
 

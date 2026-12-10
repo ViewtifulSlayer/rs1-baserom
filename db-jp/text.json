@@ -7969,12 +7969,41 @@
         "endHex": "0xC85E0"
       },
       "maxBlocksPerMap": 64,
+      "dispatch": {
+        "kindByte": 15,
+        "paramByte": 14,
+        "mapRegister": "0x00:1681",
+        "mapTransitionKind": 13,
+        "scriptTable": {
+          "address": "0x1D8000",
+          "bank": 29,
+          "entrySize": 2,
+          "count": 13,
+          "pointers": [
+            "0xB6B9",
+            "0xB4C9",
+            "0xB9E9",
+            "0xBD0A",
+            "0xBD0E",
+            "0xBD25",
+            "0xBD29",
+            "0xBE27",
+            "0xBE2E",
+            "0xB5BB",
+            "0xB61B",
+            "0xBCEF",
+            "0xBA05"
+          ]
+        },
+        "note": "Byte 15 is the event kind and byte 14 its parameter. Kinds 0x00-0x0C index the 13-word script table at $1D:8000: the scan at $00:ECC5 copies the word to the $7F:2B50 queue, $00:E7F7 forwards the high byte through $15F1, and $00:8973 calls the loader at $00:DD7C with it, so the kind is the script-table index and the parameter is the script argument. Kind 0x0D is not a script: the low nibble of the parameter is the destination map screen stored in $1681 and the high nibble is the event index stored in $36. The 8 kind-0x0D records form a reciprocal map graph (0<->1, 2<->3, 2<->4, 13<->14)."
+      },
       "confirmedBy": [
         "all 16 pointer entries resolve to 16-byte records in 0xC80D0-0xC85DF",
         "65 blocks and 16 0xFF end-of-block records parse with no structural errors",
         "every block condition is one of 0x01, 0x02, 0x04, 0x08 and every tile position is <= 0x3F",
         "every inline string is 0x00/0xFF-terminated within its 10-byte field and 0xFF-padded",
-        "the 65-block count matches the RS1E Tech Notes' '65 Blocks of Town String Data'"
+        "the 65-block count matches the RS1E Tech Notes' '65 Blocks of Town String Data'",
+        "every block's kind byte is 0x00-0x0D, matching the 13-entry script table plus the map-transition kind"
       ],
       "notes": [
         "Town strings are tile strings, not the monster-name glyph page: bytes >=0x80 are base tiles, bytes <0x40 are dakuten markers, bytes 0x40-0x7F are handakuten markers.",
@@ -8021,7 +8050,59 @@
             "startHex": "0x0C83EB",
             "blocks": 5,
             "eobOffset": 820283,
-            "eobHex": "0x0C843B"
+            "eobHex": "0x0C843B",
+            "events": [
+              {
+                "block": 0,
+                "offset": 820203,
+                "offsetHex": "0x0C83EB",
+                "kind": 3,
+                "param": 44,
+                "type": "script",
+                "scriptIndex": 3,
+                "pointer": "0xBD0A"
+              },
+              {
+                "block": 1,
+                "offset": 820219,
+                "offsetHex": "0x0C83FB",
+                "kind": 13,
+                "param": 17,
+                "type": "map",
+                "destination": 1,
+                "nextIndex": 1
+              },
+              {
+                "block": 2,
+                "offset": 820235,
+                "offsetHex": "0x0C840B",
+                "kind": 3,
+                "param": 47,
+                "type": "script",
+                "scriptIndex": 3,
+                "pointer": "0xBD0A"
+              },
+              {
+                "block": 3,
+                "offset": 820251,
+                "offsetHex": "0x0C841B",
+                "kind": 12,
+                "param": 124,
+                "type": "script",
+                "scriptIndex": 12,
+                "pointer": "0xBA05"
+              },
+              {
+                "block": 4,
+                "offset": 820267,
+                "offsetHex": "0x0C842B",
+                "kind": 5,
+                "param": 105,
+                "type": "script",
+                "scriptIndex": 5,
+                "pointer": "0xBD25"
+              }
+            ]
           },
           {
             "map": 1,
@@ -8031,7 +8112,69 @@
             "startHex": "0x0C844C",
             "blocks": 6,
             "eobOffset": 820396,
-            "eobHex": "0x0C84AC"
+            "eobHex": "0x0C84AC",
+            "events": [
+              {
+                "block": 0,
+                "offset": 820300,
+                "offsetHex": "0x0C844C",
+                "kind": 3,
+                "param": 106,
+                "type": "script",
+                "scriptIndex": 3,
+                "pointer": "0xBD0A"
+              },
+              {
+                "block": 1,
+                "offset": 820316,
+                "offsetHex": "0x0C845C",
+                "kind": 13,
+                "param": 16,
+                "type": "map",
+                "destination": 0,
+                "nextIndex": 1
+              },
+              {
+                "block": 2,
+                "offset": 820332,
+                "offsetHex": "0x0C846C",
+                "kind": 5,
+                "param": 42,
+                "type": "script",
+                "scriptIndex": 5,
+                "pointer": "0xBD25"
+              },
+              {
+                "block": 3,
+                "offset": 820348,
+                "offsetHex": "0x0C847C",
+                "kind": 5,
+                "param": 104,
+                "type": "script",
+                "scriptIndex": 5,
+                "pointer": "0xBD25"
+              },
+              {
+                "block": 4,
+                "offset": 820364,
+                "offsetHex": "0x0C848C",
+                "kind": 5,
+                "param": 60,
+                "type": "script",
+                "scriptIndex": 5,
+                "pointer": "0xBD25"
+              },
+              {
+                "block": 5,
+                "offset": 820380,
+                "offsetHex": "0x0C849C",
+                "kind": 2,
+                "param": 119,
+                "type": "script",
+                "scriptIndex": 2,
+                "pointer": "0xB9E9"
+              }
+            ]
           },
           {
             "map": 2,
@@ -8041,7 +8184,79 @@
             "startHex": "0x0C84C2",
             "blocks": 7,
             "eobOffset": 820530,
-            "eobHex": "0x0C8532"
+            "eobHex": "0x0C8532",
+            "events": [
+              {
+                "block": 0,
+                "offset": 820418,
+                "offsetHex": "0x0C84C2",
+                "kind": 13,
+                "param": 51,
+                "type": "map",
+                "destination": 3,
+                "nextIndex": 3
+              },
+              {
+                "block": 1,
+                "offset": 820434,
+                "offsetHex": "0x0C84D2",
+                "kind": 2,
+                "param": 212,
+                "type": "script",
+                "scriptIndex": 2,
+                "pointer": "0xB9E9"
+              },
+              {
+                "block": 2,
+                "offset": 820450,
+                "offsetHex": "0x0C84E2",
+                "kind": 7,
+                "param": 0,
+                "type": "script",
+                "scriptIndex": 7,
+                "pointer": "0xBE27"
+              },
+              {
+                "block": 3,
+                "offset": 820466,
+                "offsetHex": "0x0C84F2",
+                "kind": 2,
+                "param": 215,
+                "type": "script",
+                "scriptIndex": 2,
+                "pointer": "0xB9E9"
+              },
+              {
+                "block": 4,
+                "offset": 820482,
+                "offsetHex": "0x0C8502",
+                "kind": 7,
+                "param": 4,
+                "type": "script",
+                "scriptIndex": 7,
+                "pointer": "0xBE27"
+              },
+              {
+                "block": 5,
+                "offset": 820498,
+                "offsetHex": "0x0C8512",
+                "kind": 5,
+                "param": 0,
+                "type": "script",
+                "scriptIndex": 5,
+                "pointer": "0xBD25"
+              },
+              {
+                "block": 6,
+                "offset": 820514,
+                "offsetHex": "0x0C8522",
+                "kind": 13,
+                "param": 4,
+                "type": "map",
+                "destination": 4,
+                "nextIndex": 0
+              }
+            ]
           },
           {
             "map": 3,
@@ -8051,7 +8266,49 @@
             "startHex": "0x0C8534",
             "blocks": 4,
             "eobOffset": 820596,
-            "eobHex": "0x0C8574"
+            "eobHex": "0x0C8574",
+            "events": [
+              {
+                "block": 0,
+                "offset": 820532,
+                "offsetHex": "0x0C8534",
+                "kind": 2,
+                "param": 245,
+                "type": "script",
+                "scriptIndex": 2,
+                "pointer": "0xB9E9"
+              },
+              {
+                "block": 1,
+                "offset": 820548,
+                "offsetHex": "0x0C8544",
+                "kind": 5,
+                "param": 204,
+                "type": "script",
+                "scriptIndex": 5,
+                "pointer": "0xBD25"
+              },
+              {
+                "block": 2,
+                "offset": 820564,
+                "offsetHex": "0x0C8554",
+                "kind": 2,
+                "param": 243,
+                "type": "script",
+                "scriptIndex": 2,
+                "pointer": "0xB9E9"
+              },
+              {
+                "block": 3,
+                "offset": 820580,
+                "offsetHex": "0x0C8564",
+                "kind": 13,
+                "param": 2,
+                "type": "map",
+                "destination": 2,
+                "nextIndex": 0
+              }
+            ]
           },
           {
             "map": 4,
@@ -8061,7 +8318,49 @@
             "startHex": "0x0C8580",
             "blocks": 4,
             "eobOffset": 820672,
-            "eobHex": "0x0C85C0"
+            "eobHex": "0x0C85C0",
+            "events": [
+              {
+                "block": 0,
+                "offset": 820608,
+                "offsetHex": "0x0C8580",
+                "kind": 13,
+                "param": 82,
+                "type": "map",
+                "destination": 2,
+                "nextIndex": 5
+              },
+              {
+                "block": 1,
+                "offset": 820624,
+                "offsetHex": "0x0C8590",
+                "kind": 7,
+                "param": 110,
+                "type": "script",
+                "scriptIndex": 7,
+                "pointer": "0xBE27"
+              },
+              {
+                "block": 2,
+                "offset": 820640,
+                "offsetHex": "0x0C85A0",
+                "kind": 12,
+                "param": 126,
+                "type": "script",
+                "scriptIndex": 12,
+                "pointer": "0xBA05"
+              },
+              {
+                "block": 3,
+                "offset": 820656,
+                "offsetHex": "0x0C85B0",
+                "kind": 7,
+                "param": 129,
+                "type": "script",
+                "scriptIndex": 7,
+                "pointer": "0xBE27"
+              }
+            ]
           },
           {
             "map": 5,
@@ -8071,7 +8370,8 @@
             "startHex": "0x0C85CC",
             "blocks": 0,
             "eobOffset": 820684,
-            "eobHex": "0x0C85CC"
+            "eobHex": "0x0C85CC",
+            "events": []
           },
           {
             "map": 6,
@@ -8081,7 +8381,8 @@
             "startHex": "0x0C85CE",
             "blocks": 0,
             "eobOffset": 820686,
-            "eobHex": "0x0C85CE"
+            "eobHex": "0x0C85CE",
+            "events": []
           },
           {
             "map": 7,
@@ -8091,7 +8392,8 @@
             "startHex": "0x0C85D0",
             "blocks": 0,
             "eobOffset": 820688,
-            "eobHex": "0x0C85D0"
+            "eobHex": "0x0C85D0",
+            "events": []
           },
           {
             "map": 8,
@@ -8101,7 +8403,89 @@
             "startHex": "0x0C80D0",
             "blocks": 8,
             "eobOffset": 819536,
-            "eobHex": "0x0C8150"
+            "eobHex": "0x0C8150",
+            "events": [
+              {
+                "block": 0,
+                "offset": 819408,
+                "offsetHex": "0x0C80D0",
+                "kind": 1,
+                "param": 135,
+                "type": "script",
+                "scriptIndex": 1,
+                "pointer": "0xB4C9"
+              },
+              {
+                "block": 1,
+                "offset": 819424,
+                "offsetHex": "0x0C80E0",
+                "kind": 0,
+                "param": 217,
+                "type": "script",
+                "scriptIndex": 0,
+                "pointer": "0xB6B9"
+              },
+              {
+                "block": 2,
+                "offset": 819440,
+                "offsetHex": "0x0C80F0",
+                "kind": 1,
+                "param": 91,
+                "type": "script",
+                "scriptIndex": 1,
+                "pointer": "0xB4C9"
+              },
+              {
+                "block": 3,
+                "offset": 819456,
+                "offsetHex": "0x0C8100",
+                "kind": 7,
+                "param": 43,
+                "type": "script",
+                "scriptIndex": 7,
+                "pointer": "0xBE27"
+              },
+              {
+                "block": 4,
+                "offset": 819472,
+                "offsetHex": "0x0C8110",
+                "kind": 7,
+                "param": 42,
+                "type": "script",
+                "scriptIndex": 7,
+                "pointer": "0xBE27"
+              },
+              {
+                "block": 5,
+                "offset": 819488,
+                "offsetHex": "0x0C8120",
+                "kind": 7,
+                "param": 98,
+                "type": "script",
+                "scriptIndex": 7,
+                "pointer": "0xBE27"
+              },
+              {
+                "block": 6,
+                "offset": 819504,
+                "offsetHex": "0x0C8130",
+                "kind": 1,
+                "param": 128,
+                "type": "script",
+                "scriptIndex": 1,
+                "pointer": "0xB4C9"
+              },
+              {
+                "block": 7,
+                "offset": 819520,
+                "offsetHex": "0x0C8140",
+                "kind": 7,
+                "param": 44,
+                "type": "script",
+                "scriptIndex": 7,
+                "pointer": "0xBE27"
+              }
+            ]
           },
           {
             "map": 9,
@@ -8111,7 +8495,79 @@
             "startHex": "0x0C817A",
             "blocks": 7,
             "eobOffset": 819690,
-            "eobHex": "0x0C81EA"
+            "eobHex": "0x0C81EA",
+            "events": [
+              {
+                "block": 0,
+                "offset": 819578,
+                "offsetHex": "0x0C817A",
+                "kind": 7,
+                "param": 99,
+                "type": "script",
+                "scriptIndex": 7,
+                "pointer": "0xBE27"
+              },
+              {
+                "block": 1,
+                "offset": 819594,
+                "offsetHex": "0x0C818A",
+                "kind": 3,
+                "param": 183,
+                "type": "script",
+                "scriptIndex": 3,
+                "pointer": "0xBD0A"
+              },
+              {
+                "block": 2,
+                "offset": 819610,
+                "offsetHex": "0x0C819A",
+                "kind": 6,
+                "param": 128,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              },
+              {
+                "block": 3,
+                "offset": 819626,
+                "offsetHex": "0x0C81AA",
+                "kind": 6,
+                "param": 154,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              },
+              {
+                "block": 4,
+                "offset": 819642,
+                "offsetHex": "0x0C81BA",
+                "kind": 6,
+                "param": 116,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              },
+              {
+                "block": 5,
+                "offset": 819658,
+                "offsetHex": "0x0C81CA",
+                "kind": 1,
+                "param": 109,
+                "type": "script",
+                "scriptIndex": 1,
+                "pointer": "0xB4C9"
+              },
+              {
+                "block": 6,
+                "offset": 819674,
+                "offsetHex": "0x0C81DA",
+                "kind": 3,
+                "param": 149,
+                "type": "script",
+                "scriptIndex": 3,
+                "pointer": "0xBD0A"
+              }
+            ]
           },
           {
             "map": 10,
@@ -8121,7 +8577,8 @@
             "startHex": "0x0C8205",
             "blocks": 0,
             "eobOffset": 819717,
-            "eobHex": "0x0C8205"
+            "eobHex": "0x0C8205",
+            "events": []
           },
           {
             "map": 11,
@@ -8131,7 +8588,89 @@
             "startHex": "0x0C8207",
             "blocks": 8,
             "eobOffset": 819847,
-            "eobHex": "0x0C8287"
+            "eobHex": "0x0C8287",
+            "events": [
+              {
+                "block": 0,
+                "offset": 819719,
+                "offsetHex": "0x0C8207",
+                "kind": 6,
+                "param": 155,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              },
+              {
+                "block": 1,
+                "offset": 819735,
+                "offsetHex": "0x0C8217",
+                "kind": 5,
+                "param": 118,
+                "type": "script",
+                "scriptIndex": 5,
+                "pointer": "0xBD25"
+              },
+              {
+                "block": 2,
+                "offset": 819751,
+                "offsetHex": "0x0C8227",
+                "kind": 12,
+                "param": 121,
+                "type": "script",
+                "scriptIndex": 12,
+                "pointer": "0xBA05"
+              },
+              {
+                "block": 3,
+                "offset": 819767,
+                "offsetHex": "0x0C8237",
+                "kind": 5,
+                "param": 141,
+                "type": "script",
+                "scriptIndex": 5,
+                "pointer": "0xBD25"
+              },
+              {
+                "block": 4,
+                "offset": 819783,
+                "offsetHex": "0x0C8247",
+                "kind": 12,
+                "param": 122,
+                "type": "script",
+                "scriptIndex": 12,
+                "pointer": "0xBA05"
+              },
+              {
+                "block": 5,
+                "offset": 819799,
+                "offsetHex": "0x0C8257",
+                "kind": 5,
+                "param": 131,
+                "type": "script",
+                "scriptIndex": 5,
+                "pointer": "0xBD25"
+              },
+              {
+                "block": 6,
+                "offset": 819815,
+                "offsetHex": "0x0C8267",
+                "kind": 12,
+                "param": 123,
+                "type": "script",
+                "scriptIndex": 12,
+                "pointer": "0xBA05"
+              },
+              {
+                "block": 7,
+                "offset": 819831,
+                "offsetHex": "0x0C8277",
+                "kind": 7,
+                "param": 163,
+                "type": "script",
+                "scriptIndex": 7,
+                "pointer": "0xBE27"
+              }
+            ]
           },
           {
             "map": 12,
@@ -8141,7 +8680,8 @@
             "startHex": "0x0C82AC",
             "blocks": 0,
             "eobOffset": 819884,
-            "eobHex": "0x0C82AC"
+            "eobHex": "0x0C82AC",
+            "events": []
           },
           {
             "map": 13,
@@ -8151,7 +8691,39 @@
             "startHex": "0x0C82B3",
             "blocks": 3,
             "eobOffset": 819939,
-            "eobHex": "0x0C82E3"
+            "eobHex": "0x0C82E3",
+            "events": [
+              {
+                "block": 0,
+                "offset": 819891,
+                "offsetHex": "0x0C82B3",
+                "kind": 2,
+                "param": 79,
+                "type": "script",
+                "scriptIndex": 2,
+                "pointer": "0xB9E9"
+              },
+              {
+                "block": 1,
+                "offset": 819907,
+                "offsetHex": "0x0C82C3",
+                "kind": 6,
+                "param": 192,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              },
+              {
+                "block": 2,
+                "offset": 819923,
+                "offsetHex": "0x0C82D3",
+                "kind": 13,
+                "param": 14,
+                "type": "map",
+                "destination": 14,
+                "nextIndex": 0
+              }
+            ]
           },
           {
             "map": 14,
@@ -8161,7 +8733,59 @@
             "startHex": "0x0C82EA",
             "blocks": 5,
             "eobOffset": 820026,
-            "eobHex": "0x0C833A"
+            "eobHex": "0x0C833A",
+            "events": [
+              {
+                "block": 0,
+                "offset": 819946,
+                "offsetHex": "0x0C82EA",
+                "kind": 13,
+                "param": 45,
+                "type": "map",
+                "destination": 13,
+                "nextIndex": 2
+              },
+              {
+                "block": 1,
+                "offset": 819962,
+                "offsetHex": "0x0C82FA",
+                "kind": 6,
+                "param": 189,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              },
+              {
+                "block": 2,
+                "offset": 819978,
+                "offsetHex": "0x0C830A",
+                "kind": 12,
+                "param": 120,
+                "type": "script",
+                "scriptIndex": 12,
+                "pointer": "0xBA05"
+              },
+              {
+                "block": 3,
+                "offset": 819994,
+                "offsetHex": "0x0C831A",
+                "kind": 6,
+                "param": 194,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              },
+              {
+                "block": 4,
+                "offset": 820010,
+                "offsetHex": "0x0C832A",
+                "kind": 6,
+                "param": 157,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              }
+            ]
           },
           {
             "map": 15,
@@ -8171,7 +8795,89 @@
             "startHex": "0x0C8346",
             "blocks": 8,
             "eobOffset": 820166,
-            "eobHex": "0x0C83C6"
+            "eobHex": "0x0C83C6",
+            "events": [
+              {
+                "block": 0,
+                "offset": 820038,
+                "offsetHex": "0x0C8346",
+                "kind": 6,
+                "param": 156,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              },
+              {
+                "block": 1,
+                "offset": 820054,
+                "offsetHex": "0x0C8356",
+                "kind": 12,
+                "param": 125,
+                "type": "script",
+                "scriptIndex": 12,
+                "pointer": "0xBA05"
+              },
+              {
+                "block": 2,
+                "offset": 820070,
+                "offsetHex": "0x0C8366",
+                "kind": 12,
+                "param": 127,
+                "type": "script",
+                "scriptIndex": 12,
+                "pointer": "0xBA05"
+              },
+              {
+                "block": 3,
+                "offset": 820086,
+                "offsetHex": "0x0C8376",
+                "kind": 6,
+                "param": 44,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              },
+              {
+                "block": 4,
+                "offset": 820102,
+                "offsetHex": "0x0C8386",
+                "kind": 6,
+                "param": 48,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              },
+              {
+                "block": 5,
+                "offset": 820118,
+                "offsetHex": "0x0C8396",
+                "kind": 3,
+                "param": 108,
+                "type": "script",
+                "scriptIndex": 3,
+                "pointer": "0xBD0A"
+              },
+              {
+                "block": 6,
+                "offset": 820134,
+                "offsetHex": "0x0C83A6",
+                "kind": 6,
+                "param": 53,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              },
+              {
+                "block": 7,
+                "offset": 820150,
+                "offsetHex": "0x0C83B6",
+                "kind": 6,
+                "param": 68,
+                "type": "script",
+                "scriptIndex": 6,
+                "pointer": "0xBD29"
+              }
+            ]
           }
         ],
         "conditions": {
@@ -8208,6 +8914,112 @@
         "totalGlyphs": 354,
         "totalTokenBytes": 354,
         "maxGlyphs": 9,
+        "dispatch": {
+          "kindByte": 15,
+          "paramByte": 14,
+          "mapRegister": "0x00:1681",
+          "mapTransitionKind": "0x0D",
+          "scriptTable": {
+            "address": "0x1D8000",
+            "bank": 29,
+            "entrySize": 2,
+            "count": 13,
+            "pointers": [
+              "0xB6B9",
+              "0xB4C9",
+              "0xB9E9",
+              "0xBD0A",
+              "0xBD0E",
+              "0xBD25",
+              "0xBD29",
+              "0xBE27",
+              "0xBE2E",
+              "0xB5BB",
+              "0xB61B",
+              "0xBCEF",
+              "0xBA05"
+            ]
+          },
+          "kinds": {
+            "0x03": 6,
+            "0x0D": 8,
+            "0x0C": 8,
+            "0x05": 9,
+            "0x02": 6,
+            "0x07": 10,
+            "0x01": 4,
+            "0x00": 1,
+            "0x06": 13
+          },
+          "scriptEvents": 57,
+          "transitions": [
+            {
+              "map": 0,
+              "index": 1,
+              "offset": 820219,
+              "offsetHex": "0x0C83FB",
+              "destination": 1,
+              "nextIndex": 1
+            },
+            {
+              "map": 1,
+              "index": 1,
+              "offset": 820316,
+              "offsetHex": "0x0C845C",
+              "destination": 0,
+              "nextIndex": 1
+            },
+            {
+              "map": 2,
+              "index": 0,
+              "offset": 820418,
+              "offsetHex": "0x0C84C2",
+              "destination": 3,
+              "nextIndex": 3
+            },
+            {
+              "map": 2,
+              "index": 6,
+              "offset": 820514,
+              "offsetHex": "0x0C8522",
+              "destination": 4,
+              "nextIndex": 0
+            },
+            {
+              "map": 3,
+              "index": 3,
+              "offset": 820580,
+              "offsetHex": "0x0C8564",
+              "destination": 2,
+              "nextIndex": 0
+            },
+            {
+              "map": 4,
+              "index": 0,
+              "offset": 820608,
+              "offsetHex": "0x0C8580",
+              "destination": 2,
+              "nextIndex": 5
+            },
+            {
+              "map": 13,
+              "index": 2,
+              "offset": 819923,
+              "offsetHex": "0x0C82D3",
+              "destination": 14,
+              "nextIndex": 0
+            },
+            {
+              "map": 14,
+              "index": 0,
+              "offset": 819946,
+              "offsetHex": "0x0C82EA",
+              "destination": 13,
+              "nextIndex": 2
+            }
+          ],
+          "unresolved": 0
+        },
         "samples": [
           {
             "map": 0,
@@ -8223,7 +9035,14 @@
             "recordHex": "0F011105B1B52AB5FFFFFFFFFFFF2C03",
             "text": "{TB1}{TB5}{D2A}{TB5}",
             "glyphs": 4,
-            "full": false
+            "full": false,
+            "event": {
+              "kind": 3,
+              "param": 44,
+              "type": "script",
+              "scriptIndex": 3,
+              "pointer": "0xBD0A"
+            }
           },
           {
             "map": 0,
@@ -8239,7 +9058,14 @@
             "recordHex": "0F02000CB7B929B9B8ACFFFFFFFF110D",
             "text": "{TB7}{TB9}{D29}{TB9}{TB8}{TAC}",
             "glyphs": 6,
-            "full": false
+            "full": false,
+            "event": {
+              "kind": 13,
+              "param": 17,
+              "type": "map",
+              "destination": 1,
+              "nextIndex": 1
+            }
           },
           {
             "map": 0,
@@ -8255,7 +9081,14 @@
             "recordHex": "0F040B11928A8B8991B4FFFFFFFF2F03",
             "text": "{T92}{T8A}{T8B}{T89}{T91}{TB4}",
             "glyphs": 6,
-            "full": false
+            "full": false,
+            "event": {
+              "kind": 3,
+              "param": 47,
+              "type": "script",
+              "scriptIndex": 3,
+              "pointer": "0xBD0A"
+            }
           },
           {
             "map": 0,
@@ -8271,7 +9104,14 @@
             "recordHex": "0F0802131EB9B526AE96B8FFFFFF7C0C",
             "text": "{D1E}{TB9}{TB5}{D26}{TAE}{T96}{TB8}",
             "glyphs": 7,
-            "full": false
+            "full": false,
+            "event": {
+              "kind": 12,
+              "param": 124,
+              "type": "script",
+              "scriptIndex": 12,
+              "pointer": "0xBA05"
+            }
           },
           {
             "map": 0,
@@ -8287,7 +9127,14 @@
             "recordHex": "100100172C96B58788FFFFFFFFFF6905",
             "text": "{D2C}{T96}{TB5}{T87}{T88}",
             "glyphs": 5,
-            "full": false
+            "full": false,
+            "event": {
+              "kind": 5,
+              "param": 105,
+              "type": "script",
+              "scriptIndex": 5,
+              "pointer": "0xBD25"
+            }
           },
           {
             "map": 1,
@@ -8303,7 +9150,14 @@
             "recordHex": "1101070196A1AEA1ACFFFFFFFFFF6A03",
             "text": "{T96}{TA1}{TAE}{TA1}{TAC}",
             "glyphs": 5,
-            "full": false
+            "full": false,
+            "event": {
+              "kind": 3,
+              "param": 106,
+              "type": "script",
+              "scriptIndex": 3,
+              "pointer": "0xBD0A"
+            }
           },
           {
             "map": 1,
@@ -8319,7 +9173,14 @@
             "recordHex": "11021001B1B52AB5ACFFFFFFFFFF100D",
             "text": "{TB1}{TB5}{D2A}{TB5}{TAC}",
             "glyphs": 5,
-            "full": false
+            "full": false,
+            "event": {
+              "kind": 13,
+              "param": 16,
+              "type": "map",
+              "destination": 0,
+              "nextIndex": 1
+            }
           },
           {
             "map": 1,
@@ -8335,7 +9196,14 @@
             "recordHex": "11040704B7B929B9B8FFFFFFFFFF2A05",
             "text": "{TB7}{TB9}{D29}{TB9}{TB8}",
             "glyphs": 5,
-            "full": false
+            "full": false,
+            "event": {
+              "kind": 5,
+              "param": 42,
+              "type": "script",
+              "scriptIndex": 5,
+              "pointer": "0xBD25"
+            }
           }
         ]
       }

@@ -149,7 +149,8 @@
     "address": "0x1D8000",
     "count": 13,
     "pointers": ["0xB6B9", "0xB4C9", "0xB9E9", "0xBD0A", "0xBD0E", "0xBD25", "0xBD29", "0xBE27", "0xBE2E", "0xB5BB", "0xB61B", "0xBCEF", "0xBA05"],
-    "note": "Entries 0-12 are non-null; the next word is $0000 and then $8050, which points back into the table area. A linear walk from a pointer terminates at 0x1F for 6 of 13 entries; the others reach a segment that only starts at a command boundary after an opcode-$02 GOTO, so those scripts need the segment graph, not a single pass."
+    "note": "Entries 0-12 are non-null; the next word is $0000 and then $8050, which points back into the table area. A linear walk from a pointer terminates at 0x1F for 6 of 13 entries; the others reach a segment that only starts at a command boundary after an opcode-$02 GOTO, so those scripts need the segment graph, not a single pass.",
+  "idSource": "The index is byte +$0F of a 16-byte map-event record in bank $19; byte +$0E is the parameter. $ECC5 copies the word into the $7F:2B50 queue, $E7F7 sends the high byte through $15F1 (and treats $0D as a map change instead), and the bank-1 caller at $C0FF/$C12A shifts it into A before JSL $00:8021, whose thunk reaches the loader at $DD7C. See db-jp/text.json family jp-town-blocks dispatch and RUNBOOK 5.15."
   },
   "openQuestions": [
     "Which table entry index maps to which event is not established; the loader takes the id from its caller at $00:8973 and the caller's source is not yet traced.",

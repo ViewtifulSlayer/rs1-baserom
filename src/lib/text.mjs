@@ -291,6 +291,22 @@ export function verifyTownBlocks(data, family) {
     throw error;
   }
 
+  const dispatch = family.dispatch ?? null;
+  if (dispatch) {
+    if (dispatch.kindByte !== 15 || dispatch.paramByte !== 14) {
+      throw new Error(`Town family ${family.id} must read its dispatch bytes from record bytes 15 and 14.`);
+    }
+    const pointers = dispatch.scriptTable?.pointers;
+    if (!Array.isArray(pointers) || pointers.length === 0) {
+      throw new Error(`Town family ${family.id} has a dispatch block without scriptTable.pointers.`);
+    }
+    if (!Number.isInteger(dispatch.mapTransitionKind) || dispatch.mapTransitionKind < 0 || dispatch.mapTransitionKind > 0xFF) {
+      throw new Error(`Town family ${family.id} has an invalid dispatch.mapTransitionKind.`);
+    }
+  }
+  const dispatchKinds = {};
+  const transitions = [];
+
   const pointerBytes = data.subarray(tableOffset, tableEnd);
   const encodedPointers = Buffer.alloc(pointerBytes.length);
   const sourceRecords = [];
@@ -326,6 +342,7 @@ export function verifyTownBlocks(data, family) {
     let offset = start;
     let mapBlocks = 0;
     let eobOffset = null;
+    const mapEvents = [];
     for (let index = 0; index < (family.maxBlocksPerMap ?? 64); index += 1) {
       const raw = data.subarray(offset, offset + stride);
       if (raw[0] === 0xFF) {
@@ -356,8 +373,7 @@ export function verifyTownBlocks(data, family) {
         errors.push({ map, index, error: error.message });
         offset += stride;
         continue;
-      }
-      if (scan.full) fullSlots += 1;
+      }        if (scan.full) fullSlots += 1;
       if (scan.paddingErrors.length) {
         paddingErrors.push({ map, index, positions: scan.paddingErrors });
         errors.push({ map, index, error: `string has ${scan.paddingErrors.length} non-0xFF padding bytes.` });
@@ -402,8 +418,32 @@ export function verifyTownBlocks(data, family) {
         totalTokenBytes += token.bytes.length;
       }
 
+      let event = null;
+      if (dispatch) {
+        const kind = raw[dispatch.kindByte];
+        const param = raw[dispatch.paramByte];
+        addCount(dispatchKinds, `0x${byteHex(kind)}`);
+        if (kind === dispatch.mapTransitionKind) {
+          const destination = param & 0x0F;
+          const nextIndex = param >> 4;
+          if (destination >= count) {
+            errors.push({ map, index, error: `map transition names map ${destination}, outside 0-${count - 1}.` });
+          }
+          event = { kind, param, type: 'map', destination, nextIndex };
+          transitions.push({ map, index, offset, offsetHex: hex(offset), destination, nextIndex });
+        } else if (kind < dispatch.scriptTable.pointers.length) {
+          event = { kind, param, type: 'script', scriptIndex: kind, pointer: dispatch.scriptTable.pointers[kind] };
+        } else {
+          errors.push({ map, index, error: `event kind 0x${byteHex(kind)} is neither a script index nor the map-transition kind.` });
+          event = { kind, param, type: 'unresolved' };
+        }
+        if (event) {
+          mapEvents.push({ block: index, offset, offsetHex: hex(offset), ...event });
+        }
+      }
+
       if (samples.length < 8) {
-        samples.push({
+        const sample = {
           map,
           index,
           slot: blocks - 1,
@@ -418,7 +458,9 @@ export function verifyTownBlocks(data, family) {
           text: scan.tokens.map((token) => token.text).join(''),
           glyphs: scan.tokens.length,
           full: scan.full
-        });
+        };
+        if (event) Object.assign(sample, { event });
+        samples.push(sample);
       }
       offset += stride;
     }
@@ -434,7 +476,8 @@ export function verifyTownBlocks(data, family) {
       startHex: hex(start),
       blocks: mapBlocks,
       eobOffset,
-      eobHex: eobOffset === null ? null : hex(eobOffset)
+      eobHex: eobOffset === null ? null : hex(eobOffset),
+      events: mapEvents
     });
   }
 
@@ -512,6 +555,23 @@ export function verifyTownBlocks(data, family) {
     totalGlyphs,
     totalTokenBytes,
     maxGlyphs,
+    dispatch: dispatch ? {
+      kindByte: dispatch.kindByte,
+      paramByte: dispatch.paramByte,
+      mapRegister: dispatch.mapRegister ?? null,
+      mapTransitionKind: `0x${byteHex(dispatch.mapTransitionKind)}`,
+      scriptTable: {
+        address: dispatch.scriptTable.address ?? null,
+        bank: dispatch.scriptTable.bank ?? null,
+        entrySize: dispatch.scriptTable.entrySize ?? 2,
+        count: dispatch.scriptTable.pointers.length,
+        pointers: dispatch.scriptTable.pointers
+      },
+      kinds: dispatchKinds,
+      scriptEvents: Object.entries(dispatchKinds).reduce((sum, [kind, value]) => (kind === `0x${byteHex(dispatch.mapTransitionKind)}` ? sum : sum + value), 0),
+      transitions,
+      unresolved: errors.filter((item) => /event kind/.test(item.error ?? '')).length
+    } : null,
     samples
   };
 
