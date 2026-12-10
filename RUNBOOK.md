@@ -93,6 +93,7 @@ Tiers are cumulative only through explicit presets. A Tier 5 build does not sile
 | `modules/` | One `module.json` contract per module |
 | `references/` | Tiger manifest, patch inventory, Fated behavior log |
 | `src/` | Zero-dependency ESM toolchain |
+| `tools/ghidra/` | Ghidra bank slicer, entry-point mode table, Jython postscript |
 | `extracted/`, `rebuilt/`, `build/`, `artifacts/` | Generated, gitignored |
 
 ### 4.2 Region partition
@@ -814,11 +815,13 @@ discovery tool: it parses a linker map or a symbol file and draws it. It contrib
 addresses and resolves no structure.
 
 It cannot be used yet. It needs either a linker map from a build system this project does
-not use, or a wla-dx `.sym` / asar symbol file, and the project has neither a
-disassembler nor a symbol file. Run today it has nothing to read.
+not use, or a wla-dx `.sym` / asar symbol file. Section 5.15 supplies a disassembler, but
+there is no symbol-file export yet and code and data separation is still pending, so the
+tool has nothing to read.
 
 The work order is unchanged. Code and data separation comes first, then a disassembly
-that emits a symbol file; only then is a treemap of that output worth rendering.
+that emits a symbol file; only then is a treemap of that output worth rendering. The
+Ghidra work in 5.15 is the first half of that sentence, not the treemap.
 
 Two properties make it a reasonable fit once that exists:
 
@@ -907,6 +910,41 @@ work RAM (`pc $09:1EB4`, which is `$7E:1EB4` code installed at boot) rewrote 57/
 **What is not established.** The copy is generic; it names no damage source. Which script
 stream stages the value, and how the subtraction is expressed in that stream, is not
 resolved.
+
+### 5.15 Ghidra 65816: bank slicing and entry-point modes (non-gating)
+
+The workspace has a WDC 65816 processor module for Ghidra: `ghidra-65816` v0.1.0
+(https://github.com/ViewtifulSlayer/ghidra-65816, a fork of achan1989/ghidra-65816),
+installed at `library/tools/ghidra/11.4.2/Ghidra/Processors/65816/`. It registers
+language `65816:LE:16:default`. A 16-bit address space holds one 32 KiB bank at
+`$8000`-`$FFFF`, so the full 1 MiB is not a single program; the bank number lives in the
+project and block name (`BANK_00`) and printed addresses are the low 16 bits. A 24-bit
+language and a LoROM loader are deferred to a future Ghidra upgrade.
+
+`node tools/ghidra/bank.mjs --bank=<n>` slices bank `n` from the target ROM with the same
+resolution rules as every other command (`--target`, `--rom`, `RS1_ROM_JP` / `RS1_ROM_EN`,
+copier header stripped), imports it as a Raw Binary at base `$8000` with `BinaryLoader`,
+and runs `tools/ghidra/LoRomBank.py`. The script names the block, applies
+`tools/ghidra/entry-points.json`, and for each entry clears the window, sets
+`ctx_MF`/`ctx_XF`, disassembles, creates a function and writes a plate comment. Output
+goes to `artifacts/ghidra/`: the slice, a filtered entry table, a sidecar with the ROM
+hashes and range, and the Ghidra project.
+
+Rules:
+
+- `MF` is accumulator width (`1` = 8-bit, `0` = 16-bit); `XF` is index width. Ghidra
+  follows `REP`/`SEP`, but not `PLP`/`RTI`, so each routine needs the mode it is entered
+  with.
+- `entry-points.json` is JP-only today. An EN run warns and applies no entry points; add
+  an EN table when EN code offsets are confirmed.
+- Decompilation is unreliable upstream. Use this for instruction boundaries, `codeRefs`
+  and disassembly, not for C output.
+
+Verified 2026-12-10 on JP v1.1: all twelve bank-0 entries disassemble as recorded in
+5.10, 5.11, 5.13 and 5.14, including the copy handler's length-code branch
+(`CMP #$03` / `BCC` / `CMP #$05` / `BCS` / `SBC`) and the `REP #$20` switch inside
+`WriteCountryString`. Nine of the twelve are entered with `MF=1`; under the default
+`MF=0` the interpreter's `AND #$1F` decodes as `AND #$C91F`.
 
 ## 6. Tier 2: Bugfix
 
@@ -1224,6 +1262,7 @@ Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, 
 | `inventory` | No | Nothing |
 | `gate tier1` | Yes | `artifacts/gate-tier1.json` |
 | `check` | No | `artifacts/check.json` |
+| `ghidra:bank` | Yes | `artifacts/ghidra/` |
 
 ## Appendix B: character ID summary
 

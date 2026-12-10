@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "target": "jp",
+  "description": "Entry points for the JP v1.1 ROM, with the 65816 processor mode each routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Every entry here was disassembled headlessly on 2026-12-10 and matched the byte-level work recorded in RUNBOOK sections 5.10, 5.11, 5.13 and 5.14.",
+  "modes": {
+    "mf": "Accumulator width: 1 = 8-bit (M=1), 0 = 16-bit (M=0).",
+    "xf": "Index width: 1 = 8-bit (X=1), 0 = 16-bit (X=0).",
+    "rule": "Set the mode the routine is entered with. REP/SEP are followed by the disassembler; PLP/RTI are not."
+  },
+  "entries": [
+    {
+      "bank": 0,
+      "address": "0x8000",
+      "kind": "jumptable",
+      "name": "Bank00_EntryJumps",
+      "mf": 0,
+      "xf": 0,
+      "window": 256,
+      "note": "Bank 0 entry jump table. 0x0000 holds 4C 20 82 = JMP $8220; the table is a run of JMP instructions, not a function.",
+      "evidence": ["ROM 0x0000 = 4C 20 82", "reset vector at 0x7FFC = $811B"]
+    },
+    {
+      "bank": 0,
+      "address": "0x8191",
+      "kind": "function",
+      "name": "GameOver_ClearBlock",
+      "mf": 0,
+      "xf": 0,
+      "window": 32,
+      "note": "Game-over clear. LDA #$0000 / STA $000000,X over $0000-$16FF, then STA $7F0000. This is the path that wipes $7E:0096 on a party wipe.",
+      "evidence": ["RUNBOOK 5.11", "file offset 0x0191"]
+    },
+    {
+      "bank": 0,
+      "address": "0x856E",
+      "kind": "function",
+      "name": "Clock_Tick",
+      "mf": 1,
+      "xf": 0,
+      "window": 32,
+      "note": "Field clock writer. LDA $119E / INC A / CMP #$3C carries into $119F at 60. Ticks on the world map, not during battle.",
+      "evidence": ["RUNBOOK 5.11", "file offset 0x056E"]
+    },
+    {
+      "bank": 0,
+      "address": "0x8654",
+      "kind": "function",
+      "name": "SaveSlot_Write",
+      "mf": 0,
+      "xf": 0,
+      "window": 64,
+      "note": "Save entry. AND #$0003 / STA $701E00 stores the slot index, then computes slot offset in $0A00 steps. The repacked MVN spans follow at 0x068A-0x06EC.",
+      "evidence": ["RUNBOOK 5.13", "file offset 0x0654"]
+    },
+    {
+      "bank": 0,
+      "address": "0xDDA2",
+      "kind": "function",
+      "name": "EventInterpreter_Step",
+      "mf": 1,
+      "xf": 0,
+      "window": 32,
+      "note": "Event/text bytecode interpreter step. Mirrors the read pointer $6F/$70 to $7F:5800/$7F:5801, reads LDA [$6F], masks AND #$1F and returns when it equals $1F.",
+      "evidence": ["RUNBOOK 5.11", "file offset 0x5DA2"]
+    },
+    {
+      "bank": 0,
+      "address": "0xDE3B",
+      "kind": "function",
+      "name": "EventInterpreter_IncrementOpcode",
+      "mf": 1,
+      "xf": 0,
+      "window": 32,
+      "note": "Increment opcode shared by opcode ids 7 and 8. LDA [$6F] / ROL x4 / AND #$07 gives ((opcode >> 4) & 7). It cannot reach $0096 because it fixes the destination high byte at $13.",
+      "evidence": ["RUNBOOK 5.11", "file offset 0x5E3B"]
+    },
+    {
+      "bank": 0,
+      "address": "0xDF02",
+      "kind": "function",
+      "name": "EventInterpreter_CopyOpcode",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "Opcode 0, the block copy. Sets mode 0, stores the length code (opcode >> 4) & 7 in $22, reads the destination from the script stream. This is how $7E:0096 and $7F:600E are written.",
+      "evidence": ["RUNBOOK 5.11", "file offset 0x5F02"]
+    },
+    {
+      "bank": 0,
+      "address": "0xE0BB",
+      "kind": "function",
+      "name": "EventInterpreter_CopyHandler",
+      "mf": 1,
+      "xf": 0,
+      "window": 64,
+      "note": "Copy handler. Converts the length code: 1-2 copy code+1 bytes, 3 copies 1, 4 copies 2, 5+ copies code-4. Ends in STA [$69] at 0xE0E2.",
+      "evidence": ["RUNBOOK 5.14", "file offset 0x60BB"]
+    },
+    {
+      "bank": 0,
+      "address": "0xE5D7",
+      "kind": "function",
+      "name": "MapScreen_Load",
+      "mf": 1,
+      "xf": 0,
+      "window": 32,
+      "note": "Map-screen loader. Masks the map id into $1681, then calls $E655 (fixed graphics $0CC000), $E7CE, $E732 and $E94B.",
+      "evidence": ["RUNBOOK 5.10", "file offset 0x65D7"]
+    },
+    {
+      "bank": 0,
+      "address": "0xEC0A",
+      "kind": "function",
+      "name": "WriteCountryString",
+      "mf": 1,
+      "xf": 0,
+      "window": 128,
+      "note": "Country label writer. LDA $1681 / REP #$20 / AND #$FF / ASL A / TAX indexes the 16 word pointers at $198060, then reads 8x16 tiles from $190000,X.",
+      "evidence": ["RUNBOOK 5.10", "file offset 0x6C0A"]
+    },
+    {
+      "bank": 0,
+      "address": "0xECC5",
+      "kind": "function",
+      "name": "ProcessMapText",
+      "mf": 1,
+      "xf": 0,
+      "window": 96,
+      "note": "Town-symbol label writer. Same prologue as WriteCountryString but indexes $198040 and walks the 5-byte records at $198060. This produced the forced 8:3 strip.",
+      "evidence": ["RUNBOOK 5.10", "file offset 0x6CC5"]
+    },
+    {
+      "bank": 0,
+      "address": "0xED5A",
+      "kind": "function",
+      "name": "WriteTownString",
+      "mf": 1,
+      "xf": 0,
+      "window": 128,
+      "note": "Town string writer referenced by the rs1re codec work. Reads $190002,X and shifts the tile base by 3.",
+      "evidence": ["RUNBOOK 5.5 codec notes", "file offset 0x6D5A"]
+    }
+  ]
+}
