@@ -30,6 +30,7 @@
     "gate:tier1": "node src/cli.mjs gate tier1",
     "check": "node src/cli.mjs check",
     "ghidra:bank": "node tools/ghidra/bank.mjs",
+    "ghidra:index": "node tools/ghidra/inventory.mjs",
     "test": "node --test src/tests/pipeline.test.mjs"
   }
 }

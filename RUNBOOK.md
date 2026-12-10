@@ -88,8 +88,8 @@ Tiers are cumulative only through explicit presets. A Tier 5 build does not sile
 | Path | Contents |
 |---|---|
 | `db-common/` | Tiers, presets, schemas, character seed, shared policy |
-| `db-jp/` | JP config, region map, character locator, text map, RAM map, `tables/index.json` |
-| `db-en/` | EN config, region map, character locator, text map; RAM map and table index pending |
+| `db-jp/` | JP config, region map, character locator, text map, RAM map, `tables/index.json`, `code/index.json` |
+| `db-en/` | EN config, region map, character locator, text map; RAM map, table index and code index pending |
 | `modules/` | One `module.json` contract per module |
 | `references/` | Tiger manifest, patch inventory, Fated behavior log |
 | `src/` | Zero-dependency ESM toolchain |
@@ -161,9 +161,10 @@ The data map is split by what a fact describes, not by which file was easiest to
 | ROM | `db-<target>/regions.json` | Semantic regions over the byte partition: `id`, `kind`, `start`, `end`, `status`, `note`, `evidence` |
 | RAM | `db-<target>/ram-map.json` | Work-RAM addresses: `cpuAddress`, `wramOffset`, `width`, `name`, `kind`, `meaning`, `evidenceStatus`, `codeRefs`, `verifiedBy` |
 | Tables | `db-<target>/tables/index.json` | Registry of known ROM tables: `location`, `record` (stride, count, terminator, layout), `codec`, `dataHome`, `evidenceStatus` |
+| Code | `db-<target>/code/index.json` | Routine boundaries and every `JSR`/`JSL` site: `id`, `cpuAddress`, `fileOffset`, `kind`, `stub`, `evidenceStatus`, `sources`, `instructions`, `body`, `callers`, `callees`; plus a `calls` array with `from`, `op`, `target`, `resolution` and `entryId` |
 
-Schemas are `db-common/schema/region.schema.json`, `ram-map.schema.json` and
-`table-index.schema.json`.
+Schemas are `db-common/schema/region.schema.json`, `ram-map.schema.json`,
+`table-index.schema.json` and `code-index.schema.json`.
 
 Rules:
 
@@ -182,8 +183,9 @@ Rules:
   overlap, and every `dataHome` must exist.
 
 Current state: JP declares 2 semantic regions inside the 34-region partition (64 bytes),
-7 RAM entries of which 4 are confirmed, and 5 tables. EN has neither file yet, which
-`check` reports as a warning rather than an error.
+9 RAM entries of which 5 are confirmed, 5 tables and 260 routines. The routine inventory
+covers banks 0 and 1 only; EN has none of these files yet, which `check` reports as a
+warning rather than an error.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
 far broader than anything in this repo, but its rows carry no per-fact evidence status and
@@ -946,6 +948,56 @@ Verified 2026-12-10 on JP v1.1: all twelve bank-0 entries disassemble as recorde
 `WriteCountryString`. Nine of the twelve are entered with `MF=1`; under the default
 `MF=0` the interpreter's `AND #$1F` decodes as `AND #$C91F`.
 
+#### Routine inventory
+
+`node tools/ghidra/inventory.mjs` (`npm run ghidra:index`) merges the per-bank reports
+into `db-<target>/code/index.json`. Each bank run already writes
+`artifacts/ghidra/<target>-bankNN-calls.json`; the merge adds cross-bank resolution, stable
+ids (`jp-b00-8220`), callers and callees per routine, and a top-level `calls` array that
+keeps every site, including the ones that leave the indexed banks.
+
+An entry is a routine boundary, not a symbol. `evidenceStatus` is `confirmed` only for a
+declared entry point (12 in bank 0); everything else is `observed`, because a call target
+or a CDL run start proves code exists there, not that it is a function entry with a known
+mode. `sources` records which of `entry`, `cdl`, `jsr` and `jsl` found it.
+
+Every call carries a `resolution`:
+
+| Resolution | Meaning |
+|---|---|
+| `entry` | Lands on an indexed routine |
+| `jumptable` | Lands in a declared jump-table window; the table slot is the entry |
+| `inside-entry` | Lands inside an indexed routine's body (an internal label) |
+| `unindexed` | Decodes, but no indexed routine starts there |
+| `no-instruction` | Nothing decodes at the target in that bank |
+| `outside-indexed-banks` | Another bank that this index does not cover |
+
+The merge also sets `sparse` when a routine's body span is wider than its instructions
+could cover. A 65816 instruction is at most 4 bytes, so a wider span means Ghidra fitted
+the function around an undecoded island: the entry is real, the extent is not a claim.
+
+Banks 0 and 1 on JP v1.1: 260 routines (12 confirmed, 10 jump-table stubs, 20 sparse) and
+421 call sites - 398 on an entry, 4 on a table slot, 12 inside a routine, 7 unresolved.
+The seven are informative rather than failures:
+
+- Three `JSR` targets are in low work RAM (`$00:16B2`, `$00:1CA6`, `$00:1CF0`). Bank 0
+  addresses `$0000-$1FFF` are the WRAM mirror, so these call code installed in WRAM at
+  boot, the same pattern 5.13 recorded at `$7E:1EB4`. They are the first call-site
+  evidence for it and are worth a breakpoint.
+- Two `JSL` targets are in banks 2 and 18, which are not indexed yet.
+- Two targets are unindexed: `$01:8008` (called from bank 0) and `$00:980C` (called from
+  bank 1). The second sits in a second dispatch table at `$00:9800`, which three
+  consecutive `JSR`s from `$00:891D-$00:8923` already hit; it holds `JMP` slots like the
+  `$00:8000` table but its extent is unknown, so it is not declared in
+  `entry-points.json` and its slots stay unindexed.
+
+Bank 1 has 320 call sites, 311 of them in-bank, and 5,650 bytes marked as code by the
+CDL. None of its routines are confirmed because the bank has no declared entry points:
+every seed is disassembled with the default `MF=0`/`XF=0`, and Ghidra follows `REP`/`SEP`
+but not `PLP`/`RTI`, so its instruction boundaries are provisional. Treat bank 1 as a
+candidate list to confirm, not as a map. Four of its cross-bank calls go to `$00:8003`
+and four to `$00:8018`, evidence that the bank-0 dispatch table's later slots are live.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition
@@ -1263,6 +1315,7 @@ Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, 
 | `gate tier1` | Yes | `artifacts/gate-tier1.json` |
 | `check` | No | `artifacts/check.json` |
 | `ghidra:bank` | Yes | `artifacts/ghidra/` |
+| `ghidra:index` | No | `db-<target>/code/index.json` |
 
 ## Appendix B: character ID summary
 

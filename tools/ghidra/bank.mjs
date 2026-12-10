@@ -31,6 +31,7 @@ function usage() {
   --target=jp|en    ROM target (default jp)
   --rom=<path>      ROM override, same rules as the rest of the toolchain
   --entries=<path>  Entry-point table (default tools/ghidra/entry-points.json)
+  --cdl=<paths>     ';'-separated code/data logs (default every artifacts/cdl-*.cdl)
   --work=<dir>      Slice and project output (default artifacts/ghidra)
   --project=<dir>   Ghidra project directory (default <work>/project)
   --ghidra=<dir>    Ghidra install (default GHIDRA_INSTALL_DIR, then the newest
@@ -156,6 +157,24 @@ console.log(`  slice      ${rel(slicePath)}  ${hex(start)}-${hex(end - 1)}  bank
 console.log(`  entry table ${rel(bankEntriesPath)}  ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}`);
 console.log(`  sidecar    ${rel(join(workDir, `${tag}.json`))}`);
 
+const cdlFiles = exists(PATHS.artifacts)
+  ? readdirSync(PATHS.artifacts).filter((name) => /^cdl-.*\.cdl$/i.test(name)).sort()
+  : [];
+const cdlPaths = flags.cdl
+  ? String(flags.cdl).split(';').filter(Boolean)
+  : cdlFiles.map((name) => join(PATHS.artifacts, name));
+const reportPath = join(workDir, `${tag}-calls.json`);
+const jobPath = join(workDir, `${tag}-job.json`);
+writeJson(jobPath, {
+  entriesPath: bankEntriesPath,
+  bank,
+  target,
+  reportPath,
+  cdlPaths,
+  crc32: loaded.crc32
+});
+console.log(`  call report ${rel(reportPath)}  CDL ${cdlPaths.length === 0 ? 'none' : cdlPaths.map((p) => rel(p)).join(', ')}`);
+
 if (flags['no-run']) {
   console.log('ghidra:bank: --no-run set; Ghidra not launched.');
   process.exit(0);
@@ -180,7 +199,7 @@ const headlessArgs = [
   '-noanalysis',
   '-scriptPath', join(ROOT, 'tools', 'ghidra'),
   '-overwrite',
-  '-postScript', 'LoRomBank.py', bankEntriesPath, String(bank), target
+  '-postScript', 'LoRomBank.py', jobPath
 ];
 
 process.exit(runHeadless(ghidraDir, headlessArgs));

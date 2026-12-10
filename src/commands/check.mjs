@@ -775,6 +775,96 @@ function checkTableIndex(index, target) {
   return { errors, warnings, counts: { tables: entries.length } };
 }
 
+const CODE_SOURCES = new Set(['entry', 'cdl', 'jsr', 'jsl']);
+const CODE_RESOLUTIONS = new Set([
+  'entry', 'jumptable', 'inside-entry', 'unindexed', 'no-instruction', 'outside-indexed-banks'
+]);
+
+function checkCodeIndex(index, target) {
+  const errors = [];
+  const warnings = [];
+  if (index.target !== target) errors.push(`${target.toUpperCase()} code index declares target "${index.target}".`);
+  const entries = index.entries ?? [];
+  const calls = index.calls ?? [];
+  const byId = new Map();
+  const bankNumbers = new Set((index.banks ?? []).map((bank) => bank.bank));
+  for (const entry of entries) {
+    const id = entry.id ?? '';
+    if (!/^(jp|en)-b[0-9a-f]{2}-[0-9a-f]{4}$/.test(id)) {
+      errors.push(`Code entry "${id}" has an invalid id.`);
+      continue;
+    }
+    if (byId.has(id)) errors.push(`Duplicate code entry id "${id}".`);
+    byId.set(id, entry);
+    const addr = parseNumber(entry.address, `${id}.address`);
+    if (addr < 0x8000 || addr > 0xFFFF) errors.push(`Code entry "${id}" is outside $8000-$FFFF.`);
+    const expectedId = `${target}-b${String(entry.bank).padStart(2, '0')}-${addr.toString(16).padStart(4, '0')}`;
+    if (id !== expectedId) errors.push(`Code entry "${id}" does not match its bank and address; expected "${expectedId}".`);
+    if (parseNumber(entry.cpuAddress, `${id}.cpuAddress`) !== (entry.bank << 16) + addr) {
+      errors.push(`Code entry "${id}" cpuAddress does not match bank ${entry.bank} and address ${entry.address}.`);
+    }
+    if (parseNumber(entry.fileOffset, `${id}.fileOffset`) !== entry.bank * 0x8000 + (addr - 0x8000)) {
+      errors.push(`Code entry "${id}" fileOffset does not match its bank and address.`);
+    }
+    if (!bankNumbers.has(entry.bank)) errors.push(`Code entry "${id}" names bank ${entry.bank}, which the bank list omits.`);
+    if (!['confirmed', 'observed'].includes(entry.evidenceStatus)) {
+      errors.push(`Code entry "${id}" has invalid evidenceStatus.`);
+    }
+    if (!Array.isArray(entry.sources) || entry.sources.length === 0) {
+      errors.push(`Code entry "${id}" records no discovery source.`);
+    } else {
+      for (const source of entry.sources) {
+        if (!CODE_SOURCES.has(source)) errors.push(`Code entry "${id}" has invalid source "${source}".`);
+      }
+      if (entry.evidenceStatus === 'confirmed' && !entry.sources.includes('entry')) {
+        errors.push(`Code entry "${id}" is confirmed without an entry-point source.`);
+      }
+      if (entry.evidenceStatus === 'observed' && entry.sources.includes('entry')) {
+        errors.push(`Code entry "${id}" is a declared entry point but is marked observed.`);
+      }
+    }
+    if (!Number.isInteger(entry.instructions) || entry.instructions < 1) {
+      errors.push(`Code entry "${id}" has an invalid instruction count.`);
+    }
+  }
+  for (const call of calls) {
+    if (!/^0x[0-9A-F]{6}$/.test(call.from ?? '') || !/^0x[0-9A-F]{6}$/.test(call.target ?? '')) {
+      errors.push(`Call ${call.from} -> ${call.target} needs 24-bit hex from and target addresses.`);
+    }
+    if (call.op !== 'JSR' && call.op !== 'JSL') errors.push(`Call ${call.from} has invalid op "${call.op}".`);
+    if (!CODE_RESOLUTIONS.has(call.resolution)) {
+      errors.push(`Call ${call.from} -> ${call.target} has invalid resolution "${call.resolution}".`);
+    }
+    if (call.entryId && !byId.has(call.entryId)) {
+      errors.push(`Call ${call.from} -> ${call.target} names missing entry "${call.entryId}".`);
+    }
+    if (call.resolution === 'entry') {
+      const entry = call.entryId ? byId.get(call.entryId) : null;
+      if (!entry) errors.push(`Call ${call.from} -> ${call.target} resolves to an entry but names none.`);
+      else if (entry.bank !== call.targetBank || parseNumber(entry.address) !== (parseNumber(call.target) & 0xFFFF)) {
+        errors.push(`Call ${call.from} resolves to "${entry.id}", which is not its target address.`);
+      }
+    }
+  }
+  const summary = index.summary ?? {};
+  if (summary.routines !== entries.length) errors.push(`Code index summary says ${summary.routines} routines, found ${entries.length}.`);
+  if (summary.callSites !== calls.length) errors.push(`Code index summary says ${summary.callSites} call sites, found ${calls.length}.`);
+  if (entries.length === 0) warnings.push(`${target.toUpperCase()} code index has no entries.`);
+  if (entries.length > 0 && !entries.some((entry) => entry.evidenceStatus === 'confirmed')) {
+    warnings.push(`${target.toUpperCase()} code index has no confirmed routine; every entry is inferred.`);
+  }
+  return {
+    errors,
+    warnings,
+    counts: {
+      entries: entries.length,
+      confirmed: entries.filter((entry) => entry.evidenceStatus === 'confirmed').length,
+      calls: calls.length,
+      unresolved: calls.filter((call) => !['entry', 'jumptable', 'inside-entry'].includes(call.resolution)).length
+    }
+  };
+}
+
 export function runCheck(flags = {}) {
   const json = boolFlag(flags, 'json');
   const silent = boolFlag(flags, 'silent');
@@ -915,6 +1005,17 @@ export function runCheck(flags = {}) {
       warnings.push(...tableCheck.warnings);
       sections[`tables_${target}`] = { present: true, ...tableCheck.counts };
     }
+
+    const codePath = join(targetDir(target), 'code', 'index.json');
+    if (!exists(codePath)) {
+      warnings.push(`${target.toUpperCase()} code index is missing; run npm run ghidra:index after the bank passes.`);
+      sections[`code_${target}`] = { present: false };
+    } else {
+      const codeCheck = checkCodeIndex(readJson(codePath), target);
+      errors.push(...codeCheck.errors);
+      warnings.push(...codeCheck.warnings);
+      sections[`code_${target}`] = { present: true, ...codeCheck.counts };
+    }
   }
 
   const result = {
@@ -949,6 +1050,10 @@ export function runCheck(flags = {}) {
       : 'missing');
     const tables = sections[`tables_${target}`];
     kv(`${target.toUpperCase()} table index`, tables?.present ? `${tables.tables} tables` : 'missing');
+    const code = sections[`code_${target}`];
+    kv(`${target.toUpperCase()} code index`, code?.present
+      ? `${code.entries} routines (${code.confirmed} confirmed), ${code.calls} call sites, ${code.unresolved} unresolved`
+      : 'missing');
   }
   const symbolSection = sections.text_jp?.countryTownSymbols;
   kv('JP country/town symbols', symbolSection?.present

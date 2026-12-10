@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rs1/code-index.schema.json",
+  "title": "RS1 code index",
+  "description": "A routine inventory recovered from JSR, JSL and code/data-log run starts in the indexed banks. An entry is a routine boundary, not a verified symbol: confirmed is reserved for declared entry points whose bytes were checked, and observed covers everything reached by a call or by execution. calls keeps every call site, including edges that leave the indexed banks, so a target is recorded even when it cannot be resolved.",
+  "type": "object",
+  "required": ["schemaVersion", "target", "banks", "entries", "calls"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "target": { "enum": ["jp", "en"] },
+    "description": { "type": "string" },
+    "rom": {
+      "type": "object",
+      "required": ["sha256"],
+      "properties": {
+        "label": { "type": ["string", "null"] },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "crc32": { "type": ["string", "null"] },
+        "size": { "type": ["integer", "null"] },
+        "copierHeader": { "type": "boolean" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "entryPoints": { "type": "string" },
+        "reports": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "banks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["bank", "routines", "callSites"],
+        "properties": {
+          "bank": { "type": "integer", "minimum": 0 },
+          "cpuBank": { "type": "string", "pattern": "^0x[0-9A-F]{2}$" },
+          "fileOffsetStart": { "type": "string", "pattern": "^0x[0-9A-F]+$" },
+          "fileOffsetEnd": { "type": "string", "pattern": "^0x[0-9A-F]+$" },
+          "entryPoints": { "type": "integer", "minimum": 0 },
+          "cdlSeeds": { "type": "integer", "minimum": 0 },
+          "cdlCodeBytes": { "type": "integer", "minimum": 0 },
+          "instructionCount": { "type": "integer", "minimum": 0 },
+          "routines": { "type": "integer", "minimum": 0 },
+          "stubs": { "type": "integer", "minimum": 0 },
+          "confirmed": { "type": "integer", "minimum": 0 },
+          "callSites": { "type": "integer", "minimum": 0 },
+          "crossBankCalls": { "type": "integer", "minimum": 0 },
+          "unresolvedCalls": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "banks": { "type": "integer", "minimum": 0 },
+        "routines": { "type": "integer", "minimum": 0 },
+        "confirmed": { "type": "integer", "minimum": 0 },
+        "stubs": { "type": "integer", "minimum": 0 },
+        "sparse": { "type": "integer", "minimum": 0 },
+        "instructions": { "type": "integer", "minimum": 0 },
+        "callSites": { "type": "integer", "minimum": 0 },
+        "resolvedToEntry": { "type": "integer", "minimum": 0 },
+        "resolvedToJumptable": { "type": "integer", "minimum": 0 },
+        "resolvedInsideEntry": { "type": "integer", "minimum": 0 },
+        "crossBank": { "type": "integer", "minimum": 0 },
+        "unresolved": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "bank", "address", "cpuAddress", "fileOffset", "kind", "evidenceStatus", "sources", "instructions", "callers", "callees"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^(jp|en)-b[0-9a-f]{2}-[0-9a-f]{4}$" },
+          "bank": { "type": "integer", "minimum": 0 },
+          "address": { "type": "string", "pattern": "^0x[0-9A-F]{4}$" },
+          "cpuAddress": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
+          "fileOffset": { "type": "string", "pattern": "^0x[0-9A-F]+$" },
+          "name": { "type": ["string", "null"] },
+          "nameSource": { "enum": ["entry-point", "ghidra"] },
+          "kind": { "enum": ["routine", "jumptable"] },
+          "stub": { "type": "boolean" },
+          "evidenceStatus": { "enum": ["confirmed", "observed"] },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "enum": ["entry", "cdl", "jsr", "jsl"] }
+          },
+          "instructions": { "type": "integer", "minimum": 1 },
+          "body": {
+            "type": ["array", "null"],
+            "items": { "type": "string", "pattern": "^0x[0-9A-F]{4}$" },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "sparse": {
+            "type": "boolean",
+            "description": "The body span is wider than its instructions could cover, so the routine was fitted around an undecoded island. The entry point is real; the extent is not a claim."
+          },
+          "callers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["from", "fromBank", "op"],
+              "properties": {
+                "from": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
+                "fromBank": { "type": "integer", "minimum": 0 },
+                "op": { "enum": ["JSR", "JSL"] }
+              }
+            }
+          },
+          "callees": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["to", "op", "targetBank", "resolution"],
+              "properties": {
+                "to": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
+                "op": { "enum": ["JSR", "JSL"] },
+                "targetBank": { "type": "integer", "minimum": 0 },
+                "resolution": {
+                  "enum": ["entry", "jumptable", "inside-entry", "unindexed", "no-instruction", "outside-indexed-banks"]
+                },
+                "entryId": { "type": ["string", "null"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "fromBank", "op", "target", "targetBank", "resolution"],
+        "properties": {
+          "from": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
+          "fromBank": { "type": "integer", "minimum": 0 },
+          "op": { "enum": ["JSR", "JSL"] },
+          "target": { "type": "string", "pattern": "^0x[0-9A-F]{6}$" },
+          "targetBank": { "type": "integer", "minimum": 0 },
+          "resolution": {
+            "enum": ["entry", "jumptable", "inside-entry", "unindexed", "no-instruction", "outside-indexed-banks"]
+          },
+          "entryId": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}
