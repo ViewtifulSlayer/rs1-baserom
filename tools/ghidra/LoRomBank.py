@@ -315,6 +315,15 @@ for pass_index in range(16):
             added += 1
             note_source(target_addr, call['op'].lower())
             try_create_function(target_addr)
+        elif listing.getInstructionAt(space.getAddress(target_addr)) is not None:
+            # A CDL run start or an earlier flow pass can decode a call target
+            # before this walk reaches it. It is still a routine entry, and
+            # skipping it here leaves decoded code with no entry and the call
+            # reading as unresolved. A target inside an existing function is an
+            # internal label, not an entry, and stays on the container field.
+            if getFunctionContaining(space.getAddress(target_addr)) is None:
+                note_source(target_addr, call['op'].lower())
+                try_create_function(target_addr)
     if added == 0:
         break
 
@@ -342,6 +351,13 @@ for index, addr_int in enumerate(declared_starts):
     while cur.getOffset() < limit:
         ins = listing.getInstructionAt(cur)
         if ins is None:
+            break
+        # A linear run that reaches another function's first byte stops there.
+        # A hand-written routine can end in BRL/BRA and the bytes after it can be
+        # a CDL-seeded function of their own; adding them here would overlap it
+        # and Ghidra refuses the body.
+        owner = getFunctionContaining(cur)
+        if owner is not None and owner.getEntryPoint().getOffset() != addr_int:
             break
         run.addRange(cur, cur.add(ins.getLength() - 1))
         if ins.getMnemonicString() in ('RTS', 'RTL', 'RTI', 'JMP', 'JML'):

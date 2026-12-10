@@ -1354,7 +1354,49 @@ the call graph proves structure, not purpose; the calls, callees and caller are 
 and evidence instead. Banks 2 and 9 now have no `FUN_` left: bank 2 is 102 routines, all
 confirmed, and bank 9 is 67, all confirmed. Confirmed entries go 150 -> 252, entry points
 36 -> 102 in bank 2 and 31 -> 67 in bank 9, and the routine, call and unresolved totals still
-do not move: 531, 850, 2. The 270 `FUN_` names that remain are in banks 0, 1, 3 and 4.
+do not move: 531, 850, 2. The 110 `FUN_` names that remain at this point are in banks 0, 1, 3
+and 4.
+
+#### Finishing banks 0 and 1
+
+The declaration batches had already typed 71 `FUN_` bodies in banks 0 and 1 into
+`entry-points.json`, but the index still showed them anonymous: `inventory.mjs` takes each
+name from the bank report, and both reports had been written before those declarations
+existed. Re-importing the two banks carried the names through, and the import exposed three
+things that a re-index alone would have hidden.
+
+- `$01:CFAC` claimed 445 bytes to `$D169`, but `$D065` sits inside that span with its own
+  111-instruction body. The control-flow trace shows `$CFAC` reaches `$D148` from a single
+  `BRL` at `$D011` and never enters `$D065`'s code; those are two parallel bodies that both
+  loop back to `$CF13`. `$CFAC`'s window is now 185 bytes, and the `$D148` tail is
+  `Bank01_Shared_D148`, an 18-instruction label that decodes identically under all four entry
+  modes.
+- `$00:E776` had a `JSR $E776` at `$E606` and a decoded body but no entry. The call walk
+  recorded a target only when it did the disassembly itself, so a body that a CDL run or an
+  earlier flow had already decoded was never named, and its call read as unresolved. The walk
+  now records an already-decoded target too, provided it sits outside every function body; a
+  mid-body target stays an internal label. `$E776` is declared at MF=1 XF=0, 88 bytes, and
+  falls through into `Bank00_Routine_E7CE` for its last six instructions. `XF=1` reads
+  `LDX #$00 / JSR $8C20 / DEX` at `$E79A` where `XF=0` reads the 3-byte
+  `LDX #$2000 / JSR $CA8C`.
+- Six more call targets were only decoded once the wider windows were in place: `$00:8C3A`,
+  `$00:9932`, `$00:A405`, `$01:81CE`, `$01:81DE` and `$01:B716`. Each was traced in all four
+  modes. Four need MF=1 (`$9932`, `$A405`, `$81DE`, `$B716`): MF=0 stops on a `BRK` or leaves a
+  branch target undecoded, while MF=1 reaches the `RTS` at the next boundary. `$81CE` is the
+  one that needs XF=0 - XF=1 breaks its 3-byte `LDX #$040C` into `LDX #$0C / TSB <$A4`. `$8C3A`
+  is inert: all four modes decode the same 29-instruction stream.
+
+Three of the 71 are alternate entries rather than independent routines: `$00:8C6D` falls
+through into `Bank00_Routine_8C97`, `$01:A08D` into `Bank01_Routine_A08F` and `$01:D850` into
+`Bank01_Routine_D8AA`. Each is a `JSR` target, so the name is still the address a call uses,
+and its note records the shared tail.
+
+Banks 0 and 1 now have no `FUN_` left and no same-bank unresolved call. Bank 0 is 170
+routines (160 confirmed) and bank 1 is 213, all confirmed. The index is 611 routines, 1,023
+call sites, 86 cross-bank edges and 2 unresolved, and both gaps are still the strays in bank
+3. The 39 `FUN_` names that remain are bank 3 (37) and bank 4 (2). Two consecutive
+`npm run ghidra:index` merges produce the same SHA-256 `801769b2...`, `npm run check` reports
+0 errors and `npm test` passes 24/24.
 
 ## 6. Tier 2: Bugfix
 
