@@ -59,13 +59,13 @@
       "cpuBank": "0x02",
       "fileOffsetStart": "0x010000",
       "fileOffsetEnd": "0x017FFF",
-      "entryPoints": 15,
+      "entryPoints": 36,
       "cdlSeeds": 3,
       "cdlCodeBytes": 143,
       "instructionCount": 2753,
       "routines": 102,
       "stubs": 0,
-      "confirmed": 15,
+      "confirmed": 36,
       "callSites": 197,
       "crossBankCalls": 24,
       "unresolvedCalls": 0
@@ -107,13 +107,13 @@
       "cpuBank": "0x09",
       "fileOffsetStart": "0x048000",
       "fileOffsetEnd": "0x04FFFF",
-      "entryPoints": 26,
+      "entryPoints": 31,
       "cdlSeeds": 0,
       "cdlCodeBytes": 0,
       "instructionCount": 2028,
       "routines": 67,
       "stubs": 0,
-      "confirmed": 26,
+      "confirmed": 31,
       "callSites": 67,
       "crossBankCalls": 13,
       "unresolvedCalls": 0
@@ -138,7 +138,7 @@
   "summary": {
     "banks": 7,
     "routines": 531,
-    "confirmed": 124,
+    "confirmed": 150,
     "stubs": 23,
     "sparse": 21,
     "instructions": 17362,
@@ -14085,13 +14085,13 @@
       "address": "0x8085",
       "cpuAddress": "0x028085",
       "fileOffset": "0x010085",
-      "name": "FUN_008085",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_8085",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 88,
       "body": [
@@ -14326,13 +14326,13 @@
       "address": "0x841E",
       "cpuAddress": "0x02841E",
       "fileOffset": "0x01041E",
-      "name": "FUN_00841e",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_841E",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 23,
       "body": [
@@ -14363,13 +14363,13 @@
       "address": "0x8443",
       "cpuAddress": "0x028443",
       "fileOffset": "0x010443",
-      "name": "FUN_008443",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_8443",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 44,
       "body": [
@@ -14714,13 +14714,13 @@
       "address": "0x86DF",
       "cpuAddress": "0x0286DF",
       "fileOffset": "0x0106DF",
-      "name": "FUN_0086df",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_86DF",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 35,
       "body": [
@@ -14867,13 +14867,13 @@
       "address": "0x8776",
       "cpuAddress": "0x028776",
       "fileOffset": "0x010776",
-      "name": "FUN_008776",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_8776",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 36,
       "body": [
@@ -14909,13 +14909,13 @@
       "address": "0x87AE",
       "cpuAddress": "0x0287AE",
       "fileOffset": "0x0107AE",
-      "name": "FUN_0087ae",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_87AE",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 38,
       "body": [
@@ -14981,13 +14981,13 @@
       "address": "0x87F4",
       "cpuAddress": "0x0287F4",
       "fileOffset": "0x0107F4",
-      "name": "FUN_0087f4",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_87F4",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 41,
       "body": [
@@ -15721,13 +15721,13 @@
       "address": "0xAF74",
       "cpuAddress": "0x02AF74",
       "fileOffset": "0x012F74",
-      "name": "FUN_00af74",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_AF74",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 29,
       "body": [
@@ -15750,13 +15750,13 @@
       "address": "0xAFCB",
       "cpuAddress": "0x02AFCB",
       "fileOffset": "0x012FCB",
-      "name": "FUN_00afcb",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_AFCB",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 71,
       "body": [
@@ -15815,13 +15815,13 @@
       "address": "0xB054",
       "cpuAddress": "0x02B054",
       "fileOffset": "0x013054",
-      "name": "FUN_00b054",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_B054",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 65,
       "body": [
@@ -16008,13 +16008,13 @@
       "address": "0xB25B",
       "cpuAddress": "0x02B25B",
       "fileOffset": "0x01325B",
-      "name": "FUN_00b25b",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_B25B",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 83,
       "body": [
@@ -16094,13 +16094,13 @@
       "address": "0xB59A",
       "cpuAddress": "0x02B59A",
       "fileOffset": "0x01359A",
-      "name": "FUN_00b59a",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_B59A",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 48,
       "body": [
@@ -16298,13 +16298,13 @@
       "address": "0xBAFA",
       "cpuAddress": "0x02BAFA",
       "fileOffset": "0x013AFA",
-      "name": "FUN_00bafa",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_BAFA",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 67,
       "body": [
@@ -16370,13 +16370,13 @@
       "address": "0xBB78",
       "cpuAddress": "0x02BB78",
       "fileOffset": "0x013B78",
-      "name": "FUN_00bb78",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_BB78",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 38,
       "body": [
@@ -17033,13 +17033,13 @@
       "address": "0xC4C4",
       "cpuAddress": "0x02C4C4",
       "fileOffset": "0x0144C4",
-      "name": "FUN_00c4c4",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_C4C4",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 39,
       "body": [
@@ -17403,13 +17403,13 @@
       "address": "0xC6A5",
       "cpuAddress": "0x02C6A5",
       "fileOffset": "0x0146A5",
-      "name": "FUN_00c6a5",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_C6A5",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 21,
       "body": [
@@ -17689,13 +17689,13 @@
       "address": "0xC96A",
       "cpuAddress": "0x02C96A",
       "fileOffset": "0x01496A",
-      "name": "FUN_00c96a",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_C96A",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 23,
       "body": [
@@ -17945,13 +17945,13 @@
       "address": "0xE895",
       "cpuAddress": "0x02E895",
       "fileOffset": "0x016895",
-      "name": "FUN_00e895",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_E895",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 63,
       "body": [
@@ -18246,13 +18246,13 @@
       "address": "0xEA2C",
       "cpuAddress": "0x02EA2C",
       "fileOffset": "0x016A2C",
-      "name": "FUN_00ea2c",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_EA2C",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 26,
       "body": [
@@ -18320,13 +18320,13 @@
       "address": "0xEADD",
       "cpuAddress": "0x02EADD",
       "fileOffset": "0x016ADD",
-      "name": "FUN_00eadd",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_EADD",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 21,
       "body": [
@@ -18393,13 +18393,13 @@
       "address": "0xF2E9",
       "cpuAddress": "0x02F2E9",
       "fileOffset": "0x0172E9",
-      "name": "FUN_00f2e9",
-      "nameSource": "ghidra",
+      "name": "Bank02_Routine_F2E9",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 59,
       "body": [
@@ -21200,13 +21200,13 @@
       "address": "0xCE92",
       "cpuAddress": "0x09CE92",
       "fileOffset": "0x04CE92",
-      "name": "FUN_00ce92",
-      "nameSource": "ghidra",
+      "name": "Bank09_Routine_CE92",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 31,
       "body": [
@@ -21317,13 +21317,13 @@
       "address": "0xD05A",
       "cpuAddress": "0x09D05A",
       "fileOffset": "0x04D05A",
-      "name": "FUN_00d05a",
-      "nameSource": "ghidra",
+      "name": "Bank09_Routine_D05A",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 40,
       "body": [
@@ -22117,13 +22117,13 @@
       "address": "0xDCF2",
       "cpuAddress": "0x09DCF2",
       "fileOffset": "0x04DCF2",
-      "name": "FUN_00dcf2",
-      "nameSource": "ghidra",
+      "name": "Bank09_Routine_DCF2",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 93,
       "body": [
@@ -22217,13 +22217,13 @@
       "address": "0xDE0D",
       "cpuAddress": "0x09DE0D",
       "fileOffset": "0x04DE0D",
-      "name": "FUN_00de0d",
-      "nameSource": "ghidra",
+      "name": "Bank09_Routine_DE0D",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 71,
       "body": [
@@ -22837,13 +22837,13 @@
       "address": "0xE93D",
       "cpuAddress": "0x09E93D",
       "fileOffset": "0x04E93D",
-      "name": "FUN_00e93d",
-      "nameSource": "ghidra",
+      "name": "Bank09_Routine_E93D",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 37,
       "body": [

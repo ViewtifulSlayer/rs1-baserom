@@ -183,7 +183,7 @@ Rules:
   overlap, and every `dataHome` must exist.
 
 Current state: JP declares 2 semantic regions inside the 34-region partition (64 bytes),
-10 RAM entries of which 6 are confirmed, 5 tables and 531 routines (124 confirmed). The routine inventory
+10 RAM entries of which 6 are confirmed, 5 tables and 531 routines (150 confirmed). The routine inventory
 covers banks 0, 1, 2, 3, 4, 9 and 18; EN has none of these files yet, which `check` reports as
 a warning rather than an error.
 
@@ -982,7 +982,7 @@ The merge also sets `sparse` when a routine's body span is wider than its instru
 could cover. A 65816 instruction is at most 4 bytes, so a wider span means Ghidra fitted
 the function around an undecoded island: the entry is real, the extent is not a claim.
 
-Banks 0, 1, 2, 3, 4, 9 and 18 on JP v1.1: 531 routines (124 confirmed, 23 stubs, 21 sparse)
+Banks 0, 1, 2, 3, 4, 9 and 18 on JP v1.1: 531 routines (150 confirmed, 23 stubs, 21 sparse)
 and 850 call sites - 790 on an entry, 41 through a jump, 16 inside a routine, 1 into work
 RAM, 2 unresolved.
 
@@ -1289,6 +1289,39 @@ the emulator to separate a real entry from a decoding accident: `$02:88C4` execu
 times in 2,000 battle frames and its `JSR $C3F3` 15 times, while `$09:DCEE` - the wrong half
 of that pair, as it turned out - never does. The index is 531 routines and 850 call sites,
 and the only two gaps are still the strays in bank 3.
+
+#### Entry modes of the harvest
+
+Declaring a thunk at `MF=0`/`XF=0` does not decide the mode of the routine behind it. The
+call walk that follows `JSR $891B` disassembles the target in the mode of the call site, so
+every routine the harvest added was entered at `MF=0`/`XF=0` whether or not that was its
+own state. The audit decoded each discovered entry twice - `MF=0` against `MF=1`, then
+`XF=0` against `XF=1` - and compared the streams instruction by instruction to the first
+flow terminator.
+
+- Accumulator width is inert in this population. All 85 routines (58 in bank 2, 27 in bank
+  9) open with the same four bytes, `0B 08 C2 20` = `PHD / PHP / REP #$20`, so the first
+  width-consuming instruction already follows an explicit switch. The other 22 bank-2
+  entries are the `JSL $09:xxxx / RTS` far stubs: five bytes, two instructions, no width.
+- Index width is not inert in 26 of them. Each has an `LDX`, `LDY`, `CPX` or `CPY` immediate
+  before any `REP`/`SEP` that touches X. Decoded with `XF=0`, 16 of the 21 bank-2 bodies end
+  exactly where the next routine's `PHD/PHP/REP #$20` prologue begins, one on a bank-2 far
+  stub, one on an export thunk, one on zero padding and two on plain code; all five bank-9
+  bodies end on the next `JSR target / RTL` export thunk. With `XF=1` the same bytes take a
+  one-byte immediate, turn the high byte into `BRK`, and stop 4 to 25 instructions early.
+- The emulator agrees where it can be asked. A 4,000-frame run of
+  `rs1-battle-live-20261208` logged 235 hits over 24 of the 26 entries, and every hit's `P`
+  had bit 4 clear, so X is 16-bit on entry. `P` bit 5 varied across those hits (`$01`, `$20`,
+  `$21`, `$22`, `$23`, `$81`, `$A1`), which is why MF had to be decided from the prologue
+  rather than from the caller. `$02:B054` and `$02:B59A` did not execute in the sample; their
+  extents rest on the epilogue and the next boundary.
+
+No routine needed a different mode, so the fix was to stop leaving the right one implicit.
+The 26 index-sensitive routines are now declared entries with `mf: 0`, `xf: 0` and a window
+covering the whole function body - four of them end their linear path in `BRA` and continue
+as a body reached by an earlier branch - so a later change to a thunk's mode cannot re-decode
+them. Bank 2 has 36 entry points (was 15), bank 9 has 31 (was 18), confirmed routines go
+124 -> 150, and the routine, call and unresolved totals do not move: 531, 850, 2.
 
 ## 6. Tier 2: Bugfix
 

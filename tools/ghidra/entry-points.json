@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "target": "jp",
-  "description": "Entry points for the JP v1.1 ROM, with the 65816 processor mode each routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Every entry here was disassembled headlessly on 2026-12-10; the bank-0 entries match the byte-level work recorded in RUNBOOK sections 5.10, 5.11, 5.13 and 5.14, the bank-1 entries are proven by a call site, a code/data log run or both, and the 40 Bank00_* table targets are the JMP destinations of the two dispatch tables at $8000 and $9800.",
+  "description": "Entry points for the JP v1.1 ROM, with the 65816 processor mode each routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Every entry here was disassembled headlessly on 2026-12-10; the bank-0 entries match the byte-level work recorded in RUNBOOK sections 5.10, 5.11, 5.13 and 5.14, the bank-1 entries are proven by a call site, a code/data log run or both, and the 40 Bank00_* table targets are the JMP destinations of the two dispatch tables at $8000 and $9800. The 26 Bank02_Routine_* and Bank09_Routine_* entries added last pin the index width of routines that consume an LDX/LDY/CPX/CPY immediate before any REP/SEP: at XF=1 those bodies desync on a BRK, while XF=0 reaches their own epilogue and the next routine boundary, and the emulator shows P bit 4 clear at every logged entry.",
   "modes": {
     "mf": "Accumulator width: 1 = 8-bit (M=1), 0 = 16-bit (M=0).",
     "xf": "Index width: 1 = 8-bit (X=1), 0 = 16-bit (X=0).",
@@ -1798,6 +1798,422 @@
       "evidence": [
         "JSL $03:B800 at $09F50B, inside bank 9 code indexed this pass",
         "Entry bytes: 4C 24 B8"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8085",
+      "kind": "function",
+      "name": "Bank02_Routine_8085",
+      "mf": 0,
+      "xf": 0,
+      "window": 148,
+      "note": "Index-width sensitive: the LDX immediate at 0x809E is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0x80A2 after 20 instructions against 28. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its linear path ends BRA at 0x80B4, and the function body continues to 0x8119.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0x809E: A2 80 80 = LDX #$8080",
+        "XF=0 body ends BRA at 0x80B4 after 28 instructions; XF=1 desyncs at 0x809E and ends 0x80A2 after 20",
+        "Execution log, 4,000 battle frames: 21 hits; P = $01 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x841E",
+      "kind": "function",
+      "name": "Bank02_Routine_841E",
+      "mf": 0,
+      "xf": 0,
+      "window": 37,
+      "note": "Index-width sensitive: the CPX immediate at 0x8436 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0x843A after 19 instructions against 23. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0x8443.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0x8436: E0 00 00 = CPX #$0000",
+        "XF=0 body ends RTS at 0x8443 after 23 instructions; XF=1 desyncs at 0x8436 and ends 0x843A after 19",
+        "Execution log, 4,000 battle frames: 12 hits; P = $01 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8443",
+      "kind": "function",
+      "name": "Bank02_Routine_8443",
+      "mf": 0,
+      "xf": 0,
+      "window": 79,
+      "note": "Index-width sensitive: the LDY immediate at 0x8463 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0x8467 after 21 instructions against 44. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0x8492.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0x8463: A0 00 00 = LDY #$0000",
+        "XF=0 body ends RTS at 0x8492 after 44 instructions; XF=1 desyncs at 0x8463 and ends 0x8467 after 21",
+        "Execution log, 4,000 battle frames: 135 hits; P = $23 / $22 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x86DF",
+      "kind": "function",
+      "name": "Bank02_Routine_86DF",
+      "mf": 0,
+      "xf": 0,
+      "window": 51,
+      "note": "Index-width sensitive: the LDX immediate at 0x86F7 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0x86FB after 23 instructions against 35. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0x8712.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0x86F7: A2 00 00 = LDX #$0000",
+        "XF=0 body ends RTS at 0x8712 after 35 instructions; XF=1 desyncs at 0x86F7 and ends 0x86FB after 23",
+        "Execution log, 4,000 battle frames: 5 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8776",
+      "kind": "function",
+      "name": "Bank02_Routine_8776",
+      "mf": 0,
+      "xf": 0,
+      "window": 56,
+      "note": "Index-width sensitive: the LDX immediate at 0x8786 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0x878A after 15 instructions against 36. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0x87AE.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0x8786: A2 00 00 = LDX #$0000",
+        "XF=0 body ends RTS at 0x87AE after 36 instructions; XF=1 desyncs at 0x8786 and ends 0x878A after 15",
+        "Execution log, 4,000 battle frames: 2 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x87AE",
+      "kind": "function",
+      "name": "Bank02_Routine_87AE",
+      "mf": 0,
+      "xf": 0,
+      "window": 70,
+      "note": "Index-width sensitive: the CPX immediate at 0x87C3 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0x87C7 after 17 instructions against 25. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its linear path ends BRA at 0x87DB, and the function body continues to 0x87F4.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0x87C3: E0 00 00 = CPX #$0000",
+        "XF=0 body ends BRA at 0x87DB after 25 instructions; XF=1 desyncs at 0x87C3 and ends 0x87C7 after 17",
+        "Execution log, 4,000 battle frames: 3 hits; P = $21 / $A1 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x87F4",
+      "kind": "function",
+      "name": "Bank02_Routine_87F4",
+      "mf": 0,
+      "xf": 0,
+      "window": 70,
+      "note": "Index-width sensitive: the LDX immediate at 0x8803 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0x8807 after 14 instructions against 41. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0x883A.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0x8803: A2 00 00 = LDX #$0000",
+        "XF=0 body ends RTS at 0x883A after 41 instructions; XF=1 desyncs at 0x8803 and ends 0x8807 after 14",
+        "Execution log, 4,000 battle frames: 2 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAF74",
+      "kind": "function",
+      "name": "Bank02_Routine_AF74",
+      "mf": 0,
+      "xf": 0,
+      "window": 47,
+      "note": "Index-width sensitive: the LDX immediate at 0xAF85 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xAF8B after 16 instructions against 29. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xAFA3.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xAF85: A2 D2 81 = LDX #$D281",
+        "XF=0 body ends RTS at 0xAFA3 after 29 instructions; XF=1 desyncs at 0xAF85 and ends 0xAF8B after 16",
+        "Execution log, 4,000 battle frames: 5 hits; P = $21 / $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAFCB",
+      "kind": "function",
+      "name": "Bank02_Routine_AFCB",
+      "mf": 0,
+      "xf": 0,
+      "window": 137,
+      "note": "Index-width sensitive: the LDX immediate at 0xAFF5 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xAFFF after 29 instructions against 71. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xB054.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xAFF5: A2 D2 81 = LDX #$D281",
+        "XF=0 body ends RTS at 0xB054 after 71 instructions; XF=1 desyncs at 0xAFF5 and ends 0xAFFF after 29",
+        "Execution log, 4,000 battle frames: 5 hits; P = $23 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB054",
+      "kind": "function",
+      "name": "Bank02_Routine_B054",
+      "mf": 0,
+      "xf": 0,
+      "window": 134,
+      "note": "Index-width sensitive: the LDX immediate at 0xB064 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xB06E after 17 instructions against 65. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xB0DA.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xB064: A2 D2 81 = LDX #$D281",
+        "XF=0 body ends RTS at 0xB0DA after 65 instructions; XF=1 desyncs at 0xB064 and ends 0xB06E after 17",
+        "Not executed in the 4,000-frame battle sample; the extent rests on the epilogue and the next routine boundary"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB25B",
+      "kind": "function",
+      "name": "Bank02_Routine_B25B",
+      "mf": 0,
+      "xf": 0,
+      "window": 160,
+      "note": "Index-width sensitive: the LDX immediate at 0xB272 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xB27E after 24 instructions against 83. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xB2FB.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xB272: A2 D2 81 = LDX #$D281",
+        "XF=0 body ends RTS at 0xB2FB after 83 instructions; XF=1 desyncs at 0xB272 and ends 0xB27E after 24",
+        "Execution log, 4,000 battle frames: 2 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB59A",
+      "kind": "function",
+      "name": "Bank02_Routine_B59A",
+      "mf": 0,
+      "xf": 0,
+      "window": 88,
+      "note": "Index-width sensitive: the LDY immediate at 0xB5D8 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xB5DC after 36 instructions against 48. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xB5F2.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xB5D8: A0 60 00 = LDY #$6000",
+        "XF=0 body ends RTS at 0xB5F2 after 48 instructions; XF=1 desyncs at 0xB5D8 and ends 0xB5DC after 36",
+        "Not executed in the 4,000-frame battle sample; the extent rests on the epilogue and the next routine boundary"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBAFA",
+      "kind": "function",
+      "name": "Bank02_Routine_BAFA",
+      "mf": 0,
+      "xf": 0,
+      "window": 126,
+      "note": "Index-width sensitive: the LDX immediate at 0xBB17 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xBB1E after 24 instructions against 67. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xBB78.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xBB17: A2 9D BA = LDX #$9DBA",
+        "XF=0 body ends RTS at 0xBB78 after 67 instructions; XF=1 desyncs at 0xBB17 and ends 0xBB1E after 24",
+        "Execution log, 4,000 battle frames: 2 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBB78",
+      "kind": "function",
+      "name": "Bank02_Routine_BB78",
+      "mf": 0,
+      "xf": 0,
+      "window": 58,
+      "note": "Index-width sensitive: the LDX immediate at 0xBBA5 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xBBA9 after 32 instructions against 38. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xBBB2.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xBBA5: A2 00 00 = LDX #$0000",
+        "XF=0 body ends RTS at 0xBBB2 after 38 instructions; XF=1 desyncs at 0xBBA5 and ends 0xBBA9 after 32",
+        "Execution log, 4,000 battle frames: 5 hits; P = $01 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC4C4",
+      "kind": "function",
+      "name": "Bank02_Routine_C4C4",
+      "mf": 0,
+      "xf": 0,
+      "window": 56,
+      "note": "Index-width sensitive: the LDX immediate at 0xC4F0 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xC4F4 after 33 instructions against 39. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xC4FC.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xC4F0: A2 00 00 = LDX #$0000",
+        "XF=0 body ends RTS at 0xC4FC after 39 instructions; XF=1 desyncs at 0xC4F0 and ends 0xC4F4 after 33",
+        "Execution log, 4,000 battle frames: 24 hits; P = $21 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC6A5",
+      "kind": "function",
+      "name": "Bank02_Routine_C6A5",
+      "mf": 0,
+      "xf": 0,
+      "window": 30,
+      "note": "Index-width sensitive: the CPX immediate at 0xC6B6 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xC6BA after 15 instructions against 21. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xC6C3.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xC6B6: E0 00 00 = CPX #$0000",
+        "XF=0 body ends RTS at 0xC6C3 after 21 instructions; XF=1 desyncs at 0xC6B6 and ends 0xC6BA after 15",
+        "Execution log, 4,000 battle frames: 14 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC96A",
+      "kind": "function",
+      "name": "Bank02_Routine_C96A",
+      "mf": 0,
+      "xf": 0,
+      "window": 34,
+      "note": "Index-width sensitive: the CPY immediate at 0xC976 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xC97A after 13 instructions against 23. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xC98C.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xC976: C0 00 00 = CPY #$0000",
+        "XF=0 body ends RTS at 0xC98C after 23 instructions; XF=1 desyncs at 0xC976 and ends 0xC97A after 13",
+        "Execution log, 4,000 battle frames: 7 hits; P = $A1 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE895",
+      "kind": "function",
+      "name": "Bank02_Routine_E895",
+      "mf": 0,
+      "xf": 0,
+      "window": 135,
+      "note": "Index-width sensitive: the LDX immediate at 0xE8A7 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xE8BC after 26 instructions against 63. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xE91C.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xE8A7: A2 00 08 = LDX #$0008",
+        "XF=0 body ends RTS at 0xE91C after 63 instructions; XF=1 desyncs at 0xE8A7 and ends 0xE8BC after 26",
+        "Execution log, 4,000 battle frames: 4 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xEA2C",
+      "kind": "function",
+      "name": "Bank02_Routine_EA2C",
+      "mf": 0,
+      "xf": 0,
+      "window": 44,
+      "note": "Index-width sensitive: the CPX immediate at 0xEA44 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xEA48 after 19 instructions against 26. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xEA58.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xEA44: E0 00 00 = CPX #$0000",
+        "XF=0 body ends RTS at 0xEA58 after 26 instructions; XF=1 desyncs at 0xEA44 and ends 0xEA48 after 19",
+        "Execution log, 4,000 battle frames: 12 hits; P = $81 / $01 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xEADD",
+      "kind": "function",
+      "name": "Bank02_Routine_EADD",
+      "mf": 0,
+      "xf": 0,
+      "window": 32,
+      "note": "Index-width sensitive: the LDY immediate at 0xEAF2 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xEAF6 after 18 instructions against 21. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xEAFD.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xEAF2: A0 10 00 = LDY #$1000",
+        "XF=0 body ends RTS at 0xEAFD after 21 instructions; XF=1 desyncs at 0xEAF2 and ends 0xEAF6 after 18",
+        "Execution log, 4,000 battle frames: 2 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF2E9",
+      "kind": "function",
+      "name": "Bank02_Routine_F2E9",
+      "mf": 0,
+      "xf": 0,
+      "window": 108,
+      "note": "Index-width sensitive: the LDX immediate at 0xF316 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xF31B after 28 instructions against 59. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xF355.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xF316: A2 1C 82 = LDX #$1C82",
+        "XF=0 body ends RTS at 0xF355 after 59 instructions; XF=1 desyncs at 0xF316 and ends 0xF31B after 28",
+        "Execution log, 4,000 battle frames: 4 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCE92",
+      "kind": "function",
+      "name": "Bank09_Routine_CE92",
+      "mf": 0,
+      "xf": 0,
+      "window": 47,
+      "note": "Index-width sensitive: the CPX immediate at 0xCEA5 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xCEA9 after 19 instructions against 31. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xCEC1.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xCEA5: E0 00 00 = CPX #$0000",
+        "XF=0 body ends RTS at 0xCEC1 after 31 instructions; XF=1 desyncs at 0xCEA5 and ends 0xCEA9 after 19",
+        "Execution log, 4,000 battle frames: 7 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD05A",
+      "kind": "function",
+      "name": "Bank09_Routine_D05A",
+      "mf": 0,
+      "xf": 0,
+      "window": 64,
+      "note": "Index-width sensitive: the LDY immediate at 0xD070 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xD074 after 20 instructions against 31. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its linear path ends BRA at 0xD08E, and the function body continues to 0xD09A.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xD070: A0 08 00 = LDY #$0800",
+        "XF=0 body ends BRA at 0xD08E after 31 instructions; XF=1 desyncs at 0xD070 and ends 0xD074 after 20",
+        "Execution log, 4,000 battle frames: 26 hits; P = $00 / $21 / $01 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDCF2",
+      "kind": "function",
+      "name": "Bank09_Routine_DCF2",
+      "mf": 0,
+      "xf": 0,
+      "window": 175,
+      "note": "Index-width sensitive: the LDX immediate at 0xDD14 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xDD1B after 24 instructions against 93. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xDDA1.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xDD14: A2 00 04 = LDX #$0004",
+        "XF=0 body ends RTS at 0xDDA1 after 93 instructions; XF=1 desyncs at 0xDD14 and ends 0xDD1B after 24",
+        "Execution log, 4,000 battle frames: 84 hits; P = $20 / $21 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDE0D",
+      "kind": "function",
+      "name": "Bank09_Routine_DE0D",
+      "mf": 0,
+      "xf": 0,
+      "window": 123,
+      "note": "Index-width sensitive: the LDY immediate at 0xDE39 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xDE3D after 32 instructions against 31. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its linear path ends BRA at 0xDE3E, and the function body continues to 0xDE88.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xDE39: A0 02 00 = LDY #$0200",
+        "XF=0 body ends BRA at 0xDE3E after 31 instructions; XF=1 desyncs at 0xDE39 and ends 0xDE3D after 32",
+        "Execution log, 4,000 battle frames: 8 hits; P = $00 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE93D",
+      "kind": "function",
+      "name": "Bank09_Routine_E93D",
+      "mf": 0,
+      "xf": 0,
+      "window": 57,
+      "note": "Index-width sensitive: the LDY immediate at 0xE953 is a 16-bit operand only with XF=0. XF=1 reads a byte-wide operand there and desyncs, ending at 0xE957 after 20 instructions against 37. The routine opens PHD/PHP/REP #$20, so MF is set explicitly; its body ends RTS at 0xE976.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 = PHD / PHP / REP #$20",
+        "First index-sensitive instruction at 0xE953: A0 06 00 = LDY #$0600",
+        "XF=0 body ends RTS at 0xE976 after 37 instructions; XF=1 desyncs at 0xE953 and ends 0xE957 after 20",
+        "Execution log, 4,000 battle frames: 6 hits; P = $21 / $01 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
       ]
     }
   ],
