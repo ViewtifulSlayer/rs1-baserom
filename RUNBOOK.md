@@ -183,9 +183,9 @@ Rules:
   overlap, and every `dataHome` must exist.
 
 Current state: JP declares 2 semantic regions inside the 34-region partition (64 bytes),
-9 RAM entries of which 5 are confirmed, 5 tables and 268 routines. The routine inventory
-covers banks 0 and 1 only; EN has none of these files yet, which `check` reports as a
-warning rather than an error.
+9 RAM entries of which 5 are confirmed, 5 tables and 317 routines. The routine inventory
+covers banks 0, 1, 2, 3 and 18; EN has none of these files yet, which `check` reports as
+a warning rather than an error.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
 far broader than anything in this repo, but its rows carry no per-fact evidence status and
@@ -979,19 +979,19 @@ The merge also sets `sparse` when a routine's body span is wider than its instru
 could cover. A 65816 instruction is at most 4 bytes, so a wider span means Ghidra fitted
 the function around an undecoded island: the entry is real, the extent is not a claim.
 
-Banks 0 and 1 on JP v1.1: 268 routines (20 confirmed, 14 stubs, 21 sparse) and 459 call
-sites - 437 on an entry, 4 on a table slot, 12 inside a routine, 6 unresolved. The six are
-informative rather than failures:
+Banks 0, 1, 2, 3 and 18 on JP v1.1: 317 routines (37 confirmed, 21 stubs, 22 sparse) and
+515 call sites - 486 on an entry, 5 on a table slot, 14 inside a routine, 10 unresolved.
+The ten are informative rather than failures:
 
 - Three `JSR` targets are in low work RAM (`$00:16B2`, `$00:1CA6`, `$00:1CF0`). Bank 0
   addresses `$0000-$1FFF` are the WRAM mirror, so these call code installed in WRAM at
   boot, the same pattern 5.13 recorded at `$7E:1EB4`. They are the first call-site
   evidence for it and are worth a breakpoint.
-- Two `JSL` targets are in banks 2 and 18, which are not indexed yet.
-- One target is unindexed: `$00:980C`, called from bank 1. It sits in a second dispatch
-  table at `$00:9800`, which three consecutive `JSR`s from `$00:891D-$00:8923` already
-  hit; it holds `JMP` slots like the `$00:8000` table but its extent is unknown, so it is
-  not declared in `entry-points.json` and its slots stay unindexed.
+- Three target banks are not indexed: bank 9 twice from bank 2 (`$09:DC15`, `$09:E7A9`),
+  bank 4 twice from bank 3 (`$04:8004`), and bank 18 once from bank 0 (`$12:9C99`).
+- Four are stray: `$00:A054`'s `JSL $12:9C99` and bank 3's `JSR $00A0` and `JSR $55BF` sit
+  in code Ghidra fitted across an undecoded island. `$12:9C99` is in the data bank 18, and
+  both `$00A0` and `$55BF` are outside the LoROM window, so none of them is a call.
 
 Bank 1 has 358 call sites, 346 of them in-bank, and 5,650 bytes marked as code by the CDL.
 Twelve of its calls leave the bank: seven to `$00:8003`, four to `$00:8018` and one to
@@ -1037,6 +1037,49 @@ Two things this does not settle. The `$00:932F` and `$00:9333` jumps are not CDL
 so the mode-switch path is unexercised in the recordings; and the thunk targets are
 reached by `BRL`, which is a branch, so the index shows the thunks with no `callees` and
 the targets with no `callers`. The relationship lives in `entry-points.json` only.
+
+#### Banks 2, 3 and 18
+
+Bank 2 exports through 4-byte `JSR target; RTL` thunks. Twenty-two of them run from
+`$8000` to `$805C` on a 4-byte grid; `$8044` (`JSR $C2B3`) is the only one bank 0 calls
+directly, from the `JSL` at `$00:892F`. Declaring `$8044` and its target `$C2B3` resolves
+that call; the target is CDL-executed, so the thunk was reached in the recordings. Bank 2
+has only 143 bytes of CDL code, so most of its 9 routines are still inferred.
+
+Bank 3 exports through a 7-slot `JMP` table at `$8000`, and every slot has a caller:
+
+| Slot | Target | Called from |
+|---|---|---|
+| `$8000` | `$8824` | `JSL $03:8000` at `$00:8B10` |
+| `$8003` | `$8028` | `JML $03:8003` at `$00:813A` |
+| `$8006` | `$8210` | `JML $03:8006` at `$00:8117` and `$00:9322` |
+| `$8009` | `$99CD` | `JSL $03:8009` at `$00:8B15` |
+| `$800C` | `$8D07` | `JML $03:800C` at `$00:A32C` |
+| `$800F` | `$8D63` | `JML $03:800F` at `$00:A330` |
+| `$8012` | `$9A6E` | `JSL $03:8012` at `$00:8B1A` |
+
+`$00:8B10`, `$8B15` and `$8B1A` are themselves 5-byte `JSL $03:80xx; RTS` thunks inside a
+dispatch routine at `$00:8B00`. The targets were decoded under both widths: `$8824`,
+`$8028`, `$8210`, `$99CD` and `$9A6E` need `MF=1` (`A9 02 / 14 05` is `LDA #$02` /
+`TRB $05`), while `$8D07` and `$8D63` need `MF=0`/`XF=0` (`LDX #$1F1F / TXS`; `XF=1` turns
+the pair into `LDX #$1F` and a garbage operand). Bank 3 was never executed in the
+recordings - 0 CDL code bytes - so none of this is confirmed by execution, only by the
+call sites and the decode.
+
+Bank 3 is also the heaviest cross-bank caller: ten of its 12 outgoing calls are
+`JSL $00:8003`, the bank-0 dispatch slot, so that slot is the service entry the mode
+handlers use.
+
+Bank 18 is a data bank. It has no header code (its base is zeros), no CDL code bytes and
+no callers in the ROM, and the one `JSL` that names it (`$00:A054` to `$12:9C99`) lands in
+tile-like data inside the sparse `FUN_0088C2` fit. Indexing it adds a bank row that says
+so; it declares no entries.
+
+Bank 0's own dispatch was extended while closing these calls. The table at `$8000` holds
+17 `JMP` slots (`$8000-$8030`), and a second table at `$9800` holds 24 (`$9800-$9845`,
+ending where `JSR $9A5E` begins). Declaring the second table as a 72-byte jump window
+resolved the bank-1 call to `$00:980C`; the slot targets of both tables are still
+unindexed, which is the next entry-point job.
 
 ## 6. Tier 2: Bugfix
 

@@ -9,6 +9,7 @@
 // The inventory is deliberately conservative. A routine found only because
 // something called its address is "observed", not "confirmed"; an edge into a
 // bank that was not indexed is recorded as unresolved rather than guessed.
+import { readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   PATHS, ROOT, exists, hex, parseArgs, parseNumber, readJson, rel, targetDir, writeJson
@@ -24,7 +25,8 @@ function fail(message, code = 1) {
 function usage() {
   console.log(`Usage: node tools/ghidra/inventory.mjs [options]
 
-  --banks=0,1       Banks to merge (default 0,1)
+  --banks=0,1       Banks to merge (default: every bank with a report
+                    in --work)
   --target=jp|en    ROM target (default jp)
   --work=<dir>      Per-bank report directory (default artifacts/ghidra)
   --out=<path>      Output path (default db-<target>/code/index.json)
@@ -46,15 +48,25 @@ if (positional.length > 0) fail(`unexpected argument "${positional[0]}".`);
 const target = String(flags.target ?? 'jp');
 if (target !== 'jp' && target !== 'en') fail(`unknown target "${target}". Expected jp or en.`);
 
-const bankList = String(flags.banks ?? '0,1')
-  .split(',')
-  .map((value) => value.trim())
-  .filter(Boolean)
-  .map((value) => parseNumber(value, 'bank'));
-if (bankList.length === 0) fail('--banks needs at least one bank.');
-if (new Set(bankList).size !== bankList.length) fail('--banks repeats a bank.');
-
 const workDir = flags.work ? resolve(String(flags.work)) : join(PATHS.artifacts, 'ghidra');
+
+function reportedBanks() {
+  if (!exists(workDir)) return [];
+  const found = [];
+  for (const name of readdirSync(workDir)) {
+    const match = name.match(new RegExp(`^${target}-bank([0-9]{2})-calls\\.json$`));
+    if (match) found.push(Number.parseInt(match[1], 10));
+  }
+  return found.sort((a, b) => a - b);
+}
+
+const bankList = flags.banks
+  ? String(flags.banks).split(',').map((value) => value.trim()).filter(Boolean).map((value) => parseNumber(value, 'bank'))
+  : reportedBanks();
+if (bankList.length === 0) {
+  fail(`no ${target} bank reports in ${rel(workDir)}. Run: npm run ghidra:bank -- --target=${target} --bank=0`);
+}
+if (new Set(bankList).size !== bankList.length) fail('--banks repeats a bank.');
 const outPath = flags.out ? resolve(String(flags.out)) : join(targetDir(target), 'code', 'index.json');
 
 const reports = [];

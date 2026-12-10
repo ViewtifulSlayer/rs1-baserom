@@ -21,6 +21,21 @@
     },
     {
       "bank": 0,
+      "address": "0x9800",
+      "kind": "jumptable",
+      "name": "Bank00_SecondJumps",
+      "mf": 0,
+      "xf": 0,
+      "window": 72,
+      "note": "Second 24-slot dispatch table: 24 consecutive JMP instructions from $9800 to $9845, then code at $9848. Slots are called directly by address, not indexed.",
+      "evidence": [
+        "JSR $9800, $9803 and $9806 at $891D, $8920 and $8923",
+        "JSL $00:980C from bank 1 at $01:8232",
+        "24 three-byte JMPs; the run ends at $9848 where 20 5E 9A (JSR $9A5E) begins"
+      ]
+    },
+    {
+      "bank": 0,
       "address": "0x8191",
       "kind": "function",
       "name": "GameOver_ClearBlock",
@@ -257,6 +272,206 @@
         "CDL marks $01:BEAC-$01:BECB as code",
         "PHB/PHK/PLB/PHD ... PLD/PLB/RTL balances the prologue; MF/XF do not change the decode before REP #$20"
       ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8044",
+      "kind": "function",
+      "name": "Bank02_Thunk_8044",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 B3 C2 6B is JSR $C2B3; RTL. Bank 2 exports routines as JSR/RTL thunks from $8000 to $805C, mostly on a 4-byte grid.",
+      "evidence": [
+        "JSL $02:8044 at $00:892F, the only bank-2 target in bank 0's disassembly",
+        "The thunk's target $C2B3 is CDL-executed, so this entry was reached in the recordings"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC2B3",
+      "kind": "function",
+      "name": "Bank02_Routine_C2B3",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "Target of the $8044 thunk. Calls $AC04 and $CB90 and returns with RTL.",
+      "evidence": [
+        "JSR target of the thunk at $02:8044",
+        "CDL marks $02:C2B3 onward as code; 23 instructions decoded before declaration"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8000",
+      "kind": "function",
+      "name": "Bank03_Slot_8000",
+      "mf": 0,
+      "xf": 0,
+      "window": 3,
+      "note": "Slot 0 of the seven-entry JMP table at $8000: 4C 24 88 is JMP $8824.",
+      "evidence": [
+        "JSL $03:8000 at $00:8B10, one of three JSL/RTS thunks at $00:8B10/$8B15/$8B1A",
+        "Seven consecutive 3-byte JMPs at $8000-$8014"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8003",
+      "kind": "function",
+      "name": "Bank03_Slot_8003",
+      "mf": 0,
+      "xf": 0,
+      "window": 3,
+      "note": "Slot 1 of the JMP table: 4C 28 80 is JMP $8028.",
+      "evidence": ["JML $03:8003 at $00:813A, next to the reset vector target $811B"]
+    },
+    {
+      "bank": 3,
+      "address": "0x8006",
+      "kind": "function",
+      "name": "Bank03_Slot_8006",
+      "mf": 0,
+      "xf": 0,
+      "window": 3,
+      "note": "Slot 2 of the JMP table: 4C 10 82 is JMP $8210.",
+      "evidence": [
+        "JML $03:8006 at $00:9322, the fall-through arm of the $16B8 mode switch at $00:9318",
+        "JML $03:8006 at $00:8117 as well"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8009",
+      "kind": "function",
+      "name": "Bank03_Slot_8009",
+      "mf": 0,
+      "xf": 0,
+      "window": 3,
+      "note": "Slot 3 of the JMP table: 4C CD 99 is JMP $99CD.",
+      "evidence": ["JSL $03:8009 at $00:8B15"]
+    },
+    {
+      "bank": 3,
+      "address": "0x800C",
+      "kind": "function",
+      "name": "Bank03_Slot_800C",
+      "mf": 0,
+      "xf": 0,
+      "window": 3,
+      "note": "Slot 4 of the JMP table: 4C 07 8D is JMP $8D07.",
+      "evidence": ["JML $03:800C at $00:A32C"]
+    },
+    {
+      "bank": 3,
+      "address": "0x800F",
+      "kind": "function",
+      "name": "Bank03_Slot_800F",
+      "mf": 0,
+      "xf": 0,
+      "window": 3,
+      "note": "Slot 5 of the JMP table: 4C 63 8D is JMP $8D63.",
+      "evidence": ["JML $03:800F at $00:A330, adjacent to the $800C call"]
+    },
+    {
+      "bank": 3,
+      "address": "0x8012",
+      "kind": "function",
+      "name": "Bank03_Slot_8012",
+      "mf": 0,
+      "xf": 0,
+      "window": 3,
+      "note": "Slot 6 of the JMP table: 4C 6E 9A is JMP $9A6E.",
+      "evidence": ["JSL $03:8012 at $00:8B1A"]
+    },
+    {
+      "bank": 3,
+      "address": "0x8028",
+      "kind": "function",
+      "name": "Bank03_Routine_8028",
+      "mf": 1,
+      "xf": 0,
+      "window": 64,
+      "note": "Target of slot 1. Saves the stack pointer, sets $31=0, walks the $3B020,X table and loads 256-entry strips until a terminator.",
+      "evidence": [
+        "JMP target of the slot at $03:8003",
+        "MF=1: the routine's A9 01 / 85 16BD pattern is LDA #$01 / STA $16BD; under MF=0 the immediate absorbs the next opcode"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8210",
+      "kind": "function",
+      "name": "Bank03_Routine_8210",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "Target of slot 2: TSX / STX $5D / STZ $31 / JSR $88F0 / BRA $821D.",
+      "evidence": ["JMP target of the slot at $03:8006"]
+    },
+    {
+      "bank": 3,
+      "address": "0x8824",
+      "kind": "function",
+      "name": "Bank03_Routine_8824",
+      "mf": 1,
+      "xf": 0,
+      "window": 64,
+      "note": "Target of slot 0: programs the $4310 and $4370 DMA register pairs, then RTL at $8864.",
+      "evidence": [
+        "JMP target of the slot at $03:8000",
+        "MF=1: A9 02 / 14 05 decodes as LDA #$02 / TRB $05 and reaches RTL; under MF=0 it derails at $8827"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8D07",
+      "kind": "function",
+      "name": "Bank03_Routine_8D07",
+      "mf": 0,
+      "xf": 0,
+      "window": 64,
+      "note": "Target of slot 4: LDX #$1F1F / TXS / STZ $120F / JSR $8FE4, then a loop of JSL $00:8003.",
+      "evidence": [
+        "JMP target of the slot at $03:800C",
+        "MF=0, XF=0: LDX #$1F1F / TXS; with XF=1 it becomes LDX #$1F and the loop is lost"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8D63",
+      "kind": "function",
+      "name": "Bank03_Routine_8D63",
+      "mf": 0,
+      "xf": 0,
+      "window": 64,
+      "note": "Target of slot 5: LDX #$1F1F / TXS / JSR $97FE, then a PHX / JSL $00:8003 loop with the handlers at $8F3F-$9D89.",
+      "evidence": [
+        "JMP target of the slot at $03:800F",
+        "MF=0, XF=0: LDX #$1F1F / TXS and a clean PLX / DEX / BNE loop; XF=1 produces a garbage operand"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x99CD",
+      "kind": "function",
+      "name": "Bank03_Routine_99CD",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "Target of slot 3: the same $4310 DMA setup as $8824, then RTL at $99ED.",
+      "evidence": ["JMP target of the slot at $03:8009", "Ends in RTL at $99ED"]
+    },
+    {
+      "bank": 3,
+      "address": "0x9A6E",
+      "kind": "function",
+      "name": "Bank03_Routine_9A6E",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "Target of slot 6: $4310 DMA setup with source $40/$32, then RTL at $9A8E.",
+      "evidence": ["JMP target of the slot at $03:8012", "Ends in RTL at $9A8E"]
     }
   ]
 }
