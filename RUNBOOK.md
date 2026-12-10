@@ -1323,6 +1323,39 @@ as a body reached by an earlier branch - so a later change to a thunk's mode can
 them. Bank 2 has 36 entry points (was 15), bank 9 has 31 (was 18), confirmed routines go
 124 -> 150, and the routine, call and unresolved totals do not move: 531, 850, 2.
 
+#### Naming the remaining bodies
+
+Pinning the modes left 102 bodies in banks 2 and 9 that were still named `FUN_00xxxx` in
+Ghidra: 81 that the script CALL harvest reached (59 routines and 22 of the far-call stubs)
+and 21 that the earlier `JSR` indexing of banks 2 and 9 had found. A call into either bank
+still landed on a decoded body with no name, so the same three facts the last pass used -
+prologue, call sites, extent - were enough to declare all 102.
+
+- 24 are not routines at all. They are five bytes, `22 <lo> <hi> 09 60` = `JSL $09:xxxx` /
+  `RTS`, the bank-2 half of the far-call pairs whose bank-9 half was already declared. They
+  are named `Bank02_FarCall_<target>` for the export thunk they reach, for example
+  `$AAB3` -> `JSL $09:CE8E` -> `Bank09_Thunk_CE8E` -> `JSR $CE92`. The note records the
+  second hop, so the name says where the call really goes.
+- 78 are real routines: 42 in bank 2, 36 in bank 9. Every one opens with `0B 08 C2 20` =
+  `PHD / PHP / REP #$20` and a fourth byte of `48` (`PHA`, 69 of them) or `8B` (`PHB`, 9).
+  Since `REP #$20` is the third instruction, MF is always set before any accumulator
+  immediate and the entry MF is inert. Thirteen build a stack frame with `TSC / SEC / SBC #n`.
+- Index width matters in exactly two, `$02:84E2` (`LDY #$40` at `$8542`) and `$02:8552`
+  (`LDX #$00` at `$85D9`). Both immediates sit behind a branch, so the first-terminator
+  probe never reached them. `XF=0` keeps both as 3-byte instructions; `XF=1` spends the high
+  byte as `BRK`. That decided the decode, and the emulator agreed: 13 entries each in 4,000
+  frames of `rs1-battle-live-20261208`, `P` bit 4 clear at every hit. `$84E2` also calls
+  itself at `$84FE`. The other 76 contain no index immediate before an explicit `REP`/`SEP`.
+- Every body ends `RTS`, and every `BRA`/branch target in all 102 stays inside its own body,
+  so each window is closed at both ends. Nothing overlaps an existing entry.
+
+Names stay positional for the routines (`Bank02_Routine_8552`, `Bank09_Routine_D2D2`) because
+the call graph proves structure, not purpose; the calls, callees and caller are in the note
+and evidence instead. Banks 2 and 9 now have no `FUN_` left: bank 2 is 102 routines, all
+confirmed, and bank 9 is 67, all confirmed. Confirmed entries go 150 -> 252, entry points
+36 -> 102 in bank 2 and 31 -> 67 in bank 9, and the routine, call and unresolved totals still
+do not move: 531, 850, 2. The 270 `FUN_` names that remain are in banks 0, 1, 3 and 4.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition

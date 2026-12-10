@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "target": "jp",
-  "description": "Entry points for the JP v1.1 ROM, with the 65816 processor mode each routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Every entry here was disassembled headlessly on 2026-12-10; the bank-0 entries match the byte-level work recorded in RUNBOOK sections 5.10, 5.11, 5.13 and 5.14, the bank-1 entries are proven by a call site, a code/data log run or both, and the 40 Bank00_* table targets are the JMP destinations of the two dispatch tables at $8000 and $9800. The 26 Bank02_Routine_* and Bank09_Routine_* entries added last pin the index width of routines that consume an LDX/LDY/CPX/CPY immediate before any REP/SEP: at XF=1 those bodies desync on a BRK, while XF=0 reaches their own epilogue and the next routine boundary, and the emulator shows P bit 4 clear at every logged entry.",
+  "description": "Entry points for the JP v1.1 ROM, with the 65816 processor mode each routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Every entry here was disassembled headlessly on 2026-12-10; the bank-0 entries match the byte-level work recorded in RUNBOOK sections 5.10, 5.11, 5.13 and 5.14, the bank-1 entries are proven by a call site, a code/data log run or both, and the 40 Bank00_* table targets are the JMP destinations of the two dispatch tables at $8000 and $9800. The 26 Bank02_Routine_* and Bank09_Routine_* entries added last pin the index width of routines that consume an LDX/LDY/CPX/CPY immediate before any REP/SEP: at XF=1 those bodies desync on a BRK, while XF=0 reaches their own epilogue and the next routine boundary, and the emulator shows P bit 4 clear at every logged entry. The 102 Bank02_* and Bank09_* entries added after those carry the last anonymous bodies in the two banks: 78 routines, each with its prologue, call sites and exact extent, and 24 bank-2 far-call trampolines named for the bank-9 export they reach, so a call into either bank no longer stops at a FUN_00 address.",
   "modes": {
     "mf": "Accumulator width: 1 = 8-bit (M=1), 0 = 16-bit (M=0).",
     "xf": "Index width: 1 = 8-bit (X=1), 0 = 16-bit (X=0).",
@@ -2214,6 +2214,1664 @@
         "First index-sensitive instruction at 0xE953: A0 06 00 = LDY #$0600",
         "XF=0 body ends RTS at 0xE976 after 37 instructions; XF=1 desyncs at 0xE953 and ends 0xE957 after 20",
         "Execution log, 4,000 battle frames: 6 hits; P = $21 / $01 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8119",
+      "kind": "function",
+      "name": "Bank02_Routine_8119",
+      "mf": 0,
+      "xf": 0,
+      "window": 105,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 3-byte stack frame; no calls; ends RTS at $8181.",
+      "evidence": [
+        "JSR $02:81C5 in Bank02_Routine_81B2",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $8119-$8181, 105 bytes, ends RTS; next indexed routine Bank02_Thunk_8182 starts at 0x8182"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8186",
+      "kind": "function",
+      "name": "Bank02_Routine_8186",
+      "mf": 0,
+      "xf": 0,
+      "window": 40,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_8085; ends RTS at $81AD.",
+      "evidence": [
+        "JSR $02:8182 in Bank02_Thunk_8182",
+        "JSR $02:E8AA in Bank02_Routine_E895",
+        "JSR $02:E8BB in Bank02_Routine_E895",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $8186-$81AD, 40 bytes, ends RTS; next indexed routine Bank02_Thunk_81AE starts at 0x81AE"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x81B2",
+      "kind": "function",
+      "name": "Bank02_Routine_81B2",
+      "mf": 0,
+      "xf": 0,
+      "window": 26,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_8119; ends RTS at $81CB.",
+      "evidence": [
+        "JSR $02:81AE in Bank02_Thunk_81AE",
+        "JSR $02:E941 in Bank02_Routine_E91C",
+        "JSR $02:E947 in Bank02_Routine_E91C",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $81B2-$81CB, 26 bytes, ends RTS; next indexed routine Bank02_Routine_841E starts at 0x841E"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8492",
+      "kind": "function",
+      "name": "Bank02_Routine_8492",
+      "mf": 0,
+      "xf": 0,
+      "window": 80,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 2-byte stack frame; calls Bank02_Routine_8443; ends RTS at $84E1.",
+      "evidence": [
+        "JSR $02:88B6 in Bank02_Routine_88A0",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $8492-$84E1, 80 bytes, ends RTS; next indexed routine Bank02_Routine_84E2 starts at 0x84E2"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x84E2",
+      "kind": "function",
+      "name": "Bank02_Routine_84E2",
+      "mf": 0,
+      "xf": 0,
+      "window": 112,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_8443, Bank02_Routine_E973, Bank02_Routine_C789; recurses at $84FE; index width settled at XF=0; ends RTS at $8551.",
+      "evidence": [
+        "JSR $02:847B in Bank02_Routine_8443",
+        "JSR $02:84FE in Bank02_Routine_84E2",
+        "JSR $02:85D6 in Bank02_Routine_8552",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Index immediate at $8542 (LDY #$40) follows a branch: XF=0 makes it a 16-bit operand, while XF=1 turns the following 00 into BRK. A 4,000-frame battle run logged 13 entries, P bit 4 clear at every hit.",
+        "Body $84E2-$8551, 112 bytes, ends RTS; next indexed routine Bank02_Routine_8552 starts at 0x8552"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8552",
+      "kind": "function",
+      "name": "Bank02_Routine_8552",
+      "mf": 0,
+      "xf": 0,
+      "window": 150,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 6-byte stack frame; calls Bank02_Routine_841E, Bank02_Routine_E957, Bank02_Routine_C7EC and 2 more; index width settled at XF=0; ends RTS at $85E7.",
+      "evidence": [
+        "JSR $02:86FA in Bank02_Routine_86DF",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Index immediate at $85D9 (LDX #$00) follows a branch: XF=0 reads a 16-bit zero, while XF=1 turns the following 00 into BRK. A 4,000-frame battle run logged 13 entries, P bit 4 clear at every hit.",
+        "Body $8552-$85E7, 150 bytes, ends RTS; next indexed routine Bank02_Routine_85E8 starts at 0x85E8"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x85E8",
+      "kind": "function",
+      "name": "Bank02_Routine_85E8",
+      "mf": 0,
+      "xf": 0,
+      "window": 104,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 2-byte stack frame; calls Bank02_FarCall_F492; ends RTS at $864F.",
+      "evidence": [
+        "JSR $02:866A in Bank02_Routine_8650",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $85E8-$864F, 104 bytes, ends RTS; next indexed routine Bank02_Routine_8650 starts at 0x8650"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8650",
+      "kind": "function",
+      "name": "Bank02_Routine_8650",
+      "mf": 0,
+      "xf": 0,
+      "window": 72,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 4-byte stack frame; calls Bank02_FarCall_F4C7, Bank02_Routine_85E8, Bank02_Routine_BB78 and 1 more; ends RTS at $8697.",
+      "evidence": [
+        "JSR $02:85CE in Bank02_Routine_8552",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $8650-$8697, 72 bytes, ends RTS; next indexed routine Bank02_Routine_8698 starts at 0x8698"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8698",
+      "kind": "function",
+      "name": "Bank02_Routine_8698",
+      "mf": 0,
+      "xf": 0,
+      "window": 71,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_C7EC; ends RTS at $86DE.",
+      "evidence": [
+        "JSR $02:8704 in Bank02_Routine_86DF",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $8698-$86DE, 71 bytes, ends RTS; next indexed routine Bank02_Routine_86DF starts at 0x86DF"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8712",
+      "kind": "function",
+      "name": "Bank02_Routine_8712",
+      "mf": 0,
+      "xf": 0,
+      "window": 56,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_86DF; ends RTS at $8749.",
+      "evidence": [
+        "JSR $02:BA42 in Bank02_Routine_B9F9",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $8712-$8749, 56 bytes, ends RTS; next indexed routine Bank02_Routine_874A starts at 0x874A"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x874A",
+      "kind": "function",
+      "name": "Bank02_Routine_874A",
+      "mf": 0,
+      "xf": 0,
+      "window": 44,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_86DF; ends RTS at $8775.",
+      "evidence": [
+        "JSR $02:8796 in Bank02_Routine_8776",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $874A-$8775, 44 bytes, ends RTS; next indexed routine Bank02_Routine_8776 starts at 0x8776"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x883A",
+      "kind": "function",
+      "name": "Bank02_Routine_883A",
+      "mf": 0,
+      "xf": 0,
+      "window": 102,
+      "note": "PHD / PHP / REP #$20 / PHB prologue; calls Bank02_Routine_F197, Bank02_Routine_BD02; ends RTS at $889F.",
+      "evidence": [
+        "JSR $02:88B3 in Bank02_Routine_88A0",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $883A-$889F, 102 bytes, ends RTS; next indexed routine Bank02_Routine_88A0 starts at 0x88A0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x88A0",
+      "kind": "function",
+      "name": "Bank02_Routine_88A0",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_883A, Bank02_Routine_8492, Bank02_Routine_BD02; ends RTS at $88C3.",
+      "evidence": [
+        "JSR $02:8825 in Bank02_Routine_87F4",
+        "JSR $02:88EB in Bank02_Routine_88C4",
+        "JSR $02:893D in Bank02_Routine_891B",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $88A0-$88C3, 36 bytes, ends RTS; next indexed routine Bank02_Routine_88C4 starts at 0x88C4"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x88C4",
+      "kind": "function",
+      "name": "Bank02_Routine_88C4",
+      "mf": 0,
+      "xf": 0,
+      "window": 87,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_BC1C, Bank02_Routine_E895, Bank02_Routine_8776 and 7 more; ends RTS at $891A.",
+      "evidence": [
+        "JSR $02:8030 in Bank02_Thunk_8030",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $88C4-$891A, 87 bytes, ends RTS; next indexed routine Bank02_Routine_891B starts at 0x891B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x891B",
+      "kind": "function",
+      "name": "Bank02_Routine_891B",
+      "mf": 0,
+      "xf": 0,
+      "window": 65,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_BC1C, Bank02_Routine_E895, Bank02_Routine_8776 and 5 more; ends RTS at $895B.",
+      "evidence": [
+        "JSR $02:8034 in Bank02_Thunk_8034",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $891B-$895B, 65 bytes, ends RTS; next indexed routine Bank02_FarCall_CE8E starts at 0xAAB3"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAAB3",
+      "kind": "function",
+      "name": "Bank02_FarCall_CE8E",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 8E CE 09 60 is JSL $09:CE8E; RTS. Bank 2 reaches Bank09_Thunk_CE8E through it, which JSRs Bank09_Routine_CE92.",
+      "evidence": [
+        "JSR $02:DDCA in Bank02_Routine_DD86",
+        "JSR $02:EAEE in Bank02_Routine_EADD",
+        "Entry bytes: 22 8E CE 09 60",
+        "Target $09:CE8E is the declared Bank09_Thunk_CE8E, a 4-byte JSR/RTL thunk over Bank09_Routine_CE92"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAAE9",
+      "kind": "function",
+      "name": "Bank02_FarCall_D056",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 56 D0 09 60 is JSL $09:D056; RTS. Bank 2 reaches Bank09_Thunk_D056 through it, which JSRs Bank09_Routine_D05A.",
+      "evidence": [
+        "JSR $02:E2A0 in Bank02_Routine_E28B",
+        "Entry bytes: 22 56 D0 09 60",
+        "Target $09:D056 is the declared Bank09_Thunk_D056, a 4-byte JSR/RTL thunk over Bank09_Routine_D05A"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAAF3",
+      "kind": "function",
+      "name": "Bank02_FarCall_D0B8",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 B8 D0 09 60 is JSL $09:D0B8; RTS. Bank 2 reaches Bank09_Thunk_D0B8 through it, which JSRs FUN_00d0bc.",
+      "evidence": [
+        "JSR $02:E2C3 in Bank02_Routine_E28B",
+        "Entry bytes: 22 B8 D0 09 60",
+        "Target $09:D0B8 is the declared Bank09_Thunk_D0B8, a 4-byte JSR/RTL thunk over FUN_00d0bc"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAAF8",
+      "kind": "function",
+      "name": "Bank02_FarCall_D1D5",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 D5 D1 09 60 is JSL $09:D1D5; RTS. Bank 2 reaches Bank09_Thunk_D1D5 through it, which JSRs FUN_00d1d9.",
+      "evidence": [
+        "JSR $02:BD2A in Bank02_Routine_BD02",
+        "Entry bytes: 22 D5 D1 09 60",
+        "Target $09:D1D5 is the declared Bank09_Thunk_D1D5, a 4-byte JSR/RTL thunk over FUN_00d1d9"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAAFD",
+      "kind": "function",
+      "name": "Bank02_FarCall_D351",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 51 D3 09 60 is JSL $09:D351; RTS. Bank 2 reaches Bank09_Thunk_D351 through it, which JSRs FUN_00d355.",
+      "evidence": [
+        "JSR $02:BD2D in Bank02_Routine_BD02",
+        "Entry bytes: 22 51 D3 09 60",
+        "Target $09:D351 is the declared Bank09_Thunk_D351, a 4-byte JSR/RTL thunk over FUN_00d355"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xABB1",
+      "kind": "function",
+      "name": "Bank02_Routine_ABB1",
+      "mf": 0,
+      "xf": 0,
+      "window": 83,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_FarCall_E7A9; ends RTS at $AC03.",
+      "evidence": [
+        "JSR $02:AC1E in Bank02_Routine_AC04",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $ABB1-$AC03, 83 bytes, ends RTS; next indexed routine Bank02_Routine_AC04 starts at 0xAC04"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAC04",
+      "kind": "function",
+      "name": "Bank02_Routine_AC04",
+      "mf": 0,
+      "xf": 0,
+      "window": 90,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_ABB1, Bank02_Routine_C4A1, Bank02_Routine_C41B and 2 more; ends RTS at $AC5D.",
+      "evidence": [
+        "JSR $02:C2C6 in Bank02_Routine_C2B3",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $AC04-$AC5D, 90 bytes, ends RTS; next indexed routine Bank02_Routine_AD09 starts at 0xAD09"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAD09",
+      "kind": "function",
+      "name": "Bank02_Routine_AD09",
+      "mf": 0,
+      "xf": 0,
+      "window": 77,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $AD55.",
+      "evidence": [
+        "JSR $02:B0A9 in Bank02_Routine_B054",
+        "JSR $02:B211 in Bank02_Routine_B1BB",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $AD09-$AD55, 77 bytes, ends RTS; next indexed routine Bank02_Routine_AF74 starts at 0xAF74"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB1BB",
+      "kind": "function",
+      "name": "Bank02_Routine_B1BB",
+      "mf": 0,
+      "xf": 0,
+      "window": 108,
+      "note": "PHD / PHP / REP #$20 / PHB prologue; calls Bank02_Routine_86DF, Bank02_FarCall_F4ED, Bank02_FarCall_EB19 and 2 more; ends RTS at $B226.",
+      "evidence": [
+        "JSR $02:B2C5 in Bank02_Routine_B25B",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $B1BB-$B226, 108 bytes, ends RTS; next indexed routine Bank02_Routine_B227 starts at 0xB227"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB227",
+      "kind": "function",
+      "name": "Bank02_Routine_B227",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_AF74, Bank02_Routine_B054, Bank02_Routine_AFCB; ends RTS at $B25A.",
+      "evidence": [
+        "JSR $02:87EB in Bank02_Routine_87AE",
+        "JSR $02:B2EE in Bank02_Routine_B25B",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $B227-$B25A, 52 bytes, ends RTS; next indexed routine Bank02_Routine_B25B starts at 0xB25B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB8ED",
+      "kind": "function",
+      "name": "Bank02_Routine_B8ED",
+      "mf": 0,
+      "xf": 0,
+      "window": 91,
+      "note": "PHD / PHP / REP #$20 / PHB prologue; calls Bank02_FarCall_F2DF, Bank02_FarCall_F4ED; ends RTS at $B947.",
+      "evidence": [
+        "JSR $02:BA19 in Bank02_Routine_B9F9",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $B8ED-$B947, 91 bytes, ends RTS; next indexed routine Bank02_Routine_B9F9 starts at 0xB9F9"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB9F9",
+      "kind": "function",
+      "name": "Bank02_Routine_B9F9",
+      "mf": 0,
+      "xf": 0,
+      "window": 86,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_B59A, Bank02_Routine_B8ED, Bank02_Routine_86DF and 2 more; ends RTS at $BA4E.",
+      "evidence": [
+        "JSR $02:BB6B in Bank02_Routine_BAFA",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $B9F9-$BA4E, 86 bytes, ends RTS; next indexed routine Bank02_Routine_BA4F starts at 0xBA4F"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBA4F",
+      "kind": "function",
+      "name": "Bank02_Routine_BA4F",
+      "mf": 0,
+      "xf": 0,
+      "window": 78,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_DD86, Bank02_FarCall_F3E9; ends RTS at $BA9C.",
+      "evidence": [
+        "JSR $02:BB51 in Bank02_Routine_BAFA",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $BA4F-$BA9C, 78 bytes, ends RTS; next indexed routine Bank02_Routine_BAFA starts at 0xBAFA"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBC1C",
+      "kind": "function",
+      "name": "Bank02_Routine_BC1C",
+      "mf": 0,
+      "xf": 0,
+      "window": 49,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $BC4C.",
+      "evidence": [
+        "JSR $02:88E2 in Bank02_Routine_88C4",
+        "JSR $02:8934 in Bank02_Routine_891B",
+        "JSR $02:C295 in Bank02_Routine_C27D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $BC1C-$BC4C, 49 bytes, ends RTS; next indexed routine Bank02_Routine_BC51 starts at 0xBC51"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBC51",
+      "kind": "function",
+      "name": "Bank02_Routine_BC51",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $BC84.",
+      "evidence": [
+        "JSR $02:8909 in Bank02_Routine_88C4",
+        "JSR $02:894F in Bank02_Routine_891B",
+        "JSR $02:C2A7 in Bank02_Routine_C27D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $BC51-$BC84, 52 bytes, ends RTS; next indexed routine Bank02_Thunk_BCFE starts at 0xBCFE"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBD02",
+      "kind": "function",
+      "name": "Bank02_Routine_BD02",
+      "mf": 0,
+      "xf": 0,
+      "window": 60,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_FarCall_DCEE, Bank02_FarCall_DC15, Bank02_FarCall_D1D5 and 1 more; ends RTS at $BD3D.",
+      "evidence": [
+        "JSR $02:8895 in Bank02_Routine_883A",
+        "JSR $02:88BD in Bank02_Routine_88A0",
+        "JSR $02:88EE in Bank02_Routine_88C4",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $BD02-$BD3D, 60 bytes, ends RTS; next indexed routine Bank02_Routine_C27D starts at 0xC27D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC27D",
+      "kind": "function",
+      "name": "Bank02_Routine_C27D",
+      "mf": 0,
+      "xf": 0,
+      "window": 54,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_BC1C, Bank02_Routine_E895, Bank02_Routine_BAFA and 4 more; ends RTS at $C2B2.",
+      "evidence": [
+        "JSR $02:8020 in Bank02_Thunk_8020",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $C27D-$C2B2, 54 bytes, ends RTS; next indexed routine Bank02_Routine_C2B3 starts at 0xC2B3"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3EE",
+      "kind": "function",
+      "name": "Bank02_FarCall_DCEE",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 EE DC 09 60 is JSL $09:DCEE; RTS. Bank 2 reaches Bank09_Thunk_DCEE through it, which JSRs Bank09_Routine_DCF2.",
+      "evidence": [
+        "JSR $02:BD18 in Bank02_Routine_BD02",
+        "Entry bytes: 22 EE DC 09 60",
+        "Target $09:DCEE is the declared Bank09_Thunk_DCEE, a 4-byte JSR/RTL thunk over Bank09_Routine_DCF2"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3F3",
+      "kind": "function",
+      "name": "Bank02_FarCall_DC71",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 71 DC 09 60 is JSL $09:DC71; RTS. Bank 2 reaches Bank09_Thunk_DC71 through it, which JSRs FUN_00dc75.",
+      "evidence": [
+        "JSR $02:88F7 in Bank02_Routine_88C4",
+        "Entry bytes: 22 71 DC 09 60",
+        "Target $09:DC71 is the declared Bank09_Thunk_DC71, a 4-byte JSR/RTL thunk over FUN_00dc75"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3F8",
+      "kind": "function",
+      "name": "Bank02_FarCall_DC15",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 15 DC 09 60 is JSL $09:DC15; RTS. Bank 2 reaches Bank09_Thunk_DC15 through it, which JSRs Bank09_Routine_DC19.",
+      "evidence": [
+        "JSR $02:AC57 in Bank02_Routine_AC04",
+        "JSR $02:BD27 in Bank02_Routine_BD02",
+        "Entry bytes: 22 15 DC 09 60",
+        "Target $09:DC15 is the declared Bank09_Thunk_DC15, a 4-byte JSR/RTL thunk over Bank09_Routine_DC19"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC407",
+      "kind": "function",
+      "name": "Bank02_FarCall_DB90",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 90 DB 09 60 is JSL $09:DB90; RTS. Bank 2 reaches Bank09_Thunk_DB90 through it, which JSRs FUN_00db94.",
+      "evidence": [
+        "JSR $02:EA0D in Bank02_Routine_E9FA",
+        "Entry bytes: 22 90 DB 09 60",
+        "Target $09:DB90 is the declared Bank09_Thunk_DB90, a 4-byte JSR/RTL thunk over FUN_00db94"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC41B",
+      "kind": "function",
+      "name": "Bank02_Routine_C41B",
+      "mf": 0,
+      "xf": 0,
+      "window": 58,
+      "note": "PHD / PHP / REP #$20 / PHB prologue; no calls; ends RTS at $C454.",
+      "evidence": [
+        "JSR $02:AC4C in Bank02_Routine_AC04",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $C41B-$C454, 58 bytes, ends RTS; next indexed routine Bank02_Thunk_C455 starts at 0xC455"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC4A1",
+      "kind": "function",
+      "name": "Bank02_Routine_C4A1",
+      "mf": 0,
+      "xf": 0,
+      "window": 31,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $C4BF.",
+      "evidence": [
+        "JSR $02:AC3E in Bank02_Routine_AC04",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $C4A1-$C4BF, 31 bytes, ends RTS; next indexed routine Bank02_Routine_C4C4 starts at 0xC4C4"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC50B",
+      "kind": "function",
+      "name": "Bank02_FarCall_DE09",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 09 DE 09 60 is JSL $09:DE09; RTS. Bank 2 reaches Bank09_Thunk_DE09 through it, which JSRs Bank09_Routine_DE0D.",
+      "evidence": [
+        "JSR $02:E903 in Bank02_Routine_E895",
+        "JSR $02:E90C in Bank02_Routine_E895",
+        "Entry bytes: 22 09 DE 09 60",
+        "Target $09:DE09 is the declared Bank09_Thunk_DE09, a 4-byte JSR/RTL thunk over Bank09_Routine_DE0D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC510",
+      "kind": "function",
+      "name": "Bank02_FarCall_DE88",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 88 DE 09 60 is JSL $09:DE88; RTS. Bank 2 reaches Bank09_Thunk_DE88 through it, which JSRs FUN_00de8c.",
+      "evidence": [
+        "JSR $02:DDBC in Bank02_Routine_DD86",
+        "JSR $02:E935 in Bank02_Routine_E91C",
+        "JSR $02:E93B in Bank02_Routine_E91C",
+        "Entry bytes: 22 88 DE 09 60",
+        "Target $09:DE88 is the declared Bank09_Thunk_DE88, a 4-byte JSR/RTL thunk over FUN_00de8c"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC51A",
+      "kind": "function",
+      "name": "Bank02_FarCall_DF00",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 00 DF 09 60 is JSL $09:DF00; RTS. Bank 2 reaches Bank09_Thunk_DF00 through it, which JSRs FUN_00df04.",
+      "evidence": [
+        "JSR $02:88FA in Bank02_Routine_88C4",
+        "Entry bytes: 22 00 DF 09 60",
+        "Target $09:DF00 is the declared Bank09_Thunk_DF00, a 4-byte JSR/RTL thunk over FUN_00df04"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC54C",
+      "kind": "function",
+      "name": "Bank02_FarCall_E7A9",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 A9 E7 09 60 is JSL $09:E7A9; RTS. Bank 2 reaches Bank09_Thunk_E7A9 through it, which JSRs Bank09_Routine_E7AD.",
+      "evidence": [
+        "JSR $02:ABFA in Bank02_Routine_ABB1",
+        "JSR $02:AC4F in Bank02_Routine_AC04",
+        "Entry bytes: 22 A9 E7 09 60",
+        "Target $09:E7A9 is the declared Bank09_Thunk_E7A9, a 4-byte JSR/RTL thunk over Bank09_Routine_E7AD"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC56A",
+      "kind": "function",
+      "name": "Bank02_FarCall_E939",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 39 E9 09 60 is JSL $09:E939; RTS. Bank 2 reaches Bank09_Thunk_E939 through it, which JSRs Bank09_Routine_E93D.",
+      "evidence": [
+        "JSR $02:8683 in Bank02_Routine_8650",
+        "JSR $02:87C0 in Bank02_Routine_87AE",
+        "Entry bytes: 22 39 E9 09 60",
+        "Target $09:E939 is the declared Bank09_Thunk_E939, a 4-byte JSR/RTL thunk over Bank09_Routine_E93D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC588",
+      "kind": "function",
+      "name": "Bank02_FarCall_EAF1",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 F1 EA 09 60 is JSL $09:EAF1; RTS. Bank 2 reaches Bank09_Thunk_EAF1 through it, which JSRs FUN_00eaf5.",
+      "evidence": [
+        "JSR $02:87DD in Bank02_Routine_87AE",
+        "JSR $02:B099 in Bank02_Routine_B054",
+        "Entry bytes: 22 F1 EA 09 60",
+        "Target $09:EAF1 is the declared Bank09_Thunk_EAF1, a 4-byte JSR/RTL thunk over FUN_00eaf5"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC58D",
+      "kind": "function",
+      "name": "Bank02_FarCall_EB19",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 19 EB 09 60 is JSL $09:EB19; RTS. Bank 2 reaches Bank09_Thunk_EB19 through it, which JSRs FUN_00eb1d.",
+      "evidence": [
+        "JSR $02:87D6 in Bank02_Routine_87AE",
+        "JSR $02:87E8 in Bank02_Routine_87AE",
+        "JSR $02:B202 in Bank02_Routine_B1BB",
+        "Entry bytes: 22 19 EB 09 60",
+        "Target $09:EB19 is the declared Bank09_Thunk_EB19, a 4-byte JSR/RTL thunk over FUN_00eb1d"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC789",
+      "kind": "function",
+      "name": "Bank02_Routine_C789",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_C7EC; ends RTS at $C7A5.",
+      "evidence": [
+        "JSR $02:8547 in Bank02_Routine_84E2",
+        "JSR $02:8830 in Bank02_Routine_87F4",
+        "JSR $02:B5DE in Bank02_Routine_B59A",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $C789-$C7A5, 29 bytes, ends RTS; next indexed routine Bank02_Thunk_C7E8 starts at 0xC7E8"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC7EC",
+      "kind": "function",
+      "name": "Bank02_Routine_C7EC",
+      "mf": 0,
+      "xf": 0,
+      "window": 117,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 4-byte stack frame; no calls; ends RTS at $C860.",
+      "evidence": [
+        "JSR $02:85AF in Bank02_Routine_8552",
+        "JSR $02:86B0 in Bank02_Routine_8698",
+        "JSR $02:86C1 in Bank02_Routine_8698",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $C7EC-$C860, 117 bytes, ends RTS; next indexed routine Bank02_Thunk_C966 starts at 0xC966"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xCB90",
+      "kind": "function",
+      "name": "Bank02_Routine_CB90",
+      "mf": 0,
+      "xf": 0,
+      "window": 78,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $CBDD.",
+      "evidence": [
+        "JSR $02:C2CB in Bank02_Routine_C2B3",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $CB90-$CBDD, 78 bytes, ends RTS; next indexed routine Bank02_Routine_DD34 starts at 0xDD34"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDD34",
+      "kind": "function",
+      "name": "Bank02_Routine_DD34",
+      "mf": 0,
+      "xf": 0,
+      "window": 78,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 3-byte stack frame; calls Bank02_Routine_C789; ends RTS at $DD81.",
+      "evidence": [
+        "JSR $02:DDA6 in Bank02_Routine_DD86",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $DD34-$DD81, 78 bytes, ends RTS; next indexed routine Bank02_Routine_DD86 starts at 0xDD86"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDD86",
+      "kind": "function",
+      "name": "Bank02_Routine_DD86",
+      "mf": 0,
+      "xf": 0,
+      "window": 93,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 2-byte stack frame; calls Bank02_Routine_DD34, Bank02_FarCall_DE88, Bank02_FarCall_CE8E; ends RTS at $DDE2.",
+      "evidence": [
+        "JSR $02:BA71 in Bank02_Routine_BA4F",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $DD86-$DDE2, 93 bytes, ends RTS; next indexed routine Bank02_Routine_E28B starts at 0xE28B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE28B",
+      "kind": "function",
+      "name": "Bank02_Routine_E28B",
+      "mf": 0,
+      "xf": 0,
+      "window": 63,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_FarCall_D056, Bank02_FarCall_D0B8; ends RTS at $E2C9.",
+      "evidence": [
+        "JSR $02:BB68 in Bank02_Routine_BAFA",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E28B-$E2C9, 63 bytes, ends RTS; next indexed routine Bank02_Thunk_E3F6 starts at 0xE3F6"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE3FA",
+      "kind": "function",
+      "name": "Bank02_Routine_E3FA",
+      "mf": 0,
+      "xf": 0,
+      "window": 32,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $E419.",
+      "evidence": [
+        "JSR $02:E3F6 in Bank02_Thunk_E3F6",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E3FA-$E419, 32 bytes, ends RTS; next indexed routine Bank02_Routine_E895 starts at 0xE895"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE91C",
+      "kind": "function",
+      "name": "Bank02_Routine_E91C",
+      "mf": 0,
+      "xf": 0,
+      "window": 59,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_F2E9, Bank02_FarCall_DE88, Bank02_Routine_81B2; ends RTS at $E956.",
+      "evidence": [
+        "JSR $02:8906 in Bank02_Routine_88C4",
+        "JSR $02:894C in Bank02_Routine_891B",
+        "JSR $02:C2A4 in Bank02_Routine_C27D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E91C-$E956, 59 bytes, ends RTS; next indexed routine Bank02_Routine_E957 starts at 0xE957"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE957",
+      "kind": "function",
+      "name": "Bank02_Routine_E957",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_EA2C; ends RTS at $E972.",
+      "evidence": [
+        "JSR $02:8584 in Bank02_Routine_8552",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E957-$E972, 28 bytes, ends RTS; next indexed routine Bank02_Routine_E973 starts at 0xE973"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE973",
+      "kind": "function",
+      "name": "Bank02_Routine_E973",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Routine_EA58; ends RTS at $E98E.",
+      "evidence": [
+        "JSR $02:853D in Bank02_Routine_84E2",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E973-$E98E, 28 bytes, ends RTS; next indexed routine Bank02_Routine_E9FA starts at 0xE9FA"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE9FA",
+      "kind": "function",
+      "name": "Bank02_Routine_E9FA",
+      "mf": 0,
+      "xf": 0,
+      "window": 50,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_FarCall_DB90; ends RTS at $EA2B.",
+      "evidence": [
+        "JSR $02:EA6C in Bank02_Routine_EA58",
+        "JSR $02:F334 in Bank02_Routine_F2E9",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E9FA-$EA2B, 50 bytes, ends RTS; next indexed routine Bank02_Routine_EA2C starts at 0xEA2C"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xEA58",
+      "kind": "function",
+      "name": "Bank02_Routine_EA58",
+      "mf": 0,
+      "xf": 0,
+      "window": 43,
+      "note": "PHD / PHP / REP #$20 / PHB prologue; calls Bank02_Routine_E9FA; ends RTS at $EA82.",
+      "evidence": [
+        "JSR $02:E988 in Bank02_Routine_E973",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $EA58-$EA82, 43 bytes, ends RTS; next indexed routine Bank02_Routine_EADD starts at 0xEADD"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF197",
+      "kind": "function",
+      "name": "Bank02_Routine_F197",
+      "mf": 0,
+      "xf": 0,
+      "window": 23,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $F1AD.",
+      "evidence": [
+        "JSR $02:8875 in Bank02_Routine_883A",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $F197-$F1AD, 23 bytes, ends RTS; next indexed routine Bank02_Routine_F2E9 starts at 0xF2E9"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFF89",
+      "kind": "function",
+      "name": "Bank02_FarCall_EFD4",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 D4 EF 09 60 is JSL $09:EFD4; RTS. Bank 2 reaches Bank09_Thunk_EFD4 through it, which JSRs FUN_00efd8.",
+      "evidence": [
+        "JSR $02:B0B4 in Bank02_Routine_B054",
+        "JSR $02:B21C in Bank02_Routine_B1BB",
+        "Entry bytes: 22 D4 EF 09 60",
+        "Target $09:EFD4 is the declared Bank09_Thunk_EFD4, a 4-byte JSR/RTL thunk over FUN_00efd8"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFF8E",
+      "kind": "function",
+      "name": "Bank02_FarCall_F2DF",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 DF F2 09 60 is JSL $09:F2DF; RTS. Bank 2 reaches Bank09_Thunk_F2DF through it, which JSRs FUN_00f2e3.",
+      "evidence": [
+        "JSR $02:B927 in Bank02_Routine_B8ED",
+        "Entry bytes: 22 DF F2 09 60",
+        "Target $09:F2DF is the declared Bank09_Thunk_F2DF, a 4-byte JSR/RTL thunk over FUN_00f2e3"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFF98",
+      "kind": "function",
+      "name": "Bank02_FarCall_F3E9",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 E9 F3 09 60 is JSL $09:F3E9; RTS. Bank 2 reaches Bank09_Thunk_F3E9 through it, which JSRs FUN_00f3ed.",
+      "evidence": [
+        "JSR $02:BA8C in Bank02_Routine_BA4F",
+        "Entry bytes: 22 E9 F3 09 60",
+        "Target $09:F3E9 is the declared Bank09_Thunk_F3E9, a 4-byte JSR/RTL thunk over FUN_00f3ed"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFFA2",
+      "kind": "function",
+      "name": "Bank02_FarCall_F42A",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 2A F4 09 60 is JSL $09:F42A; RTS. Bank 2 reaches Bank09_Thunk_F42A through it, which JSRs FUN_00f42e.",
+      "evidence": [
+        "JSR $02:B006 in Bank02_Routine_AFCB",
+        "JSR $02:B075 in Bank02_Routine_B054",
+        "JSR $02:B290 in Bank02_Routine_B25B",
+        "Entry bytes: 22 2A F4 09 60",
+        "Target $09:F42A is the declared Bank09_Thunk_F42A, a 4-byte JSR/RTL thunk over FUN_00f42e"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFFB1",
+      "kind": "function",
+      "name": "Bank02_FarCall_F492",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 92 F4 09 60 is JSL $09:F492; RTS. Bank 2 reaches Bank09_Thunk_F492 through it, which JSRs FUN_00f496.",
+      "evidence": [
+        "JSR $02:85FB in Bank02_Routine_85E8",
+        "Entry bytes: 22 92 F4 09 60",
+        "Target $09:F492 is the declared Bank09_Thunk_F492, a 4-byte JSR/RTL thunk over FUN_00f496"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFFB6",
+      "kind": "function",
+      "name": "Bank02_FarCall_F4C7",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 C7 F4 09 60 is JSL $09:F4C7; RTS. Bank 2 reaches Bank09_Thunk_F4C7 through it, which JSRs FUN_00f4cb.",
+      "evidence": [
+        "JSR $02:8662 in Bank02_Routine_8650",
+        "JSR $02:87BD in Bank02_Routine_87AE",
+        "JSR $02:B2D4 in Bank02_Routine_B25B",
+        "Entry bytes: 22 C7 F4 09 60",
+        "Target $09:F4C7 is the declared Bank09_Thunk_F4C7, a 4-byte JSR/RTL thunk over FUN_00f4cb"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFFBB",
+      "kind": "function",
+      "name": "Bank02_FarCall_F4ED",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 ED F4 09 60 is JSL $09:F4ED; RTS. Bank 2 reaches Bank09_Thunk_F4ED through it, which JSRs FUN_00f4f1.",
+      "evidence": [
+        "JSR $02:B0C1 in Bank02_Routine_B054",
+        "JSR $02:B1F9 in Bank02_Routine_B1BB",
+        "JSR $02:B92D in Bank02_Routine_B8ED",
+        "Entry bytes: 22 ED F4 09 60",
+        "Target $09:F4ED is the declared Bank09_Thunk_F4ED, a 4-byte JSR/RTL thunk over FUN_00f4f1"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFFC5",
+      "kind": "function",
+      "name": "Bank02_FarCall_F53C",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 3C F5 09 60 is JSL $09:F53C; RTS. Bank 2 reaches Bank09_Thunk_F53C through it, which JSRs FUN_00f540.",
+      "evidence": [
+        "JSR $02:B016 in Bank02_Routine_AFCB",
+        "JSR $02:B085 in Bank02_Routine_B054",
+        "JSR $02:B2A0 in Bank02_Routine_B25B",
+        "Entry bytes: 22 3C F5 09 60",
+        "Target $09:F53C is the declared Bank09_Thunk_F53C, a 4-byte JSR/RTL thunk over FUN_00f540"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCBAB",
+      "kind": "function",
+      "name": "Bank09_Routine_CBAB",
+      "mf": 0,
+      "xf": 0,
+      "window": 54,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Thunk_C6A1; ends RTS at $CBE0.",
+      "evidence": [
+        "JSR $09:CEBA in Bank09_Routine_CE92",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $CBAB-$CBE0, 54 bytes, ends RTS; next indexed routine Bank09_Routine_CE24 starts at 0xCE24"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCE24",
+      "kind": "function",
+      "name": "Bank09_Routine_CE24",
+      "mf": 0,
+      "xf": 0,
+      "window": 106,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $CE8D.",
+      "evidence": [
+        "JSR $09:CEAA in Bank09_Routine_CE92",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $CE24-$CE8D, 106 bytes, ends RTS; next indexed routine Bank09_Thunk_CE8E starts at 0xCE8E"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCFC5",
+      "kind": "function",
+      "name": "Bank09_Routine_CFC5",
+      "mf": 0,
+      "xf": 0,
+      "window": 34,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $CFE6.",
+      "evidence": [
+        "JSR $09:E7ED in Bank09_Routine_E7AD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $CFC5-$CFE6, 34 bytes, ends RTS; next indexed routine Bank09_Thunk_D056 starts at 0xD056"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD0BC",
+      "kind": "function",
+      "name": "Bank09_Routine_D0BC",
+      "mf": 0,
+      "xf": 0,
+      "window": 150,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Thunk_BCFE, Bank02_Thunk_C7E8; ends RTS at $D151.",
+      "evidence": [
+        "JSR $09:D0B8 in Bank09_Thunk_D0B8",
+        "JSR $09:DF3C in Bank09_Routine_DF04",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $D0BC-$D151, 150 bytes, ends RTS; next indexed routine Bank09_Routine_D152 starts at 0xD152"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD152",
+      "kind": "function",
+      "name": "Bank09_Routine_D152",
+      "mf": 0,
+      "xf": 0,
+      "window": 131,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_EED4; ends RTS at $D1D4.",
+      "evidence": [
+        "JSR $09:D22B in Bank09_Routine_D211",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $D152-$D1D4, 131 bytes, ends RTS; next indexed routine Bank09_Thunk_D1D5 starts at 0xD1D5"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD1D9",
+      "kind": "function",
+      "name": "Bank09_Routine_D1D9",
+      "mf": 0,
+      "xf": 0,
+      "window": 56,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_D211, Bank09_Routine_D2D2; ends RTS at $D210.",
+      "evidence": [
+        "JSR $09:D085 in Bank09_Routine_D05A",
+        "JSR $09:D1D5 in Bank09_Thunk_D1D5",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $D1D9-$D210, 56 bytes, ends RTS; next indexed routine Bank09_Routine_D211 starts at 0xD211"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD211",
+      "kind": "function",
+      "name": "Bank09_Routine_D211",
+      "mf": 0,
+      "xf": 0,
+      "window": 193,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_D152, Bank09_Routine_EED4, Bank02_Thunk_C7E8; ends RTS at $D2D1.",
+      "evidence": [
+        "JSR $09:D1FE in Bank09_Routine_D1D9",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $D211-$D2D1, 193 bytes, ends RTS; next indexed routine Bank09_Routine_D2D2 starts at 0xD2D2"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD2D2",
+      "kind": "function",
+      "name": "Bank09_Routine_D2D2",
+      "mf": 0,
+      "xf": 0,
+      "window": 127,
+      "note": "PHD / PHP / REP #$20 / PHB prologue; calls Bank09_Routine_EED4; touches $2115, $2121, $2116; ends RTS at $D350.",
+      "evidence": [
+        "JSR $09:D203 in Bank09_Routine_D1D9",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $D2D2-$D350, 127 bytes, ends RTS; next indexed routine Bank09_Thunk_D351 starts at 0xD351"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD355",
+      "kind": "function",
+      "name": "Bank09_Routine_D355",
+      "mf": 0,
+      "xf": 0,
+      "window": 144,
+      "note": "PHD / PHP / REP #$20 / PHB prologue; calls Bank02_Thunk_81AE; ends RTS at $D3E4.",
+      "evidence": [
+        "JSR $09:D351 in Bank09_Thunk_D351",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $D355-$D3E4, 144 bytes, ends RTS; next indexed routine Bank09_Routine_D9FD starts at 0xD9FD"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD9FD",
+      "kind": "function",
+      "name": "Bank09_Routine_D9FD",
+      "mf": 0,
+      "xf": 0,
+      "window": 201,
+      "note": "PHD / PHP / REP #$20 / PHB prologue; no calls; ends RTS at $DAC5.",
+      "evidence": [
+        "JSR $09:DBE6 in Bank09_Routine_DBD3",
+        "JSR $09:DD7D in Bank09_Routine_DCF2",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $D9FD-$DAC5, 201 bytes, ends RTS; next indexed routine Bank09_Routine_DB58 starts at 0xDB58"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDB58",
+      "kind": "function",
+      "name": "Bank09_Routine_DB58",
+      "mf": 0,
+      "xf": 0,
+      "window": 56,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $DB8F.",
+      "evidence": [
+        "JSR $09:E55E in Bank09_Routine_E540",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $DB58-$DB8F, 56 bytes, ends RTS; next indexed routine Bank09_Thunk_DB90 starts at 0xDB90"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDB94",
+      "kind": "function",
+      "name": "Bank09_Routine_DB94",
+      "mf": 0,
+      "xf": 0,
+      "window": 59,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $DBCE.",
+      "evidence": [
+        "JSR $09:DB90 in Bank09_Thunk_DB90",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $DB94-$DBCE, 59 bytes, ends RTS; next indexed routine Bank09_Routine_DBD3 starts at 0xDBD3"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDBD3",
+      "kind": "function",
+      "name": "Bank09_Routine_DBD3",
+      "mf": 0,
+      "xf": 0,
+      "window": 26,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_D9FD; ends RTS at $DBEC.",
+      "evidence": [
+        "JSR $09:E66A in Bank09_Routine_E653",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $DBD3-$DBEC, 26 bytes, ends RTS; next indexed routine Bank09_Routine_DBF1 starts at 0xDBF1"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDBF1",
+      "kind": "function",
+      "name": "Bank09_Routine_DBF1",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $DC14.",
+      "evidence": [
+        "JSR $09:E697 in Bank09_Routine_E67A",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $DBF1-$DC14, 36 bytes, ends RTS; next indexed routine Bank09_Thunk_DC15 starts at 0xDC15"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDC75",
+      "kind": "function",
+      "name": "Bank09_Routine_DC75",
+      "mf": 0,
+      "xf": 0,
+      "window": 106,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_DCF2; ends RTS at $DCDE.",
+      "evidence": [
+        "JSR $09:DC71 in Bank09_Thunk_DC71",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $DC75-$DCDE, 106 bytes, ends RTS; next indexed routine Bank09_Thunk_DCEE starts at 0xDCEE"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDE8C",
+      "kind": "function",
+      "name": "Bank09_Routine_DE8C",
+      "mf": 0,
+      "xf": 0,
+      "window": 31,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $DEAA.",
+      "evidence": [
+        "JSR $09:DE88 in Bank09_Thunk_DE88",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $DE8C-$DEAA, 31 bytes, ends RTS; next indexed routine Bank09_Thunk_DF00 starts at 0xDF00"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDF04",
+      "kind": "function",
+      "name": "Bank09_Routine_DF04",
+      "mf": 0,
+      "xf": 0,
+      "window": 63,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_D05A, Bank09_Routine_D0BC; ends RTS at $DF42.",
+      "evidence": [
+        "JSR $09:DF00 in Bank09_Thunk_DF00",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $DF04-$DF42, 63 bytes, ends RTS; next indexed routine Bank09_Routine_DFF6 starts at 0xDFF6"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDFF6",
+      "kind": "function",
+      "name": "Bank09_Routine_DFF6",
+      "mf": 0,
+      "xf": 0,
+      "window": 38,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $E01B.",
+      "evidence": [
+        "JSR $09:E7D7 in Bank09_Routine_E7AD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $DFF6-$E01B, 38 bytes, ends RTS; next indexed routine Bank09_Routine_E128 starts at 0xE128"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE128",
+      "kind": "function",
+      "name": "Bank09_Routine_E128",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $E143.",
+      "evidence": [
+        "JSR $09:E608 in Bank09_Routine_E571",
+        "JSR $09:E704 in Bank09_Routine_E6CE",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E128-$E143, 28 bytes, ends RTS; next indexed routine Bank09_Routine_E540 starts at 0xE540"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE540",
+      "kind": "function",
+      "name": "Bank09_Routine_E540",
+      "mf": 0,
+      "xf": 0,
+      "window": 49,
+      "note": "PHD / PHP / REP #$20 / PHB prologue; calls Bank09_Routine_DB58; ends RTS at $E570.",
+      "evidence": [
+        "JSR $09:E7CF in Bank09_Routine_E7AD",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E540-$E570, 49 bytes, ends RTS; next indexed routine Bank09_Routine_E571 starts at 0xE571"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE571",
+      "kind": "function",
+      "name": "Bank09_Routine_E571",
+      "mf": 0,
+      "xf": 0,
+      "window": 226,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 17-byte stack frame; calls Bank09_Routine_E128; ends RTS at $E652.",
+      "evidence": [
+        "JSR $09:E7FC in Bank09_Routine_E7AD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E571-$E652, 226 bytes, ends RTS; next indexed routine Bank09_Routine_E653 starts at 0xE653"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE653",
+      "kind": "function",
+      "name": "Bank09_Routine_E653",
+      "mf": 0,
+      "xf": 0,
+      "window": 39,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_DBD3; ends RTS at $E679.",
+      "evidence": [
+        "JSR $09:E808 in Bank09_Routine_E7AD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E653-$E679, 39 bytes, ends RTS; next indexed routine Bank09_Routine_E67A starts at 0xE67A"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE67A",
+      "kind": "function",
+      "name": "Bank09_Routine_E67A",
+      "mf": 0,
+      "xf": 0,
+      "window": 46,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_DBF1; ends RTS at $E6A7.",
+      "evidence": [
+        "JSR $09:E803 in Bank09_Routine_E7AD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E67A-$E6A7, 46 bytes, ends RTS; next indexed routine Bank09_Routine_E6A8 starts at 0xE6A8"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE6A8",
+      "kind": "function",
+      "name": "Bank09_Routine_E6A8",
+      "mf": 0,
+      "xf": 0,
+      "window": 38,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $E6CD.",
+      "evidence": [
+        "JSR $09:E7DC in Bank09_Routine_E7AD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E6A8-$E6CD, 38 bytes, ends RTS; next indexed routine Bank09_Routine_E6CE starts at 0xE6CE"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE6CE",
+      "kind": "function",
+      "name": "Bank09_Routine_E6CE",
+      "mf": 0,
+      "xf": 0,
+      "window": 92,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 5-byte stack frame; calls Bank09_Routine_E128; ends RTS at $E729.",
+      "evidence": [
+        "JSR $09:E7F5 in Bank09_Routine_E7AD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $E6CE-$E729, 92 bytes, ends RTS; next indexed routine Bank09_Thunk_E7A9 starts at 0xE7A9"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEAF5",
+      "kind": "function",
+      "name": "Bank09_Routine_EAF5",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_F4F1; ends RTS at $EB18.",
+      "evidence": [
+        "JSR $09:EAF1 in Bank09_Thunk_EAF1",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $EAF5-$EB18, 36 bytes, ends RTS; next indexed routine Bank09_Thunk_EB19 starts at 0xEB19"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEB1D",
+      "kind": "function",
+      "name": "Bank09_Routine_EB1D",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_F4F1; ends RTS at $EB40.",
+      "evidence": [
+        "JSR $09:EB19 in Bank09_Thunk_EB19",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $EB1D-$EB40, 36 bytes, ends RTS; next indexed routine Bank09_Routine_EED4 starts at 0xEED4"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEED4",
+      "kind": "function",
+      "name": "Bank09_Routine_EED4",
+      "mf": 0,
+      "xf": 0,
+      "window": 122,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 2-byte stack frame; no calls; ends RTS at $EF4D.",
+      "evidence": [
+        "JSR $09:D1C1 in Bank09_Routine_D152",
+        "JSR $09:D261 in Bank09_Routine_D211",
+        "JSR $09:D2F5 in Bank09_Routine_D2D2",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $EED4-$EF4D, 122 bytes, ends RTS; next indexed routine Bank09_Thunk_EFD4 starts at 0xEFD4"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEFD8",
+      "kind": "function",
+      "name": "Bank09_Routine_EFD8",
+      "mf": 0,
+      "xf": 0,
+      "window": 88,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 6-byte stack frame; no calls; ends RTS at $F02F.",
+      "evidence": [
+        "JSR $09:EFD4 in Bank09_Thunk_EFD4",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $EFD8-$F02F, 88 bytes, ends RTS; next indexed routine Bank09_Thunk_F2DF starts at 0xF2DF"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF2E3",
+      "kind": "function",
+      "name": "Bank09_Routine_F2E3",
+      "mf": 0,
+      "xf": 0,
+      "window": 87,
+      "note": "PHD / PHP / REP #$20 / PHA prologue with a 6-byte stack frame; calls Bank02_Thunk_E3F6; ends RTS at $F339.",
+      "evidence": [
+        "JSR $09:F2DF in Bank09_Thunk_F2DF",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $F2E3-$F339, 87 bytes, ends RTS; next indexed routine Bank09_Thunk_F3E9 starts at 0xF3E9"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF3ED",
+      "kind": "function",
+      "name": "Bank09_Routine_F3ED",
+      "mf": 0,
+      "xf": 0,
+      "window": 31,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $F40B.",
+      "evidence": [
+        "JSR $09:F3E9 in Bank09_Thunk_F3E9",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $F3ED-$F40B, 31 bytes, ends RTS; next indexed routine Bank09_Thunk_F42A starts at 0xF42A"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF42E",
+      "kind": "function",
+      "name": "Bank09_Routine_F42E",
+      "mf": 0,
+      "xf": 0,
+      "window": 27,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $F448.",
+      "evidence": [
+        "JSR $09:F42A in Bank09_Thunk_F42A",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $F42E-$F448, 27 bytes, ends RTS; next indexed routine Bank09_Thunk_F492 starts at 0xF492"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF496",
+      "kind": "function",
+      "name": "Bank09_Routine_F496",
+      "mf": 0,
+      "xf": 0,
+      "window": 49,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $F4C6.",
+      "evidence": [
+        "JSR $09:F492 in Bank09_Thunk_F492",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $F496-$F4C6, 49 bytes, ends RTS; next indexed routine Bank09_Thunk_F4C7 starts at 0xF4C7"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF4CB",
+      "kind": "function",
+      "name": "Bank09_Routine_F4CB",
+      "mf": 0,
+      "xf": 0,
+      "window": 34,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $F4EC.",
+      "evidence": [
+        "JSR $09:F4C7 in Bank09_Thunk_F4C7",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $F4CB-$F4EC, 34 bytes, ends RTS; next indexed routine Bank09_Thunk_F4ED starts at 0xF4ED"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF4F1",
+      "kind": "function",
+      "name": "Bank09_Routine_F4F1",
+      "mf": 0,
+      "xf": 0,
+      "window": 34,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls $B800; ends RTS at $F512.",
+      "evidence": [
+        "JSR $09:EB10 in Bank09_Routine_EAF5",
+        "JSR $09:EB38 in Bank09_Routine_EB1D",
+        "JSR $09:F4ED in Bank09_Thunk_F4ED",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $F4F1-$F512, 34 bytes, ends RTS; next indexed routine Bank09_Thunk_F53C starts at 0xF53C"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF540",
+      "kind": "function",
+      "name": "Bank09_Routine_F540",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $F55C.",
+      "evidence": [
+        "JSR $09:F53C in Bank09_Thunk_F53C",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
+        "Body $F540-$F55C, 29 bytes, ends RTS"
       ]
     }
   ],
