@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "target": "jp",
+  "description": "Event-script command encoding and dispatch table decoded from the bank-0 interpreter. A command is one byte: bits 4-0 are the opcode, and 0x1F ends a script segment. Bits 7-5 are a length field, but only opcodes $00, $07, $08 and $0A read it; every other opcode has a fixed operand size. Scripts live in bank $1D and are stitched segments: opcode $02 jumps to another address, so a linear walk from a table entry is not the whole script.",
+  "evidenceStatus": "confirmed",
+  "interpreter": {
+    "loader": "0x00DD7C",
+    "step": "0x00DDA2",
+    "stepNote": "Copies the read pointer to $7F5800/$7F5801, reads the command byte through [$6F], and returns when the low five bits are 0x1F. Otherwise it shifts the opcode left once and jumps through the table at $DDCF.",
+    "executeDispatch": "0x00DDC1",
+    "executeNote": "Second dispatch through the table at $E018 for the handlers that finish by jumping here (0x00 and 0x0A).",
+    "advanceOne": "0x00E4CE",
+    "advanceTwo": "0x00E4D5",
+    "advanceNote": "Both routines use REP #$20 / INC $6F, so they advance the 16-bit read pointer by one or two bytes.",
+    "loaderNote": "The loader reads a 16-bit pointer from $1D:8000 + 2*id, stores it in $6F/$70, sets the operand bank $1648 and the read bank $6B to $1D, resets the return stack pointer $1658 to $165A, then falls through into the step routine."
+  },
+  "encoding": {
+    "commandByte": "LLLOOOOO",
+    "opcodeMask": "0x1F",
+    "terminator": "0x1F",
+    "terminatorNote": "$DDA2 returns when (byte & $1F) == $1F, so 0x1F, 0x3F, 0x5F, 0x7F, 0x9F, 0xBF, 0xDF and 0xFF all end a segment when they appear at a command boundary.",
+    "lengthField": "((byte >> 5) & 7) + 1",
+    "lengthFieldNote": "$DE3B and $DF02 rotate the command byte left four times, mask with $07 and INC. Four ROLs put bits 7-5 in the low three bits (the carry bit rotated in lands in bit 3 and is masked away), so the field is bits 7-5 and the value is 1-8.",
+    "lengthFieldUse": "Only opcodes $00, $07, $08 and $0A read the field. Opcode $00 uses it to choose a 1-, 2- or 3-byte address, $07/$08 use it as a repeat count and $0A uses it as a copy length. The rest ignore it, which is why a generic parser that consumes the field for every command desyncs after one or two commands."
+  },
+  "dispatchTable": {
+    "address": "0x00DDCF",
+    "entries": 13,
+    "tableEnd": "0x00DDE8",
+    "note": "The table ends exactly at $DDE9, the first byte of the opcode-$0B handler (20 CE E4 = JSR $E4CE). There is no entry 13; $CE20 read past the table is the first two bytes of that JSR."
+  },
+  "opcodes": [
+    {
+      "opcode": "0x00",
+      "handler": "0x00DF02",
+      "name": "WriteOperands",
+      "operandBytes": "length field (1-4 written): 1-2 = 1-byte address, 3-4 = 2-byte address, 5+ = address plus bank byte",
+      "action": "Reads a destination address from the script, sets $164B=0, $1649=address and $164C=length, then jumps to the execute dispatch $DDC1 for the handler that copies the operands.",
+      "evidence": ["$DF02: length mask and $1649/$164B/$164C stores", "$E0BB copies from $164E to $164B:$1649"]
+    },
+    {
+      "opcode": "0x01",
+      "handler": "0x00DF4A",
+      "name": "SetExecuteFlag",
+      "operandBytes": "0",
+      "action": "Sets $164D=1 and jumps straight to the execute handler at $E17D, bypassing the $E018 table.",
+      "evidence": ["$DF4A: LDA #$01 / STA $164D / JMP $E17D"]
+    },
+    {
+      "opcode": "0x02",
+      "handler": "0x00DFC6",
+      "name": "JumpScript",
+      "operandBytes": "2",
+      "action": "Reads a 16-bit pointer with REP #$20 / LDA [$6F], stores it in $6F and re-enters the step routine. This is the segment GOTO and the reason scripts are not linear.",
+      "evidence": ["$DFC6: 20 CE E4 / C2 20 / A7 6F / 85 6F / E2 20 / 4C A2 DD"]
+    },
+    {
+      "opcode": "0x03",
+      "handler": "0x00DFD4",
+      "name": "CallScript",
+      "operandBytes": "3 (2-byte address + 1 bank)",
+      "action": "Stores the 16-bit address at $16B3 and the bank byte at $16B5, builds 22 xx xx xx 60 at $16B2-$16B6 (JSL address / RTS) and JSRs it. This is the script CALL and the only opcode that reaches code outside the interpreter.",
+      "evidence": [
+        "$DFD4: $16B3/$16B5 stores, $16B2=$22, $16B6=$60, JSR $16B2",
+        "Command byte is plain 03: 03 30 80 02 at $1D:98C9, 03 20 80 02 at $1D:D030, 03 18 98 00 at $1D:D720, 03 24 98 00 at $1D:98D9",
+        "Runtime: execution breakpoint on $16B2 hit 6 times in 600 battle frames with those targets"
+      ]
+    },
+    {
+      "opcode": "0x04",
+      "handler": "0x00E00A",
+      "name": "SetOperandBank",
+      "operandBytes": "1",
+      "action": "Stores the operand in $1648, advances twice and re-enters the step routine. $1648 is the bank byte the opcode-$07/$08 pointer uses.",
+      "evidence": ["$E00A: 20 CE E4 / A7 6F / 8D 48 16 / 20 CE E4 / 4C A2 DD"]
+    },
+    {
+      "opcode": "0x05",
+      "handler": "0x00DF6E",
+      "name": "CallScriptLocal",
+      "operandBytes": "2",
+      "action": "Reads a 16-bit target, advances twice, pushes the current read pointer on the stack at $1658 and jumps to the target. This is the intra-bank script JSR.",
+      "evidence": ["$DF6E: REP / LDA [$6F] / STA $22 / JSR $E4D5, then the push block at $DF7C"]
+    },
+    {
+      "opcode": "0x06",
+      "handler": "0x00DFAB",
+      "name": "ReturnScript",
+      "operandBytes": "0",
+      "action": "Pops the two-byte return address from $1658 back into $6F and re-enters the step routine. This is the script RTS.",
+      "evidence": ["$DFAB: LDA $1658 / DEX / LDA [$69] stores $70 and $6F, then JMP $DDA2"]
+    },
+    {
+      "opcode": "0x07",
+      "handler": "0x00DE3B",
+      "name": "IncrementVariable",
+      "operandBytes": "length field (a repeat count); 1 address byte follows",
+      "action": "Builds a 24-bit pointer from $1648:$13:<operand>, increments the byte there, repeating for the length-field count, then re-enters the step routine.",
+      "evidence": ["$DE3B: $69=operand, $6A=$13, $6B=$1648, INC loop over $22 bytes"]
+    },
+    {
+      "opcode": "0x08",
+      "handler": "0x00DE3B",
+      "name": "DecrementVariable",
+      "operandBytes": "length field (a repeat count); 1 address byte follows",
+      "action": "Same pointer as opcode $07 but decrements, stopping each byte at $FF.",
+      "evidence": ["$DE3B: CMP #$08 / BEQ the DEC path"]
+    },
+    {
+      "opcode": "0x09",
+      "handler": "0x00DF52",
+      "name": "JumpScriptTable",
+      "operandBytes": "2",
+      "action": "Reads a 16-bit index, loads a 16-bit target from $1D:1300+index and enters the opcode-$05 push/jump path.",
+      "evidence": ["$DF52: $23=$13, $24=$1D, REP / LDA [$22] / STA $22, BRA into $DF7C"]
+    },
+    {
+      "opcode": "0x0A",
+      "handler": "0x00DEBA",
+      "name": "CopyBlock",
+      "operandBytes": "length field (a copy length); 1-3 address bytes follow",
+      "action": "Sets $164D=0, reads a destination, sets $164B=$7F and $164C=length and jumps to the execute dispatch $DDC1. This is the block copy to/from $7F WRAM.",
+      "evidence": ["$DEBA: $164B=$7F, $164C=$22, JMP $DDC1"]
+    },
+    {
+      "opcode": "0x0B",
+      "handler": "0x00DDE9",
+      "name": "MirrorLowToHigh",
+      "operandBytes": "1",
+      "action": "Copies 128 bytes from $7F0000+operand to $7F0080+operand, then re-enters the step routine.",
+      "evidence": ["$DDE9: LDA #$80 / STA $22, LDA $7F0000,X / STA $7F0080,X loop"]
+    },
+    {
+      "opcode": "0x0C",
+      "handler": "0x00DE12",
+      "name": "MirrorHighToLow",
+      "operandBytes": "1",
+      "action": "Copies 128 bytes from $7F0080+operand to $7F0000+operand, then re-enters the step routine.",
+      "evidence": ["$DE12: LDA $7F0080,X / STA $7F0000,X loop"]
+    }
+  ],
+  "executeTable": {
+    "address": "0x00E018",
+    "note": "Second dispatch used by opcodes $00 and $0A after they set up $1649/$164B/$164C. Entry 0 is $E17D (also the target of opcode $01); the table continues into $E18F, $E223, $E274, $E291, $E2AE, $E2CA, $E2E6, $E307 and $E323.",
+    "entries": ["0xE17D", "0xE18F", "0xE223", "0xE274", "0xE291", "0xE2AE", "0xE2CA", "0xE2E6", "0xE307", "0xE323"],
+    "operandDecoder": "0xE42A"
+  },
+  "scriptTable": {
+    "address": "0x1D8000",
+    "count": 13,
+    "pointers": ["0xB6B9", "0xB4C9", "0xB9E9", "0xBD0A", "0xBD0E", "0xBD25", "0xBD29", "0xBE27", "0xBE2E", "0xB5BB", "0xB61B", "0xBCEF", "0xBA05"],
+    "note": "Entries 0-12 are non-null; the next word is $0000 and then $8050, which points back into the table area. A linear walk from a pointer terminates at 0x1F for 6 of 13 entries; the others reach a segment that only starts at a command boundary after an opcode-$02 GOTO, so those scripts need the segment graph, not a single pass."
+  },
+  "openQuestions": [
+    "Which table entry index maps to which event is not established; the loader takes the id from its caller at $00:8973 and the caller's source is not yet traced.",
+    "$1D:1300 is read as a 16-bit target table by opcode $09. Its bounds and count are not established; it overlaps the page the opcode-$07/$08 variables use.",
+    "The execute table $E018 has 10 observed entries but is indexed by the same five-bit opcode, so entries 10-31 are either unused or the table is shorter than the opcode field.",
+    "Opcode $07/$08 write through $1648:$13:<operand> and $1648 starts at $1D, so an opcode $04 must switch $1648 to a WRAM bank before any increment is meaningful; which bank is not yet observed."
+  ]
+}

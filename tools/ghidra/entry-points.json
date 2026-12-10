@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "target": "jp",
-  "description": "Entry points for the JP v1.1 ROM, with the 65816 processor mode each routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Every entry here was disassembled headlessly on 2026-12-10; the bank-0 entries match the byte-level work recorded in RUNBOOK sections 5.10, 5.11, 5.13 and 5.14, the bank-1 entries are proven by a call site, a code/data log run or both, and the 40 Bank00_* table targets are the JMP destinations of the two dispatch tables at $8000 and $9800. The 26 Bank02_Routine_* and Bank09_Routine_* entries added last pin the index width of routines that consume an LDX/LDY/CPX/CPY immediate before any REP/SEP: at XF=1 those bodies desync on a BRK, while XF=0 reaches their own epilogue and the next routine boundary, and the emulator shows P bit 4 clear at every logged entry. The 102 Bank02_* and Bank09_* entries added after those carry the last anonymous bodies in the two banks: 78 routines, each with its prologue, call sites and exact extent, and 24 bank-2 far-call trampolines named for the bank-9 export they reach, so a call into either bank no longer stops at a FUN_00 address. The Bank00_*/Bank01_* entries added after those cover every anonymous body in banks 0 and 1 that a call, a dispatch slot or a code/data log run named: each one records the entry mode that decodes its whole control-flow tree without a BRK/COP (or the logged P value, where the body executes in a saved state), the extent that decode reaches, and the calls that name it. The same pass reset the window of every earlier bank 0/1 function to its measured extent. A final audit split $CFAC at $D065: its $7C=$00 arm branches to a tail at $D148 across a body that owns $D065-$D147, so the tail is now the Bank01_Shared_D148 label and no bank 0 or 1 window claims a neighbour's bytes. The Bank00_*/Bank01_* entries added after those cover every anonymous body in banks 0 and 1 that a call, a dispatch slot or a code/data log run named: each one records the entry mode that decodes its whole control-flow tree without a BRK/COP (or the logged P value, where the body executes in a saved state), the extent that decode reaches, and the calls that name it. The same pass reset the window of every earlier bank 0/1 function to its measured extent. A final audit split $CFAC at $D065: its $7C=$00 arm branches to a tail at $D148 across a body that owns $D065-$D147, so the tail is now the Bank01_Shared_D148 label and no bank 0 or 1 window claims a neighbour's bytes.",
+  "description": "Entry points for the JP v1.1 ROM, with the 65816 processor mode each routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Every entry here was disassembled headlessly on 2026-12-10; the bank-0 entries match the byte-level work recorded in RUNBOOK sections 5.10, 5.11, 5.13 and 5.14, the bank-1 entries are proven by a call site, a code/data log run or both, and the 40 Bank00_* table targets are the JMP destinations of the two dispatch tables at $8000 and $9800. The 26 Bank02_Routine_* and Bank09_Routine_* entries added last pin the index width of routines that consume an LDX/LDY/CPX/CPY immediate before any REP/SEP: at XF=1 those bodies desync on a BRK, while XF=0 reaches their own epilogue and the next routine boundary, and the emulator shows P bit 4 clear at every logged entry. The 102 Bank02_* and Bank09_* entries added after those carry the last anonymous bodies in the two banks: 78 routines, each with its prologue, call sites and exact extent, and 24 bank-2 far-call trampolines named for the bank-9 export they reach, so a call into either bank no longer stops at a FUN_00 address. The Bank00_*/Bank01_* entries added after those cover every anonymous body in banks 0 and 1 that a call, a dispatch slot or a code/data log run named: each one records the entry mode that decodes its whole control-flow tree without a BRK/COP (or the logged P value, where the body executes in a saved state), the extent that decode reaches, and the calls that name it. The same pass reset the window of every earlier bank 0/1 function to its measured extent. A final audit split $CFAC at $D065: its $7C=$00 arm branches to a tail at $D148 across a body that owns $D065-$D147, so the tail is now the Bank01_Shared_D148 label and no bank 0 or 1 window claims a neighbour's bytes. The Bank00_*/Bank01_* entries added after those cover every anonymous body in banks 0 and 1 that a call, a dispatch slot or a code/data log run named: each one records the entry mode that decodes its whole control-flow tree without a BRK/COP (or the logged P value, where the body executes in a saved state), the extent that decode reaches, and the calls that name it. The same pass reset the window of every earlier bank 0/1 function to its measured extent. A final audit split $CFAC at $D065: its $7C=$00 arm branches to a tail at $D148 across a body that owns $D065-$D147, so the tail is now the Bank01_Shared_D148 label and no bank 0 or 1 window claims a neighbour's bytes. The Bank03_*/Bank04_* entries added after those close banks 3 and 4: every anonymous body in either bank now carries the entry mode that decodes its whole control-flow tree, the extent that decode reaches, and the calls or dispatch site that names it. The same pass cut $B980 from 64 bytes to its real 49 so it stops where $B9B1 begins, gave $B9B1 its 186 bytes and $BB3E its 158, and added the $834B/$8362 helpers that $8291 reaches with a tail JMP and a JSR plus the $8F5E shared block that $8F94 branches back into.",
   "modes": {
     "mf": "Accumulator width: 1 = 8-bit (M=1), 0 = 16-bit (M=0).",
     "xf": "Index width: 1 = 8-bit (X=1), 0 = 16-bit (X=0).",
@@ -1847,21 +1847,6 @@
       "evidence": [
         "RUNBOOK 5.11",
         "file offset 0x5F02"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xDFD4",
-      "kind": "function",
-      "name": "Bank00_Routine_DFD4",
-      "mf": 0,
-      "xf": 0,
-      "window": 51,
-      "note": "Enters MF=0 XF=0 with JSR !$E4CE / REP #$20 / LDA [<$6F] and ends JMP at $E007 after 27 instructions.",
-      "evidence": [
-        "Entry bytes: 20 CE E4 C2 20 A7",
-        "Entry modes 00, 10, 01, 11 all decode the same stream",
-        "Body $DFD4-$E006, 51 bytes"
       ]
     },
     {
@@ -7749,12 +7734,29 @@
     },
     {
       "bank": 3,
+      "address": "0x8015",
+      "kind": "function",
+      "name": "Bank03_Routine_8015",
+      "mf": 1,
+      "xf": 0,
+      "window": 19,
+      "note": "Enters MF=1 XF=0 with JSL !>$8003 / LDA <$69 / INC A and ends RTS at $8028 after 9 instructions.",
+      "evidence": [
+        "JSR $03:804D in Bank03_Routine_8028",
+        "JSR $03:8055 in Bank03_Routine_8028",
+        "Entry bytes: 22 03 80 00 A5 69",
+        "MF=1: 29 F0 60 is AND #$F0 / RTS; at MF=0 the 60 joins the immediate (AND #$60F0) and the body ends at $8028 with no terminator",
+        "Body $8015-$8027, 19 bytes"
+      ]
+    },
+    {
+      "bank": 3,
       "address": "0x8028",
       "kind": "function",
       "name": "Bank03_Routine_8028",
       "mf": 1,
       "xf": 0,
-      "window": 64,
+      "window": 172,
       "note": "Target of slot 1. Saves the stack pointer, sets $31=0, walks the $3B020,X table and loads 256-entry strips until a terminator.",
       "evidence": [
         "JMP target of the slot at $03:8003",
@@ -7768,10 +7770,167 @@
       "name": "Bank03_Routine_8210",
       "mf": 1,
       "xf": 0,
-      "window": 48,
+      "window": 66,
       "note": "Target of slot 2: TSX / STX $5D / STZ $31 / JSR $88F0 / BRA $821D.",
       "evidence": [
         "JMP target of the slot at $03:8006"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8291",
+      "kind": "function",
+      "name": "Bank03_Routine_8291",
+      "mf": 1,
+      "xf": 0,
+      "window": 162,
+      "note": "Enters MF=1 XF=0 with LDA #$1 / STA !$212C / LDA #$80 and ends JMP at $8333 after 37 instructions.",
+      "evidence": [
+        "JSR $03:8242 in Bank03_Routine_8210",
+        "Entry bytes: A9 01 8D 2C 21 A9",
+        "MF=1: A9 01 8D 2C 21 is LDA #$01 / STA $212C; at MF=0 it reads LDA #$8D01 / BIT $A921 and branches back into $821E",
+        "Body $8291-$8332, 162 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x834B",
+      "kind": "function",
+      "name": "Bank03_Routine_834B",
+      "mf": 1,
+      "xf": 0,
+      "window": 23,
+      "note": "Enters MF=1 XF=0 with REP #$20 / LDY #$10 / LDA !>$3D79A,X and ends RTS at $8362 after 11 instructions.",
+      "evidence": [
+        "The tail of Bank03_Routine_8291 jumps here with JMP $834B at $8330; the block copies 16 words from $3D79A to $2118 with AND #$FBFF (bit 13 clear)",
+        "Entry bytes: C2 20 A0 10 00 BF",
+        "Body $834B-$8361, 23 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8362",
+      "kind": "function",
+      "name": "Bank03_Routine_8362",
+      "mf": 1,
+      "xf": 0,
+      "window": 23,
+      "note": "Enters MF=1 XF=0 with REP #$20 / LDY #$10 / LDA !>$3D79A,X and ends RTS at $8379 after 11 instructions.",
+      "evidence": [
+        "The tail of Bank03_Routine_8291 calls it with JSR $8362 at $8324; the block copies 16 words from $3D79A to $2118 with ORA #$0400 (bit 10 set)",
+        "Entry bytes: C2 20 A0 10 00 BF",
+        "Body $8362-$8378, 23 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8379",
+      "kind": "function",
+      "name": "Bank03_Routine_8379",
+      "mf": 1,
+      "xf": 0,
+      "window": 406,
+      "note": "Enters MF=1 XF=0 with JSL !>$8003 / LDA #$80 / STA !$2100 and ends RTS at $850F after 156 instructions.",
+      "evidence": [
+        "JSR $03:8226 in Bank03_Routine_8210",
+        "Entry bytes: 22 03 80 00 A9 80",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 hits BRK at $8380; 01 hits BRK at $8380; 11 hits BRK at $841F",
+        "Body $8379-$850E, 406 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x868D",
+      "kind": "function",
+      "name": "Bank03_Routine_868D",
+      "mf": 0,
+      "xf": 0,
+      "window": 23,
+      "note": "Enters MF=0 XF=0 with LDX #$5000 / STX !$2116 / LDX #$0 and ends RTS at $86A4 after 10 instructions.",
+      "evidence": [
+        "Entry bytes: A2 00 50 8E 16 21",
+        "Only MF=0 XF=0 decodes the body without BRK/COP: 10 reaches $86A4 with no terminator; 01 hits BRK at $8695; 11 hits BRK at $8695",
+        "Body $868D-$86A3, 23 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x877B",
+      "kind": "function",
+      "name": "Bank03_Routine_877B",
+      "mf": 0,
+      "xf": 0,
+      "window": 18,
+      "note": "Enters MF=0 XF=0 with LDY #$20 / STA !$2121 / LDA !>$15CBE0,X and ends RTS at $878D after 8 instructions.",
+      "evidence": [
+        "JSR $03:80CE in Bank03_Routine_8028",
+        "Entry bytes: A0 20 00 8D 21 21",
+        "Entry modes 00, 10 all decode the same stream",
+        "Body $877B-$878C, 18 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x878D",
+      "kind": "function",
+      "name": "Bank03_Routine_878D",
+      "mf": 0,
+      "xf": 0,
+      "window": 35,
+      "note": "Enters MF=0 XF=0 with LDA <$31 / BNE $8792 / RTS and ends RTS at $87B0 after 18 instructions.",
+      "evidence": [
+        "JSR $03:805D in Bank03_Routine_8028",
+        "Entry bytes: A5 31 D0 01 60 3A",
+        "Entry modes 00, 10, 01, 11 all decode the same stream",
+        "Body $878D-$87AF, 35 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x87B0",
+      "kind": "function",
+      "name": "Bank03_Routine_87B0",
+      "mf": 1,
+      "xf": 0,
+      "window": 22,
+      "note": "Enters MF=1 XF=0 with LDX #$0 / LDY #$5 / LDA #$0 and ends RTS at $87C6 after 10 instructions.",
+      "evidence": [
+        "JSR $03:8030 in Bank03_Routine_8028",
+        "JSR $03:804A in Bank03_Routine_8028",
+        "Entry bytes: A2 00 00 A0 05 00",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 reaches $8813 with no terminator; 01 hits BRK at $87B2; 11 hits BRK at $87B2",
+        "Body $87B0-$87C5, 22 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x87C6",
+      "kind": "function",
+      "name": "Bank03_Routine_87C6",
+      "mf": 1,
+      "xf": 0,
+      "window": 77,
+      "note": "Enters MF=1 XF=0 with LDA #$7F / STA <$2D / LDA #$3 and ends RTS at $8813 after 39 instructions.",
+      "evidence": [
+        "Entry bytes: A9 7F 85 2D A9 03",
+        "MF=1: A9 7F 85 2D is LDA #$7F / STA $2D; at MF=0 it reads LDA #$857F / AND $3A9",
+        "Body $87C6-$8812, 77 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8813",
+      "kind": "function",
+      "name": "Bank03_Routine_8813",
+      "mf": 0,
+      "xf": 0,
+      "window": 17,
+      "note": "Enters MF=0 XF=0 with STA <$25 / LDA <$22 / STA !>$7F0208,X and ends RTS at $8824 after 10 instructions.",
+      "evidence": [
+        "JSR $03:87FF in FUN_0087b0",
+        "Entry bytes: 85 25 A5 22 9F 08",
+        "Entry modes 00, 10, 01, 11 all decode the same stream",
+        "Body $8813-$8823, 17 bytes"
       ]
     },
     {
@@ -7781,7 +7940,7 @@
       "name": "Bank03_Routine_8824",
       "mf": 1,
       "xf": 0,
-      "window": 64,
+      "window": 65,
       "note": "Target of slot 0: programs the $4310 and $4370 DMA register pairs, then RTL at $8864.",
       "evidence": [
         "JMP target of the slot at $03:8000",
@@ -7790,12 +7949,121 @@
     },
     {
       "bank": 3,
+      "address": "0x8865",
+      "kind": "function",
+      "name": "Bank03_Routine_8865",
+      "mf": 1,
+      "xf": 0,
+      "window": 139,
+      "note": "Enters MF=1 XF=0 with LDA #$E4 / STA !>$7F3B50 / LDA #$58 and ends RTS at $88F0 after 62 instructions.",
+      "evidence": [
+        "Entry bytes: A9 E4 8F 50 3B 7F",
+        "MF=1: A9 E4 8F 50 3B 7F is LDA #$E4 / STA $7F3B50; at MF=0 it reads LDA #$8FE4 and branches away at a BVC",
+        "Body $8865-$88EF, 139 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x88F0",
+      "kind": "function",
+      "name": "Bank03_Routine_88F0",
+      "mf": 1,
+      "xf": 0,
+      "window": 60,
+      "note": "Enters MF=1 XF=0 with LDA #$E4 / STA !>$7F0200 / LDA #$8 and ends RTS at $892C after 23 instructions.",
+      "evidence": [
+        "JSR $03:8033 in Bank03_Routine_8028",
+        "JSR $03:8215 in Bank03_Routine_8210",
+        "Entry bytes: A9 E4 8F 00 02 7F",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 hits BRK at $88F3; 01 hits BRK at $88F3; 11 hits BRK at $891D",
+        "Body $88F0-$892B, 60 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x892C",
+      "kind": "function",
+      "name": "Bank03_Routine_892C",
+      "mf": 1,
+      "xf": 0,
+      "window": 439,
+      "note": "Enters MF=1 XF=0 with JSL !>$8003 / LDA #$80 / STA !$2100 and ends RTS at $8AE3 after 173 instructions.",
+      "evidence": [
+        "JSR $03:802B in Bank03_Routine_8028",
+        "Entry bytes: 22 03 80 00 A9 80",
+        "MF=1: only 10 decodes the whole body to $8AE3; MF=0 meets a BRK and XF=1 desyncs at $89B1",
+        "Body $892C-$8AE2, 439 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8AE3",
+      "kind": "function",
+      "name": "Bank03_Routine_8AE3",
+      "mf": 1,
+      "xf": 0,
+      "window": 24,
+      "note": "Enters MF=1 XF=0 with DEC <$69 / BNE $8AFA / LDA #$5 and ends RTS at $8AFB after 12 instructions.",
+      "evidence": [
+        "JSR $03:801E in FUN_008015",
+        "Entry bytes: C6 69 D0 13 A9 05",
+        "MF=1: A9 05 85 69 is LDA #$05 / STA $69; at MF=0 it reads LDA #$8505 / ADC #$5FA6",
+        "Body $8AE3-$8AFA, 24 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8CE8",
+      "kind": "function",
+      "name": "Bank03_Routine_8CE8",
+      "mf": 1,
+      "xf": 0,
+      "window": 12,
+      "note": "Enters MF=1 XF=0 with JSR !$8865 / LDA #$0 / STA !$2121 and ends RTS at $8CF4 after 5 instructions.",
+      "evidence": [
+        "Entry bytes: 20 65 88 A9 00 8D",
+        "MF=1: A9 00 8D 21 21 is LDA #$00 / STA $2121; at MF=0 it reads LDA #$8D00 / AND ($21,X)",
+        "Body $8CE8-$8CF3, 12 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8CF4",
+      "kind": "function",
+      "name": "Bank03_Routine_8CF4",
+      "mf": 0,
+      "xf": 0,
+      "window": 12,
+      "note": "Enters MF=0 XF=0 with LDX #$4000 / STX !$2116 / LDX #$800 and falls through at $8D00 after 4 instructions.",
+      "evidence": [
+        "Entry bytes: A2 00 40 8E 16 21",
+        "MF=0: LDX #$4000 / STX $2116 / LDX #$800 / LDA #$15FF falls into the $8D00 store loop; the XF=1 decodes turn $40 into an RTI",
+        "Body $8CF4-$8CFF, 12 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8D00",
+      "kind": "function",
+      "name": "Bank03_Routine_8D00",
+      "mf": 0,
+      "xf": 0,
+      "window": 7,
+      "note": "Enters MF=0 XF=0 with STA !$2118 / DEX / BNE $8D00 and ends RTS at $8D07 after 4 instructions.",
+      "evidence": [
+        "Entry bytes: 8D 18 21 CA D0 FA",
+        "Entry modes 00, 10, 01, 11 all decode the same stream",
+        "Body $8D00-$8D06, 7 bytes"
+      ]
+    },
+    {
+      "bank": 3,
       "address": "0x8D07",
       "kind": "function",
       "name": "Bank03_Routine_8D07",
-      "mf": 0,
+      "mf": 1,
       "xf": 0,
-      "window": 64,
+      "window": 86,
       "note": "Target of slot 4: LDX #$1F1F / TXS / STZ $120F / JSR $8FE4, then a loop of JSL $00:8003.",
       "evidence": [
         "JMP target of the slot at $03:800C",
@@ -7807,13 +8075,452 @@
       "address": "0x8D63",
       "kind": "function",
       "name": "Bank03_Routine_8D63",
-      "mf": 0,
+      "mf": 1,
       "xf": 0,
-      "window": 64,
+      "window": 325,
       "note": "Target of slot 5: LDX #$1F1F / TXS / JSR $97FE, then a PHX / JSL $00:8003 loop with the handlers at $8F3F-$9D89.",
       "evidence": [
         "JMP target of the slot at $03:800F",
         "MF=0, XF=0: LDX #$1F1F / TXS and a clean PLX / DEX / BNE loop; XF=1 produces a garbage operand"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8EA8",
+      "kind": "function",
+      "name": "Bank03_Routine_8EA8",
+      "mf": 1,
+      "xf": 0,
+      "window": 41,
+      "note": "Enters MF=1 XF=0 with LDA <$7E / CMP #$FF / BEQ $8ED0 and ends RTS at $8ED1 after 21 instructions.",
+      "evidence": [
+        "Entry bytes: A5 7E C9 FF F0 22",
+        "Entry modes 10, 11 all decode the same stream",
+        "Body $8EA8-$8ED0, 41 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8ED1",
+      "kind": "function",
+      "name": "Bank03_Routine_8ED1",
+      "mf": 1,
+      "xf": 0,
+      "window": 110,
+      "note": "Enters MF=1 XF=0 with LDA <$65 / CMP #$FF / BEQ $8ED0 and ends RTS at $8F3F after 56 instructions.",
+      "evidence": [
+        "Entry bytes: A5 65 C9 FF F0 F9",
+        "MF=1: CMP #$FF / BEQ $8ED0 / DEC $62 counter; at MF=0 it reads CMP #$F0FF / SBC $62C6,Y",
+        "Body $8ED1-$8F3E, 110 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8F3F",
+      "kind": "function",
+      "name": "Bank03_Routine_8F3F",
+      "mf": 1,
+      "xf": 0,
+      "window": 31,
+      "note": "Enters MF=1 XF=0 with LDA <$7E / CMP #$FF / BEQ $8F5D and ends RTS at $8F5E after 16 instructions.",
+      "evidence": [
+        "JSR $03:8D72 in Bank03_Routine_8D63",
+        "Entry bytes: A5 7E C9 FF F0 18",
+        "MF=1: CMP #$FF / BEQ / DEC $7E reaches the RTS at $8F5D in 16 instructions; MF=0 desyncs and never terminates",
+        "Body $8F3F-$8F5D, 31 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8F5E",
+      "kind": "label",
+      "name": "Bank03_Shared_8F5E",
+      "mf": 1,
+      "xf": 0,
+      "window": 54,
+      "note": "Shared block for Bank03_Routine_8F94: its $FA-$FD command handlers and the $53/$54 helper sit at $8F5E-$8F93, before the entry point, and only a backward branch from $8F94 reaches them.",
+      "evidence": [
+        "Reached by BEQ $8F5E, $8F68, $8F7D, $8F84 and $8F8C from Bank03_Routine_8F94",
+        "$8F5E: DEC $53 / DEC $54 / LDA $54 / STA $2132 / RTS",
+        "$8F68: INX / LDA $3B113,X / STA $53 / INX / LDA $3B113,X / STA $54 / LDA #$91 / STA $2131 / BRA $8FDD",
+        "Body $8F5E-$8F93, 54 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8F94",
+      "kind": "function",
+      "name": "Bank03_Routine_8F94",
+      "mf": 1,
+      "xf": 0,
+      "window": 80,
+      "note": "Enters MF=1 XF=0 with DEC <$5F / BNE $8FE0 / LDA <$60 and ends RTS at $8FE4 after 38 instructions.",
+      "evidence": [
+        "JSR $03:8D23 in Bank03_Routine_8D07",
+        "Entry bytes: C6 5F D0 48 A5 60",
+        "MF=1: CMP #$FD / BEQ $8F68 dispatch over the text bytes at $3B113; at MF=0 CMP #$F0FD swallows the branch opcode",
+        "Body $8F94-$8FE3, 80 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8FE4",
+      "kind": "function",
+      "name": "Bank03_Routine_8FE4",
+      "mf": 1,
+      "xf": 0,
+      "window": 240,
+      "note": "Enters MF=1 XF=0 with JSL !>$8003 / LDA #$80 / STA !$2100 and ends RTS at $90D4 after 94 instructions.",
+      "evidence": [
+        "JSR $03:8D0E in Bank03_Routine_8D07",
+        "Entry bytes: 22 03 80 00 A9 80",
+        "MF=1: 94 instructions to the RTS at $90D3; MF=0 meets a BRK at $8FED and XF=1 stops on an RTI at $9037",
+        "Body $8FE4-$90D3, 240 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x90D4",
+      "kind": "function",
+      "name": "Bank03_Routine_90D4",
+      "mf": 1,
+      "xf": 0,
+      "window": 38,
+      "note": "Enters MF=1 XF=0 with LDA #$0 / STA !$2121 / LDX #$0 and ends RTS at $90FA after 15 instructions.",
+      "evidence": [
+        "Entry bytes: A9 00 8D 21 21 A2",
+        "MF=1: A9 00 8D 21 21 is LDA #$00 / STA $2121; at MF=0 it reads LDA #$8D00 / AND ($21,X)",
+        "Body $90D4-$90F9, 38 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x90FA",
+      "kind": "function",
+      "name": "Bank03_Routine_90FA",
+      "mf": 1,
+      "xf": 0,
+      "window": 201,
+      "note": "Enters MF=1 XF=0 with JSL !>$8003 / LDA #$80 / STA !$2100 and ends RTS at $91C3 after 79 instructions.",
+      "evidence": [
+        "Entry bytes: 22 03 80 00 A9 80",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 hits BRK at $9101; 01 hits BRK at $9101; 11 hits BRK at $9124",
+        "Body $90FA-$91C2, 201 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x91C3",
+      "kind": "function",
+      "name": "Bank03_Routine_91C3",
+      "mf": 1,
+      "xf": 0,
+      "window": 90,
+      "note": "Enters MF=1 XF=0 with LDA <$5D / BEQ $91F4 / STZ <$5D and ends RTS at $921D after 40 instructions.",
+      "evidence": [
+        "Entry bytes: A5 5D F0 2D 64 5D",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 reaches $92B5 with no terminator; 01 reaches $9225 with no terminator; 11 hits BRK at $91EC",
+        "Body $91C3-$921C, 90 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x921D",
+      "kind": "function",
+      "name": "Bank03_Routine_921D",
+      "mf": 1,
+      "xf": 0,
+      "window": 169,
+      "note": "Enters MF=1 XF=0 with LDA $5D / BEQ $9219 / LDY #$00 and ends RTS at $92C5 after 84 instructions. Its BEQ at $925F reaches an out-of-line tail at $92CC that loops four JSL $00:8003 calls and branches back to $92A2, so the wider 201-byte trace reaches $92E6 with 93 instructions.",
+      "evidence": [
+        "The $9219 exit lands in Bank03_Routine_91C3, whose last instruction is the RTS at $921C",
+        "Reached from Bank03_Routine_91C3 and from the $92C6 stub, which jumps into the body at $92A7",
+        "MF=0 desyncs after 40 instructions on a BRK at $92B4",
+        "Entry bytes: A5 5D F0 F8 A0 00",
+        "Body $921D-$92C5, 169 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x92C6",
+      "kind": "function",
+      "name": "Bank03_Routine_92C6",
+      "mf": 0,
+      "xf": 0,
+      "window": 6,
+      "note": "Enters MF=0 XF=0 with LDY #$00 / JMP $92A7: a two-instruction alternate entry into the middle of Bank03_Routine_921D.",
+      "evidence": [
+        "The JMP target $92A7 is inside Bank03_Routine_921D; MF=0 and MF=1 decode the same two instructions",
+        "Entry bytes: A0 00 00 4C A7 92",
+        "Body $92C6-$92CB, 6 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x92E6",
+      "kind": "function",
+      "name": "Bank03_Routine_92E6",
+      "mf": 0,
+      "xf": 0,
+      "window": 30,
+      "note": "Enters MF=0 XF=0 with REP #$20 / LDA #$30 / STA <$1C and ends RTS at $9304 after 14 instructions.",
+      "evidence": [
+        "Entry bytes: C2 20 A9 30 00 85",
+        "Entry modes 00, 10 all decode the same stream",
+        "Body $92E6-$9303, 30 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9304",
+      "kind": "function",
+      "name": "Bank03_Routine_9304",
+      "mf": 1,
+      "xf": 0,
+      "window": 44,
+      "note": "Enters MF=1 XF=0 with LDA <$2E / BEQ $9327 / DEC <$2E and ends BRA at $9330 after 22 instructions.",
+      "evidence": [
+        "JSR $03:8D2C in Bank03_Routine_8D07",
+        "Entry bytes: A5 2E F0 1F C6 2E",
+        "MF=1: CMP #$FF / BEQ / CMP #$80 counts the $3B18F table down; at MF=0 CMP #$F0FF and ORA $D080C9 are not an instruction sequence",
+        "Body $9304-$932F, 44 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9330",
+      "kind": "function",
+      "name": "Bank03_Routine_9330",
+      "mf": 1,
+      "xf": 0,
+      "window": 66,
+      "note": "Enters MF=1 XF=0 with LDA <$2E / BEQ $9352 / LDA #$32 and ends RTS at $9372 after 28 instructions.",
+      "evidence": [
+        "JSR $03:8D84 in Bank03_Routine_8D63",
+        "JSR $03:9353 in FUN_009330",
+        "Entry bytes: A5 2E F0 1E A9 32",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 hits BRK at $9379; 01 hits BRK at $9358; 11 hits BRK at $9358",
+        "Body $9330-$9371, 66 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9372",
+      "kind": "function",
+      "name": "Bank03_Routine_9372",
+      "mf": 1,
+      "xf": 0,
+      "window": 98,
+      "note": "Enters MF=1 XF=0 with PHA / LDA #$30 / STA <$1C and ends RTS at $93D4 after 50 instructions.",
+      "evidence": [
+        "Entry bytes: 48 A9 30 85 1C A2",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 hits BRK at $9379; 01 hits BRK at $9379; 11 hits BRK at $9379",
+        "Body $9372-$93D3, 98 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x93D4",
+      "kind": "function",
+      "name": "Bank03_Routine_93D4",
+      "mf": 1,
+      "xf": 0,
+      "window": 33,
+      "note": "Enters MF=1 XF=0 with LDA #$30 / STA <$1C / LDX #$0 and ends RTS at $93F5 after 16 instructions.",
+      "evidence": [
+        "JSR $03:8D29 in Bank03_Routine_8D07",
+        "JSR $03:8D81 in Bank03_Routine_8D63",
+        "Entry bytes: A9 30 85 1C A2 00",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 hits BRK at $93DA; 01 hits BRK at $93DA; 11 hits BRK at $93DA",
+        "Body $93D4-$93F4, 33 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x93F5",
+      "kind": "function",
+      "name": "Bank03_Routine_93F5",
+      "mf": 0,
+      "xf": 0,
+      "window": 56,
+      "note": "Enters MF=0 XF=0 with REP #$20 / LDA #$F000 / STA !>$1A00 and ends BRA at $942D after 22 instructions.",
+      "evidence": [
+        "JSR $03:8D7E in Bank03_Routine_8D63",
+        "Entry bytes: C2 20 A9 00 F0 8F",
+        "Entry modes 00, 10 all decode the same stream",
+        "Body $93F5-$942C, 56 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x942D",
+      "kind": "function",
+      "name": "Bank03_Routine_942D",
+      "mf": 0,
+      "xf": 0,
+      "window": 90,
+      "note": "Enters MF=0 XF=0 with LDA <$67 / BNE $9486 / REP #$20 and ends RTS at $9487 after 39 instructions.",
+      "evidence": [
+        "JSR $03:8D26 in Bank03_Routine_8D07",
+        "Entry bytes: A5 67 D0 55 C2 20",
+        "Entry modes 00, 10 all decode the same stream",
+        "Body $942D-$9486, 90 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9487",
+      "kind": "function",
+      "name": "Bank03_Routine_9487",
+      "mf": 1,
+      "xf": 0,
+      "window": 324,
+      "note": "Enters MF=1 XF=0 with LDA !>$7F2B53,X / STA <$1F / LDA !>$7F2B54,X and ends BRA at $95CB after 164 instructions.",
+      "evidence": [
+        "JSR $03:9475 in FUN_00942d",
+        "Entry bytes: BF 53 2B 7F 85 1F",
+        "MF=1: A9 03 85 24 is LDA #$03 / STA $24, then REP #$20; at MF=0 the same bytes read LDA #$8503 / BIT $C2",
+        "Body $9487-$95CA, 324 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x95CB",
+      "kind": "function",
+      "name": "Bank03_Routine_95CB",
+      "mf": 1,
+      "xf": 0,
+      "window": 132,
+      "note": "Enters MF=1 XF=0 with LDA !>$7F2B50,X / DEC A / STA !>$7F2B50,X and ends RTS at $964F after 59 instructions.",
+      "evidence": [
+        "Entry bytes: BF 50 2B 7F 3A 9F",
+        "Entry modes 10, 11 all decode the same stream",
+        "Body $95CB-$964E, 132 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x964F",
+      "kind": "function",
+      "name": "Bank03_Routine_964F",
+      "mf": 0,
+      "xf": 0,
+      "window": 57,
+      "note": "Enters MF=0 XF=0 with LDY #$0D / REP #$20 / AND #$00FF and ends RTS at $9687 after 27 instructions.",
+      "evidence": [
+        "Entry modes 00 and 10 decode the same stream; XF=1 desyncs at $9653",
+        "Entry bytes: A0 0D 00 C2 20 29",
+        "Body $964F-$9687, 57 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9688",
+      "kind": "function",
+      "name": "Bank03_Routine_9688",
+      "mf": 1,
+      "xf": 0,
+      "window": 103,
+      "note": "Enters MF=1 XF=0 with LDA <$6B / CMP #$FF / BEQ $96E6 and ends BRA at $96EF after 53 instructions.",
+      "evidence": [
+        "JSR $03:8D7B in Bank03_Routine_8D63",
+        "Entry bytes: A5 6B C9 FF F0 58",
+        "MF=1: 53 instructions with CMP #$FF / BEQ and a BRA loop; at MF=0 the body is 8 instructions and ends on CMP #$F0FF / CLI",
+        "Body $9688-$96EE, 103 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x96EF",
+      "kind": "function",
+      "name": "Bank03_Routine_96EF",
+      "mf": 1,
+      "xf": 0,
+      "window": 48,
+      "note": "Enters MF=1 XF=0 with LDA <$6A / CMP #$FF / BEQ $971E and ends RTS at $971F after 23 instructions.",
+      "evidence": [
+        "JSR $03:8D75 in Bank03_Routine_8D63",
+        "Entry bytes: A5 6A C9 FF F0 29",
+        "MF=1: CMP #$FF / BEQ / DEC $6A; at MF=0 the immediate grows to #$6AC6 and the loop disappears",
+        "Body $96EF-$971E, 48 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x971F",
+      "kind": "function",
+      "name": "Bank03_Routine_971F",
+      "mf": 1,
+      "xf": 0,
+      "window": 53,
+      "note": "Enters MF=1 XF=0 with LDX <$7C / DEX / STX <$7C and ends RTS at $9754 after 27 instructions.",
+      "evidence": [
+        "JSR $03:8D78 in Bank03_Routine_8D63",
+        "Entry bytes: A6 7C CA 86 7C D0",
+        "MF=1: CMP #$FF / BEQ / DEC $69; at MF=0 it reads CMP #$F0FF / BIT $C6 / ADC #$20D0",
+        "Body $971F-$9753, 53 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9754",
+      "kind": "function",
+      "name": "Bank03_Routine_9754",
+      "mf": 1,
+      "xf": 0,
+      "window": 86,
+      "note": "Enters MF=1 XF=0 with LDA #$4 / STA <$5E / LDX #$1A0 and ends RTS at $97AA after 47 instructions.",
+      "evidence": [
+        "JSR $03:9747 in FUN_00971f",
+        "Entry bytes: A9 04 85 5E A2 A0",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 hits BRK at $975F; 01 hits BRK at $975F; 11 hits BRK at $975F",
+        "Body $9754-$97A9, 86 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x97AA",
+      "kind": "function",
+      "name": "Bank03_Routine_97AA",
+      "mf": 0,
+      "xf": 0,
+      "window": 41,
+      "note": "Enters MF=0 XF=0 with LDY <$3E / STZ <$5D / JSR !$97D3 and ends RTS at $97D3 after 22 instructions.",
+      "evidence": [
+        "Entry bytes: A4 3E 64 5D 20 D3",
+        "Entry modes 00, 10, 01, 11 all decode the same stream",
+        "Body $97AA-$97D2, 41 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x97D3",
+      "kind": "function",
+      "name": "Bank03_Routine_97D3",
+      "mf": 1,
+      "xf": 0,
+      "window": 43,
+      "note": "Enters MF=1 XF=0 with LDA !>$3B59D,X / SEC / SBC <$4B and ends RTS at $97FE after 22 instructions.",
+      "evidence": [
+        "Entry bytes: BF 9D B5 03 38 E5",
+        "MF=1: A9 30 05 38 is LDA #$30 / ORA $38, then STA $1A00,Y writes one text byte; at MF=0 the same bytes read LDA #$0530 followed by a pointless SEC before the store",
+        "Body $97D3-$97FD, 43 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x97FE",
+      "kind": "function",
+      "name": "Bank03_Routine_97FE",
+      "mf": 1,
+      "xf": 0,
+      "window": 463,
+      "note": "Enters MF=1 XF=0 with JSL !>$8003 / LDA #$80 / STA !$2100 and ends RTS at $99CD after 182 instructions.",
+      "evidence": [
+        "JSR $03:8D67 in Bank03_Routine_8D63",
+        "Entry bytes: 22 03 80 00 A9 80",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 hits BRK at $9805; 01 hits BRK at $9805; 11 hits BRK at $988F",
+        "Body $97FE-$99CC, 463 bytes"
       ]
     },
     {
@@ -7823,7 +8530,7 @@
       "name": "Bank03_Routine_99CD",
       "mf": 1,
       "xf": 0,
-      "window": 48,
+      "window": 33,
       "note": "Target of slot 3: the same $4310 DMA setup as $8824, then RTL at $99ED.",
       "evidence": [
         "JMP target of the slot at $03:8009",
@@ -7837,11 +8544,208 @@
       "name": "Bank03_Routine_9A6E",
       "mf": 1,
       "xf": 0,
-      "window": 48,
+      "window": 33,
       "note": "Target of slot 6: $4310 DMA setup with source $40/$32, then RTL at $9A8E.",
       "evidence": [
         "JMP target of the slot at $03:8012",
         "Ends in RTL at $9A8E"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9A8F",
+      "kind": "function",
+      "name": "Bank03_Routine_9A8F",
+      "mf": 1,
+      "xf": 0,
+      "window": 295,
+      "note": "Enters MF=1 XF=0 with JSL !>$8003 / LDA #$80 / STA !$2100 and ends RTS at $9BB6 after 120 instructions.",
+      "evidence": [
+        "Entry bytes: 22 03 80 00 A9 80",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 hits BRK at $9A96; 01 hits BRK at $9A96; 11 hits BRK at $9ACF",
+        "Body $9A8F-$9BB5, 295 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9BC3",
+      "kind": "function",
+      "name": "Bank03_Routine_9BC3",
+      "mf": 0,
+      "xf": 0,
+      "window": 30,
+      "note": "Enters MF=0 XF=0 with LDX #$5100 / STX !$2116 / LDX #$0 and ends RTS at $9BE1 after 12 instructions.",
+      "evidence": [
+        "Entry bytes: A2 00 51 8E 16 21",
+        "Only MF=0 XF=0 decodes the body without BRK/COP: 10 hits BRK at $9BD4; 01 hits BRK at $9BCB; 11 hits BRK at $9BCB",
+        "Body $9BC3-$9BE0, 30 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9BE1",
+      "kind": "function",
+      "name": "Bank03_Routine_9BE1",
+      "mf": 1,
+      "xf": 0,
+      "window": 58,
+      "note": "Enters MF=1 XF=0 with LDX #$2000 / STX !$2116 / LDX #$0 and ends RTS at $9C1B after 25 instructions.",
+      "evidence": [
+        "Entry bytes: A2 00 20 8E 16 21",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 hits BRK at $9C00; 01 hits BRK at $9BE8; 11 hits BRK at $9BE8",
+        "Body $9BE1-$9C1A, 58 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9C1B",
+      "kind": "function",
+      "name": "Bank03_Routine_9C1B",
+      "mf": 0,
+      "xf": 0,
+      "window": 6,
+      "note": "Enters MF=0 XF=0 with STA $2122 / STA $2122 and falls through into Bank03_Routine_9C21 at $9C21.",
+      "evidence": [
+        "A two-store alternate entry in the $9C1B-$9C2D store chain that ends at the RTS in Bank03_Routine_9C27",
+        "Entry bytes: 8D 22 21 8D 22 21",
+        "Body $9C1B-$9C20, 6 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9C21",
+      "kind": "function",
+      "name": "Bank03_Routine_9C21",
+      "mf": 0,
+      "xf": 0,
+      "window": 6,
+      "note": "Enters MF=0 XF=0 with STA !$2122 / STA !$2122 and falls through at $9C27 after 2 instructions.",
+      "evidence": [
+        "Entry bytes: 8D 22 21 8D 22 21",
+        "Entry modes 00, 10, 01, 11 all decode the same stream",
+        "Body $9C21-$9C26, 6 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9C27",
+      "kind": "function",
+      "name": "Bank03_Routine_9C27",
+      "mf": 0,
+      "xf": 0,
+      "window": 7,
+      "note": "Enters MF=0 XF=0 with STA !$2122 / STA !$2122 / RTS and ends RTS at $9C2E after 3 instructions.",
+      "evidence": [
+        "Entry bytes: 8D 22 21 8D 22 21",
+        "Entry modes 00, 10, 01, 11 all decode the same stream",
+        "Body $9C27-$9C2D, 7 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9C2E",
+      "kind": "function",
+      "name": "Bank03_Routine_9C2E",
+      "mf": 0,
+      "xf": 0,
+      "window": 47,
+      "note": "Enters MF=0 XF=0 with LDX #$0 / STX !$2116 / LDX #$0 and ends RTS at $9C5D after 19 instructions.",
+      "evidence": [
+        "Entry bytes: A2 00 00 8E 16 21",
+        "Entry modes 00, 10 all decode the same stream",
+        "Body $9C2E-$9C5C, 47 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9C5D",
+      "kind": "function",
+      "name": "Bank03_Routine_9C5D",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "Enters MF=0 XF=0 with STY !$2116 / STA <$41 / LDA #$6 and ends RTS at $9C8D after 25 instructions.",
+      "evidence": [
+        "Entry bytes: 8C 16 21 85 41 A9",
+        "Only MF=0 XF=0 decodes the body without BRK/COP: 10 hits BRK at $9C64; 01 hits BRK at $9C69; 11 hits BRK at $9C64",
+        "Body $9C5D-$9C8C, 48 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9C8D",
+      "kind": "function",
+      "name": "Bank03_Routine_9C8D",
+      "mf": 1,
+      "xf": 0,
+      "window": 74,
+      "note": "Enters MF=1 XF=0 with LDA #$0 / STA !$2121 / LDX #$0 and ends RTS at $9CD7 after 36 instructions.",
+      "evidence": [
+        "Entry bytes: A9 00 8D 21 21 A2",
+        "MF=1: A9 00 8D 21 21 is LDA #$00 / STA $2121; at MF=0 it reads LDA #$8D00 / AND ($21,X)",
+        "Body $9C8D-$9CD6, 74 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9CD7",
+      "kind": "function",
+      "name": "Bank03_Routine_9CD7",
+      "mf": 1,
+      "xf": 0,
+      "window": 178,
+      "note": "Enters MF=1 XF=0 with LDA <$7D / CMP #$FF / BEQ $9CF4 and ends RTS at $9D89 after 81 instructions.",
+      "evidence": [
+        "Entry bytes: A5 7D C9 FF F0 17",
+        "MF=1: CMP #$FF / BEQ $9CF4 / DEC $7D counter; at MF=0 it reads CMP #$F0FF / ORA [$C6],Y",
+        "Body $9CD7-$9D88, 178 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9D89",
+      "kind": "function",
+      "name": "Bank03_Routine_9D89",
+      "mf": 1,
+      "xf": 0,
+      "window": 55,
+      "note": "Enters MF=1 XF=0 with LDY #$0 / LDX #$0 / LDA !>$7F0B48,X and ends RTS at $9DC0 after 25 instructions.",
+      "evidence": [
+        "JSR $03:8D87 in Bank03_Routine_8D63",
+        "Entry bytes: A0 00 00 A2 00 00",
+        "MF=1: CMP #$FF / BEQ / DEC A walks the $7F0B48 queue; at MF=0 it reads CMP #$F0FF / TRB $3A",
+        "Body $9D89-$9DBF, 55 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9DC0",
+      "kind": "function",
+      "name": "Bank03_Routine_9DC0",
+      "mf": 0,
+      "xf": 0,
+      "window": 32,
+      "note": "Enters MF=0 XF=0 with PHX / REP #$20 / LDA !>$7F0B4A,X and ends RTS at $9DE0 after 20 instructions.",
+      "evidence": [
+        "JSR $03:9DA6 in FUN_009d89",
+        "Entry bytes: DA C2 20 BF 4A 0B",
+        "Entry modes 00, 10, 01, 11 all decode the same stream",
+        "Body $9DC0-$9DDF, 32 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x9DE0",
+      "kind": "function",
+      "name": "Bank03_Routine_9DE0",
+      "mf": 0,
+      "xf": 0,
+      "window": 19,
+      "note": "Enters MF=0 XF=0 with LDY #$28 / LDX #$0 / LDA !>$3B000,X and ends RTS at $9DF3 after 8 instructions.",
+      "evidence": [
+        "Entry bytes: A0 28 00 A2 00 00",
+        "Entry modes 00, 10 all decode the same stream",
+        "Body $9DE0-$9DF2, 19 bytes"
       ]
     },
     {
@@ -7851,11 +8755,93 @@
       "name": "Bank03_Slot_B800",
       "mf": 0,
       "xf": 0,
-      "window": 4,
+      "window": 3,
       "note": "One-instruction jump at the base of a bank-3 dispatch run: 4C 24 B8 is JMP $B824, followed by 4C 06 B8 (JMP $B806). Calling it forwards to $B824.",
       "evidence": [
         "JSL $03:B800 at $09F50B, inside bank 9 code indexed this pass",
         "Entry bytes: 4C 24 B8"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB83D",
+      "kind": "function",
+      "name": "Bank03_Routine_B83D",
+      "mf": 1,
+      "xf": 0,
+      "window": 42,
+      "note": "Enters MF=1 XF=0 with STZ !$16CE / LDA #$F0 / STA !>$7F5351 and ends RTS at $B867 after 16 instructions.",
+      "evidence": [
+        "JSR $03:B867 in FUN_00b867",
+        "JSR $03:B987 in Bank03_Routine_B980",
+        "Entry bytes: 9C CE 16 A9 F0 8F",
+        "MF=1: A9 F0 8F 51 53 7F is LDA #$F0 / STA $7F5351; at MF=0 it reads LDA #$8FF0 and leaves the body at a BVC to $B89E",
+        "Body $B83D-$B866, 42 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB867",
+      "kind": "function",
+      "name": "Bank03_Routine_B867",
+      "mf": 0,
+      "xf": 0,
+      "window": 60,
+      "note": "Enters MF=0 XF=0 with JSR !$B83D / LDA !$119D / STA <$1C and ends RTS at $B8A3 after 30 instructions.",
+      "evidence": [
+        "JSR $03:BBD0 in Bank03_Routine_BB3E",
+        "Entry bytes: 20 3D B8 AD 9D 11",
+        "Entry modes 00, 10 all decode the same stream",
+        "Body $B867-$B8A2, 60 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB8A3",
+      "kind": "function",
+      "name": "Bank03_Routine_B8A3",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "Enters MF=0 XF=0 with LDA !>$7F606C,X / AND #$1F1F / SEC and ends RTS at $B8D3 after 24 instructions.",
+      "evidence": [
+        "JSR $03:B88D in FUN_00b867",
+        "Entry bytes: BF 6C 60 7F 29 1F",
+        "Entry modes 00, 01 all decode the same stream",
+        "Body $B8A3-$B8D2, 48 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB8D3",
+      "kind": "function",
+      "name": "Bank03_Routine_B8D3",
+      "mf": 1,
+      "xf": 0,
+      "window": 27,
+      "note": "Enters MF=1 XF=0 with LDA #$7F / STA <$2A / PHY and ends RTS at $B8EE after 15 instructions.",
+      "evidence": [
+        "JSR $03:B8CD in FUN_00b8a3",
+        "Entry bytes: A9 7F 85 2A 5A 5A",
+        "MF=1/XF=0: A9 7F 85 2A is LDA #$7F / STA $2A, and A0 50 53 is LDY #$5350, the $7F:5350 text base the body then indexes; MF=0 reads LDA #$857F / ROL A and XF=1 turns the high byte of the pointer into an operand",
+        "Body $B8D3-$B8ED, 27 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB8EE",
+      "kind": "function",
+      "name": "Bank03_Routine_B8EE",
+      "mf": 1,
+      "xf": 0,
+      "window": 50,
+      "note": "Enters MF=1 XF=0 with LDA #$4 / STA <$2B / LDA !>$3B940,X and ends RTS at $B920 after 27 instructions.",
+      "evidence": [
+        "JSR $03:B8DF in FUN_00b8d3",
+        "JSR $03:B8E9 in FUN_00b8d3",
+        "Entry bytes: A9 04 85 2B BF 40",
+        "MF=1: A9 04 85 2B is LDA #$04 / STA $2B; at MF=0 it reads LDA #$8504 / PLD",
+        "Body $B8EE-$B91F, 50 bytes"
       ]
     },
     {
@@ -7865,7 +8851,7 @@
       "name": "Bank03_Routine_B980",
       "mf": 1,
       "xf": 0,
-      "window": 64,
+      "window": 49,
       "note": "VRAM upload. LDX #$6000, JSL $00:CAC5, JSR $B83D, sets $16CD and $2115, then copies $A0 words from $15F0C0 to $2118 in a REP #$20 loop and returns through SEP #$20 / RTL.",
       "evidence": [
         "JSL $03:B980 at $00:9442, from slot $9827's wrapper",
@@ -7880,7 +8866,7 @@
       "name": "Bank03_Routine_B9B1",
       "mf": 0,
       "xf": 0,
-      "window": 48,
+      "window": 186,
       "note": "Sets both widths itself (REP #$10 / SEP #$20), points D at $1200, clears $16CD, calls $BC41 and seeds the 16-bit loop variables $28, $1C, $55 and $57.",
       "evidence": [
         "JSL $03:B9B1 at $00:941F, from slot $9821's wrapper",
@@ -7890,17 +8876,120 @@
     },
     {
       "bank": 3,
+      "address": "0xBA6B",
+      "kind": "function",
+      "name": "Bank03_Routine_BA6B",
+      "mf": 1,
+      "xf": 0,
+      "window": 80,
+      "note": "Enters MF=1 XF=0 with LDX <$28 / CPX #$0 / BEQ $BABA and ends RTS at $BABB after 40 instructions.",
+      "evidence": [
+        "JSR $03:BA4A in Bank03_Routine_B9B1",
+        "JSR $03:BBB8 in Bank03_Routine_BB3E",
+        "Entry bytes: A6 28 E0 00 00 F0",
+        "Only MF=1 XF=0 decodes the body without BRK/COP: 00 hits BRK at $BA75; 01 hits BRK at $BA6F; 11 hits BRK at $BA6F",
+        "Body $BA6B-$BABA, 80 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xBACB",
+      "kind": "function",
+      "name": "Bank03_Routine_BACB",
+      "mf": 0,
+      "xf": 0,
+      "window": 76,
+      "note": "Enters MF=0 XF=0 with PHA / TXA / JSL !>$980F and ends RTS at $BB17 after 42 instructions.",
+      "evidence": [
+        "JSR $03:BA00 in Bank03_Routine_B9B1",
+        "JSR $03:BA38 in Bank03_Routine_B9B1",
+        "Entry bytes: 48 8A 22 0F 98 00",
+        "MF=0: 29 1F 1F is AND #$1F1F, then three ASL A shift the packed pair and SEP #$20 returns to 8-bit; at MF=1 the second 1F becomes ORA $0A0A0A,X, an address outside the work RAM",
+        "Body $BACB-$BB16, 76 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xBB17",
+      "kind": "function",
+      "name": "Bank03_Routine_BB17",
+      "mf": 1,
+      "xf": 0,
+      "window": 39,
+      "note": "Enters MF=1 XF=0 with PHA / LDA <$20 / CMP #$D9 and ends RTS at $BB3E after 21 instructions.",
+      "evidence": [
+        "JSR $03:BAFE in FUN_00bacb",
+        "JSR $03:BC1D in FUN_00bbdc",
+        "JSR $03:BC29 in FUN_00bbdc",
+        "Entry bytes: 48 A5 20 C9 D9 90",
+        "MF=1: CMP #$D9 / BCC / LDA #$D8 tests two 8-bit text codes; at MF=0 it reads CMP #$90D9 / TSB $A9",
+        "Body $BB17-$BB3D, 39 bytes"
+      ]
+    },
+    {
+      "bank": 3,
       "address": "0xBB3E",
       "kind": "function",
       "name": "Bank03_Routine_BB3E",
       "mf": 0,
       "xf": 0,
-      "window": 48,
+      "window": 158,
       "note": "Same setup as $B9B1 with a different counter: sets both widths, points D at $1200, clears $16CD, calls $BC41, stores $3C in $2B, then seeds $28, $1C, $55 and $57.",
       "evidence": [
         "JSL $03:BB3E at $00:942D, from slot $9824's wrapper",
         "Entry bytes: C2 10 E2 20 A9 00 48",
         "$BB3D is the RTS of the routine before it, so the boundary is clean"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xBBDC",
+      "kind": "function",
+      "name": "Bank03_Routine_BBDC",
+      "mf": 0,
+      "xf": 0,
+      "window": 101,
+      "note": "Enters MF=0 XF=0 with AND #$1F1F / ASL A / ASL A and ends RTS at $BC41 after 56 instructions.",
+      "evidence": [
+        "JSR $03:BB7E in Bank03_Routine_BB3E",
+        "JSR $03:BBA3 in Bank03_Routine_BB3E",
+        "Entry bytes: 29 1F 1F 0A 0A 0A",
+        "Entry modes 00, 01 all decode the same stream",
+        "Body $BBDC-$BC40, 101 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xBC41",
+      "kind": "function",
+      "name": "Bank03_Routine_BC41",
+      "mf": 1,
+      "xf": 0,
+      "window": 27,
+      "note": "Enters MF=1 XF=0 with JSL !>$8003 / LDA #$E0 / STA !$2121 and ends RTS at $BC5C after 11 instructions.",
+      "evidence": [
+        "JSR $03:B9C1 in Bank03_Routine_B9B1",
+        "JSR $03:BB4E in Bank03_Routine_BB3E",
+        "Entry bytes: 22 03 80 00 A9 E0",
+        "MF=1: A9 E0 8D 21 21 is LDA #$E0 / STA $2121; at MF=0 it reads LDA #$8DE0 / AND ($21,X)",
+        "Body $BC41-$BC5B, 27 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xBC5C",
+      "kind": "function",
+      "name": "Bank03_Routine_BC5C",
+      "mf": 1,
+      "xf": 0,
+      "window": 27,
+      "note": "Enters MF=1 XF=0 with JSL !>$8003 / LDA #$F0 / STA !$2121 and ends RTS at $BC77 after 11 instructions.",
+      "evidence": [
+        "JSR $03:BA67 in Bank03_Routine_B9B1",
+        "JSR $03:BBD3 in Bank03_Routine_BB3E",
+        "Entry bytes: 22 03 80 00 A9 F0",
+        "MF=1: A9 F0 8D 21 21 is LDA #$F0 / STA $2121; at MF=0 it reads LDA #$8DF0 / AND ($21,X)",
+        "Body $BC5C-$BC76, 27 bytes"
       ]
     },
     {
@@ -7925,12 +9014,44 @@
       "name": "Bank04_Routine_8139",
       "mf": 0,
       "xf": 0,
-      "window": 64,
+      "window": 790,
       "note": "Sets both widths itself (REP #$20 / REP #$10 / SEP #$20), switches DBR to 4, points D at $1700, then reads $00 and dispatches on it. Reached only through the $8004 thunk.",
       "evidence": [
         "JSR $8139 at $04:8004",
         "Entry bytes: 8B 0B 08 C2 20 C2 10",
         "The $8008 routine shares the same prologue and stores $04 in DBR too"
+      ]
+    },
+    {
+      "bank": 4,
+      "address": "0x8545",
+      "kind": "function",
+      "name": "Bank04_Routine_8545",
+      "mf": 0,
+      "xf": 0,
+      "window": 46,
+      "note": "Enters MF=0 XF=0 with SEP #$20 / LDA <$3 / STA !$2143 and ends JMP at $8573 after 19 instructions.",
+      "evidence": [
+        "Entry bytes: E2 20 A5 03 8D 43",
+        "Entry modes 00, 10, 01, 11 all decode the same stream",
+        "Body $8545-$8572, 46 bytes"
+      ]
+    },
+    {
+      "bank": 4,
+      "address": "0x85B5",
+      "kind": "function",
+      "name": "Bank04_Routine_85B5",
+      "mf": 0,
+      "xf": 0,
+      "window": 77,
+      "note": "Enters MF=0 XF=0 with PHP / PHX / LDX #$0 and ends RTS at $8602 after 37 instructions.",
+      "evidence": [
+        "JSR $04:81F8 in Bank04_Routine_8139",
+        "JSR $04:83CE in Bank04_Routine_8139",
+        "Entry bytes: 08 DA A2 00 00 C2",
+        "Entry modes 00, 10 all decode the same stream",
+        "Body $85B5-$8601, 77 bytes"
       ]
     },
     {
@@ -8961,6 +10082,197 @@
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $F540-$F55C, 29 bytes, ends RTS"
       ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDDC1",
+      "kind": "function",
+      "name": "EventExecute_Dispatch",
+      "mf": 1,
+      "xf": 0,
+      "window": 40,
+      "note": "Second dispatch: reads the same command byte, masks the opcode with $1F, shifts it once and jumps through the table at $E018. Opcodes $00 and $0A jump here after they set $1649/$164B/$164C.",
+      "evidence": [
+        "Bytes A7 6F / 29 1F / 0A / 85 1C / 64 1D / A6 1C / 7C 18 E0",
+        "Table $E018 entries: $E17D, $E18F, $E223, $E274, $E291, $E2AE, $E2CA, $E2E6, $E307, $E323",
+        "Targets of JMP $DDC1 in $DF02 (opcode $00) and $DEBA (opcode $0A)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDDE9",
+      "kind": "function",
+      "name": "EventOp_0B_MirrorLowToHigh",
+      "mf": 1,
+      "xf": 0,
+      "window": 41,
+      "note": "Opcode $0B. Copies 128 bytes from $7F0000+operand to $7F0080+operand, then re-enters the step routine.",
+      "evidence": [
+        "Table $DDCF slot 11 holds $DDE9",
+        "Bytes A9 00 85 22 / BF 00 00 7F / 9F 80 00 7F loop over X",
+        "Ends JMP $DDA2 at $DE0F"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDE12",
+      "kind": "function",
+      "name": "EventOp_0C_MirrorHighToLow",
+      "mf": 1,
+      "xf": 0,
+      "window": 41,
+      "note": "Opcode $0C. Copies 128 bytes from $7F0080+operand to $7F0000+operand, then re-enters the step routine.",
+      "evidence": [
+        "Table $DDCF slot 12 holds $DE12",
+        "Bytes BF 80 00 7F / 9F 00 00 7F loop over X",
+        "Ends JMP $DDA2 at $DE38"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDEBA",
+      "kind": "function",
+      "name": "EventOp_0A_CopyBlock",
+      "mf": 1,
+      "xf": 0,
+      "window": 72,
+      "note": "Opcode $0A. Reads a destination, sets $164B=$7F and $164C to the encoded operand count, then jumps to the execute dispatch at $DDC1.",
+      "evidence": [
+        "Table $DDCF slot 10 holds $DEBA",
+        "Bytes A9 00 8D 4D 16 / A7 6F / 2A 2A 2A 2A / 29 07 / 85 22 / C9 03 / 90 19 ...",
+        "Bytes A9 7F 8D 4B 16 / A5 22 8D 4C 16 / 4C C1 DD"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDF4A",
+      "kind": "function",
+      "name": "EventOp_01_SetExecuteFlag",
+      "mf": 1,
+      "xf": 0,
+      "window": 8,
+      "note": "Opcode $01. Sets $164D=1 and jumps straight to the execute handler at $E17D, bypassing the $E018 table.",
+      "evidence": [
+        "Table $DDCF slot 1 holds $DF4A",
+        "Bytes A9 01 8D 4D 16 4C 7D E1"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDF52",
+      "kind": "function",
+      "name": "EventOp_09_JumpScriptTable",
+      "mf": 1,
+      "xf": 0,
+      "window": 28,
+      "note": "Opcode $09. Reads a 16-bit index, loads a 16-bit target from $1D:1300+index and enters the push/jump path at $DF7C.",
+      "evidence": [
+        "Table $DDCF slot 9 holds $DF52",
+        "Bytes A9 13 85 23 / A9 1D 85 24 / C2 20 A7 22 85 22 E2 20 / 80 0E to $DF7C",
+        "Target $1D:13xx is the same page the opcode $07/$08 pointer uses"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDF6E",
+      "kind": "function",
+      "name": "EventOp_05_CallScriptLocal",
+      "mf": 1,
+      "xf": 0,
+      "window": 61,
+      "note": "Opcode $05. Reads a 16-bit target, advances twice, pushes the current read pointer on the $1658 stack and jumps to the target. The intra-bank script call.",
+      "evidence": [
+        "Table $DDCF slot 5 holds $DF6E",
+        "Bytes 20 CE E4 / C2 20 A7 6F 85 22 E2 20 / 20 D5 E4, then the push block at $DF7C",
+        "Ends LDX $22 / STX $6F / JMP $DDA2 at $DFA4"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDFAB",
+      "kind": "function",
+      "name": "EventOp_06_ReturnScript",
+      "mf": 1,
+      "xf": 0,
+      "window": 27,
+      "note": "Opcode $06. Pops the two-byte return address from $1658 into $6F and re-enters the step routine.",
+      "evidence": [
+        "Table $DDCF slot 6 holds $DFAB",
+        "Bytes 64 6B / AE 58 16 / CA / 86 69 / ... / 4C A2 DD"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDFC6",
+      "kind": "function",
+      "name": "EventOp_02_JumpScript",
+      "mf": 1,
+      "xf": 0,
+      "window": 14,
+      "note": "Opcode $02. Reads a 16-bit pointer with REP #$20 / LDA [$6F], stores it in $6F and re-enters the step routine. The script GOTO.",
+      "evidence": [
+        "Table $DDCF slot 2 holds $DFC6",
+        "Bytes 20 CE E4 / C2 20 / A7 6F / 85 6F / E2 20 / 4C A2 DD"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDFD4",
+      "kind": "function",
+      "name": "EventOp_03_CallScript",
+      "mf": 1,
+      "xf": 0,
+      "window": 51,
+      "note": "Opcode $03. Stores a 16-bit address at $16B3 and a bank byte at $16B5, builds 22 xx xx xx 60 at $16B2-$16B6 and JSRs it. The script CALL and the only opcode that reaches code outside the interpreter.",
+      "evidence": [
+        "Table $DDCF slot 3 holds $DFD4",
+        "Bytes 8D B3 16 / 8D B5 16 / A9 22 8D B2 16 / A9 60 8D B6 16 / 20 B2 16",
+        "Runtime: execution breakpoint on $16B2 hit 6 times in 600 battle frames"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xE00A",
+      "kind": "function",
+      "name": "EventOp_04_SetOperandBank",
+      "mf": 1,
+      "xf": 0,
+      "window": 14,
+      "note": "Opcode $04. Stores one byte in $1648, advances twice and re-enters the step routine. $1648 is the bank byte of the opcode $07/$08 pointer.",
+      "evidence": [
+        "Table $DDCF slot 4 holds $E00A",
+        "Bytes 20 CE E4 / A7 6F / 8D 48 16 / 20 CE E4 / 4C A2 DD"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xE42A",
+      "kind": "function",
+      "name": "EventOperand_Decode",
+      "mf": 1,
+      "xf": 0,
+      "window": 127,
+      "note": "Shared operand decoder called by the execute table entries. Reads the command byte, derives the operand count from bits 7-5, stages the address in $1651 and the bank or count in $1653, and returns; $E48F and the tail at $E499 handle the short forms.",
+      "evidence": [
+        "JSR $E42A in EventExecute_Entry_00",
+        "Bytes A7 6F / 20 CE E4 / 2A 2A 2A 2A / 29 07 / 85 22 / C9 05 / D0 03 / 4C B8 E4 / C9 06 / D0 03 / 4C A9 E4 / C9 07 / F0 50",
+        "Trace mode MF=1 XF=0: 60 instructions, body $E42A-$E4A8, ends RTS at $E4A8",
+        "Declared MF=1 (8-bit accumulator); MF=0 turns 29 07 85 into a 3-byte AND and invents a JSL at $E436"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xE17D",
+      "kind": "function",
+      "name": "EventExecute_Entry_00",
+      "mf": 1,
+      "xf": 0,
+      "window": 18,
+      "note": "Entry 0 of the $E018 execute table and the direct target of opcode $01. Moves the staged operand pointer at $1651 into $164E and $1653 into $1650, then jumps to the execute dispatch at $DDC1.",
+      "evidence": [
+        "Bytes 20 2A E4 / AE 51 16 / 8E 4E 16 / AD 53 16 / 8D 50 16 / 4C C1 DD",
+        "Target of JMP $E17D in EventOp_01_SetExecuteFlag"
+      ]
     }
   ],
   "runtime": [
@@ -8970,7 +10282,7 @@
       "address": "0x16B2",
       "name": "ScriptCallStub",
       "writtenBy": "0x00DFD4",
-      "note": "Five bytes of work RAM that the script interpreter rebuilds for every CALL opcode: 22 <lo> <hi> <bank> 60, i.e. JSL <address from the script stream> / RTS. The handler is $00:DFD4, opcode 3 in the 16-entry jump table at $DDCF that the interpreter reaches through LDA [$6F] / AND #$1F / ASL / JMP ($DDCF,X). It loads a word from the script pointer into $16B3, the next byte into $16B5, stores $22 at $16B2 and $60 at $16B6, then JSR $16B2 at $00:DFFB after pushing P, B, D, A, X and Y. It is not boot-installed code and it has no ROM address, so it cannot be an index entry; the JSR that reaches it is recorded as a runtime edge.",
+      "note": "Five bytes of work RAM that the script interpreter rebuilds for every CALL opcode: 22 <lo> <hi> <bank> 60, i.e. JSL <address from the script stream> / RTS. The handler is $00:DFD4, opcode 3 in the 13-entry jump table at $DDCF that the interpreter reaches through LDA [$6F] / AND #$1F / ASL / JMP ($DDCF,X). It loads a word from the script pointer into $16B3, the next byte into $16B5, stores $22 at $16B2 and $60 at $16B6, then JSR $16B2 at $00:DFFB after pushing P, B, D, A, X and Y. It is not boot-installed code and it has no ROM address, so it cannot be an index entry; the JSR that reaches it is recorded as a runtime edge.",
       "evidence": [
         "Write logs over $16B2-$16B6 for 900 frames after reset: 55 writes, every one from the handler at $00:DFD4-$00:DFF5, always the same five bytes in the order $16B3, $16B4, $16B5, $16B2, $16B6",
         "Observed targets, read from the script stream: $02:8030, $02:8020 (bank-2 JSR/RTL thunk grid) and $00:9818, $9821, $9824 (bank-0 JMP slots)",

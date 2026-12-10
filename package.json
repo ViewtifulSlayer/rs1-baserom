@@ -23,6 +23,7 @@
     "modules": "node src/cli.mjs modules",
     "characters:discover": "node src/cli.mjs characters discover",
     "characters:dump": "node src/cli.mjs characters dump",
+    "dump": "node src/cli.mjs dump --target=jp",
     "text:verify": "node src/cli.mjs text verify",
     "text:verify:write": "node src/cli.mjs text verify --write",
     "index:tigers": "node src/cli.mjs index:tigers",

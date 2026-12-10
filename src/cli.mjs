@@ -8,6 +8,7 @@ import { runBuild } from './commands/build.mjs';
 import { runParity } from './commands/parity.mjs';
 import { runModules } from './commands/modules.mjs';
 import { runCharacters } from './commands/characters.mjs';
+import { runDump } from './commands/dump.mjs';
 import { runText } from './commands/text.mjs';
 import { runTigers } from './commands/tigers.mjs';
 import { runInventory } from './commands/inventory.mjs';
@@ -31,6 +32,7 @@ Commands:
   modules              List module contracts; --preset=<name> resolves one
   characters discover  Fingerprint the character table location
   characters dump      Dump records from a confirmed candidate
+  dump                 Write the confirmed text and table families to readable files
   text verify          Prove fixed-width text families round-trip byte-identically
   index:tigers         Index all 98 Tiger's Nest pages
   inventory            Summarize the patch/claim inventory
@@ -117,6 +119,10 @@ async function main() {
   }
   if (command === 'check') {
     finish(runCheck(flags));
+    return;
+  }
+  if (command === 'dump') {
+    finish(runDump(targetsFrom(flags), flags));
     return;
   }
   if (command === 'build') {

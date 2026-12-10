@@ -1064,12 +1064,12 @@ Bank 3 exports through a 7-slot `JMP` table at `$8000`, and every slot has a cal
 | `$8012` | `$9A6E` | `JSL $03:8012` at `$00:8B1A` |
 
 `$00:8B10`, `$8B15` and `$8B1A` are themselves 5-byte `JSL $03:80xx; RTS` thunks inside a
-dispatch routine at `$00:8B00`. The targets were decoded under both widths: `$8824`,
-`$8028`, `$8210`, `$99CD` and `$9A6E` need `MF=1` (`A9 02 / 14 05` is `LDA #$02` /
-`TRB $05`), while `$8D07` and `$8D63` need `MF=0`/`XF=0` (`LDX #$1F1F / TXS`; `XF=1` turns
-the pair into `LDX #$1F` and a garbage operand). Bank 3 was never executed in the
-recordings - 0 CDL code bytes - so none of this is confirmed by execution, only by the
-call sites and the decode.
+dispatch routine at `$00:8B00`. The targets were decoded under both widths: all seven need
+`MF=1` (`A9 02 / 14 05` is `LDA #$02` / `TRB $05`) and all seven need `XF=0` (`LDX #$1F1F`
+turns into `LDX #$1F` and a garbage operand at `XF=1`). The bank-3 pass below corrected
+`$8D07` and `$8D63` from the `MF=0` this subsection first recorded. Bank 3 was never
+executed in the recordings - 0 CDL code bytes - so none of this is confirmed by execution,
+only by the call sites and the decode.
 
 Bank 3 is also the heaviest cross-bank caller: 12 of its 16 outgoing calls are
 `JSL $00:8003`, the bank-0 dispatch slot, so that slot is the service entry the mode
@@ -1393,10 +1393,88 @@ and its note records the shared tail.
 
 Banks 0 and 1 now have no `FUN_` left and no same-bank unresolved call. Bank 0 is 170
 routines (160 confirmed) and bank 1 is 213, all confirmed. The index is 611 routines, 1,023
-call sites, 86 cross-bank edges and 2 unresolved, and both gaps are still the strays in bank
-3. The 39 `FUN_` names that remain are bank 3 (37) and bank 4 (2). Two consecutive
-`npm run ghidra:index` merges produce the same SHA-256 `801769b2...`, `npm run check` reports
-0 errors and `npm test` passes 24/24.
+call sites, 86 cross-bank edges and 0 unresolved. Two consecutive `npm run ghidra:index`
+merges produce the same SHA-256 `801769b2...`, `npm run check` reports 0 errors and
+`npm test` passes 24/24.
+
+#### Finishing banks 3 and 4
+
+Banks 3 and 4 were the last two with anonymous bodies: 37 `FUN_` in bank 3 and 2 in bank 4.
+Every body was traced in all four entry modes over the gap to its next neighbour, and that
+trace named the 39, but the pass did not end where it started.
+
+- The window fixes came first. `$B980` claimed 64 bytes and ran into `$B9B1` at 49, so it is
+  now 49; `$B9B1` and `$BB3E` were declared at 48 and are 186 and 158. Five more were off:
+  `$8028` 64 -> 172, `$8210` 48 -> 66, `$8824` 64 -> 65, `$99CD` and `$9A6E` 48 -> 33, and
+  bank 4's `$8139` 64 -> 790.
+- `$8D07` and `$8D63` were declared at `MF=0`, and at that width `$8D07` desyncs on the
+  `LDA #$00 / STA $16BD` pair at `$8D31` and dies on a `BRK` at `$8D3A`. Both are `MF=1`
+  routines. `$8D07` is 33 instructions, not 20, and `$8D63` is 143 instructions and 325
+  bytes, not 20 and 64. This was a declaration defect rather than a decoding accident: the
+  subsection above had verified only the index width of the pair.
+- The longer `$8D63` body changed the size of the bank. Its calls reach `$8EA8`, `$8ED1`,
+  `$90D4`, `$90FA`, `$91C3`, `$921D`, `$964F`, `$9A8F`, `$9BC3`, `$9BE1`, `$9C21`, `$9C27`,
+  `$9C2E`, `$9C5D`, `$9C8D`, `$9CD7` and `$9DE0` plus `$868D`, `$87C6`, `$8865`, `$8CE8`,
+  `$8CF4`, `$8D00`, `$92E6`, `$9372`, `$95CB` and `$97AA` - 26 routines the 20-instruction
+  decode never reached. Each was traced in four modes and named (round 2); the four bodies
+  that their decode then named were traced and named as well (round 3). Bank 3 is 88
+  routines, not 55, and none are `FUN_`.
+- `$8F94` is the one body whose control flow runs backwards. Its `$FA`-`$FD` command handlers
+  sit at `$8F5E`-`$8F93`, before its entry point, and only the `BEQ` chain from `$8F94`
+  reaches them; the block is `Bank03_Shared_8F5E`, declared as a label because it is a set of
+  handler tails, not a routine.
+- `$8291` tail-jumps to `$834B` and calls `$8362`, two 11-instruction VRAM row helpers in the
+  gap after it. They are `Bank03_Routine_834B` and `Bank03_Routine_8362`.
+- Four alternate entries came out of the last two rounds: `$921D` (93 instructions with an
+  out-of-line tail at `$92CC`), `$92C6` (`LDY #$00 / JMP $92A7`, a two-instruction entry into
+  `$921D`), `$964F` (27 instructions, RTS at `$9687`) and `$9C1B` (two stores to `$2122`
+  that fall into `$9C21`).
+- Bank 4's two bodies, `$8545` and `$85B5`, are both inert across MF and require `XF=0`;
+  `$8545` is 19 instructions and 46 bytes, `$85B5` 37 and 77.
+
+Every imported bank now has no unnamed function: bank 0 182 routines (172 confirmed, 12
+stubs), bank 1 213 (4 stubs), bank 2 102, bank 3 88 (8 stubs), bank 4 4, bank 9 67 and bank
+18 none. The index is 656 routines, 1,152 call sites, 131 cross-bank edges and 0 unresolved,
+and `check` no longer lists a gap in bank 3. `npm run check` reports 0 errors (the three EN
+warnings remain), `npm test` passes 24/24, and two consecutive `npm run ghidra:index` merges
+produce the same SHA-256 `759130e6...`.
+
+One trap cost a re-import and belongs here. In `tools/ghidra/entry-points.json`, `mf` is the
+65816 M flag, so `mf: 1` means an **8-bit** accumulator and `mf: 0` means 16-bit. The first
+declaration of the interpreter handlers used `mf: 0` for 8-bit code; `$DEBA` then decoded as
+`LDA #$8D00 / EOR $A716` and the byte `$22` inside `STA $22` became a `JSL $9003C9`, adding
+two false gaps to the index. All twelve first-pass declarations were corrected to `mf: 1`,
+and the `$E42A` operand decoder added later was declared `mf: 1` from the start.
+
+#### Content dump and the script command map
+
+`npm run dump` now writes the confirmed extraction surface to `artifacts/dump/` as plain
+text: `jp-monster-names.txt` (192 non-empty), `jp-item-technique-names.txt` (471),
+`jp-town-blocks.txt` (65 blocks, 298 tile placeholders that live in the VRAM map font, not
+the ROM), `jp-country-town-symbols.txt` (7 country, 35 town), `jp-character-table.txt` (60
+records), `jp-script-opcodes.txt` and an index. The dump is generated output; the registry
+of what is confirmed stays in `db-jp/tables/index.json`.
+
+The interpreter is now mapped in `db-jp/code/opcodes.json`. `$DDCF` holds **13** entries,
+not 16: the table ends exactly at `$DDE9`, the first byte of the `$0B` handler (`20 CE E4`,
+`JSR $E4CE`). A command byte is `LLLOOOOO`; the opcode is `byte & $1F`, `$1F` ends a
+segment, and the length field `((byte >> 5) & 7) + 1` is read only by `$00`, `$07`, `$08` and
+`$0A`. Every other opcode has a fixed operand size, which is why a parser that consumes the
+length field for every command desyncs after one or two commands.
+
+- `$03` is the CALL: the command byte is plain `03` followed by a 16-bit address and a bank
+  byte. Bytes `03 30 80 02` sit at `$1D:98C9`, `03 20 80 02` at `$1D:D030` and `03 18 98 00`
+  at `$1D:D720`, matching the targets the `$16B2` execution breakpoint recorded.
+- `$02` jumps to another segment, `$05`/`$06` are the intra-bank script call/return, `$09`
+  indexes `$1D:1300`, `$0B`/`$0C` mirror the two 128-byte `$7F0000`/`$7F0080` buffers, and
+  `$00`, `$07`/`$08`, `$0A` manipulate WRAM through `$1648`/`$1649`/`$164B`.
+- The loader reads 13 pointers from `$1D:8000` (`$B6B9`, `$B4C9`, `$B9E9`, `$BD0A`, `$BD0E`,
+  `$BD25`, `$BD29`, `$BE27`, `$BE2E`, `$B5BB`, `$B61B`, `$BCEF`, `$BA05`). A linear walk from
+  a pointer reaches `$1F` for 6 of 13; the rest only align after an `$02` GOTO, so scripts
+  are segment graphs. Event-id mapping and the `$1D:1300` bounds remain open, so event text
+  is not yet an extractable class.
+- The `$E018` execute table has ten observed entries and a shared operand decoder at `$E42A`
+  (60 instructions, `$E42A-$E4A8`, MF=1).
 
 ## 6. Tier 2: Bugfix
 
