@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "target": "en",
+  "description": "Registry of known EN tables. Only the tables whose EN shape is established are registered. The town-block and country/town-symbol families are not here: the English patch keeps the JP pointers but repacks the records, so they need a repacking pass rather than a re-discovery.",
+  "entries": [
+    {
+      "id": "character-table",
+      "name": "Character table",
+      "location": { "fileOffset": "0x0F2208" },
+      "record": {
+        "stride": 64,
+        "count": 60,
+        "layout": "layout-v1, 32 fields per record; HP at +1"
+      },
+      "dataHome": "db-en/character-locator.json",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "Same offset and stride as JP; JP bank 30 (file 0x0F0000-0x0F7FFF) is byte-identical between the two ROMs, so the JP confirmation transfers."
+      ]
+    },
+    {
+      "id": "item-technique-names",
+      "name": "Item and technique names",
+      "location": { "fileOffset": "0x108000" },
+      "record": {
+        "stride": 16,
+        "count": 504,
+        "layout": "fixed-width 16-byte name records, 8064 bytes"
+      },
+      "codec": "ddst-latin",
+      "dataHome": "db-en/text.json#families[en-item-technique-names]",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "Round-trips byte-identically under text verify; 471 slots are non-empty and 11 are full."
+      ]
+    },
+    {
+      "id": "monster-names",
+      "name": "Monster names",
+      "location": { "fileOffset": "0x10A400" },
+      "record": {
+        "stride": 16,
+        "count": 192,
+        "layout": "fixed-width 16-byte name records, 3072 bytes"
+      },
+      "codec": "ddst-latin",
+      "dataHome": "db-en/text.json#families[en-monster-names]",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "Round-trips byte-identically; the table aligns slot for slot with the JP monster family at 0x0E6340."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,273 @@
+{
+  "schemaVersion": 1,
+  "target": "en",
+  "status": "partial",
+  "addressSpace": "WRAM $7E:0000-$7E:FFFF (64 KiB), plus the $7F mirror bank at $7F:0000-$7F:FFFF",
+  "description": "Transferred from db-jp/ram-map.json. The English patch keeps the JP engine: 24 of 32 banks are byte-identical, the save routine at $00:8654 is byte-identical, and the endgame save confirms the $1000-$11FB packing. Rows stay observed here unless EN-specific evidence promotes them, because none of them was read live on EN; each row names its JP source and the JP evidence status, and gold is confirmed by the EN endgame save. The JP map remains the place where the full evidence text lives.",
+  "entries": [
+    {
+      "id": "party_roster_hp",
+      "cpuAddress": "0x7E000E",
+      "wramOffset": 14,
+      "width": 2,
+      "endian": "le",
+      "name": "Party roster HP (unit 0, current)",
+      "kind": "stat",
+      "meaning": "Current HP of party unit 0 in the roster copy; records repeat every 0x80 bytes at +0x80, +0x100 and +0x180, with max HP at +0x10.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_roster_hp",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_item_slot_0",
+      "cpuAddress": "0x7E0053",
+      "wramOffset": 83,
+      "width": 2,
+      "name": "Party item slot 0 (id, value)",
+      "kind": "buffer",
+      "meaning": "Head of the eight-slot item block at record +$53: item id in the first byte, quantity or uses in the second. Ids index the 504-slot shared name table directly.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_item_slot_0",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "battle_counter",
+      "cpuAddress": "0x7E0096",
+      "wramOffset": 150,
+      "width": 2,
+      "endian": "le",
+      "name": "Battle counter",
+      "kind": "counter",
+      "meaning": "Advances once per battle that ends in victory; not written on encounter start, escape or defeat. Packs to slot+0x51.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#battle_counter",
+      "jpEvidenceStatus": "confirmed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "The JP row is confirmed by a halting breakpoint on $7E:0096 during a won battle."
+      ]
+    },
+    {
+      "id": "battle_counter_mirror",
+      "cpuAddress": "0x7E009E",
+      "wramOffset": 158,
+      "width": 2,
+      "endian": "le",
+      "name": "Battle counter mirror",
+      "kind": "counter",
+      "meaning": "Second copy of the 16-bit battle count, eight bytes after the first; which copy the block copy treats as source is unresolved.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#battle_counter_mirror",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_level_water",
+      "cpuAddress": "0x7E00B1",
+      "wramOffset": 177,
+      "width": 1,
+      "name": "Party water level (record 1)",
+      "kind": "stat",
+      "meaning": "Elemental water level for record 1 at +$31, one binary byte counting to 99; the menu hides it until a water spell is learned.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_level_water",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "gold",
+      "cpuAddress": "0x7E1006",
+      "wramOffset": 4102,
+      "width": 2,
+      "endian": "le",
+      "name": "Gold",
+      "kind": "counter",
+      "meaning": "16-bit little-endian money in the global block at $7E:1000-$7E:11FB. The cap is enforced where gold is added, not where it is drawn.",
+      "evidenceStatus": "confirmed",
+      "transferOf": "db-jp/ram-map.json#gold",
+      "jpEvidenceStatus": "observed",
+      "codeRefs": [
+        "0x008654 (save path: the final MVN copies $7E:1000-$11FB to slot+0x0800, so this word is saved at slot+0x0806)"
+      ],
+      "verifiedBy": [
+        "EN endgame save artifacts/en-saves/hawk-complete.srm holds 14 AE (5,294) at slot+0x0806, the offset the save routine writes $7E:1006 to.",
+        "The save routine (file 0x00654-0x00860) is byte-identical between JP and EN, so the EN save was packed by the same code.",
+        "JP console data training wrote $7E:1006/$1007 and changed the displayed gold."
+      ],
+      "notes": [
+        "Promoted to confirmed on EN-specific evidence; the JP row keeps its own observed status because no reader was located there."
+      ]
+    },
+    {
+      "id": "condition_byte_109d",
+      "cpuAddress": "0x7E109D",
+      "wramOffset": 4253,
+      "width": 1,
+      "name": "Map condition byte (lower)",
+      "kind": "unknown",
+      "meaning": "Read as an identical value by the two map-15 states; role unknown, recorded because it was tested as a display or travel discriminator and was not one.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#condition_byte_109d",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "condition_byte_109f",
+      "cpuAddress": "0x7E109F",
+      "wramOffset": 4255,
+      "width": 1,
+      "name": "Map condition byte (display gate)",
+      "kind": "unknown",
+      "meaning": "High nibble gates whether the 8:3 town-symbol strip is drawn; both clean Frontier states read 0x0A.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#condition_byte_109f",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "event_rank",
+      "cpuAddress": "0x7E1125",
+      "wramOffset": 4389,
+      "width": 2,
+      "endian": "le",
+      "name": "Event battle rank",
+      "kind": "counter",
+      "meaning": "16-bit little-endian event rank consumed when a map forces a world-state check; sits in the saved block and packs to slot+0x0925.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#event_rank",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "EN endgame save artifacts/en-saves/hawk-complete.srm holds 1C 0D (3,356) at slot+0x0925, the offset the byte-identical save routine writes $7E:1125 to.",
+        "Not read live on EN, so the meaning stays observed here."
+      ],
+      "notes": [
+        "The EN save corroborates the location and packing; it does not prove the rank semantics by itself."
+      ]
+    },
+    {
+      "id": "map_number",
+      "cpuAddress": "0x7E1681",
+      "wramOffset": 5761,
+      "width": 1,
+      "name": "Current map number",
+      "kind": "map",
+      "meaning": "Low nibble is the active map id used by the map screen and by WriteCountryString.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#map_number",
+      "jpEvidenceStatus": "confirmed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "The JP row is confirmed across five captured states; the EN writer is the byte-identical routine at $00:E5D5."
+      ]
+    },
+    {
+      "id": "script_call_stub",
+      "cpuAddress": "0x7E16B2",
+      "wramOffset": 5810,
+      "width": 5,
+      "name": "Script CALL stub",
+      "kind": "code",
+      "meaning": "Five bytes the script interpreter rebuilds per CALL opcode: 22 <lo> <hi> <bank> 60, that is JSL <address> / RTS. Meaningful only while the call is in flight.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#script_call_stub",
+      "jpEvidenceStatus": "confirmed",
+      "verifiedBy": [
+        "Transferred from the JP map; not observed on EN."
+      ],
+      "notes": [
+        "The JP row is confirmed by a 900-frame write log and an execute breakpoint."
+      ]
+    },
+    {
+      "id": "battle_mode",
+      "cpuAddress": "0x7E1712",
+      "wramOffset": 5906,
+      "width": 1,
+      "name": "Scene mode",
+      "kind": "mode",
+      "meaning": "7 while walking the field, 8 during a battle, 0xE0 as the transition when a battle ends.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#battle_mode",
+      "jpEvidenceStatus": "confirmed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "countdown_timer",
+      "cpuAddress": "0x7E1EE9",
+      "wramOffset": 7913,
+      "width": 1,
+      "name": "Frame countdown",
+      "kind": "timer",
+      "meaning": "Rewrites itself every frame, counting down 63, 62, 61; a loop counter or delay, not game state.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#countdown_timer",
+      "jpEvidenceStatus": "confirmed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_battle_hp",
+      "cpuAddress": "0x7F600E",
+      "wramOffset": 90126,
+      "width": 2,
+      "endian": "le",
+      "name": "Party battle HP (unit 0, current)",
+      "kind": "stat",
+      "meaning": "Current HP of party unit 0 during a battle; the other units repeat every 0x100 bytes at $7F:610E, $7F:620E and $7F:630E, with max HP at +0x10.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_battle_hp",
+      "jpEvidenceStatus": "confirmed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    }
+  ],
+  "mappingDebt": [
+    {
+      "id": "gold_reader",
+      "question": "Which routine reads $7E:1006 when gold is displayed or spent?",
+      "evidence": "Inherited from the JP map. No absolute or long reference to $1006 exists in either target; the only JP hits are SPC700 data in bank 4. A runtime read breakpoint is required."
+    },
+    {
+      "id": "item_slot_durability",
+      "question": "Is the +$53 item block the durable inventory, or a display copy of a slot held in the $1000-$11FB block?",
+      "evidence": "Inherited from the JP map. The save repack spans stop at +$46, so +$53 is outside every span while +$31 in the same record is inside span 3."
+    },
+    {
+      "id": "event_rank_consumer",
+      "question": "What does $B88E do with X = the event rank, and what does the second copy reach through $B8C0?",
+      "evidence": "Inherited from the JP map. Both readers load the rank word into X immediately before the call; the callee has not been analysed."
+    },
+    {
+      "id": "element_level_layout",
+      "question": "Which offsets hold the seven elemental levels that sit around the water byte at record +$31?",
+      "evidence": "Inherited from the JP map. Two EN states read zero across +$26..+$38 for every record; the only static access to +$30/+$31 with a constant offset is the record shuffle at $B1:F4D9 and $B1:F5AF."
+    },
+    {
+      "id": "spell_learned_bits",
+      "question": "Where are the learned-spell bits that hide an elemental level until the spell is known?",
+      "evidence": "Inherited from the JP map. Writing $63 to $7E:00B1 displays 99 only after a water spell is learned, so a separate flag gates the display."
+    }
+  ]
+}

@@ -89,7 +89,7 @@ Tiers are cumulative only through explicit presets. A Tier 5 build does not sile
 |---|---|
 | `db-common/` | Tiers, presets, schemas, character seed, shared policy |
 | `db-jp/` | JP config, region map, character locator, text map, RAM map, `tables/index.json`, `code/index.json` |
-| `db-en/` | EN config, region map, character locator, text map; RAM map, table index and code index pending |
+| `db-en/` | EN config, region map, character locator, text map, RAM map, table index and a code index transferred from JP |
 | `modules/` | One `module.json` contract per module |
 | `references/` | Tiger manifest, patch inventory, Fated behavior log |
 | `src/` | Zero-dependency ESM toolchain |
@@ -186,9 +186,10 @@ Current state: JP declares 11 regions (5 mapped, 6 partial code) inside a 51-reg
 EN declares 11 inside a 64-region partition. Mapped bytes stay at 12,304 (1.17%) for JP and 15,040
 (0.96%) for EN because the code spans are partial; 122,871 further bytes sit inside named code
 regions. JP holds 14 RAM entries of which 6 are confirmed, 5 tables and 832 routines (822
-confirmed). The routine inventory covers banks 0, 1, 2, 3, 4, 9 and 18; EN has no RAM map or table
-index yet; its code index is transferred from JP for the byte-identical banks (2, 4, 9, 18),
-and the two missing files are warnings rather than errors.
+confirmed). The routine inventory covers banks 0, 1, 2, 3, 4, 9 and 18. EN holds the same 14 RAM
+rows (gold confirmed by the EN endgame save, the other 13 observed transfers), 3 located tables
+and a 349-routine code index transferred from JP for the byte-identical banks (2, 4, 9, 18); the
+EN town-block and country/town-symbol families are still unlocated and unregistered.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
 far broader than anything in this repo, but its rows carry no per-fact evidence status and
