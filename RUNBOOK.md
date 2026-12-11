@@ -182,11 +182,12 @@ Rules:
 - `check` validates both files: address and offset must agree, spans must not silently
   overlap, and every `dataHome` must exist.
 
-Current state: JP declares 5 semantic regions inside a 42-region partition (12,304 bytes,
-1.17%) and EN declares 5 inside a 55-region partition (15,040 bytes, 0.96%). JP holds 14 RAM
-entries of which 6 are confirmed, 5 tables and 832 routines (822 confirmed). The routine inventory
-covers banks 0, 1, 2, 3, 4, 9 and 18; EN has no RAM map, table index or code index yet, which
-`check` reports as a warning rather than an error.
+Current state: JP declares 11 regions (5 mapped, 6 partial code) inside a 51-region partition and
+EN declares 11 inside a 64-region partition. Mapped bytes stay at 12,304 (1.17%) for JP and 15,040
+(0.96%) for EN because the code spans are partial; 122,871 further bytes sit inside named code
+regions. JP holds 14 RAM entries of which 6 are confirmed, 5 tables and 832 routines (822
+confirmed). The routine inventory covers banks 0, 1, 2, 3, 4, 9 and 18; EN has no RAM map, table
+index or code index yet, which `check` reports as a warning rather than an error.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
 far broader than anything in this repo, but its rows carry no per-fact evidence status and
@@ -219,7 +220,7 @@ Output: `artifacts/preflight-<target>.json`.
 
 ### 5.2 Header, vectors and bank map
 
-Five regions are mapped per target: the SNES header (`0x7FC0-0x7FE0`), the vector table (`0x7FE0-0x8000`) and the confirmed data tables listed in 5.4 and 5.5. JP maps 12,304 bytes (1.17%) of a 42-region partition and EN maps 15,040 bytes (0.96%) of a 55-region partition. Everything else starts as unmapped bank debt. This is deliberate: the guide's story data and the ROM layout are independent evidence.
+Eleven regions are declared per target. Five are mapped: the SNES header (`0x7FC0-0x7FE0`), the vector table (`0x7FE0-0x8000`) and the confirmed data tables listed in 5.4 and 5.5. Six are `partial` code spans over the indexed banks (0, 1, 2, 3, 4 and 9), running from the first routine start to the last routine end; the notes record how much of each span is actually routine bodies (30.9% to 89.5%). JP maps 12,304 bytes (1.17%) inside a 51-region partition and EN maps 15,040 bytes (0.96%) inside a 64-region partition; the 122,871 bytes inside the code spans are named but not counted as mapped. Everything else starts as unmapped bank debt. This is deliberate: the guide's story data and the ROM layout are independent evidence.
 
 `references/offsets/leads.json` records reported addresses from the romancing @Wiki struct supplement: the event-battle conversation table at `0x4AC00-0x4AEFF`, enemy spell usage at `0xEF550-0xEF64F`, and the chest gold encoding. They are leads, not mapped regions, and must be confirmed on the target ROM before use.
 

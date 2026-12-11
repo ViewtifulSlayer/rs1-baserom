@@ -2,8 +2,21 @@
   "schemaVersion": 1,
   "target": "jp",
   "strategy": "bank-partition",
-  "description": "Full 32 KB bank partition. The SNES header, the vector table and four confirmed data tables are mapped; every other byte is declared unmapped until a source confirms its contents.",
+  "description": "Full 32 KB bank partition. The SNES header, the vector table, four confirmed data tables and the six indexed code banks are declared; every other byte is unmapped until a source confirms its contents.",
   "regions": [
+    {
+      "id": "jp_bank00_code",
+      "kind": "code",
+      "start": "0x00000",
+      "end": "0x06E2F",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $00 code span, $8000-$EE2F. 182 indexed routines in 35 disjoint body runs cover 8,725 of 28,207 bytes (30.9%); the remainder is data islands between routines. Includes the dispatch windows at $8000 and $9800, the script interpreter and handler cluster, and the save/load path.",
+      "evidence": [
+        "db-jp/code/index.json bank 0: 182 routines, 281 call sites, 0 unresolved; body union 8,725 bytes.",
+        "CDL union marks 2,358 code bytes in bank 0, a lower bound from the field and map-screen recordings (artifacts/cdl-field-20261208.cdl, artifacts/cdl-mapscreen-20261208.cdl)."
+      ]
+    },
     {
       "id": "snes_header",
       "kind": "header",
@@ -26,6 +39,71 @@
       "note": "Native and emulation interrupt vectors.",
       "evidence": [
         "https://en.wikibooks.org/wiki/Super_NES_Programming/SNES_memory_map"
+      ]
+    },
+    {
+      "id": "jp_bank01_code",
+      "kind": "code",
+      "start": "0x08000",
+      "end": "0x0FA4C",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $01 code span, $8000-$FA4C. 213 indexed routines in 9 body runs cover 28,024 of 31,308 bytes (89.5%), the densest code in the ROM. Entered through the four-slot table at $8000; holds the per-frame service and the map-record loop at $C0FF/$C12A.",
+      "evidence": [
+        "db-jp/code/index.json bank 1: 213 routines, 425 call sites, 0 unresolved; body union 28,024 bytes.",
+        "CDL union marks 5,650 code bytes in bank 1, the most-executed bank in both recordings."
+      ]
+    },
+    {
+      "id": "jp_bank02_code",
+      "kind": "code",
+      "start": "0x10020",
+      "end": "0x17FCA",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $02 code span, $8020-$FFCA. 201 indexed routines in 62 body runs cover 12,851 of 32,682 bytes (39.3%); the gaps hold the far-call tables at $AA90 and $FF85 and unindexed data.",
+      "evidence": [
+        "db-jp/code/index.json bank 2: 201 routines, 423 call sites, 0 unresolved; body union 12,851 bytes.",
+        "CDL union marks 143 code bytes in bank 2, so most boundaries are static rather than execution-confirmed."
+      ]
+    },
+    {
+      "id": "jp_bank03_code",
+      "kind": "code",
+      "start": "0x18000",
+      "end": "0x1BC77",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $03 code span, $8000-$BC77. 88 indexed routines in 15 body runs cover 6,956 of 15,479 bytes (44.9%). No CDL coverage, so every boundary is static.",
+      "evidence": [
+        "db-jp/code/index.json bank 3: 88 routines, 179 call sites, 0 unresolved; body union 6,956 bytes.",
+        "CDL union marks 0 code bytes in bank 3; the bounds come from declaration windows and the call graph."
+      ]
+    },
+    {
+      "id": "jp_bank04_code",
+      "kind": "code",
+      "start": "0x20004",
+      "end": "0x20602",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $04 code span, $8004-$8602. 4 indexed routines in 4 body runs cover 917 of 1,534 bytes (59.8%). The sound service ends at $8602; the rest of the bank is SPC700 data and stays outside this region.",
+      "evidence": [
+        "db-jp/code/index.json bank 4: 4 routines, 3 call sites, 0 unresolved; body union 917 bytes.",
+        "CDL union marks 108 code bytes in bank 4; the bank is byte-identical between JP and EN."
+      ]
+    },
+    {
+      "id": "jp_bank09_code",
+      "kind": "code",
+      "start": "0x4C000",
+      "end": "0x4F55D",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $09 code span, $C000-$F55D. 144 indexed routines in 28 body runs cover 8,149 of 13,661 bytes (59.7%). No CDL coverage, so bounds are static.",
+      "evidence": [
+        "db-jp/code/index.json bank 9: 144 routines, 211 call sites, 0 unresolved; body union 8,149 bytes.",
+        "CDL union marks 0 code bytes in bank 9; the four API thunk pairs were identified by layout, not a trace."
       ]
     },
     {

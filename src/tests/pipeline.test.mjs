@@ -194,7 +194,7 @@ test('EN region check uses the expanded 1.5 MiB size', () => {
   assert.equal(result.ok, true, result.errors.join('; '));
   assert.equal(result.sections.regions_en.valid, true);
   assert.equal(result.sections.regions_en.size, 0x180000);
-  assert.equal(result.sections.regions_en.regions, 55);
+  assert.equal(result.sections.regions_en.regions, 64);
 });
 
 test('project check validates the 0xC8060 inventory without a ROM', () => {

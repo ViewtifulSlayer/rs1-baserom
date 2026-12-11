@@ -2,8 +2,21 @@
   "schemaVersion": 1,
   "target": "en",
   "strategy": "bank-partition",
-  "description": "Full 32 KB bank partition for the expanded English ROM. The header, the vector table and three confirmed data tables are mapped; every other byte is declared unmapped.",
+  "description": "Full 32 KB bank partition for the expanded English ROM. The header, the vector table, three confirmed data tables and the six JP-indexed code banks are declared; every other byte is unmapped.",
   "regions": [
+    {
+      "id": "en_bank00_code",
+      "kind": "code",
+      "start": "0x00000",
+      "end": "0x06E2F",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $00 code span, $8000-$EE2F, transferred from the JP index. 182 JP-indexed routines in 35 body runs cover 8,725 of 28,207 bytes (30.9%); the remainder is data islands. EN has no code index of its own yet.",
+      "evidence": [
+        "db-jp/code/index.json bank 0: 182 routines, 281 call sites, 0 unresolved; body union 8,725 bytes.",
+        "JP bank 0 differs from EN in 638 of 32,768 bytes (1.95%), patch edits; the span is a transferred label, not an independent EN decode."
+      ]
+    },
     {
       "id": "snes_header",
       "kind": "header",
@@ -26,6 +39,71 @@
       "note": "Native and emulation interrupt vectors.",
       "evidence": [
         "https://en.wikibooks.org/wiki/Super_NES_Programming/SNES_memory_map"
+      ]
+    },
+    {
+      "id": "en_bank01_code",
+      "kind": "code",
+      "start": "0x08000",
+      "end": "0x0FA4C",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $01 code span, $8000-$FA4C, transferred from the JP index. 213 JP-indexed routines in 9 body runs cover 28,024 of 31,308 bytes (89.5%). EN has no code index of its own yet.",
+      "evidence": [
+        "db-jp/code/index.json bank 1: 213 routines, 425 call sites, 0 unresolved; body union 28,024 bytes.",
+        "JP bank 1 differs from EN in 3 of 32,768 bytes (0.01%), so the JP span transfers as a label."
+      ]
+    },
+    {
+      "id": "en_bank02_code",
+      "kind": "code",
+      "start": "0x10020",
+      "end": "0x17FCA",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $02 code span, $8020-$FFCA, transferred from the JP index. 201 JP-indexed routines in 62 body runs cover 12,851 of 32,682 bytes (39.3%). EN has no code index of its own yet.",
+      "evidence": [
+        "db-jp/code/index.json bank 2: 201 routines, 423 call sites, 0 unresolved; body union 12,851 bytes.",
+        "JP bank 2 is byte-identical between the two ROMs, so the JP span and boundaries transfer exactly."
+      ]
+    },
+    {
+      "id": "en_bank03_code",
+      "kind": "code",
+      "start": "0x18000",
+      "end": "0x1BC77",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $03 code span, $8000-$BC77, transferred from the JP index. 88 JP-indexed routines in 15 body runs cover 6,956 of 15,479 bytes (44.9%). EN has no code index of its own yet.",
+      "evidence": [
+        "db-jp/code/index.json bank 3: 88 routines, 179 call sites, 0 unresolved; body union 6,956 bytes.",
+        "JP bank 3 differs from EN in 42 of 32,768 bytes (0.13%), patch edits; the span is a transferred label."
+      ]
+    },
+    {
+      "id": "en_bank04_code",
+      "kind": "code",
+      "start": "0x20004",
+      "end": "0x20602",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $04 code span, $8004-$8602, transferred from the JP index. 4 JP-indexed routines in 4 body runs cover 917 of 1,534 bytes (59.8%). The sound service ends at $8602; the rest of the bank is SPC700 data.",
+      "evidence": [
+        "db-jp/code/index.json bank 4: 4 routines, 3 call sites, 0 unresolved; body union 917 bytes.",
+        "JP bank 4 is byte-identical between the two ROMs, so the JP span transfers exactly."
+      ]
+    },
+    {
+      "id": "en_bank09_code",
+      "kind": "code",
+      "start": "0x4C000",
+      "end": "0x4F55D",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $09 code span, $C000-$F55D, transferred from the JP index. 144 JP-indexed routines in 28 body runs cover 8,149 of 13,661 bytes (59.7%). EN has no code index of its own yet.",
+      "evidence": [
+        "db-jp/code/index.json bank 9: 144 routines, 211 call sites, 0 unresolved; body union 8,149 bytes.",
+        "JP bank 9 is byte-identical between the two ROMs, so the JP span transfers exactly."
       ]
     },
     {
