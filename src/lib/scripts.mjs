@@ -39,17 +39,44 @@ const FIXED_WIDTH = new Map([
 
 const STORE_PREFIX = new Set([0x00, 0x01, 0x0a]);
 
-// $E018 entry names. Only the ones the handler code proves carry a real name;
-// the rest keep their index so the dump never claims a behaviour it cannot back.
+// $E018 entry names, each read from its handler:
+//   0x00 $E17D push      operand to $164E
+//   0x01 $E18F mul       $164E *= $1651, signed, via $E4FC ($4202/$4203/$4216)
+//   0x02 $E223 div       $164E /= $1651, signed, via $E572
+//   0x03 $E274 add       $164E += $1651 with carry into $1650
+//   0x04 $E291 sub       $E59D compares then subtracts, carry dropped
+//   0x05 $E2AE and
+//   0x06 $E2CA or
+//   0x07 $E2E6 and-not   AND then EOR #$FFFF
+//   0x08 $E307 xor
+//   0x09 $E323 not       EOR #$FFFF on the operand
+//   0x0A $E33E shr       LSR/ROR loop, count = operand
+//   0x0B $E357 shl       ASL/ROL loop, count = operand
+//   0x11 $E29A sub-zero  $E59D then clamp to zero on borrow
+//   0x0C-0x10, 0x12-0x14, 0x15-0x1E  see below
+const VAR_INDICES = [0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x12, 0x13, 0x14];
+const PUSH_INDICES = [0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e];
+
 const SUB_NAMES = new Map([
   [0x00, 'push'],
+  [0x01, 'mul'],
+  [0x02, 'div'],
   [0x03, 'add'],
+  [0x04, 'sub'],
   [0x05, 'and'],
   [0x06, 'or'],
   [0x07, 'and-not'],
   [0x08, 'xor'],
   [0x09, 'not'],
-  [0x1f, 'store']
+  [0x0a, 'shr'],
+  [0x0b, 'shl'],
+  [0x11, 'sub-zero'],
+  [0x1f, 'store'],
+  // 0x0C-0x14 and 0x15-0x1E share handlers: $E36D for the variable forms (it
+  // rereads the next byte and routes $12/$13/$14 to $E398/$E3BB/$E3D8, everything
+  // else to $E418), and $E17D for the high ten.
+  ...VAR_INDICES.map((index) => [index, 'var']),
+  ...PUSH_INDICES.map((index) => [index, 'push'])
 ]);
 
 const OPCODE_NAMES = new Map([
@@ -93,6 +120,21 @@ export function operandWidth(data, address) {
   return byte === undefined ? 1 : ((byte >> 5) & 7) === 7 ? 2 : 1;
 }
 
+// How $E42A turns its one operand byte into a value. The length field picks the
+// addressing mode, so the dump spells it out rather than showing a bare byte.
+function subOperand(data, at, field) {
+  if (field === 7) {
+    const lo = data[fileOffset(at)];
+    const hi = data[fileOffset(at + 1)];
+    return `#$${hex2(hi)}${hex2(lo)}`;
+  }
+  const byte = data[fileOffset(at)];
+  if (field === 5) return `tbl:${hex2(byte)}`;
+  if (field === 6) return `#$${hex2(byte)}`;
+  if (field >= 3) return `*$13:${hex2(byte)}`;
+  return `$13:${hex2(byte)}`;
+}
+
 // One store block: sub-commands until the byte $1F, which is the store at
 // $E018 index 31. Returns the sub-commands and the address just past the block.
 export function decodeStore(data, start, limit) {
@@ -111,7 +153,7 @@ export function decodeStore(data, start, limit) {
     // A bare $1F dispatches, so it is never taken as this sub-command's operand.
     const width = data[fileOffset(operandAt)] === 0x1f ? 1 : 1 + operandWidth(data, operandAt);
     const name = SUB_NAMES.get(index) ?? `expr-${hex2(index)}`;
-    const operand = width > 1 ? hexBytes(data, operandAt, width - 1) : '';
+    const operand = width > 1 ? subOperand(data, operandAt, (data[fileOffset(operandAt)] >> 5) & 7) : '';
     subs.push({
       address,
       addressHex: hex4(address),

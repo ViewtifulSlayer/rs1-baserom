@@ -164,6 +164,8 @@ function scriptSection(spec, data, users) {
     '# entry that ends early continues at its goto targets. Widths come from the bank-0 handlers:',
     '# $00/$01/$0A open a store block, an expression of one-byte sub-commands (each with an',
     '# $E42A operand) that ends at the byte $1F, which is the store, not a segment terminator.',
+    '# Sub-command operands: $13:XX word at page $13, *$13:XX pointer at page $13,',
+    '# tbl:XX $801B lookup, #$XX and #$XXXX immediate byte and word.',
     '',
     `${pad('id', 3)} ${pad('entry', 14)} ${num('bytes', 6)} ${num('overlays', 9)} ${num('segments', 9)} ${num('cmds', 5)}  role`
   ];

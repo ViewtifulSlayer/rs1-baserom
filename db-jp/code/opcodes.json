@@ -184,19 +184,24 @@
     "entries": 32,
     "note": "The byte after a store prefix's address is a sub-command: $DDC1 reads it, masks $1F, doubles it and jumps through $E018. Index 31 is $E058, which advances one byte and, with $164D=0, jumps to $E0BB to write 1-3 bytes from $164E to $164B:$1649 and return to $DDA2. So inside a store block $1F is the store, not a script terminator.",
     "width": "One byte per sub-command plus an $E42A operand. $E42A reads one stream byte and two when that byte's length field is 7. A bare $1F is never taken as an operand because it dispatches first.",
+    "stack": "A 24-bit accumulator at $164E-$1650 (low word $164E, high byte $1650); the operand of every arithmetic sub-command lands at $1651-$1653. Each handler ends in JMP $DDC1, so sub-commands chain left to right over one accumulator.",
     "handlers": {
       "0x00": "$E17D push: JSR $E42A, stage $1651-$1653 into $164E/$1650, re-dispatch",
-      "0x01": "$E18F compare",
-      "0x02": "$E223 compare",
+      "0x01": "$E18F mul: signed 24x24 multiply. Takes the absolute value of both sides via $E1F4, multiplies through $E4FC (SNES hardware multiplier: $4202 multiplicand, $4203 multiplier, $4216 product), then negates the result when the sign byte $1654 has bit 7 set",
+      "0x02": "$E223 div: signed divide. Same absolute-value preamble, then $E572 (a 16-step restoring division: shift $69 left, compare and subtract $6c, build the quotient), then negates or zero-extends on the sign",
       "0x03": "$E274 add: $164E += $1651 with carry into $1650, re-dispatch",
-      "0x04": "$E291 JSR $E59D, re-dispatch",
+      "0x04": "$E291 sub: JSR $E42A then $E59D, which compares high to low ($1650/$1653, $164F/$1652, $164E/$1651) and subtracts 24-bit; carry is dropped, so it wraps",
       "0x05": "$E2AE and",
       "0x06": "$E2CA or",
       "0x07": "$E2E6 and-not: AND then EOR #$FFFF",
       "0x08": "$E307 xor",
-      "0x09": "$E323 not: EOR #$FFFF",
-      "0x0C-0x14": "$E36D mode/variable dispatcher; $E385 rereads the next byte and routes $12/$13/$14 to $E398/$E3BB/$E3D8, everything else to $E418 (read an operand, stage, re-dispatch)",
-      "0x1F": "$E058 store"
+      "0x09": "$E323 not: EOR #$FFFF on the operand",
+      "0x0A": "$E33E shr: LSR $1650 / ROR $164F / ROR $164E in a loop, count = operand ($1651)",
+      "0x0B": "$E357 shl: ASL $164E / ROL $164F / ROL $1650 in a loop, count = operand ($1651)",
+      "0x11": "$E29A sub-zero: $E59D and then, when it borrowed, $164E/$164F/$1650 are zeroed, so the result clamps at zero",
+      "0x0C-0x10, 0x12-0x14": "$E36D: with $164D=0 falls into $E385, which rereads the next byte and routes low-5 $12 to $E398 (word at $13:<index>, 2 bytes), $13 to $E3BB (16-bit pointer then $E459, 3 bytes), $14 to $E3D8 (address byte with the $13 substitution, 2 bytes) and anything else to $E418 (one $E42A operand, staged). With $164D nonzero it saves the accumulator to $1655/$1657 and sets a new mode from the next byte",
+      "0x15-0x1E": "$E17D, the same push handler as index 0; the table repeats it for ten slots",
+      "0x1F": "$E058 store: advance one byte, and with $164D=0 jump to $E0BB to write the accumulator to $164B:$1649"
     }
   },
   "openQuestions": [

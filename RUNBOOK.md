@@ -1549,8 +1549,9 @@ length field for every command desyncs after one or two commands.
   in address order. Scripts are segment graphs (`$02` GOTO); the table index comes from the
   map-event records. Entry bodies and naming: see the script-table subsection below. The
   `$1D:1300` bounds remain open.
-- The `$E018` execute table has ten observed entries and a shared operand decoder at `$E42A`
-  (60 instructions, `$E42A-$E4A8`, MF=1).
+- The `$E018` execute table has **32** entries (`$E018-$E057`), not ten, and a shared operand
+  decoder at `$E42A` (60 instructions, `$E42A-$E4A8`, MF=1). Every entry the stores use is now
+  named from its handler (see below).
 
 #### The script table: entry bodies and names
 
@@ -1617,6 +1618,33 @@ That settles the operand counts the earlier reading left open:
 A sub-command is one byte plus an `$E42A` operand, and `$E42A` reads one stream byte (two when
 that byte's own field is 7). A bare `$1F` is never taken as an operand because it dispatches
 first, and that one distinction is what carries `$1D:B4C9` and `$1D:B6B9` to their last byte.
+
+The sub-commands are a small expression language over one 24-bit accumulator at
+`$164E-$1650`, with the operand staged at `$1651-$1653`. Each one ends in `JMP $DDC1`, so they
+chain left to right:
+
+| index | handler | name | what it does |
+|---|---|---|---|
+| `$00`, `$15`-`$1E` | `$E17D` | push | operand to `$164E` |
+| `$01` | `$E18F` | mul | signed 24x24 multiply through `$E4FC` (`$4202`/`$4203`/`$4216`) |
+| `$02` | `$E223` | div | signed divide through `$E572` (16-step restore-divide) |
+| `$03` | `$E274` | add | `$164E += $1651`, carry into `$1650` |
+| `$04` | `$E291` | sub | `$E59D` compares then subtracts, carry dropped |
+| `$05` | `$E2AE` | and | |
+| `$06` | `$E2CA` | or | |
+| `$07` | `$E2E6` | and-not | AND then `EOR #$FFFF` |
+| `$08` | `$E307` | xor | |
+| `$09` | `$E323` | not | `EOR #$FFFF` on the operand |
+| `$0A` | `$E33E` | shr | `LSR`/`ROR` loop, count = operand |
+| `$0B` | `$E357` | shl | `ASL`/`ROL` loop, count = operand |
+| `$11` | `$E29A` | sub-zero | subtract, then clamp to zero on borrow |
+| `$0C`-`$10`, `$12`-`$14` | `$E36D` | var | variable read: `$E385` rereads the next byte and routes `$12`/`$13`/`$14` to `$E398`/`$E3BB`/`$E3D8`, else `$E418` |
+| `$1F` | `$E058` | store | write the accumulator to `$164B:$1649` |
+
+`$E42A` does not treat the operand as a literal for every field: fields 0-2 read the word at
+`$13:<byte>`, fields 3-4 read a pointer there and follow it, field 5 goes through `$801B`,
+field 6 is an immediate byte and field 7 an immediate word. The dump spells those out as
+`$13:XX`, `*$13:XX`, `tbl:XX`, `#$XX` and `#$XXXX`.
 
 Validated on all 13 entries: every body decodes to a terminator or ends exactly on its last
 byte, 1418 commands, no segment that overruns its entry, and no `$02` target that is not a
