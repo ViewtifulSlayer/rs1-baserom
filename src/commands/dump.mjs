@@ -1,11 +1,11 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { hex, PATHS, readJson, rel, writeText } from '../lib/io.mjs';
-import { getCodec, loadTextMap, scanSlot } from '../lib/text.mjs';
+import { getCodec, loadTextMap, scanSlot, townLabelLines } from '../lib/text.mjs';
 import { page13Names, poolRange, scriptEntries, scriptSegments } from '../lib/scripts.mjs';
 import { discoverCharacterTable, dumpCharacterTable, loadLocator, loadSeed } from '../lib/characters.mjs';
 import { loadTarget, validateTarget } from '../lib/rom.mjs';
-import { blocked, heading, info, kv, ok, warn } from '../lib/report.mjs';
+import { blocked, heading, kv, ok, warn } from '../lib/report.mjs';
 
 const pad = (value, width) => String(value).padEnd(width);
 const num = (value, width) => String(value).padStart(width);
@@ -34,7 +34,7 @@ function slotTable(family) {
         const scan = scanSlot(codec, raw, glyphs);
         const text = scan.tokens.map((token) => token.text).join('');
         if (scan.tokens.length) nonEmpty += 1;
-        unresolved += scan.tokens.filter((token) => token.resolved === false).length;
+        unresolved += scan.tokens.filter((token) => token.resolved === false || token.kind === 'unresolved').length;
         lines.push(`${num(slot, 5)} ${hex(start)}  ${num(scan.tokens.length, 6)}  ${text}`);
       }
       return { nonEmpty, unresolved };
@@ -53,12 +53,21 @@ function townTable(family, symbols) {
     `# ${family.id} - ${family.label}`,
     `# pointers ${table.offsetHex} (${table.count} x ${table.entrySize})  blocks ${family.blockPool.startHex}-${family.blockPool.endHex}  codec ${family.codec}`,
     `# ${family.semantics}`,
-    '# Tile codes are drawn by $00ED5A from the live VRAM page at 0x8000 (tiles 0x180-0x1BF,',
-    '# 4bpp, OBJ palette 2). Below 0x40 a dakuten sprite 0x1BF is drawn over base tile',
-    '# 0x180+code; 0x40-0x7F a handakuten 0x1BE over 0x180+(code-0x40); 0x80+ is tile 0x100+code.',
-    fontPage
-      ? '# Identities come from the fontPage table; {Txx}, {Dxx} and {Hxx} mark tiles it cannot name yet.'
-      : '# No fontPage table is loaded, so every code stays a tile placeholder.',
+    ...(family.codec === 'rs1-town-en'
+      ? [
+          '# EN tile codes are drawn by $00ED5A, redirected to $20:9100 for codes below 0x40.',
+          '# A low code selects a word in the 64-word pair table at $20:F000 (57 valid): the high byte is',
+          '# the top label line and the low byte the bottom line. 0x80+ is tile 0x100+code.',
+          '# Identities come from the fontPage table; a two-line label is printed as TOP / BOTTOM.'
+        ]
+      : [
+          '# Tile codes are drawn by $00ED5A from the live VRAM page at 0x8000 (tiles 0x180-0x1BF,',
+          '# 4bpp, OBJ palette 2). Below 0x40 a dakuten sprite 0x1BF is drawn over base tile',
+          '# 0x180+code; 0x40-0x7F a handakuten 0x1BE over 0x180+(code-0x40); 0x80+ is tile 0x100+code.',
+          fontPage
+            ? '# Identities come from the fontPage table; {Txx}, {Dxx} and {Hxx} mark tiles it cannot name yet.'
+            : '# No fontPage table is loaded, so every code stays a tile placeholder.'
+        ]),
     ''
   ];
   if (fontPage) {
@@ -94,7 +103,8 @@ function townTable(family, symbols) {
           const raw = data.subarray(offset, offset + stride);
           if (raw[0] === 0xFF) break;
           const scan = scanSlot(codec, raw.subarray(4, 14), glyphs);
-          const text = scan.tokens.map((token) => token.text).join('');
+          const label = townLabelLines(scan.tokens);
+          const text = label.lines.length > 1 ? label.lines.join(' / ') : label.text;
           unresolved += scan.tokens.filter((token) => token.resolved === false).length;
           let kindText = '-';
           let paramText = '-';
@@ -131,7 +141,9 @@ function townTable(family, symbols) {
         }
       }
       if (symbols?.records?.length) {
-        lines.push('', '# Decoded identities from the live map font page (VRAM 0x8000, tiles 0x180-0x1FE):');
+        lines.push('', family.codec === 'rs1-town-en'
+          ? '# Country labels from the EN font pages; the 35 town symbols are JP kana the patch leaves unchanged:'
+          : '# Decoded identities from the live map font page (VRAM 0x8000, tiles 0x180-0x1FE):');
         lines.push(`${pad('map', 4)} ${pad('idx', 4)} ${pad('type', 8)} identity`);
         for (const record of symbols.records) {
           const identity = record.type === 'country' ? record.text : null;
@@ -139,7 +151,9 @@ function townTable(family, symbols) {
         }
         const identified = (symbols.townSymbolIdentities?.records ?? []);
         if (identified.length) {
-          lines.push('', '# Town symbol identities paired with the block of the same condition:');
+          lines.push('', family.codec === 'rs1-town-en'
+            ? '# JP town-symbol identities paired with the block of the same condition:'
+            : '# Town symbol identities paired with the block of the same condition:');
           lines.push(`${pad('map', 4)} ${pad('idx', 4)} ${pad('block', 6)} identity`);
           for (const record of identified) {
             lines.push(`${num(record.map, 4)} ${num(record.index, 4)} ${num(record.pairedBlock ?? '-', 6)} ${record.identity}`);
@@ -305,15 +319,17 @@ function opcodeTable(spec) {
   return { lines, opcodes: spec.opcodes.length };
 }
 
-function characterTable(dump) {
+function characterTable(dump, target) {
   const lines = [
-    `# character-table - layout ${dump.table.layout}`,
+    `# ${target}-character-table - layout ${dump.table.layout}`,
     `# ${dump.table.offsetHex}-${dump.table.endOffsetHex}  ${dump.table.slotCount} slots x ${dump.table.stride} bytes  sha256 ${dump.table.sha256}`,
     `# ${dump.table.populatedCount} populated, ${dump.table.blankCount} blank, ${dump.table.unusedCount} unused, ${dump.table.unmappedCount} unmapped`,
     ''
   ];
   for (const record of dump.records) {
-    const name = record.nameJp ?? record.nameEn ?? '(unnamed)';
+    const name = target === 'en'
+      ? record.nameEn ?? record.nameJp ?? '(unnamed)'
+      : record.nameJp ?? record.nameEn ?? '(unnamed)';
     lines.push(`## ${record.id} ${name}  [${record.slotStatus}]  ${record.offsetHex ?? '-'}`);
     lines.push(`raw ${record.rawHex ?? '-'}`);
     if (record.fields) {
@@ -330,10 +346,6 @@ export function runDump(targets, flags = {}) {
   let anyBlocked = false;
 
   for (const target of targets) {
-    if (target !== 'jp') {
-      info(`Content dump: ${target.toUpperCase()} has no populated database yet; skipping.`);
-      continue;
-    }
     if (!flags.json) heading(`Content dump: ${target.toUpperCase()}`);
 
     let loaded;
@@ -380,32 +392,36 @@ export function runDump(targets, flags = {}) {
       summary.push({ id: 'country-town-symbols', path, countries: table.countries, symbols: table.symbols });
     }
 
-    const opcodeSpec = readJson(join(PATHS.root, 'db-jp', 'code', 'opcodes.json'));
-    const opcodes = opcodeTable(opcodeSpec);
-    const opcodePath = join(outDir, `${target}-script-opcodes.txt`);
-    writeText(opcodePath, `${opcodes.lines.join('\n')}\n`);
-    written.push(opcodePath);
-    summary.push({ id: 'script-opcodes', path: opcodePath, opcodes: opcodes.opcodes });
+    // The opcode and page-$13 tables are JP evidence; db-en has no equivalent
+    // spec yet, so EN gets the text, symbol and character tables only.
+    if (target === 'jp') {
+      const opcodeSpec = readJson(join(PATHS.root, 'db-jp', 'code', 'opcodes.json'));
+      const opcodes = opcodeTable(opcodeSpec);
+      const opcodePath = join(outDir, `${target}-script-opcodes.txt`);
+      writeText(opcodePath, `${opcodes.lines.join('\n')}\n`);
+      written.push(opcodePath);
+      summary.push({ id: 'script-opcodes', path: opcodePath, opcodes: opcodes.opcodes });
 
-    const variableSpec = readJson(join(PATHS.root, 'db-jp', 'code', 'script-variables.json'));
-    const variables = page13Table(variableSpec);
-    const variablePath = join(outDir, `${target}-script-variables.txt`);
-    writeText(variablePath, `${variables.lines.join('\n')}\n`);
-    written.push(variablePath);
-    summary.push({ id: 'script-variables', path: variablePath, fields: variables.fields, named: variables.named });
+      const variableSpec = readJson(join(PATHS.root, 'db-jp', 'code', 'script-variables.json'));
+      const variables = page13Table(variableSpec);
+      const variablePath = join(outDir, `${target}-script-variables.txt`);
+      writeText(variablePath, `${variables.lines.join('\n')}\n`);
+      written.push(variablePath);
+      summary.push({ id: 'script-variables', path: variablePath, fields: variables.fields, named: variables.named });
 
-    const page13 = page13Names(variableSpec);
-    const scripts = scriptSection(opcodeSpec, loaded.data, blockUsers ?? new Map(), page13);
-    const scriptPath = join(outDir, `${target}-scripts.txt`);
-    writeText(scriptPath, `${scripts.lines.join('\n')}\n`);
-    written.push(scriptPath);
-    summary.push({ id: 'scripts', path: scriptPath, scripts: scripts.entries, overlays: scripts.users });
+      const page13 = page13Names(variableSpec);
+      const scripts = scriptSection(opcodeSpec, loaded.data, blockUsers ?? new Map(), page13);
+      const scriptPath = join(outDir, `${target}-scripts.txt`);
+      writeText(scriptPath, `${scripts.lines.join('\n')}\n`);
+      written.push(scriptPath);
+      summary.push({ id: 'scripts', path: scriptPath, scripts: scripts.entries, overlays: scripts.users });
+    }
 
     const seed = loadSeed();
     const locator = loadLocator(target);
     const discovery = discoverCharacterTable(loaded.data, seed);
     const dump = dumpCharacterTable(loaded.data, seed, locator, discovery);
-    const characters = characterTable(dump);
+    const characters = characterTable(dump, target);
     const characterPath = join(outDir, `${target}-character-table.txt`);
     writeText(characterPath, `${characters.lines.join('\n')}\n`);
     written.push(characterPath);
@@ -420,7 +436,7 @@ export function runDump(targets, flags = {}) {
       `${pad('table', 28)} ${pad('path', 52)} counts`,
       ...summary.map((row) => {
         const counts = [row.nonEmpty !== undefined ? `${row.nonEmpty} non-empty` : null,
-          row.unresolved ? `${row.unresolved} tile placeholders` : null,
+          row.unresolved ? `${row.unresolved} unresolved glyphs` : null,
           row.blocks !== undefined ? `${row.blocks} blocks` : null,
           row.countries !== undefined ? `${row.countries} countries, ${row.symbols} symbols` : null,
           row.records !== undefined ? `${row.records} records` : null,
@@ -430,14 +446,24 @@ export function runDump(targets, flags = {}) {
         return `${pad(row.id, 28)} ${pad(rel(row.path), 52)} ${counts}`;
       }),
       '',
-      'Only families with evidenceStatus "confirmed" in db-jp/tables/index.json are dumped.',
+      `Text families and country/town symbols come from db-${target}/text.json.`,
+      target === 'jp'
+        ? 'Script opcode, page-$13 and segment dumps read db-jp/code and are JP-only.'
+        : 'Script dumps are not written for EN: db-en has no opcode or page-$13 spec yet.',
       'Generated output; artifacts/ is gitignored.'
     ];
     writeText(indexPath, `${indexLines.join('\n')}\n`);
     written.push(indexPath);
 
     if (!flags.json) {
-      for (const row of summary) kv(row.id, `${row.path}${row.nonEmpty !== undefined ? ` (${row.nonEmpty} non-empty)` : ''}`);
+      for (const row of summary) {
+        const counts = [
+          row.nonEmpty !== undefined ? `${row.nonEmpty} non-empty` : null,
+          row.unresolved ? `${row.unresolved} unresolved glyphs` : null,
+          row.blocks !== undefined ? `${row.blocks} blocks` : null
+        ].filter(Boolean).join(', ');
+        kv(row.id, `${row.path}${counts ? ` (${counts})` : ''}`);
+      }
       kv('Index', indexPath);
       kv('Files', written.length);
       ok(`${target.toUpperCase()} content dump written to ${outDir}.`);

@@ -936,6 +936,89 @@ test('jp-town-blocks parses the 16 screen pointers and 65 blocks', {
   assert.deepEqual(encodeSlot(codec, scan.tokens, 10), block.subarray(4, 14));
 });
 
+test('en-town-blocks decodes the 65 labels from the two-line font page', {
+  skip: existsSync(enRomPath) ? false : 'local EN ROM not present'
+}, () => {
+  const en = loadTarget('en', { rom: enRomPath });
+  const family = loadTextMap('en').families.find((candidate) => candidate.id === 'en-town-blocks');
+  assert.ok(family, 'EN town family should exist');
+  assert.equal(family.codec, 'rs1-town-en');
+  assert.equal(family.fontPage.status, 'decoded');
+  assert.equal(Object.keys(family.fontPage.tiles).length, 29);
+  assert.equal(Object.keys(family.fontPage.lowPairs).length, 57);
+  assert.equal(family.labels.length, 65);
+  assert.equal(family.fontPage.tiles['0x19A'], "'");
+  assert.equal(family.fontPage.tiles['0x19B'], '.');
+  assert.equal(family.fontPage.tiles['0x19C'], ' ');
+  assert.equal(family.fontPage.lowPairs['0x05'].top, 'T');
+  assert.equal(family.fontPage.lowPairs['0x05'].bottom, 'F');
+  assert.equal(family.fontPage.lowPairs['0x06'].top, 'O');
+  assert.equal(family.fontPage.lowPairs['0x06'].bottom, 'R');
+  assert.equal(family.fontPage.lowPairs['0x1E'].top, 'S');
+  assert.equal(family.fontPage.lowPairs['0x1E'].bottom, 'G');
+  assert.equal(family.fontPage.lowPairs['0x38'].top, ' ');
+  assert.equal(family.fontPage.lowPairs['0x38'].bottom, ' ');
+
+  const result = verifyTextFamily(en.data, family);
+  assert.equal(result.ok, true, result.errors.map((error) => error.error).join('; '));
+  assert.equal(result.proof.blocks, 65);
+  assert.equal(result.proof.eob, 16);
+  assert.equal(result.proof.records, 81);
+  assert.equal(result.proof.glyphsComplete, true);
+  assert.equal(result.proof.unresolvedGlyphs, 0);
+  assert.equal(result.proof.glyphs.pair, 95);
+  assert.equal(result.proof.glyphs.base, 407);
+
+  const labelAt = (map, block) => family.labels.find((label) => label.map === map && label.block === block);
+  const expected = [
+    [0, 0, 'MELVIR', ['MELVIR']],
+    [0, 2, 'MAZEWOOD', ['MAZEWOOD']],
+    [0, 4, 'BAYRE PLATEAU', ['BAYRE', 'PLATEAU']],
+    [2, 1, 'PIRATE COAST', ['PIRATE', 'COAST']],
+    [8, 0, 'JEWEL BEAST', ['JEWEL', 'BEAST']],
+    [9, 0, 'TO FRONTIER', ['TO', 'FRONTIER']],
+    [9, 3, 'COPPER PASS', ['COPPER', 'PASS']],
+    [9, 5, "ASSASSINS' GUILD", ["ASSASSINS'", 'GUILD']],
+    [11, 7, 'TO VALHALLAND', ['TO', 'VALHALLAND']],
+    [13, 1, 'KAKLIM DESERT', ['KAKLIM', 'DESERT']],
+    [14, 4, 'STEPPES OF GALESSA', ['STEPPES OF', 'GALESSA']],
+    [15, 2, 'CRYSTAL CITY', ['CRYSTAL', 'CITY']],
+    [15, 3, 'CRYSTAL LAKE', ['CRYSTAL', 'LAKE']]
+  ];
+  for (const [map, block, text, lines] of expected) {
+    const label = labelAt(map, block);
+    assert.ok(label, `label ${map}:${block} should exist`);
+    assert.equal(label.text, text, `label ${map}:${block}`);
+    assert.deepEqual(label.lines, lines, `label ${map}:${block} lines`);
+  }
+
+  const walk = [];
+  for (let map = 0; map < 16; map += 1) {
+    let offset = 0xC0000 + en.data.readUInt16LE(0xC8040 + map * 2);
+    let block = 0;
+    while (en.data[offset] !== 0xFF) {
+      const raw = en.data.subarray(offset, offset + 16);
+      let end = 4;
+      while (end < 14 && raw[end] !== 0xFF) end += 1;
+      walk.push({ map, block, offset, rawHex: raw.subarray(4, end).toString('hex').toUpperCase() });
+      offset += 16;
+      block += 1;
+    }
+  }
+  assert.equal(walk.length, 65);
+  assert.deepEqual(
+    family.labels.map((label) => `${label.map}:${label.block}:${label.offset}:${label.rawHex}`),
+    walk.map((entry) => `${entry.map}:${entry.block}:${entry.offset}:${entry.rawHex}`)
+  );
+  const labelByKey = new Map(family.labels.map((label) => [`${label.map}:${label.block}`, label]));
+  for (const sample of family.proof.samples) {
+    const label = labelByKey.get(`${sample.map}:${sample.index}`);
+    assert.ok(label, `proof sample ${sample.map}:${sample.index} should have a label`);
+    assert.equal(label.text, sample.text, `proof sample ${sample.map}:${sample.index}`);
+    if (sample.lines) assert.deepEqual(label.lines, sample.lines, `proof sample ${sample.map}:${sample.index} lines`);
+  }
+});
+
 test('bank-$1D script table decodes every entry to a boundary', {
   skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
 }, () => {

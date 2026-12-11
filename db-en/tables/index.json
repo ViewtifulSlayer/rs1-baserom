@@ -64,13 +64,15 @@
         "terminator": "0xFF end-of-block marker",
         "layout": "16 little-endian word pointers to 16-byte blocks"
       },
-      "codec": "rs1-town",
+      "codec": "rs1-town-en",
       "dataHome": "db-en/text.json#families[en-town-blocks]",
       "evidenceStatus": "confirmed",
       "notes": [
         "The 16 pointer words are byte-identical to JP and all 65 blocks sit at the JP offsets, so the family was relabelled in place, not relocated.",
         "The patch rewrites only the 10-byte string field at +4; kind, condition and the dispatch bytes match JP in all 65 blocks, while 34 horizontal and 20 vertical positions moved.",
-        "14 English labels fill all 10 string bytes, against 0 in JP; 65 blocks plus 16 end-of-block records round-trip byte-identically."
+        "14 English labels fill all 10 string bytes, against 0 in JP; 65 blocks plus 16 end-of-block records round-trip byte-identically.",
+        "Codes 0x01-0x38 use the 64-word two-line pair table at $20:F000 (57 valid entries, 0x00-0x38; high byte = top line, low byte = bottom line); 0x80-0x9C are single bottom-line tiles 0x100+code. All 65 labels decode, and the 16 two-line labels are recorded in labels[].lines.",
+        "The font page is the live VRAM page at 0x180-0x19C (29 tiles) plus the 57 pairs; provenance and the proof sheet are in fontPage.source."
       ]
     },
     {

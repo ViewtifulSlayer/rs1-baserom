@@ -203,10 +203,78 @@ const RS1_TOWN = {
   }
 };
 
+// The English patch rewrote the low-code path of $00ED5A. Codes below 0x40 no
+// longer draw a dakuten over tile 0x180+code: the patch redirects the routine
+// to $20:9100, which looks the code up in a 64-word table at $20:F000 (57 valid). Each
+// word is a pair of 8x8 tiles: the high byte is the first label line and the
+// low byte the second, so one code carries one letter on each of two lines.
+// Codes 0x80+ still draw the single-line tile 0x100+code.
+const RS1_TOWN_EN = {
+  id: 'rs1-town-en',
+  label: 'RS1 EN town overlay two-line tile string',
+  terminator: TERMINATOR,
+  eot: 0x00,
+  readToken(raw, index, glyphs = null) {
+    const byte = raw[index];
+    if (byte < 0x40) {
+      const key = `0x${byteHex(byte)}`;
+      const pair = glyphs?.lowPairs?.[key] ?? null;
+      return {
+        token: {
+          kind: pair ? 'pair' : 'pair-unresolved',
+          bytes: [byte],
+          text: pair?.bottom ?? `{L${byteHex(byte)}}`,
+          top: pair?.top ?? null,
+          bottom: pair?.bottom ?? null,
+          resolved: Boolean(pair),
+          lowCode: key
+        },
+        next: index + 1
+      };
+    }
+    if (byte < 0x80) {
+      return {
+        token: { kind: 'mark-unresolved', bytes: [byte], text: `{H${byteHex(byte)}}`, resolved: false },
+        next: index + 1
+      };
+    }
+    const tile = 0x100 + byte;
+    const key = fontTileHex(tile);
+    const glyph = glyphs?.tiles?.[key] ?? null;
+    return {
+      token: {
+        kind: glyph ? 'base' : 'base-unresolved',
+        bytes: [byte],
+        text: glyph ?? `{T${byteHex(byte)}}`,
+        resolved: Boolean(glyph),
+        fontTile: key
+      },
+      next: index + 1
+    };
+  },
+  encodeToken(token) {
+    return token.bytes;
+  }
+};
+
+// Rebuild the two display lines of a town label. A low-code token contributes
+// one letter to each line; a high-code token contributes only to the bottom
+// line. Labels without low codes are a single line.
+export function townLabelLines(tokens) {
+  const top = tokens.map((token) => token.top ?? '').join('').trim();
+  const bottom = tokens.map((token) => {
+    if (token.kind === 'pair') return token.bottom ?? '';
+    return token.text;
+  }).join('').trim();
+  if (!top) return { text: bottom, lines: bottom ? [bottom] : [] };
+  return { text: [top, bottom].filter(Boolean).join(' '), lines: [top, bottom] };
+}
+
 const CODECS = new Map([
   [DDST_LATIN.id, DDST_LATIN],
   [RS1_KANA_KANJI.id, RS1_KANA_KANJI],
-  [RS1_TOWN.id, RS1_TOWN]
+  [RS1_TOWN.id, RS1_TOWN],
+  [RS1_TOWN_EN.id, RS1_TOWN_EN]
 ]);
 
 export function getCodec(id) {
@@ -317,7 +385,7 @@ export function verifyTownBlocks(data, family) {
     error.code = 'TEXT_CODEC_UNKNOWN';
     throw error;
   }
-  const glyphs = family.glyphs ?? null;
+  const glyphs = family.glyphs ?? family.fontPage ?? null;
   const table = family.pointerTable;
   if (!table || typeof table !== 'object') {
     throw new Error(`Town family ${family.id} has no pointerTable.`);
@@ -505,10 +573,12 @@ export function verifyTownBlocks(data, family) {
           vPos,
           rawHex: stringRaw.subarray(0, scan.terminatorIndex).toString('hex').toUpperCase(),
           recordHex: raw.toString('hex').toUpperCase(),
-          text: scan.tokens.map((token) => token.text).join(''),
+          text: townLabelLines(scan.tokens).text,
           glyphs: scan.tokens.length,
           full: scan.full
         };
+        const labelLines = townLabelLines(scan.tokens).lines;
+        if (labelLines.length > 1) sample.lines = labelLines;
         if (event) Object.assign(sample, { event });
         samples.push(sample);
       }
@@ -570,7 +640,9 @@ export function verifyTownBlocks(data, family) {
     glyphsDeclared: glyphs ? {
       kana: Object.keys(glyphs.kana ?? {}).length,
       digits: Object.keys(glyphs.digits ?? {}).length,
-      kanji: Object.keys(glyphs.kanji ?? {}).length
+      kanji: Object.keys(glyphs.kanji ?? {}).length,
+      tiles: Object.keys(glyphs.tiles ?? {}).length,
+      lowPairs: Object.keys(glyphs.lowPairs ?? {}).length
     } : null,
     pointerTable: {
       offset: tableOffset,

@@ -170,9 +170,106 @@ function checkGlyphMap(family) {
   return { errors, warnings, present: true, kana: kanaCodes, kanji: kanjiIndices };
 }
 
+function checkEnTownLabels(family) {
+  const errors = [];
+  const warnings = [];
+  const page = family.fontPage;
+  if (!page || typeof page !== 'object' || Array.isArray(page)) {
+    errors.push(`${family.id} rs1-town-en family has no fontPage object.`);
+    return { errors, warnings };
+  }
+  if (page.status !== 'decoded') errors.push(`${family.id} fontPage.status must be "decoded".`);
+  const tiles = page.tiles;
+  if (!tiles || typeof tiles !== 'object' || Array.isArray(tiles)) {
+    errors.push(`${family.id} fontPage.tiles must be an object.`);
+  } else {
+    if (Object.keys(tiles).length === 0) errors.push(`${family.id} fontPage.tiles must not be empty.`);
+    for (const [key, value] of Object.entries(tiles)) {
+      if (!/^0x[0-9A-F]{3}$/i.test(key)) errors.push(`${family.id} fontPage.tiles key "${key}" is not a tile number.`);
+      if (typeof value !== 'string' || [...value].length !== 1) {
+        errors.push(`${family.id} fontPage.tiles[${key}] must be exactly one character.`);
+      }
+    }
+  }
+  const pairs = page.lowPairs;
+  if (!pairs || typeof pairs !== 'object' || Array.isArray(pairs)) {
+    errors.push(`${family.id} fontPage.lowPairs must be an object.`);
+  } else {
+    if (Object.keys(pairs).length !== 57) {
+      errors.push(`${family.id} fontPage.lowPairs must have 57 entries, found ${Object.keys(pairs).length}.`);
+    }
+    for (const [key, pair] of Object.entries(pairs)) {
+      if (!HEX_BYTE_KEY.test(key)) errors.push(`${family.id} fontPage.lowPairs key "${key}" is not a byte.`);
+      if (!pair || typeof pair !== 'object' || Array.isArray(pair)) {
+        errors.push(`${family.id} fontPage.lowPairs[${key}] must be an object.`);
+        continue;
+      }
+      for (const field of ['top', 'bottom']) {
+        if (typeof pair[field] !== 'string' || [...pair[field]].length !== 1) {
+          errors.push(`${family.id} fontPage.lowPairs[${key}].${field} must be exactly one character.`);
+        }
+      }
+    }
+  }
+  const labels = family.labels;
+  if (!Array.isArray(labels) || labels.length !== family.slotCount) {
+    errors.push(`${family.id} labels must have ${family.slotCount} entries.`);
+    return { errors, warnings };
+  }
+  const samples = family.proof?.samples;
+  if (!Array.isArray(samples)) {
+    errors.push(`${family.id} proof.samples must be an array for the label check.`);
+  }
+  const samplesByKey = new Map((Array.isArray(samples) ? samples : []).map((sample) => [
+    `${sample?.map}:${sample?.index}`,
+    sample
+  ]));
+  for (const [index, label] of labels.entries()) {
+    const prefix = `${family.id} labels[${index}]`;
+    if (!label || typeof label !== 'object' || Array.isArray(label)) {
+      errors.push(`${prefix} must be an object.`);
+      continue;
+    }
+    if (!Number.isInteger(label.map) || label.map < 0 || label.map > 15) errors.push(`${prefix}.map is not a map index.`);
+    if (!Number.isInteger(label.block) || label.block < 0 || label.block > 63) errors.push(`${prefix}.block is not a block index.`);
+    if (!Number.isInteger(label.offset) || label.offset < 0) errors.push(`${prefix}.offset must be a non-negative integer.`);
+    if (typeof label.rawHex !== 'string' || !/^[0-9A-F]+$/i.test(label.rawHex) || label.rawHex.length % 2 !== 0) {
+      errors.push(`${prefix}.rawHex is not an even-length hex string.`);
+    }
+    if (!Array.isArray(label.lines) || label.lines.length < 1 || label.lines.length > 2) {
+      errors.push(`${prefix}.lines must have one or two strings.`);
+    } else if (label.lines.some((line) => typeof line !== 'string' || line.length === 0)) {
+      errors.push(`${prefix}.lines must contain non-empty strings.`);
+    }
+    if (typeof label.text !== 'string' || label.text.length === 0) {
+      errors.push(`${prefix}.text must be a non-empty string.`);
+    } else {
+      if (label.text.includes('{')) errors.push(`${prefix}.text still has a glyph placeholder.`);
+      if (Array.isArray(label.lines) && label.text !== label.lines.join(' ')) {
+        errors.push(`${prefix}.text does not join its lines.`);
+      }
+    }
+    const sample = samplesByKey.get(`${label.map}:${label.block}`);
+    if (sample) {
+      if (sample.offset !== label.offset) errors.push(`${prefix}.offset does not match its proof sample.`);
+      if (sample.rawHex !== label.rawHex) errors.push(`${prefix}.rawHex does not match its proof sample.`);
+      if (sample.text !== label.text) errors.push(`${prefix}.text does not match its proof sample.`);
+      if (Array.isArray(sample.lines) && Array.isArray(label.lines) && sample.lines.join('\n') !== label.lines.join('\n')) {
+        errors.push(`${prefix}.lines do not match its proof sample.`);
+      }
+    }
+  }
+  return { errors, warnings };
+}
+
 function checkTownBlocks(family) {
   const errors = [];
   const warnings = [];
+  if (family.codec === 'rs1-town-en') {
+    const labelCheck = checkEnTownLabels(family);
+    errors.push(...labelCheck.errors);
+    warnings.push(...labelCheck.warnings);
+  }
   const table = family.pointerTable;
   if (!table || typeof table !== 'object' || Array.isArray(table)) {
     errors.push(`${family.id} town family has no pointerTable object.`);

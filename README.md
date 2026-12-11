@@ -71,6 +71,7 @@ npm test
 | `modules` | List contracts; `--preset=<name>` resolves dependencies and conflicts |
 | `characters discover` | Fingerprint the character table with the 25 known HP values |
 | `characters dump` | Dump records from a candidate or confirmed locator |
+| `dump` | Write the confirmed text, symbol and character tables for JP and EN to `artifacts/dump/` |
 | `text verify` | Decode, re-encode and prove fixed-width name tables and 16-byte town blocks byte-identically; `--write` records the proofs |
 | `index:tigers` | Build the 98-page factual manifest (no article text, headings or local paths) |
 | `inventory` | Summarize the patch and claim inventory |

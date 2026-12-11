@@ -8026,7 +8026,13 @@
         "match": true,
         "glyphsComplete": true,
         "unresolvedGlyphs": 0,
-        "glyphsDeclared": null,
+        "glyphsDeclared": {
+          "kana": 0,
+          "digits": 0,
+          "kanji": 0,
+          "tiles": 62,
+          "lowPairs": 0
+        },
         "pointerTable": {
           "offset": 819264,
           "offsetHex": "0x0C8040",
@@ -8893,7 +8899,7 @@
           "maxV": 23
         },
         "glyphs": {
-          "base-unresolved": 298,
+          "base": 298,
           "dakuten": 47,
           "handakuten": 9
         },
@@ -9033,7 +9039,7 @@
             "vPos": 5,
             "rawHex": "B1B52AB5",
             "recordHex": "0F011105B1B52AB5FFFFFFFFFFFF2C03",
-            "text": "{TB1}{TB5}{D2A}{TB5}",
+            "text": "メルビル",
             "glyphs": 4,
             "full": false,
             "event": {
@@ -9056,7 +9062,7 @@
             "vPos": 12,
             "rawHex": "B7B929B9B8AC",
             "recordHex": "0F02000CB7B929B9B8ACFFFFFFFF110D",
-            "text": "{TB7}{TB9}{D29}{TB9}{TB8}{TAC}",
+            "text": "ローバーンヘ",
             "glyphs": 6,
             "full": false,
             "event": {
@@ -9079,7 +9085,7 @@
             "vPos": 17,
             "rawHex": "928A8B8991B4",
             "recordHex": "0F040B11928A8B8991B4FFFFFFFF2F03",
-            "text": "{T92}{T8A}{T8B}{T89}{T91}{TB4}",
+            "text": "まよいのもリ",
             "glyphs": 6,
             "full": false,
             "event": {
@@ -9102,7 +9108,7 @@
             "vPos": 19,
             "rawHex": "1EB9B526AE96B8",
             "recordHex": "0F0802131EB9B526AE96B8FFFFFF7C0C",
-            "text": "{D1E}{TB9}{TB5}{D26}{TAE}{T96}{TB8}",
+            "text": "ゴールドマイン",
             "glyphs": 7,
             "full": false,
             "event": {
@@ -9125,7 +9131,7 @@
             "vPos": 23,
             "rawHex": "2C96B58788",
             "recordHex": "100100172C96B58788FFFFFFFFFF6905",
-            "text": "{D2C}{T96}{TB5}{T87}{T88}",
+            "text": "ベイル高原",
             "glyphs": 5,
             "full": false,
             "event": {
@@ -9148,7 +9154,7 @@
             "vPos": 1,
             "rawHex": "96A1AEA1AC",
             "recordHex": "1101070196A1AEA1ACFFFFFFFFFF6A03",
-            "text": "{T96}{TA1}{TAE}{TA1}{TAC}",
+            "text": "イスマスヘ",
             "glyphs": 5,
             "full": false,
             "event": {
@@ -9171,7 +9177,7 @@
             "vPos": 1,
             "rawHex": "B1B52AB5AC",
             "recordHex": "11021001B1B52AB5ACFFFFFFFFFF100D",
-            "text": "{TB1}{TB5}{D2A}{TB5}{TAC}",
+            "text": "メルビルヘ",
             "glyphs": 5,
             "full": false,
             "event": {
@@ -9194,7 +9200,7 @@
             "vPos": 4,
             "rawHex": "B7B929B9B8",
             "recordHex": "11040704B7B929B9B8FFFFFFFFFF2A05",
-            "text": "{TB7}{TB9}{D29}{TB9}{TB8}",
+            "text": "ローバーン",
             "glyphs": 5,
             "full": false,
             "event": {

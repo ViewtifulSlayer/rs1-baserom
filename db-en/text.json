@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "target": "en",
   "status": "located",
-  "encoding": "ddst-latin, rs1-town",
+  "encoding": "ddst-latin, rs1-town-en",
   "families": [
     {
       "id": "en-monster-names",
@@ -454,13 +454,13 @@
       "id": "en-town-blocks",
       "label": "Town block strings",
       "kind": "town-blocks",
-      "semantics": "65 town-overlay label blocks reached through the same 16 screen pointers as JP; the patch rewrites the 10-byte string field and leaves the record layout in place",
+      "semantics": "65 town-overlay label blocks reached through the same 16 screen pointers as JP; the patch rewrites the 10-byte string field, and codes below 0x40 carry two lines (one letter per line) through the $20:F000 pair table",
       "offset": 819264,
       "offsetHex": "0xC8040",
       "stride": 16,
       "slotCount": 65,
       "terminator": "0xFF",
-      "codec": "rs1-town",
+      "codec": "rs1-town-en",
       "confidence": 1,
       "pointerTable": {
         "offset": 819264,
@@ -493,18 +493,22 @@
         "65 blocks and 16 0xFF end-of-block records parse with no structural errors",
         "the 16 pointer words are byte-identical to the JP table, and every block sits at the JP offset",
         "kind, condition and the two dispatch bytes match JP in all 65 blocks; only the string field and 34 horizontal / 20 vertical positions differ",
-        "every inline string is 0x00/0xFF-terminated within its 10-byte field and 0xFF-padded"
+        "every inline string is 0x00/0xFF-terminated within its 10-byte field and 0xFF-padded",
+        "the 57-entry pair table at $20:F000 decodes every low code to a top-line and bottom-line letter",
+        "the map-15 OAM run at y=32/40 draws STEPPES OF over GALESSA from codes 0x1E 0x1F 0x20 0x21 0x09 0x03 0x22 0x38 0x23 0x24",
+        "the decoded names match the 504-slot location table: Bayre Plateau, Kaklim Desert, Galessa Steppes, Crystal City and Northpoint"
       ],
       "notes": [
         "The family is repacked at the string level, not relocated: 566 bytes differ across the 65 blocks, all of them inside the 10-byte field at +4 or in the tile positions at +2/+3.",
         "14 English labels fill all 10 string bytes with no 0xFF padding, against 0 in JP, so the patch dropped the trailing terminator instead of widening the record.",
-        "Bytes 0x80-0x99 render A-Z, 0x9B renders '.', and 0x9C renders a space; e.g. 0xC83EB is MELVIR, 0xC840B is MAZEWOOD and 0xC841B is AUREFONT.",
-        "Codes 0x01-0x38 carry the rest of the patch's Latin glyphs (FRONTIER at 0xC817A starts 0x05 0x06, NORTHPOINT at 0xC82EA starts 0x1C 0x1D); resolving them needs the English font page, which is not captured, so no glyph map is declared."
+        "Bytes 0x80-0x99 render A-Z, 0x9A an apostrophe, 0x9B a period and 0x9C a space; e.g. 0xC83EB is MELVIR, 0xC840B is MAZEWOOD and 0xC841B is AUREFONT.",
+        "Codes 0x01-0x38 carry two lines at once through the 64-word table at $20:F000 (57 valid entries, 0x00-0x38; high byte = top line tile, low byte = bottom line tile). 0xC817A reads 05 06 8E 8D 93 88 84 91 as TO over FRONTIER; 0xC82EA reads 1C 1D as TO over NORTHPOINT.",
+        "All 65 labels decode without placeholders. Two-line labels keep their split in `lines` and join with a space in `text`; the location table corroborates BAYRE PLATEAU, KAKLIM DESERT, STEPPES OF GALESSA, CRYSTAL CITY and CRYSTAL LAKE."
       ],
       "roundTrip": true,
       "proof": {
         "method": "town-block-parse-reencode",
-        "codec": "rs1-town",
+        "codec": "rs1-town-en",
         "offset": 819264,
         "offsetHex": "0x0C8040",
         "endOffset": 820704,
@@ -517,7 +521,13 @@
         "match": true,
         "glyphsComplete": true,
         "unresolvedGlyphs": 0,
-        "glyphsDeclared": null,
+        "glyphsDeclared": {
+          "kana": 0,
+          "digits": 0,
+          "kanji": 0,
+          "tiles": 29,
+          "lowPairs": 57
+        },
         "pointerTable": {
           "offset": 819264,
           "offsetHex": "0x0C8040",
@@ -723,8 +733,8 @@
           "maxV": 23
         },
         "glyphs": {
-          "base-unresolved": 407,
-          "dakuten": 95
+          "base": 407,
+          "pair": 95
         },
         "bytes": {
           "1": 502
@@ -757,7 +767,7 @@
             "vPos": 5,
             "rawHex": "8C848B958891",
             "recordHex": "0F0111058C848B958891FFFFFFFF2C03",
-            "text": "{T8C}{T84}{T8B}{T95}{T88}{T91}",
+            "text": "MELVIR",
             "glyphs": 6,
             "full": false
           },
@@ -773,7 +783,7 @@
             "vPos": 12,
             "rawHex": "938E9C8B8E81808D",
             "recordHex": "0F02000C938E9C8B8E81808DFFFF110D",
-            "text": "{T93}{T8E}{T9C}{T8B}{T8E}{T81}{T80}{T8D}",
+            "text": "TO LOBAN",
             "glyphs": 8,
             "full": false
           },
@@ -789,7 +799,7 @@
             "vPos": 15,
             "rawHex": "8C809984968E8E83",
             "recordHex": "0F040A0F8C809984968E8E83FFFF2F03",
-            "text": "{T8C}{T80}{T99}{T84}{T96}{T8E}{T8E}{T83}",
+            "text": "MAZEWOOD",
             "glyphs": 8,
             "full": false
           },
@@ -805,7 +815,7 @@
             "vPos": 19,
             "rawHex": "80949184858E8D93",
             "recordHex": "0F08031380949184858E8D93FFFF7C0C",
-            "text": "{T80}{T94}{T91}{T84}{T85}{T8E}{T8D}{T93}",
+            "text": "AUREFONT",
             "glyphs": 8,
             "full": false
           },
@@ -821,9 +831,13 @@
             "vPos": 23,
             "rawHex": "300F3132018094",
             "recordHex": "10010017300F3132018094FFFFFF6905",
-            "text": "{D30}{D0F}{D31}{D32}{D01}{T80}{T94}",
+            "text": "BAYRE PLATEAU",
             "glyphs": 7,
-            "full": false
+            "full": false,
+            "lines": [
+              "BAYRE",
+              "PLATEAU"
+            ]
           },
           {
             "map": 1,
@@ -837,7 +851,7 @@
             "vPos": 1,
             "rawHex": "938E9C889293878C9492",
             "recordHex": "11010301938E9C889293878C94926A03",
-            "text": "{T93}{T8E}{T9C}{T88}{T92}{T93}{T87}{T8C}{T94}{T92}",
+            "text": "TO ISTHMUS",
             "glyphs": 10,
             "full": true
           },
@@ -853,7 +867,7 @@
             "vPos": 1,
             "rawHex": "938E9C8C848B958891",
             "recordHex": "11020F01938E9C8C848B958891FF100D",
-            "text": "{T93}{T8E}{T9C}{T8C}{T84}{T8B}{T95}{T88}{T91}",
+            "text": "TO MELVIR",
             "glyphs": 9,
             "full": false
           },
@@ -869,12 +883,1215 @@
             "vPos": 4,
             "rawHex": "8B8E81808D",
             "recordHex": "110407048B8E81808DFFFFFFFFFF2A05",
-            "text": "{T8B}{T8E}{T81}{T80}{T8D}",
+            "text": "LOBAN",
             "glyphs": 5,
             "full": false
           }
         ]
-      }
+      },
+      "fontPage": {
+        "status": "decoded",
+        "label": "English town-overlay two-line font page",
+        "page": "0x180-0x19C",
+        "decode": {
+          "routine": "$00ED5A WriteTownString (bank 0)",
+          "hook": "the patch replaces the low-code path with JML $20:9100",
+          "table": "$20:F000 (file 0x107000), 64 words; the high byte is the top-line tile and the low byte the bottom-line tile",
+          "note": "Codes 0x80-0x9C draw one 8x8 tile 0x100+code on the bottom line. Codes below 0x40 draw two 8x8 tiles: the table high byte at y-8 (top line) and low byte at y (bottom line). The table has 57 valid entries (0x00-0x38; 0x00 is unused by these labels) and 7 0xFFFF entries (0x39-0x3F)."
+        },
+        "source": {
+          "state": "artifacts/rs1-en-map-kjarat-20261208.mss",
+          "frame": 89337,
+          "vram": "artifacts/rs1-en-kjaraht-vram-20261211.bin",
+          "vramSha256": "b83535313584da261240e34118ceaee554377ff9dc564e38ddc04622dde52a48",
+          "oam": "artifacts/rs1-en-kjaraht-oam-20261211.bin",
+          "oamSha256": "f38871813b0ec5c315ebb2379388902a3f7f0ae740e771ac3497734a12c434ea",
+          "table": "artifacts/rs1-en-low-glyph-table-20261211.txt",
+          "labelsRender": "artifacts/rs1-en-town-label-proof-20261211.png",
+          "labelsRenderSha256": "41e0385b0e510669a2bbe0d0ad4c092df078de6e79950b0338dba6352184a928",
+          "pairChart": "artifacts/rs1-en-low-glyph-pairs-20261211.png",
+          "pairChartSha256": "729d3830778ebf7e7e45bb0adf794613aaff8d9c1027e8ef8ea15decb8242b1c"
+        },
+        "tiles": {
+          "0x180": "A",
+          "0x181": "B",
+          "0x182": "C",
+          "0x183": "D",
+          "0x184": "E",
+          "0x185": "F",
+          "0x186": "G",
+          "0x187": "H",
+          "0x188": "I",
+          "0x189": "J",
+          "0x18A": "K",
+          "0x18B": "L",
+          "0x18C": "M",
+          "0x18D": "N",
+          "0x18E": "O",
+          "0x18F": "P",
+          "0x190": "Q",
+          "0x191": "R",
+          "0x192": "S",
+          "0x193": "T",
+          "0x194": "U",
+          "0x195": "V",
+          "0x196": "W",
+          "0x197": "X",
+          "0x198": "Y",
+          "0x199": "Z",
+          "0x19A": "'",
+          "0x19B": ".",
+          "0x19C": " "
+        },
+        "lowPairs": {
+          "0x00": {
+            "top": "J",
+            "bottom": "B",
+            "topTile": "0x089",
+            "bottomTile": "0x081"
+          },
+          "0x01": {
+            "top": "E",
+            "bottom": "E",
+            "topTile": "0x084",
+            "bottomTile": "0x084"
+          },
+          "0x02": {
+            "top": "W",
+            "bottom": "A",
+            "topTile": "0x096",
+            "bottomTile": "0x080"
+          },
+          "0x03": {
+            "top": "E",
+            "bottom": "S",
+            "topTile": "0x084",
+            "bottomTile": "0x092"
+          },
+          "0x04": {
+            "top": "L",
+            "bottom": "T",
+            "topTile": "0x08B",
+            "bottomTile": "0x093"
+          },
+          "0x05": {
+            "top": "T",
+            "bottom": "F",
+            "topTile": "0x093",
+            "bottomTile": "0x085"
+          },
+          "0x06": {
+            "top": "O",
+            "bottom": "R",
+            "topTile": "0x08E",
+            "bottomTile": "0x091"
+          },
+          "0x07": {
+            "top": "C",
+            "bottom": "P",
+            "topTile": "0x082",
+            "bottomTile": "0x08F"
+          },
+          "0x08": {
+            "top": "O",
+            "bottom": "A",
+            "topTile": "0x08E",
+            "bottomTile": "0x080"
+          },
+          "0x09": {
+            "top": "P",
+            "bottom": "S",
+            "topTile": "0x08F",
+            "bottomTile": "0x092"
+          },
+          "0x0A": {
+            "top": "E",
+            "bottom": " ",
+            "topTile": "0x084",
+            "bottomTile": "0x09C"
+          },
+          "0x0B": {
+            "top": "R",
+            "bottom": " ",
+            "topTile": "0x091",
+            "bottomTile": "0x09C"
+          },
+          "0x0C": {
+            "top": "A",
+            "bottom": "G",
+            "topTile": "0x080",
+            "bottomTile": "0x086"
+          },
+          "0x0D": {
+            "top": "S",
+            "bottom": "U",
+            "topTile": "0x092",
+            "bottomTile": "0x094"
+          },
+          "0x0E": {
+            "top": "S",
+            "bottom": "I",
+            "topTile": "0x092",
+            "bottomTile": "0x088"
+          },
+          "0x0F": {
+            "top": "A",
+            "bottom": "L",
+            "topTile": "0x080",
+            "bottomTile": "0x08B"
+          },
+          "0x10": {
+            "top": "S",
+            "bottom": "D",
+            "topTile": "0x092",
+            "bottomTile": "0x083"
+          },
+          "0x11": {
+            "top": "S",
+            "bottom": " ",
+            "topTile": "0x092",
+            "bottomTile": "0x09C"
+          },
+          "0x12": {
+            "top": "I",
+            "bottom": " ",
+            "topTile": "0x088",
+            "bottomTile": "0x09C"
+          },
+          "0x13": {
+            "top": "N",
+            "bottom": " ",
+            "topTile": "0x08D",
+            "bottomTile": "0x09C"
+          },
+          "0x14": {
+            "top": "'",
+            "bottom": " ",
+            "topTile": "0x09A",
+            "bottomTile": "0x09C"
+          },
+          "0x15": {
+            "top": "T",
+            "bottom": "V",
+            "topTile": "0x093",
+            "bottomTile": "0x095"
+          },
+          "0x16": {
+            "top": "K",
+            "bottom": "D",
+            "topTile": "0x08A",
+            "bottomTile": "0x083"
+          },
+          "0x17": {
+            "top": "A",
+            "bottom": "E",
+            "topTile": "0x080",
+            "bottomTile": "0x084"
+          },
+          "0x18": {
+            "top": "K",
+            "bottom": "S",
+            "topTile": "0x08A",
+            "bottomTile": "0x092"
+          },
+          "0x19": {
+            "top": "L",
+            "bottom": "E",
+            "topTile": "0x08B",
+            "bottomTile": "0x084"
+          },
+          "0x1A": {
+            "top": "I",
+            "bottom": "R",
+            "topTile": "0x088",
+            "bottomTile": "0x091"
+          },
+          "0x1B": {
+            "top": "M",
+            "bottom": "T",
+            "topTile": "0x08C",
+            "bottomTile": "0x093"
+          },
+          "0x1C": {
+            "top": "T",
+            "bottom": "N",
+            "topTile": "0x093",
+            "bottomTile": "0x08D"
+          },
+          "0x1D": {
+            "top": "O",
+            "bottom": "O",
+            "topTile": "0x08E",
+            "bottomTile": "0x08E"
+          },
+          "0x1E": {
+            "top": "S",
+            "bottom": "G",
+            "topTile": "0x092",
+            "bottomTile": "0x086"
+          },
+          "0x1F": {
+            "top": "T",
+            "bottom": "A",
+            "topTile": "0x093",
+            "bottomTile": "0x080"
+          },
+          "0x20": {
+            "top": "E",
+            "bottom": "L",
+            "topTile": "0x084",
+            "bottomTile": "0x08B"
+          },
+          "0x21": {
+            "top": "P",
+            "bottom": "E",
+            "topTile": "0x08F",
+            "bottomTile": "0x084"
+          },
+          "0x22": {
+            "top": "S",
+            "bottom": "A",
+            "topTile": "0x092",
+            "bottomTile": "0x080"
+          },
+          "0x23": {
+            "top": "O",
+            "bottom": " ",
+            "topTile": "0x08E",
+            "bottomTile": "0x09C"
+          },
+          "0x24": {
+            "top": "F",
+            "bottom": " ",
+            "topTile": "0x085",
+            "bottomTile": "0x09C"
+          },
+          "0x25": {
+            "top": "C",
+            "bottom": "C",
+            "topTile": "0x082",
+            "bottomTile": "0x082"
+          },
+          "0x26": {
+            "top": "R",
+            "bottom": "I",
+            "topTile": "0x091",
+            "bottomTile": "0x088"
+          },
+          "0x27": {
+            "top": "Y",
+            "bottom": "T",
+            "topTile": "0x098",
+            "bottomTile": "0x093"
+          },
+          "0x28": {
+            "top": "S",
+            "bottom": "Y",
+            "topTile": "0x092",
+            "bottomTile": "0x098"
+          },
+          "0x29": {
+            "top": "T",
+            "bottom": " ",
+            "topTile": "0x093",
+            "bottomTile": "0x09C"
+          },
+          "0x2A": {
+            "top": "A",
+            "bottom": " ",
+            "topTile": "0x080",
+            "bottomTile": "0x09C"
+          },
+          "0x2B": {
+            "top": "L",
+            "bottom": " ",
+            "topTile": "0x08B",
+            "bottomTile": "0x09C"
+          },
+          "0x2C": {
+            "top": "C",
+            "bottom": "L",
+            "topTile": "0x082",
+            "bottomTile": "0x08B"
+          },
+          "0x2D": {
+            "top": "R",
+            "bottom": "A",
+            "topTile": "0x091",
+            "bottomTile": "0x080"
+          },
+          "0x2E": {
+            "top": "Y",
+            "bottom": "K",
+            "topTile": "0x098",
+            "bottomTile": "0x08A"
+          },
+          "0x2F": {
+            "top": "S",
+            "bottom": "E",
+            "topTile": "0x092",
+            "bottomTile": "0x084"
+          },
+          "0x30": {
+            "top": "B",
+            "bottom": "P",
+            "topTile": "0x081",
+            "bottomTile": "0x08F"
+          },
+          "0x31": {
+            "top": "Y",
+            "bottom": "A",
+            "topTile": "0x098",
+            "bottomTile": "0x080"
+          },
+          "0x32": {
+            "top": "R",
+            "bottom": "T",
+            "topTile": "0x091",
+            "bottomTile": "0x093"
+          },
+          "0x33": {
+            "top": "P",
+            "bottom": "C",
+            "topTile": "0x08F",
+            "bottomTile": "0x082"
+          },
+          "0x34": {
+            "top": "I",
+            "bottom": "O",
+            "topTile": "0x088",
+            "bottomTile": "0x08E"
+          },
+          "0x35": {
+            "top": "A",
+            "bottom": "S",
+            "topTile": "0x080",
+            "bottomTile": "0x092"
+          },
+          "0x36": {
+            "top": "T",
+            "bottom": "T",
+            "topTile": "0x093",
+            "bottomTile": "0x093"
+          },
+          "0x37": {
+            "top": "J",
+            "bottom": "B",
+            "topTile": "0x089",
+            "bottomTile": "0x081"
+          },
+          "0x38": {
+            "top": " ",
+            "bottom": " ",
+            "topTile": "0x09C",
+            "bottomTile": "0x09C"
+          }
+        },
+        "coverage": {
+          "tiles": 29,
+          "lowPairs": 57,
+          "blocksWithLowCodes": 16,
+          "labels": 65
+        }
+      },
+      "labels": [
+        {
+          "map": 0,
+          "block": 0,
+          "offset": 820203,
+          "offsetHex": "0x0C83EB",
+          "rawHex": "8C848B958891",
+          "recordHex": "0F0111058C848B958891FFFFFFFF2C03",
+          "lines": [
+            "MELVIR"
+          ],
+          "text": "MELVIR"
+        },
+        {
+          "map": 0,
+          "block": 1,
+          "offset": 820219,
+          "offsetHex": "0x0C83FB",
+          "rawHex": "938E9C8B8E81808D",
+          "recordHex": "0F02000C938E9C8B8E81808DFFFF110D",
+          "lines": [
+            "TO LOBAN"
+          ],
+          "text": "TO LOBAN"
+        },
+        {
+          "map": 0,
+          "block": 2,
+          "offset": 820235,
+          "offsetHex": "0x0C840B",
+          "rawHex": "8C809984968E8E83",
+          "recordHex": "0F040A0F8C809984968E8E83FFFF2F03",
+          "lines": [
+            "MAZEWOOD"
+          ],
+          "text": "MAZEWOOD"
+        },
+        {
+          "map": 0,
+          "block": 3,
+          "offset": 820251,
+          "offsetHex": "0x0C841B",
+          "rawHex": "80949184858E8D93",
+          "recordHex": "0F08031380949184858E8D93FFFF7C0C",
+          "lines": [
+            "AUREFONT"
+          ],
+          "text": "AUREFONT"
+        },
+        {
+          "map": 0,
+          "block": 4,
+          "offset": 820267,
+          "offsetHex": "0x0C842B",
+          "rawHex": "300F3132018094",
+          "recordHex": "10010017300F3132018094FFFFFF6905",
+          "lines": [
+            "BAYRE",
+            "PLATEAU"
+          ],
+          "text": "BAYRE PLATEAU"
+        },
+        {
+          "map": 1,
+          "block": 0,
+          "offset": 820300,
+          "offsetHex": "0x0C844C",
+          "rawHex": "938E9C889293878C9492",
+          "recordHex": "11010301938E9C889293878C94926A03",
+          "lines": [
+            "TO ISTHMUS"
+          ],
+          "text": "TO ISTHMUS"
+        },
+        {
+          "map": 1,
+          "block": 1,
+          "offset": 820316,
+          "offsetHex": "0x0C845C",
+          "rawHex": "938E9C8C848B958891",
+          "recordHex": "11020F01938E9C8C848B958891FF100D",
+          "lines": [
+            "TO MELVIR"
+          ],
+          "text": "TO MELVIR"
+        },
+        {
+          "map": 1,
+          "block": 2,
+          "offset": 820332,
+          "offsetHex": "0x0C846C",
+          "rawHex": "8B8E81808D",
+          "recordHex": "110407048B8E81808DFFFFFFFFFF2A05",
+          "lines": [
+            "LOBAN"
+          ],
+          "text": "LOBAN"
+        },
+        {
+          "map": 1,
+          "block": 3,
+          "offset": 820348,
+          "offsetHex": "0x0C847C",
+          "rawHex": "300F3132018094",
+          "recordHex": "1108090D300F3132018094FFFFFF6805",
+          "lines": [
+            "BAYRE",
+            "PLATEAU"
+          ],
+          "text": "BAYRE PLATEAU"
+        },
+        {
+          "map": 1,
+          "block": 4,
+          "offset": 820364,
+          "offsetHex": "0x0C848C",
+          "rawHex": "819194848B8B84",
+          "recordHex": "12010610819194848B8B84FFFFFF3C05",
+          "lines": [
+            "BRUELLE"
+          ],
+          "text": "BRUELLE"
+        },
+        {
+          "map": 1,
+          "block": 5,
+          "offset": 820380,
+          "offsetHex": "0x0C849C",
+          "rawHex": "88918E8D9C918E828A",
+          "recordHex": "1202051488918E8D9C918E828AFF7702",
+          "lines": [
+            "IRON ROCK"
+          ],
+          "text": "IRON ROCK"
+        },
+        {
+          "map": 2,
+          "block": 0,
+          "offset": 820418,
+          "offsetHex": "0x0C84C2",
+          "rawHex": "96808B8E8D9C88928B84",
+          "recordHex": "13010E0196808B8E8D9C88928B84330D",
+          "lines": [
+            "WALON ISLE"
+          ],
+          "text": "WALON ISLE"
+        },
+        {
+          "map": 2,
+          "block": 1,
+          "offset": 820434,
+          "offsetHex": "0x0C84D2",
+          "rawHex": "33342D35360A",
+          "recordHex": "1302010833342D35360AFFFFFFFFD402",
+          "lines": [
+            "PIRATE",
+            "COAST"
+          ],
+          "text": "PIRATE COAST"
+        },
+        {
+          "map": 2,
+          "block": 2,
+          "offset": 820450,
+          "offsetHex": "0x0C84E2",
+          "rawHex": "828E91808B9C928480",
+          "recordHex": "1304080B828E91808B9C928480FF0007",
+          "lines": [
+            "CORAL SEA"
+          ],
+          "text": "CORAL SEA"
+        },
+        {
+          "map": 2,
+          "block": 3,
+          "offset": 820466,
+          "offsetHex": "0x0C84F2",
+          "rawHex": "8C80928A9C88928B84",
+          "recordHex": "1308090F8C80928A9C88928B84FFD702",
+          "lines": [
+            "MASK ISLE"
+          ],
+          "text": "MASK ISLE"
+        },
+        {
+          "map": 2,
+          "block": 4,
+          "offset": 820482,
+          "offsetHex": "0x0C8502",
+          "rawHex": "8A808D939C88928B84",
+          "recordHex": "140104128A808D939C88928B84FF0407",
+          "lines": [
+            "KANT ISLE"
+          ],
+          "text": "KANT ISLE"
+        },
+        {
+          "map": 2,
+          "block": 5,
+          "offset": 820498,
+          "offsetHex": "0x0C8512",
+          "rawHex": "8C848B958891",
+          "recordHex": "140205168C848B958891FFFFFFFF0005",
+          "lines": [
+            "MELVIR"
+          ],
+          "text": "MELVIR"
+        },
+        {
+          "map": 2,
+          "block": 6,
+          "offset": 820514,
+          "offsetHex": "0x0C8522",
+          "rawHex": "8B888680949C88928B84",
+          "recordHex": "14040E168B888680949C88928B84040D",
+          "lines": [
+            "LIGAU ISLE"
+          ],
+          "text": "LIGAU ISLE"
+        },
+        {
+          "map": 3,
+          "block": 0,
+          "offset": 820532,
+          "offsetHex": "0x0C8534",
+          "rawHex": "868E838E8D868E",
+          "recordHex": "15010701868E838E8D868EFFFFFFF502",
+          "lines": [
+            "GODONGO"
+          ],
+          "text": "GODONGO"
+        },
+        {
+          "map": 3,
+          "block": 1,
+          "offset": 820548,
+          "offsetHex": "0x0C8544",
+          "rawHex": "89948D868B84",
+          "recordHex": "1502080989948D868B84FFFFFFFFCC05",
+          "lines": [
+            "JUNGLE"
+          ],
+          "text": "JUNGLE"
+        },
+        {
+          "map": 3,
+          "block": 2,
+          "offset": 820564,
+          "offsetHex": "0x0C8554",
+          "rawHex": "8E808F94",
+          "recordHex": "1504080E8E808F94FFFFFFFFFFFFF302",
+          "lines": [
+            "OAPU"
+          ],
+          "text": "OAPU"
+        },
+        {
+          "map": 3,
+          "block": 3,
+          "offset": 820580,
+          "offsetHex": "0x0C8564",
+          "rawHex": "828E91808B9C928480",
+          "recordHex": "15080515828E91808B9C928480FF020D",
+          "lines": [
+            "CORAL SEA"
+          ],
+          "text": "CORAL SEA"
+        },
+        {
+          "map": 4,
+          "block": 0,
+          "offset": 820608,
+          "offsetHex": "0x0C8580",
+          "rawHex": "828E91808B9C928480",
+          "recordHex": "16010201828E91808B9C928480FF520D",
+          "lines": [
+            "CORAL SEA"
+          ],
+          "text": "CORAL SEA"
+        },
+        {
+          "map": 4,
+          "block": 1,
+          "offset": 820624,
+          "offsetHex": "0x0C8590",
+          "rawHex": "89848B938E8D",
+          "recordHex": "1602080589848B938E8DFFFFFFFF6E07",
+          "lines": [
+            "JELTON"
+          ],
+          "text": "JELTON"
+        },
+        {
+          "map": 4,
+          "block": 2,
+          "offset": 820640,
+          "offsetHex": "0x0C85A0",
+          "rawHex": "8C939B938E8C8084",
+          "recordHex": "16040E128C939B938E8C8084FFFF7E0C",
+          "lines": [
+            "MT.TOMAE"
+          ],
+          "text": "MT.TOMAE"
+        },
+        {
+          "map": 4,
+          "block": 3,
+          "offset": 820656,
+          "offsetHex": "0x0C85B0",
+          "rawHex": "8F8B80888D92",
+          "recordHex": "16080F0C8F8B80888D92FFFFFFFF8107",
+          "lines": [
+            "PLAINS"
+          ],
+          "text": "PLAINS"
+        },
+        {
+          "map": 8,
+          "block": 0,
+          "offset": 819408,
+          "offsetHex": "0x0C80D0",
+          "rawHex": "3701020304",
+          "recordHex": "040111033701020304FFFFFFFFFF8701",
+          "lines": [
+            "JEWEL",
+            "BEAST"
+          ],
+          "text": "JEWEL BEAST"
+        },
+        {
+          "map": 8,
+          "block": 1,
+          "offset": 819424,
+          "offsetHex": "0x0C80E0",
+          "rawHex": "82809584",
+          "recordHex": "0402060B82809584FFFFFFFFFFFFD900",
+          "lines": [
+            "CAVE"
+          ],
+          "text": "CAVE"
+        },
+        {
+          "map": 8,
+          "block": 2,
+          "offset": 819440,
+          "offsetHex": "0x0C80F0",
+          "rawHex": "83948D86848E8D",
+          "recordHex": "0404100D83948D86848E8DFFFFFF5B01",
+          "lines": [
+            "DUNGEON"
+          ],
+          "text": "DUNGEON"
+        },
+        {
+          "map": 8,
+          "block": 3,
+          "offset": 819456,
+          "offsetHex": "0x0C8100",
+          "rawHex": "95888B8B808684",
+          "recordHex": "0408090F95888B8B808684FFFFFF2B07",
+          "lines": [
+            "VILLAGE"
+          ],
+          "text": "VILLAGE"
+        },
+        {
+          "map": 8,
+          "block": 4,
+          "offset": 819472,
+          "offsetHex": "0x0C8110",
+          "rawHex": "95888B8B808684",
+          "recordHex": "0501011095888B8B808684FFFFFF2A07",
+          "lines": [
+            "VILLAGE"
+          ],
+          "text": "VILLAGE"
+        },
+        {
+          "map": 8,
+          "block": 5,
+          "offset": 819488,
+          "offsetHex": "0x0C8120",
+          "rawHex": "968492938E8D",
+          "recordHex": "05020414968492938E8DFFFFFFFF6207",
+          "lines": [
+            "WESTON"
+          ],
+          "text": "WESTON"
+        },
+        {
+          "map": 8,
+          "block": 6,
+          "offset": 819504,
+          "offsetHex": "0x0C8130",
+          "rawHex": "95808C8F889184",
+          "recordHex": "0504111495808C8F889184FFFFFF8001",
+          "lines": [
+            "VAMPIRE"
+          ],
+          "text": "VAMPIRE"
+        },
+        {
+          "map": 8,
+          "block": 7,
+          "offset": 819520,
+          "offsetHex": "0x0C8140",
+          "rawHex": "8D84969C918E8083",
+          "recordHex": "050808168D84969C918E8083FFFF2C07",
+          "lines": [
+            "NEW ROAD"
+          ],
+          "text": "NEW ROAD"
+        },
+        {
+          "map": 9,
+          "block": 0,
+          "offset": 819578,
+          "offsetHex": "0x0C817A",
+          "rawHex": "05068E8D93888491",
+          "recordHex": "0601000105068E8D93888491FFFF6307",
+          "lines": [
+            "TO",
+            "FRONTIER"
+          ],
+          "text": "TO FRONTIER"
+        },
+        {
+          "map": 9,
+          "block": 1,
+          "offset": 819594,
+          "offsetHex": "0x0C818A",
+          "rawHex": "849293808C8891",
+          "recordHex": "06021101849293808C8891FFFFFFB703",
+          "lines": [
+            "ESTAMIR"
+          ],
+          "text": "ESTAMIR"
+        },
+        {
+          "map": 9,
+          "block": 2,
+          "offset": 819610,
+          "offsetHex": "0x0C819A",
+          "rawHex": "838E9180838E8B",
+          "recordHex": "06040404838E9180838E8BFFFFFF8006",
+          "lines": [
+            "DORADOL"
+          ],
+          "text": "DORADOL"
+        },
+        {
+          "map": 9,
+          "block": 3,
+          "offset": 819626,
+          "offsetHex": "0x0C81AA",
+          "rawHex": "070809090A0B",
+          "recordHex": "0608120B070809090A0BFFFFFFFF9A06",
+          "lines": [
+            "COPPER",
+            "PASS"
+          ],
+          "text": "COPPER PASS"
+        },
+        {
+          "map": 9,
+          "block": 4,
+          "offset": 819642,
+          "offsetHex": "0x0C81BA",
+          "rawHex": "9380918C88939380",
+          "recordHex": "0701080B9380918C88939380FFFF7406",
+          "lines": [
+            "TARMITTA"
+          ],
+          "text": "TARMITTA"
+        },
+        {
+          "map": 9,
+          "block": 5,
+          "offset": 819658,
+          "offsetHex": "0x0C81CA",
+          "rawHex": "0C0D0E0F101112131114",
+          "recordHex": "070202100C0D0E0F1011121311146D01",
+          "lines": [
+            "ASSASSINS'",
+            "GUILD"
+          ],
+          "text": "ASSASSINS' GUILD"
+        },
+        {
+          "map": 9,
+          "block": 6,
+          "offset": 819674,
+          "offsetHex": "0x0C81DA",
+          "rawHex": "8B808A849C8C808B8091",
+          "recordHex": "070409138B808A849C8C808B80919503",
+          "lines": [
+            "LAKE MALAR"
+          ],
+          "text": "LAKE MALAR"
+        },
+        {
+          "map": 11,
+          "block": 0,
+          "offset": 819719,
+          "offsetHex": "0x0C8207",
+          "rawHex": "070809090A0B",
+          "recordHex": "08010503070809090A0BFFFFFFFF9B06",
+          "lines": [
+            "COPPER",
+            "PASS"
+          ],
+          "text": "COPPER PASS"
+        },
+        {
+          "map": 11,
+          "block": 1,
+          "offset": 819735,
+          "offsetHex": "0x0C8217",
+          "rawHex": "8C8891928081949186",
+          "recordHex": "08020C058C8891928081949186FF7605",
+          "lines": [
+            "MIRSABURG"
+          ],
+          "text": "MIRSABURG"
+        },
+        {
+          "map": 11,
+          "block": 2,
+          "offset": 819751,
+          "offsetHex": "0x0C8227",
+          "rawHex": "8C8E8D9293849192",
+          "recordHex": "08040A078C8E8D9293849192FFFF790C",
+          "lines": [
+            "MONSTERS"
+          ],
+          "text": "MONSTERS"
+        },
+        {
+          "map": 11,
+          "block": 3,
+          "offset": 819767,
+          "offsetHex": "0x0C8237",
+          "rawHex": "9684889284918784888C",
+          "recordHex": "08080B0A9684889284918784888C8D05",
+          "lines": [
+            "WEISERHEIM"
+          ],
+          "text": "WEISERHEIM"
+        },
+        {
+          "map": 11,
+          "block": 4,
+          "offset": 819783,
+          "offsetHex": "0x0C8247",
+          "rawHex": "828E8D9293808D8284",
+          "recordHex": "0901090F828E8D9293808D8284FF7A0C",
+          "lines": [
+            "CONSTANCE"
+          ],
+          "text": "CONSTANCE"
+        },
+        {
+          "map": 11,
+          "block": 5,
+          "offset": 819799,
+          "offsetHex": "0x0C8257",
+          "rawHex": "849486848D9293808393",
+          "recordHex": "09020A13849486848D92938083938305",
+          "lines": [
+            "EUGENSTADT"
+          ],
+          "text": "EUGENSTADT"
+        },
+        {
+          "map": 11,
+          "block": 6,
+          "offset": 819815,
+          "offsetHex": "0x0C8267",
+          "rawHex": "9387848E838E9184",
+          "recordHex": "090403159387848E838E9184FFFF7B0C",
+          "lines": [
+            "THEODORE"
+          ],
+          "text": "THEODORE"
+        },
+        {
+          "map": 11,
+          "block": 7,
+          "offset": 819831,
+          "offsetHex": "0x0C8277",
+          "rawHex": "15088B87808B8B808D83",
+          "recordHex": "09080D1715088B87808B8B808D83A307",
+          "lines": [
+            "TO",
+            "VALHALLAND"
+          ],
+          "text": "TO VALHALLAND"
+        },
+        {
+          "map": 13,
+          "block": 0,
+          "offset": 819891,
+          "offsetHex": "0x0C82B3",
+          "rawHex": "8D8E9193878F8E888D93",
+          "recordHex": "0A010D078D8E9193878F8E888D934F02",
+          "lines": [
+            "NORTHPOINT"
+          ],
+          "text": "NORTHPOINT"
+        },
+        {
+          "map": 13,
+          "block": 1,
+          "offset": 819907,
+          "offsetHex": "0x0C82C3",
+          "rawHex": "161718191A1B",
+          "recordHex": "0A02030F161718191A1BFFFFFFFFC006",
+          "lines": [
+            "KAKLIM",
+            "DESERT"
+          ],
+          "text": "KAKLIM DESERT"
+        },
+        {
+          "map": 13,
+          "block": 2,
+          "offset": 819923,
+          "offsetHex": "0x0C82D3",
+          "rawHex": "938E9C918E92808B8880",
+          "recordHex": "0A040A17938E9C918E92808B88800E0D",
+          "lines": [
+            "TO ROSALIA"
+          ],
+          "text": "TO ROSALIA"
+        },
+        {
+          "map": 14,
+          "block": 0,
+          "offset": 819946,
+          "offsetHex": "0x0C82EA",
+          "rawHex": "1C1D9193878F8E888D93",
+          "recordHex": "0B010E021C1D9193878F8E888D932D0D",
+          "lines": [
+            "TO",
+            "NORTHPOINT"
+          ],
+          "text": "TO NORTHPOINT"
+        },
+        {
+          "map": 14,
+          "block": 1,
+          "offset": 819962,
+          "offsetHex": "0x0C82FA",
+          "rawHex": "161718191A1B",
+          "recordHex": "0B020605161718191A1BFFFFFFFFBD06",
+          "lines": [
+            "KAKLIM",
+            "DESERT"
+          ],
+          "text": "KAKLIM DESERT"
+        },
+        {
+          "map": 14,
+          "block": 2,
+          "offset": 819978,
+          "offsetHex": "0x0C830A",
+          "rawHex": "8E8B839C828092938B84",
+          "recordHex": "0B040E068E8B839C828092938B84780C",
+          "lines": [
+            "OLD CASTLE"
+          ],
+          "text": "OLD CASTLE"
+        },
+        {
+          "map": 14,
+          "block": 3,
+          "offset": 819994,
+          "offsetHex": "0x0C831A",
+          "rawHex": "94918E",
+          "recordHex": "0B08110A94918EFFFFFFFFFFFFFFC206",
+          "lines": [
+            "URO"
+          ],
+          "text": "URO"
+        },
+        {
+          "map": 14,
+          "block": 4,
+          "offset": 820010,
+          "offsetHex": "0x0C832A",
+          "rawHex": "1E1F2021090322382324",
+          "recordHex": "0C0103121E1F20210903223823249D06",
+          "lines": [
+            "STEPPES OF",
+            "GALESSA"
+          ],
+          "text": "STEPPES OF GALESSA"
+        },
+        {
+          "map": 15,
+          "block": 0,
+          "offset": 820038,
+          "offsetHex": "0x0C8346",
+          "rawHex": "1E1F2021090322382324",
+          "recordHex": "0D0106021E1F20210903223823249C06",
+          "lines": [
+            "STEPPES OF",
+            "GALESSA"
+          ],
+          "text": "STEPPES OF GALESSA"
+        },
+        {
+          "map": 15,
+          "block": 1,
+          "offset": 820054,
+          "offsetHex": "0x0C8356",
+          "rawHex": "8C939B928294919584",
+          "recordHex": "0D020F038C939B928294919584FF7D0C",
+          "lines": [
+            "MT.SCURVE"
+          ],
+          "text": "MT.SCURVE"
+        },
+        {
+          "map": 15,
+          "block": 2,
+          "offset": 820070,
+          "offsetHex": "0x0C8366",
+          "rawHex": "25262728292A2B",
+          "recordHex": "0D040D0725262728292A2BFFFFFF7F0C",
+          "lines": [
+            "CRYSTAL",
+            "CITY"
+          ],
+          "text": "CRYSTAL CITY"
+        },
+        {
+          "map": 15,
+          "block": 3,
+          "offset": 820086,
+          "offsetHex": "0x0C8376",
+          "rawHex": "2C2D2E2F292A2B",
+          "recordHex": "0D08110A2C2D2E2F292A2BFFFFFF2C06",
+          "lines": [
+            "CRYSTAL",
+            "LAKE"
+          ],
+          "text": "CRYSTAL LAKE"
+        },
+        {
+          "map": 15,
+          "block": 4,
+          "offset": 820102,
+          "offsetHex": "0x0C8386",
+          "rawHex": "808B938E949192",
+          "recordHex": "0E01080E808B938E949192FFFFFF3006",
+          "lines": [
+            "ALTOURS"
+          ],
+          "text": "ALTOURS"
+        },
+        {
+          "map": 15,
+          "block": 5,
+          "offset": 820118,
+          "offsetHex": "0x0C8396",
+          "rawHex": "889293878C9492",
+          "recordHex": "0E021011889293878C9492FFFFFF6C03",
+          "lines": [
+            "ISTHMUS"
+          ],
+          "text": "ISTHMUS"
+        },
+        {
+          "map": 15,
+          "block": 6,
+          "offset": 820134,
+          "offsetHex": "0x0C83A6",
+          "rawHex": "98848E95888B8B84",
+          "recordHex": "0E040A1498848E95888B8B84FFFF3506",
+          "lines": [
+            "YEOVILLE"
+          ],
+          "text": "YEOVILLE"
+        },
+        {
+          "map": 15,
+          "block": 7,
+          "offset": 820150,
+          "offsetHex": "0x0C83B6",
+          "rawHex": "849293808C8891",
+          "recordHex": "0E080015849293808C8891FFFFFF4406",
+          "lines": [
+            "ESTAMIR"
+          ],
+          "text": "ESTAMIR"
+        }
+      ]
     }
   ],
   "notes": [
