@@ -5,38 +5,65 @@
 // graph. Everything here is read straight from the ROM; nothing is annotated by
 // hand.
 //
-// Command width is fixed for every opcode except $00, $07, $08 and $0A, which
-// read the length field in bits 7-5. The handlers fix those widths only partly:
-// $E42A reads a 1-byte operand and $E0BB derives a 1-3 byte copy length from the
-// field, while the streams at $1D:B6B9 and $1D:BE2E need 2 and 3 bytes. Until
-// that is settled a decode stops at the first variable-width command instead of
-// guessing, so a partial listing never claims a boundary it cannot back.
+// Widths come from the bank-0 handlers, not from guesswork:
+//   $00 $DF02  one address byte, plus a second (the address high byte) when the
+//              length field is 5-7. Then a store block.
+//   $0A $DEBA  two address bytes when the length field is 0-2; one when it is
+//              3-7, the high byte coming from the word at $13:<byte>.
+//   $01 $DF4A  no address, one $E42A operand, then a store block.
+//   $07/$08 $DE3B  one address byte; the length field is a repeat count.
+//   $09 $DF52  one index byte into the $1D:1300 table.
+// Everything else is fixed.
+//
+// A store block is an expression: sub-commands dispatched through the table at
+// $E018, each one byte plus an $E42A operand ($E42A itself reads one stream byte
+// and two when that byte's field is 7). Index 31 is the store handler at $E058,
+// so the byte $1F ends the block and writes the result. Inside a block $1F is
+// never an operand: those bytes dispatch first. That distinction is what makes
+// $1D:B4C9 and $1D:B9E9 all the way to their last byte.
 
 export const SCRIPT_BANK = 0x1D;
 
-const VARIABLE_WIDTH = new Set([0x00, 0x07, 0x08, 0x0a]);
-
-// Stream bytes per opcode where the handler fully determines the width.
 const FIXED_WIDTH = new Map([
-  [0x01, 1],
   [0x02, 3],
   [0x03, 4],
   [0x04, 2],
   [0x05, 3],
   [0x06, 1],
-  [0x09, 3],
+  [0x07, 2],
+  [0x08, 2],
+  [0x09, 2],
   [0x0b, 2],
   [0x0c, 2]
 ]);
 
+const STORE_PREFIX = new Set([0x00, 0x01, 0x0a]);
+
+// $E018 entry names. Only the ones the handler code proves carry a real name;
+// the rest keep their index so the dump never claims a behaviour it cannot back.
+const SUB_NAMES = new Map([
+  [0x00, 'push'],
+  [0x03, 'add'],
+  [0x05, 'and'],
+  [0x06, 'or'],
+  [0x07, 'and-not'],
+  [0x08, 'xor'],
+  [0x09, 'not'],
+  [0x1f, 'store']
+]);
+
 const OPCODE_NAMES = new Map([
-  [0x01, 'set-execute-flag'],
+  [0x00, 'store-address'],
+  [0x01, 'store-constant'],
   [0x02, 'goto'],
   [0x03, 'call'],
   [0x04, 'operand-bank'],
   [0x05, 'script-jsr'],
   [0x06, 'script-return'],
+  [0x07, 'increment'],
+  [0x08, 'decrement'],
   [0x09, 'jump-table'],
+  [0x0a, 'store-block-copy'],
   [0x0b, 'mirror-low-to-high'],
   [0x0c, 'mirror-high-to-low']
 ]);
@@ -58,6 +85,44 @@ export function hexBytes(data, address, count) {
     .toUpperCase()
     .match(/../g)
     ?.join(' ') ?? '';
+}
+
+// $E42A: one stream byte, two when that byte's length field is 7.
+export function operandWidth(data, address) {
+  const byte = data[fileOffset(address)];
+  return byte === undefined ? 1 : ((byte >> 5) & 7) === 7 ? 2 : 1;
+}
+
+// One store block: sub-commands until the byte $1F, which is the store at
+// $E018 index 31. Returns the sub-commands and the address just past the block.
+export function decodeStore(data, start, limit) {
+  const subs = [];
+  let address = start;
+  for (let guard = 0; guard < 64; guard += 1) {
+    if (address >= limit) return { subs, end: address, problem: `store block ran past ${hex4(limit)}` };
+    const byte = data[fileOffset(address)];
+    if (byte === undefined) return { subs, end: address, problem: 'store block ran past the end of the ROM' };
+    if (byte === 0x1f) {
+      subs.push({ address, addressHex: hex4(address), index: 0x1f, name: 'store', width: 1, text: 'store' });
+      return { subs, end: address + 1, problem: null };
+    }
+    const index = byte & 0x1f;
+    const operandAt = address + 1;
+    // A bare $1F dispatches, so it is never taken as this sub-command's operand.
+    const width = data[fileOffset(operandAt)] === 0x1f ? 1 : 1 + operandWidth(data, operandAt);
+    const name = SUB_NAMES.get(index) ?? `expr-${hex2(index)}`;
+    const operand = width > 1 ? hexBytes(data, operandAt, width - 1) : '';
+    subs.push({
+      address,
+      addressHex: hex4(address),
+      index,
+      name,
+      width,
+      text: width > 1 ? `${name} ${operand}` : name
+    });
+    address += width;
+  }
+  return { subs, end: address, problem: 'store block did not reach a store' };
 }
 
 // Entry ranges run from each pointer to the next one, so the pool tiles exactly.
@@ -90,18 +155,22 @@ export function poolRange(entries) {
   };
 }
 
-// One pass over a segment. Stops at the terminator, at the first command whose
-// width the handlers do not fix, or at an opcode the 13-entry table cannot reach.
+// One pass over a segment. Stops at the terminator or at an opcode the 13-entry
+// table cannot reach; every other command consumes exactly the width its handler
+// gives it.
 export function decodeScript(data, start, stop) {
   const commands = [];
   const limit = stop ?? start + 4096;
   let address = start;
   let truncated = null;
   for (let guard = 0; guard < 4096; guard += 1) {
-    if (address >= limit) {
+    // Landing exactly on the end is a clean stop: the body consumed its whole
+    // tile. Only a command that crosses the end is a real overrun.
+    if (address > limit) {
       truncated = { address, reason: `ran past the entry end ${hex4(limit)}` };
       break;
     }
+    if (address === limit) return { commands, terminated: false, truncated: null, terminator: null };
     const byte = data[fileOffset(address)];
     if (byte === undefined) {
       truncated = { address, reason: 'past the end of the ROM' };
@@ -109,18 +178,36 @@ export function decodeScript(data, start, stop) {
     }
     const opcode = byte & 0x1f;
     const field = (byte >> 5) & 7;
-    if (opcode === 0x1f) return { commands, terminated: true, truncated: null };
+    // A goto may target the terminator itself as a stop, so its address is a
+    // boundary too.
+    if (opcode === 0x1f) return { commands, terminated: true, truncated: null, terminator: address };
     if (opcode > 0x0c) {
       truncated = { address, reason: `opcode 0x${hex2(opcode)} is outside the 13-entry table` };
       break;
     }
-    if (VARIABLE_WIDTH.has(opcode)) {
-      truncated = {
+    if (STORE_PREFIX.has(opcode)) {
+      const addressBytes = opcode === 0x01 ? 0 : opcode === 0x00 ? (field >= 5 ? 2 : 1) : (field < 3 ? 2 : 1);
+      let inner = address + 1 + addressBytes;
+      if (opcode === 0x01) inner += operandWidth(data, inner);
+      const store = decodeStore(data, inner, limit);
+      if (store.problem) {
+        truncated = { address, reason: store.problem, raw: hexBytes(data, address, 6) };
+        break;
+      }
+      const width = store.end - address;
+      commands.push({
         address,
-        reason: `opcode 0x${hex2(opcode)} width is not settled (length field ${field})`,
-        raw: hexBytes(data, address, 6)
-      };
-      break;
+        addressHex: hex4(address),
+        byte,
+        opcode,
+        field,
+        width,
+        name: OPCODE_NAMES.get(opcode) ?? 'unknown',
+        text: renderStore(data, address, opcode, store.subs),
+        subs: store.subs
+      });
+      address = store.end;
+      continue;
     }
     const width = FIXED_WIDTH.get(opcode) ?? 1;
     commands.push({
@@ -135,7 +222,28 @@ export function decodeScript(data, start, stop) {
     });
     address += width;
   }
-  return { commands, terminated: false, truncated };
+  return { commands, terminated: false, truncated, terminator: null };
+}
+
+// A store prefix's destination, read the way its handler reads it:
+//   $00 field 0-4  the one address byte, taken as a pointer in page $13
+//   $00 field 5-7  the address byte plus the high byte, a full 16-bit address
+//   $0A field 0-2  a 16-bit address word, in bank $7F
+//   $0A field 3-7  the one address byte, a pointer in page $13
+// $01 writes where $1649/$164B already point and carries no address.
+function renderStore(data, address, opcode, subs) {
+  const at = fileOffset(address);
+  const field = (data[at] >> 5) & 7;
+  const body = subs.map((sub) => sub.text).join('; ');
+  if (opcode === 0x01) return body;
+  if (opcode === 0x0a) {
+    const where = field < 3 ? `$7F:${hex4(word(data, at + 1))}` : `$13:${hex2(data[at + 1])}`;
+    return `${where} = ${body}`;
+  }
+  const where = field >= 5
+    ? `$${hex2(data[at + 2])}${hex2(data[at + 1])}`
+    : `$13:${hex2(data[at + 1])}`;
+  return `${where} = ${body}`;
 }
 
 function renderCommand(data, address, opcode, width) {
@@ -149,8 +257,14 @@ function renderCommand(data, address, opcode, width) {
       return `operand-bank 0x${hex2(data[at + 1])}`;
     case 0x05:
       return `script-jsr ${hex4(word(data, at + 1))}`;
+    case 0x07:
+    case 0x08: {
+      // $DE3B: the length field is a repeat count, $22 = field + 1.
+      const repeats = ((data[at] >> 5) & 7) + 1;
+      return `variable $${hex2(data[at + 1])}${repeats > 1 ? ` x${repeats}` : ''}`;
+    }
     case 0x09:
-      return `jump-table ${hex4(word(data, at + 1))}`;
+      return `jump-table index 0x${hex2(data[at + 1])}`;
     case 0x0b:
       return `mirror-low-to-high 0x${hex2(data[at + 1])}`;
     case 0x0c:
@@ -161,24 +275,25 @@ function renderCommand(data, address, opcode, width) {
 }
 
 // Follow the opcode-$02 GOTO edges so a decode reaches segments the entry itself
-// never falls into. Each target is decoded on its own; a target that lands inside
-// an already-decoded command is reported, not silently merged.
-export function scriptSegments(data, start, stop) {
+// never falls into. The pool is shared, so a target outside the entry is decoded
+// against followLimit (the bank by default) rather than being called a failure.
+// Each target is decoded on its own; a target that lands inside an already-decoded
+// command is reported, not silently merged.
+export function scriptSegments(data, start, stop, followLimit = null) {
   const seen = new Set();
   const segments = [];
   const problems = [];
   const queue = [start];
+  const within = (address) => address >= start && (stop === null || address < stop);
   while (queue.length) {
     const target = queue.shift();
     if (seen.has(target)) continue;
     seen.add(target);
-    const decode = decodeScript(data, target, stop);
-    segments.push({ start: target, startHex: hex4(target), ...decode });
+    const decode = decodeScript(data, target, within(target) ? stop : followLimit);
+    segments.push({ start: target, startHex: hex4(target), withinEntry: within(target), ...decode });
     for (const command of decode.commands) {
       if (command.opcode !== 0x02) continue;
-      const next = word(data, fileOffset(command.address) + 1);
-      if (stop === null || next < stop) queue.push(next);
-      else problems.push({ address: command.address, reason: `goto ${hex4(next)} leaves the entry` });
+      queue.push(word(data, fileOffset(command.address) + 1));
     }
   }
   const boundaries = new Set();
@@ -187,6 +302,7 @@ export function scriptSegments(data, start, stop) {
       for (let offset = 0; offset < command.width; offset += 1) boundaries.add(command.address + offset);
     }
     if (segment.truncated) boundaries.add(segment.truncated.address);
+    if (segment.terminator !== null && segment.terminator !== undefined) boundaries.add(segment.terminator);
   }
   for (const segment of segments) {
     if (!boundaries.has(segment.start)) {

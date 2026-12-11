@@ -161,8 +161,9 @@ function scriptSection(spec, data, users) {
     `# ${spec.target}-scripts - the bank-$1D event-script table`,
     `# table ${table.address}  ${table.pointers.length} entries  pool 0x${pool.start.toString(16).toUpperCase()}${pool.end === null ? '+' : `-0x${pool.end.toString(16).toUpperCase()}`}`,
     '# Each entry is the head of a segment graph: opcode $02 jumps to another address, so an',
-    '# entry that ends early continues at its goto targets. A decode stops at the first command',
-    '# whose width the handlers do not fix (opcodes $00, $07, $08 and $0A read the length field).',
+    '# entry that ends early continues at its goto targets. Widths come from the bank-0 handlers:',
+    '# $00/$01/$0A open a store block, an expression of one-byte sub-commands (each with an',
+    '# $E42A operand) that ends at the byte $1F, which is the store, not a segment terminator.',
     '',
     `${pad('id', 3)} ${pad('entry', 14)} ${num('bytes', 6)} ${num('overlays', 9)} ${num('segments', 9)} ${num('cmds', 5)}  role`
   ];
@@ -212,7 +213,12 @@ function scriptSection(spec, data, users) {
         const raw = segment.truncated.raw ? `  bytes ${segment.truncated.raw}` : '';
         lines.push(`  ${hexAddress(segment.truncated.address)}  stop: ${segment.truncated.reason}${raw}`);
       }
-      else if (!segment.terminated) lines.push(`  ${hexAddress(segment.start)}  stop: no terminator before ${row.entry.endHex ?? '?'}`);
+      else if (!segment.terminated) {
+        const why = last && last.opcode === 0x02
+          ? `body ends with ${last.text}`
+          : `no terminator before ${row.entry.endHex ?? '?'}`;
+        lines.push(`  ${hexAddress(last ? last.address + last.width : segment.start)}  end: ${why}`);
+      }
     }
     for (const problem of row.decoded.problems) lines.push(`# ! ${hexAddress(problem.address)}  ${problem.reason}`);
   }
@@ -247,6 +253,7 @@ function opcodeTable(spec) {
     `# command byte ${spec.encoding.commandByte}: opcode = byte & ${spec.encoding.opcodeMask}, terminator ${spec.encoding.terminator}`,
     `# length field ${spec.encoding.lengthField} is read only by opcodes 00, 07, 08 and 0A`,
     '# scripts live in bank $1D; opcode 02 jumps to another segment, so a script is a graph, not one linear pass',
+    '# store blocks: $00/$01/$0A, sub-commands through $E018, byte $1F = store (index 31)',
     '',
     `${pad('op', 5)} ${pad('handler', 10)} ${pad('operand bytes', 58)} name`,
     ...spec.opcodes.map((opcode) => `${pad(opcode.opcode, 5)} ${pad(opcode.handler, 10)} ${pad(opcode.operandBytes, 58)} ${opcode.name}`)

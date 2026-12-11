@@ -11,6 +11,7 @@ import { discoverCharacterTable, dumpCharacterTable, loadSeed } from '../lib/cha
 import { encodeSlot, getCodec, loadTextMap, scanSlot, verifyTextFamily } from '../lib/text.mjs';
 import { ROOT, readJson } from '../lib/io.mjs';
 import { checkCountryTownSymbols, runCheck } from '../commands/check.mjs';
+import { scriptEntries, scriptSegments } from '../lib/scripts.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'rs1-baserom-'));
 const jpRomPath = join(ROOT, 'roms', 'romancing-saga-jp.sfc');
@@ -844,4 +845,26 @@ test('jp-town-blocks parses the 16 screen pointers and 65 blocks', {
   assert.equal(scan.terminatorIndex, 4);
   assert.deepEqual(scan.tokens.map((token) => token.kind), ['base-unresolved', 'base-unresolved', 'dakuten', 'base-unresolved']);
   assert.deepEqual(encodeSlot(codec, scan.tokens, 10), block.subarray(4, 14));
+});
+
+test('bank-$1D script table decodes every entry to a boundary', {
+  skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
+}, () => {
+  const jp = loadTarget('jp', { rom: jpRomPath });
+  const spec = readJson(join(ROOT, 'db-jp', 'code', 'opcodes.json'));
+  const poolTail = Number.parseInt(spec.scriptTable.poolTail, 16);
+  const entries = scriptEntries(jp.data, spec.scriptTable, poolTail);
+  assert.equal(entries.length, 13);
+
+  let commands = 0;
+  for (const entry of entries) {
+    const decoded = scriptSegments(jp.data, entry.pointer, entry.end, null);
+    assert.equal(decoded.problems.length, 0, `entry ${entry.id}: ${decoded.problems[0]?.reason ?? ''}`);
+    const truncated = decoded.segments.filter((segment) => segment.truncated);
+    assert.equal(truncated.length, 0, `entry ${entry.id}: ${truncated[0]?.truncated?.reason ?? ''}`);
+    commands += decoded.segments
+      .filter((segment) => segment.withinEntry)
+      .reduce((total, segment) => total + segment.commands.length, 0);
+  }
+  assert.equal(commands, 1418);
 });

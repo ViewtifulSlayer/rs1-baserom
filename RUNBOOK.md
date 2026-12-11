@@ -1561,19 +1561,19 @@ entry, not from what the body does; `idBasis` records which records those are.
 
 | id | entry | bytes | records | first command |
 |---|---|---|---|---|
-| 0 | cave-overlay | 816 | 1 (どうくつ) | `$00` copier, operand `96` |
+| 0 | cave-overlay | 816 | 1 (どうくつ) | `$00` store, `$13:96` |
 | 1 | dungeon-beast-overlay | 242 | 4 | `$01` |
-| 2 | cape-rock-overlay | 28 | 6 | `$00` copier, operand `00` |
+| 2 | cape-rock-overlay | 28 | 6 | `$00` store, `$13:00` |
 | 3 | town-forwarder-a | 4 | 6 | `$05 A5 D7` -> `$D7A5`, then `$1F` |
 | 4 | unreferenced-4 | 23 | 0 | `$05 35 D7` -> `$D735` |
 | 5 | town-forwarder-b | 4 | 9 | `$05 4B B4` -> `$B44B`, then `$1F` |
 | 6 | plateau-town-overlay | 254 | 13 | `$05 19 D7` -> `$D719` |
 | 7 | field-overlay-stub | 7 | 10 | `$00` copier, `A0 00 21 CC 07`, `$1F` |
-| 8 | unreferenced-8 | - | 0 | `20 B4 33 25 11` then `$1F` |
+| 8 | unreferenced-8 | 20 | 0 | `$00` store, `$13:B4`, then `02 6A C0` |
 | 9 | unreferenced-9 | 96 | 0 | `$05 A9 D1` -> `$D1A9` |
 | 10 | unreferenced-10 | 158 | 0 | `$05 A9 D1` -> `$D1A9` |
-| 11 | unreferenced-11 | 27 | 0 | `$00` copier, operand `C3` |
-| 12 | city-overlay | 746 | 8 | `$00` copier, operand `F6` |
+| 11 | unreferenced-11 | 27 | 0 | `$00` store, `$13:C3` |
+| 12 | city-overlay | 746 | 8 | `$00` store, `$13:F6` |
 
 Three facts come from the bodies rather than the names:
 
@@ -1589,29 +1589,41 @@ Three facts come from the bodies rather than the names:
   only `00`, `01`, `02`, `03`, `05`, `06`, `07` and `0C` appear in records, plus `0D` for the
   eight map transitions.
 
-Entry 8 has no successor pointer, so its body has no proven upper bound: `$1D:BE2E` runs
-`20 B4 33 25 11` into `$1F` at `$BE33`, and the bytes after that are reached from other
-segments. The dump prints the range as `0xBE2E-?` instead of inventing an end.
+Entry 8 has no successor pointer, so its upper bound comes from the body itself: `$1D:BE2E`
+runs `20 B4 33 25 11 1F`, `21 B4 2D 00 1F`, `C0 25 11 2C 00 1F` and then `02 6A C0`, a goto to
+`$C06A`. Its body ends at `$BE42`, and `scriptTable.poolTail` records that.
 
-**The stream is only partly readable, and the blocker is the copier.** Opcodes `$01`, `$02`,
-`$03`, `$04`, `$05`, `$06`, `$09`, `$0B` and `$0C` have fixed operand sizes and decode
-exactly. `$00`, `$07`, `$08` and `$0A` read the length field, and two readings of it survive:
+**Every stream decodes, and the widths come from the handlers, not from fitting the pool.**
+`$DDC1` is a second dispatch: `LDA [$6F]` / `AND #$1F` / `ASL` / `JMP ($E018,X)`. The byte
+after a store prefix's address is therefore a sub-command index, not the next script command.
+`$E018` holds 32 words and index 31 is `$E058`, which advances one byte and, with `$164D=0`,
+jumps to `$E0BB` to write one to three bytes from `$164E` to `$164B:$1649` and return to
+`$DDA2`. So inside a store block the byte `$1F` is the store, not a segment terminator.
 
-- `$E42A`, the shared operand reader, takes the field from bits 7-5 with four `ROL`s and
-  `AND #$07`, reads one operand byte, and for fields 3 and 4 replaces the address with the
-  word at `$1648:$13:<operand>`. `$E0BB` then derives the copy count as `field+1` for fields
-  0-2, `field-2` for 3-4 and `field-4` for 5-7, so one to three bytes.
-- That makes a field-1 copier four bytes (`20 96 EC 0B`). The stream at `$1D:B6B9` needs four
-  there and five for its next command, and the five-byte body at `$1D:BE2E` needs five for a
-  single field-1 copier. Both readings cannot hold, so the operand count -- not the
-  interpretation -- is the open item.
+That settles the operand counts the earlier reading left open:
 
-`src/lib/scripts.mjs` decodes the fixed-width opcodes and stops at the first variable-width
-command instead of guessing, so a listing never claims a boundary it cannot back. Three of
-13 entries reach a terminator on a linear walk (ids 3, 5, 7); the rest stop at their first
-copier, and the goto-following pass adds whatever segments a `$02` reaches. A decode that
-produces opcode `$0D` or higher is desynced, because `$DDCF` holds exactly 13 words and ends
-at `$DDE9`.
+- `$00` (`$DF02`) reads **one** address byte. Fields 5-7 read a second byte at `$DF33` as the
+  address high byte; fields 3-4 instead replace the address with the word at `$13:<byte>`
+  (`$DF29`). The stream never carries a two-byte address behind this opcode.
+- `$0A` (`$DEBA`) is the mirror: fields 0-2 read a 16-bit address word, fields 3-7 read one
+  byte and substitute the `$13` word.
+- `$01` (`$DF4A`) carries no address. It sets `$164D=1` and jumps to `$E17D`, which reads one
+  `$E42A` operand and re-dispatches.
+- `$07`/`$08` (`$DE3B`) read one address byte; the length field is a repeat count, `$22 =
+  field+1`.
+- `$09` (`$DF52`) reads **one index byte**, not a word: `JSR $E4CE` / `LDA [$6F]` / `STA $22` /
+  `JSR $E4CE`, then the `$1D:1300` lookup. The earlier table recorded a two-byte operand.
+
+A sub-command is one byte plus an `$E42A` operand, and `$E42A` reads one stream byte (two when
+that byte's own field is 7). A bare `$1F` is never taken as an operand because it dispatches
+first, and that one distinction is what carries `$1D:B4C9` and `$1D:B6B9` to their last byte.
+
+Validated on all 13 entries: every body decodes to a terminator or ends exactly on its last
+byte, 1418 commands, no segment that overruns its entry, and no `$02` target that is not a
+command boundary. Entry 0 ends on its final byte (`$1F` at `$BEB8`) and entry 1 on its own
+(`$1F` at `$B5BA`); entries 2 and 8 land exactly on their pool bounds. A decode that produces
+opcode `$0D` or higher is still desynced, because `$DDCF` holds exactly 13 words and ends at
+`$DDE9`.
 
 #### The event-id mapping
 
