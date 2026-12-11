@@ -10784,6 +10784,96 @@
     },
     {
       "bank": 9,
+      "address": "0xC037",
+      "kind": "function",
+      "name": "Bank09_Routine_C037",
+      "mf": 0,
+      "xf": 0,
+      "window": 79,
+      "note": "79-byte body, 46 instructions, shared PHD/PHP/REP #$20 prologue, calls $DE8C, $DE0D, $EED4, $DEAF, ends RTS at $C085.",
+      "evidence": [
+        "JSR $09:C037 in FUN_000XC6F0 at $09:0XC6F0",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $C037-$C085 decodes at that width to 46 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_C086 starts at $C086"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC086",
+      "kind": "function",
+      "name": "Bank09_Routine_C086",
+      "mf": 0,
+      "xf": 0,
+      "window": 79,
+      "note": "79-byte body, 46 instructions, shared PHD/PHP/REP #$20 prologue, calls $DE8C, $DE0D, $EED4, $DEAF, ends RTS at $C0D4.",
+      "evidence": [
+        "JSR $09:C086 in FUN_000XC622 at $09:0XC622",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $C086-$C0D4 decodes at that width to 46 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_C115 starts at $C115"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC115",
+      "kind": "function",
+      "name": "Bank09_Routine_C115",
+      "mf": 0,
+      "xf": 0,
+      "window": 64,
+      "note": "64-byte body, 35 instructions, shared PHD/PHP/REP #$20 prologue, calls $D05A, $D0BC, 5 indexed stores (STA !$0x2,X; STA !$0x5,X), ends RTS at $C154.",
+      "evidence": [
+        "JSR $09:C115 in FUN_000XC634 at $09:0XC634",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $C115-$C154 decodes at that width to 35 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_C5AF starts at $C5AF"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC5AF",
+      "kind": "function",
+      "name": "Bank09_Routine_C5AF",
+      "mf": 0,
+      "xf": 0,
+      "window": 72,
+      "note": "72-byte body, 42 instructions, shared PHD/PHP/REP #$20 prologue, no calls out, 1 indexed store (STA !$0x0,Y), ends RTS at $C5F6.",
+      "evidence": [
+        "JSR $09:C5AF in FUN_000XC67B at $09:0XC67B",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $C5AF-$C5F6 decodes at that width to 42 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_C5F7 starts at $C5F7"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC5F7",
+      "kind": "function",
+      "name": "Bank09_Routine_C5F7",
+      "mf": 0,
+      "xf": 0,
+      "window": 162,
+      "note": "162-byte body, 86 instructions, shared PHD/PHP/REP #$20 prologue, calls $C086, $C115, $C5AF, ends RTS at $C698.",
+      "evidence": [
+        "JSR $09:C5F7 in FUN_000XC725 at $09:0XC725",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $C5F7-$C698 decodes at that width to 86 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_C699 starts at $C699"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC699",
+      "kind": "function",
+      "name": "Bank09_Routine_C699",
+      "mf": 0,
+      "xf": 0,
+      "window": 37,
+      "note": "37-byte body, 23 instructions, shared PHD/PHP/REP #$20 prologue, no calls out, ends RTS at $C6BD.",
+      "evidence": [
+        "JSR $09:C699 in FUN_000XC72A at $09:0XC72A",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $C699-$C6BD decodes at that width to 23 instructions with no BRK/COP, ending RTS; next entry Bank09_Thunk_C6C6 starts at $C6C6"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xC6C6",
       "kind": "function",
       "name": "Bank09_Thunk_C6C6",
@@ -10944,6 +11034,22 @@
     },
     {
       "bank": 9,
+      "address": "0xCB70",
+      "kind": "function",
+      "name": "Bank09_Routine_CB70",
+      "mf": 0,
+      "xf": 0,
+      "window": 59,
+      "note": "59-byte body, 36 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:C6A1, 1 indexed store (STA !$0x81a6,X), ends RTS at $CBAA.",
+      "evidence": [
+        "JSR $09:CB70 in FUN_000XCCBC at $09:0XCCBC",
+        "JSR $09:CB70 in FUN_000XCD82 at $09:0XCD82",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $CB70-$CBAA decodes at that width to 36 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_CBAB starts at $CBAB"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xCBAB",
       "kind": "function",
       "name": "Bank09_Routine_CBAB",
@@ -10956,6 +11062,36 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $CBAB-$CBE0, 54 bytes, ends RTS; next indexed routine Bank09_Routine_CE24 starts at 0xCE24"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCBE1",
+      "kind": "function",
+      "name": "Bank09_Routine_CBE1",
+      "mf": 0,
+      "xf": 0,
+      "window": 292,
+      "note": "292-byte body, 158 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:C7A6, $02:C7C7, $CB70, $02:C785, ends RTS at $CD04.",
+      "evidence": [
+        "JSR $09:CBE1 in FUN_000XCDCB at $09:0XCDCB",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $CBE1-$CD04 decodes at that width to 158 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_CD05 starts at $CD05"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCD05",
+      "kind": "function",
+      "name": "Bank09_Routine_CD05",
+      "mf": 0,
+      "xf": 0,
+      "window": 153,
+      "note": "153-byte body, 83 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:C7A6, $02:C7C7, $CB70, $02:C785, ends RTS at $CD9D.",
+      "evidence": [
+        "JSR $09:CD05 in FUN_000XCDC6 at $09:0XCDC6",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $CD05-$CD9D decodes at that width to 83 instructions with no BRK/COP, ending RTS; next entry Bank09_Thunk_CD9E starts at $CD9E"
       ]
     },
     {
@@ -11385,6 +11521,36 @@
     },
     {
       "bank": 9,
+      "address": "0xDAC6",
+      "kind": "function",
+      "name": "Bank09_Routine_DAC6",
+      "mf": 0,
+      "xf": 0,
+      "window": 102,
+      "note": "102-byte body, 58 instructions, shared PHD/PHP/REP #$20 prologue, no calls out, ends RTS at $DB2B.",
+      "evidence": [
+        "JSR $09:DAC6 in FUN_000XDB43 at $09:0XDB43",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $DAC6-$DB2B decodes at that width to 58 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_DB30 starts at $DB30"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDB30",
+      "kind": "function",
+      "name": "Bank09_Routine_DB30",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "36-byte body, 25 instructions, shared PHD/PHP/REP #$20 prologue, calls $DAC6, 1 indexed store (STA !$0xa,X), ends RTS at $DB53.",
+      "evidence": [
+        "JSR $09:DB30 in FUN_000XE0FD at $09:0XE0FD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $DB30-$DB53 decodes at that width to 25 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_DB58 starts at $DB58"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xDB58",
       "kind": "function",
       "name": "Bank09_Routine_DB58",
@@ -11769,6 +11935,21 @@
     },
     {
       "bank": 9,
+      "address": "0xE0C4",
+      "kind": "function",
+      "name": "Bank09_Routine_E0C4",
+      "mf": 0,
+      "xf": 0,
+      "window": 100,
+      "note": "100-byte body, 55 instructions, shared PHD/PHP/REP #$20 prologue, calls $DB30, 4 indexed stores (STA !$0x20,X; STA !$0x9,X), ends RTS at $E127.",
+      "evidence": [
+        "JSR $09:E0C4 in FUN_000XE434 at $09:0XE434",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $E0C4-$E127 decodes at that width to 55 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_E128 starts at $E128"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xE128",
       "kind": "function",
       "name": "Bank09_Routine_E128",
@@ -11782,6 +11963,112 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $E128-$E143, 28 bytes, ends RTS; next indexed routine Bank09_Routine_E540 starts at 0xE540"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE144",
+      "kind": "function",
+      "name": "Bank09_Routine_E144",
+      "mf": 0,
+      "xf": 0,
+      "window": 123,
+      "note": "123-byte body, 74 instructions, shared PHD/PHP/REP #$20 prologue, no calls out, ends RTS at $E1BE.",
+      "evidence": [
+        "JSR $09:E144 in FUN_000XE291 at $09:0XE291",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $E144-$E1BE decodes at that width to 74 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_E1BF starts at $E1BF"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE1BF",
+      "kind": "function",
+      "name": "Bank09_Routine_E1BF",
+      "mf": 0,
+      "xf": 0,
+      "window": 69,
+      "note": "69-byte body, 45 instructions, shared PHD/PHP/REP #$20 prologue, calls $EED4, ends RTS at $E203.",
+      "evidence": [
+        "JSR $09:E1BF in FUN_000XE2B5 at $09:0XE2B5",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $E1BF-$E203 decodes at that width to 45 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_E204 starts at $E204"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE204",
+      "kind": "function",
+      "name": "Bank09_Routine_E204",
+      "mf": 0,
+      "xf": 0,
+      "window": 79,
+      "note": "79-byte body, 51 instructions, shared PHD/PHP/REP #$20 prologue, no calls out, ends RTS at $E252.",
+      "evidence": [
+        "JSR $09:E204 in FUN_000XE26C at $09:0XE26C",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $E204-$E252 decodes at that width to 51 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_E253 starts at $E253"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE253",
+      "kind": "function",
+      "name": "Bank09_Routine_E253",
+      "mf": 0,
+      "xf": 0,
+      "window": 208,
+      "note": "208-byte body, 107 instructions, shared PHD/PHP/REP #$20 prologue, calls $E204, $02:8182, $E144, $E1BF and 2 more, 7 indexed stores (STA !$0xe,X; STZ !$0x0,X), ends RTS at $E322.",
+      "evidence": [
+        "JSR $09:E253 in FUN_000XE350 at $09:0XE350",
+        "JSR $09:E253 in FUN_000XE367 at $09:0XE367",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $E253-$E322 decodes at that width to 107 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_E323 starts at $E323"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE323",
+      "kind": "function",
+      "name": "Bank09_Routine_E323",
+      "mf": 0,
+      "xf": 0,
+      "window": 80,
+      "note": "80-byte body, 51 instructions, shared PHD/PHP/REP #$20 prologue, calls $E253, ends RTS at $E372.",
+      "evidence": [
+        "JSR $09:E323 in FUN_000XE468 at $09:0XE468",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $E323-$E372 decodes at that width to 51 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_E377 starts at $E377"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE377",
+      "kind": "function",
+      "name": "Bank09_Routine_E377",
+      "mf": 0,
+      "xf": 0,
+      "window": 102,
+      "note": "102-byte body, 65 instructions, shared PHD/PHP/REP #$20 prologue, calls $EED4, $DEAF, ends RTS at $E3DC.",
+      "evidence": [
+        "JSR $09:E377 in FUN_000XE3F9 at $09:0XE3F9",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $E377-$E3DC decodes at that width to 65 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_E3DD starts at $E3DD"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE3DD",
+      "kind": "function",
+      "name": "Bank09_Routine_E3DD",
+      "mf": 0,
+      "xf": 0,
+      "window": 41,
+      "note": "41-byte body, 26 instructions, shared PHD/PHP/REP #$20 prologue, calls $DE0D, $E377, ends RTS at $E405.",
+      "evidence": [
+        "JSR $09:E3DD in FUN_000XE444 at $09:0XE444",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $E3DD-$E405 decodes at that width to 26 instructions with no BRK/COP, ending RTS; next entry Bank09_Thunk_E406 starts at $E406"
       ]
     },
     {
@@ -12083,6 +12370,21 @@
     },
     {
       "bank": 9,
+      "address": "0xEFA2",
+      "kind": "function",
+      "name": "Bank09_Routine_EFA2",
+      "mf": 0,
+      "xf": 0,
+      "window": 50,
+      "note": "50-byte body, 29 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:C785, ends RTS at $EFD3.",
+      "evidence": [
+        "JSR $09:EFA2 in FUN_000XF356 at $09:0XF356",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $EFA2-$EFD3 decodes at that width to 29 instructions with no BRK/COP, ending RTS; next entry Bank09_Thunk_EFD4 starts at $EFD4"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xEFD4",
       "kind": "function",
       "name": "Bank09_Thunk_EFD4",
@@ -12113,6 +12415,127 @@
     },
     {
       "bank": 9,
+      "address": "0xF030",
+      "kind": "function",
+      "name": "Bank09_Routine_F030",
+      "mf": 0,
+      "xf": 0,
+      "window": 85,
+      "note": "85-byte body, 53 instructions, shared PHD/PHP/REP #$20 prologue, calls $EED4, $EFD8, ends RTS at $F084.",
+      "evidence": [
+        "JSR $09:F030 in FUN_000XF3DD at $09:0XF3DD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $F030-$F084 decodes at that width to 53 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_F085 starts at $F085"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF085",
+      "kind": "function",
+      "name": "Bank09_Routine_F085",
+      "mf": 0,
+      "xf": 0,
+      "window": 73,
+      "note": "73-byte body, 46 instructions, shared PHD/PHP/REP #$20 prologue, no calls out, ends RTS at $F0CD.",
+      "evidence": [
+        "JSR $09:F085 in FUN_000XF0F4 at $09:0XF0F4",
+        "JSR $09:F085 in FUN_000XF134 at $09:0XF134",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $F085-$F0CD decodes at that width to 46 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_F0CE starts at $F0CE"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF0CE",
+      "kind": "function",
+      "name": "Bank09_Routine_F0CE",
+      "mf": 0,
+      "xf": 0,
+      "window": 90,
+      "note": "90-byte body, 58 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:C785, $F085, $EED4, ends RTS at $F127.",
+      "evidence": [
+        "JSR $09:F0CE in FUN_000XF390 at $09:0XF390",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $F0CE-$F127 decodes at that width to 58 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_F128 starts at $F128"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF128",
+      "kind": "function",
+      "name": "Bank09_Routine_F128",
+      "mf": 0,
+      "xf": 0,
+      "window": 53,
+      "note": "53-byte body, 36 instructions, shared PHD/PHP/REP #$20 prologue, calls $F085, ends RTS at $F15C.",
+      "evidence": [
+        "JSR $09:F128 in FUN_000XF18D at $09:0XF18D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $F128-$F15C decodes at that width to 36 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_F15D starts at $F15D"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF15D",
+      "kind": "function",
+      "name": "Bank09_Routine_F15D",
+      "mf": 0,
+      "xf": 0,
+      "window": 144,
+      "note": "144-byte body, 79 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:C785, $F128, $02:C7E8, 4 indexed stores (STA !$0x0,Y; STA !$0x14,Y), ends RTS at $F1EC.",
+      "evidence": [
+        "JSR $09:F15D in FUN_000XF39D at $09:0XF39D",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $F15D-$F1EC decodes at that width to 79 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_F1ED starts at $F1ED"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF1ED",
+      "kind": "function",
+      "name": "Bank09_Routine_F1ED",
+      "mf": 0,
+      "xf": 0,
+      "window": 84,
+      "note": "84-byte body, 50 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:CB8C, 2 indexed stores (STA !$0x10,Y; STA !$0xe,Y), ends RTS at $F240.",
+      "evidence": [
+        "JSR $09:F1ED in FUN_000XF3AA at $09:0XF3AA",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $F1ED-$F240 decodes at that width to 50 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_F241 starts at $F241"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF241",
+      "kind": "function",
+      "name": "Bank09_Routine_F241",
+      "mf": 0,
+      "xf": 0,
+      "window": 88,
+      "note": "88-byte body, 58 instructions, shared PHD/PHP/REP #$20 prologue, calls $EED4, ends RTS at $F298.",
+      "evidence": [
+        "JSR $09:F241 in FUN_000XF3B1 at $09:0XF3B1",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $F241-$F298 decodes at that width to 58 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_F299 starts at $F299"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF299",
+      "kind": "function",
+      "name": "Bank09_Routine_F299",
+      "mf": 0,
+      "xf": 0,
+      "window": 70,
+      "note": "70-byte body, 45 instructions, shared PHD/PHP/REP #$20 prologue, calls $EED4, ends RTS at $F2DE.",
+      "evidence": [
+        "JSR $09:F299 in FUN_000XF375 at $09:0XF375",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $F299-$F2DE decodes at that width to 45 instructions with no BRK/COP, ending RTS; next entry Bank09_Thunk_F2DF starts at $F2DF"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xF2DF",
       "kind": "function",
       "name": "Bank09_Thunk_F2DF",
@@ -12139,6 +12562,21 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $F2E3-$F339, 87 bytes, ends RTS; next indexed routine Bank09_Thunk_F3E9 starts at 0xF3E9"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF33A",
+      "kind": "function",
+      "name": "Bank09_Routine_F33A",
+      "mf": 0,
+      "xf": 0,
+      "window": 136,
+      "note": "136-byte body, 62 instructions, shared PHD/PHP/REP #$20 prologue, calls $EFA2, $F2E3, $F299, $F0CE and 3 more, 3 indexed stores (STA !$0xa,Y; STA !$0x66,Y), ends RTS at $F3C1.",
+      "evidence": [
+        "JSR $09:F33A in FUN_000XF3E2 at $09:0XF3E2",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $F33A-$F3C1 decodes at that width to 62 instructions with no BRK/COP, ending RTS; next entry Bank09_Thunk_F3C2 starts at $F3C2"
       ]
     },
     {

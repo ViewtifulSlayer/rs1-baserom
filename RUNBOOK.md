@@ -1781,7 +1781,10 @@ fall back to hex, and no offset may appear in a stream without a row.
 `$7E:1000-$7E:11FB` is the only work-RAM block the save path copies verbatim: the final
 `MVN` at `$00:8654` moves 508 bytes to `slot+0x0800`, outside the per-record repack in 5.13.
 A console observation puts gold at `$7E:1006`, six bytes into that block, which packs to
-`slot+0x0806`.
+`slot+0x0806`. An independent EN endgame save (slot 1) agrees: `slot+0x806` reads `14 AE`
+(5,294 gold), `slot+0x925` - `$7E:1125` - reads `1C 0D`, and the `$CDCD` marker with a
+non-zero checksum sits at `slot+0x9FE`/`slot+0x9FC`, so the packing is the same in the
+patched release.
 
 Two static routines touch the head of the same block. `$00:C0B0` fills `$1000-$1005` from
 `$1687,X AND #$0F` over six iterations (`CPX #$0006`), so the first six bytes are a map-id
@@ -1895,10 +1898,16 @@ direction, `JSL $02:C7A6`, `$02:C7C7` and `$02:CB8C` from bank 9. They are three
 bank-2 API thunks over the routines at `$C7AA`, `$C7CB` and the already-declared `$CB90`, and
 declaring those five closes them.
 
-The index is now 824 routines (785 confirmed), 1,505 call sites and 0 unresolved, up from 750
-routines, 1,375 call sites and 21 unresolved. Bank 2 has 201 entry points and no unresolved
-edge; bank 9 has 107 entries, and 29 `FUN_` bodies remain outside the `$C000-$F46F` range this
-pass covered.
+The last 29 anonymous bank-9 bodies are declared too, so bank 9 is covered the way bank 2 is:
+136 entries over 136 routines and no `FUN_` name left. Every one of the 29 decodes at MF=0
+XF=0 with no BRK/COP and ends RTS on its own last byte, and the four-mode probe of the earlier
+edges already showed MF is inert across this bank, so the mode is corroborated rather than
+assumed. They sit in five runs - `$C037-$C154`, `$C5AF-$C6BD`, `$CB70-$CD9D`, `$DAC6-$DB53`
+and `$E0C4-$F3C1` - and every window stops at the next entry.
+
+The index is now 824 routines (814 confirmed), 1,505 call sites and 0 unresolved, up from 750
+routines, 1,375 call sites and 21 unresolved. Bank 2 has 201 entry points and bank 9 has 136,
+with no unresolved edge and no anonymous body in either bank.
 
 One static writer is indexed: the script store at `$00:BE39` writes `pageSel` (`$13:00`, the
 current page selector) to `$1125` before jumping to `$C06A`, in script 8 of the bank-`$1D`
