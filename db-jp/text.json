@@ -9208,7 +9208,7 @@
         ]
       },
       "fontPage": {
-        "status": "partial",
+        "status": "decoded",
         "label": "RS1 map font page (live VRAM)",
         "page": {
           "vramByteBase": "0x8000",
@@ -9241,17 +9241,25 @@
           "note": "OAM tile 0x198 (attribute 0x25) matched the screen エ glyph exactly at VRAM 0xB300; country エスタミル = tiles 0x198, 0x1A1, 0x1A3, 0x1AF, 0x1B5."
         },
         "tiles": {
+          "0x180": "峠",
           "0x181": "湖",
           "0x182": "海",
           "0x183": "山",
-          "0x184": "コ",
+          "0x184": "つ",
           "0x185": "草",
           "0x186": "火",
           "0x187": "高",
           "0x188": "原",
-          "0x18E": "ン",
-          "0x18F": "ド",
-          "0x190": "コ",
+          "0x189": "の",
+          "0x18A": "よ",
+          "0x18B": "い",
+          "0x18C": "さ",
+          "0x18D": "は",
+          "0x18E": "く",
+          "0x18F": "う",
+          "0x190": "と",
+          "0x191": "も",
+          "0x192": "ま",
           "0x193": "ャ",
           "0x194": "ョ",
           "0x195": "ア",
@@ -9297,6 +9305,27 @@
           "0x1BD": "ュ"
         },
         "dakuten": {
+          "か": "が",
+          "き": "ぎ",
+          "く": "ぐ",
+          "け": "げ",
+          "こ": "ご",
+          "さ": "ざ",
+          "し": "じ",
+          "す": "ず",
+          "せ": "ぜ",
+          "そ": "ぞ",
+          "た": "だ",
+          "ち": "ぢ",
+          "つ": "づ",
+          "て": "で",
+          "と": "ど",
+          "は": "ば",
+          "ひ": "び",
+          "ふ": "ぶ",
+          "へ": "べ",
+          "ほ": "ぼ",
+          "う": "ゔ",
           "カ": "ガ",
           "キ": "ギ",
           "ク": "グ",
@@ -9320,6 +9349,11 @@
           "ウ": "ヴ"
         },
         "handakuten": {
+          "は": "ぱ",
+          "ひ": "ぴ",
+          "ふ": "ぷ",
+          "へ": "ぺ",
+          "ほ": "ぽ",
           "ハ": "パ",
           "ヒ": "ピ",
           "フ": "プ",
@@ -9327,9 +9361,20 @@
           "ホ": "ポ"
         },
         "coverage": {
-          "tiles": 54,
-          "evidence": "35 town-symbol identities (no code conflicts); 0x1A7 and 0x1AC from the 0xC8040 block strings; 0x181 and 0x182 from the EN label cross-check; 0x185 草, 0x187 高 and 0x188 原 read from the bit-0 plane (`vram[0x8000 + tile*32 + y*2]`), which is the ink plane - the other three planes are the shadow - and corroborated by the block pairs 草+原 (map 4 block 3, EN `plains`) and 高+原 (map 0 block 4 / map 1 block 3, `ベイル高原`)",
-          "unresolvedTiles": "0x180, 0x189-0x18D, 0x191, 0x192 are dense kanji glyphs not yet identified"
+          "tiles": 62,
+          "evidence": "35 town-symbol identities (no code conflicts); 0x1A7 and 0x1AC from the 0xC8040 block strings; 0x181 and 0x182 from the EN label cross-check; 0x185 草, 0x187 高 and 0x188 原 read from the bit-0 plane (`vram[0x8000 + tile*32 + y*2]`), which is the ink plane - the other three planes are the shadow - and corroborated by the block pairs 草+原 (map 4 block 3, EN `plains`) and 高+原 (map 0 block 4 / map 1 block 3, `ベイル高原`); 0x189 0x18A 0x18B 0x191 0x192 from the live OAM run of the Bafal map label, whose ROM block at 0xC840B holds the same six codes and whose screen strip reads まよいのもり; 0x18C さ, 0x18D は and 0x18E く from カクラムさばく at 0xC82C3/0xC82FA, the two カクラム砂漠 records; 0x180 峠 from コパー峠 at 0xC81AA/0xC8207, the two コパー峠 records; 0x184 つ, 0x18F う and 0x190 と from どうくつ at 0xC80E0, the フロンティア slot 5 label",
+          "subBlocks": "0x180-0x188 kanji, 0x189-0x192 hiragana (の よ い さ は く う と も ま), 0x193-0x1BD katakana in strict gojuon order. The hiragana half carries only the ten glyphs that differ from their katakana forms, so まよいのもり at 0xC840B draws まよいのもリ: tile 0x1B4 sits between ラ and ル in the katakana run and one shape serves both kana.",
+          "unresolvedTiles": "none"
+        },
+        "labelProof": {
+          "script": "tests/render-label-proof.py",
+          "sheet": "artifacts/dump/jp-map-label-proof.png",
+          "state": "artifacts/rs1-worldmap-fresh-20261208.mss",
+          "frame": 17314,
+          "oamRun": "0x192 0x18A 0x18B 0x189 0x191 0x1B4 at x 120-160, y 160, palette 2, name bit set; six 8x8 sprites left to right",
+          "block": "0xC840B holds 92 8A 8B 89 91 B4, the same six codes in the same order",
+          "screen": "artifacts/jp-map-bafal-live-labels.png",
+          "note": "The captured frame is 239 lines against a 224-line OAM space, so the label's first red pixel lands 7 rows below the OAM y; the strip sits at x 121-166, y 167-174 and matches the rebuilt glyphs."
         }
       }
     }
@@ -9378,12 +9423,11 @@
       "dakutenTile": "0x1BF",
       "handakutenTile": "0x1BE",
       "pairs": 35,
-      "uniqueLabels": 32,
+      "uniqueLabels": 33,
       "labelPolicy": "identity is the standard or known town name; glyphText is the exact game-font strip reading and is present only when it differs",
-      "glyphVariants": 2,
+      "glyphVariants": 1,
       "glyphVariantKeys": [
-        "3:1",
-        "8:3"
+        "3:1"
       ],
       "visiblePairs": [
         "map 15 symbol 0: クリスタルシティ",
@@ -9393,17 +9437,17 @@
       "note": "Each entry is keyed by the 0xC8060 map and symbol index. pairedBlock is the index of the 16-byte 0xC8040 town block. ムラ and ダンジョン/モンスター are generic map labels; ムラ covers two separate village symbols. オービル is the SFC label; later sources use ヨービル.",
       "proofSheet": {
         "path": "artifacts/town-symbol-proof.png",
-        "sha256": "52b07705b52754775def272aae6286f9b29752a948b768816200fc31ffe3e669",
+        "sha256": "46560873d5ea0548e720cd32c3b11807141382abad1291e651e451fe003a557f",
         "script": "artifacts/render-town-symbol-proof.py",
-        "note": "35 rows: icon tile 0x100+ObjName from fresh VRAM 0x8000, condition/position, identity, pairedBlock and pairedRawHex, and the raw 0xC8060 record. Label text is a readable Japanese-font transcription, not a game-font render; map 15 symbols 0/3/5 are marked as screen-visible. The game-font sheet records the 3:1 and 8:3 glyphText variants."
+        "note": "35 rows: icon tile 0x100+ObjName from fresh VRAM 0x8000, condition/position, identity, pairedBlock and pairedRawHex, and the raw 0xC8060 record. Label text is a readable Japanese-font transcription, not a game-font render; map 15 symbols 0/3/5 are marked as screen-visible. The game-font sheet records the 3:1 glyphText variant."
       },
       "gameFontProofSheet": {
         "path": "artifacts/town-symbol-proof-gamefont.png",
-        "sha256": "2acb28011d41947f94b74ea3eb50a5723a2475df3e9da15815915eb8836d88e7",
+        "sha256": "0fe8fb740aed0a3ee464988fb4edf31afd9780b9c821c334d5e3c4809764c4e9",
         "script": "artifacts/render-town-symbol-proof-gamefont.py",
         "dakutenTile": "0x1BF",
         "handakutenTile": "0x1BE",
-        "note": "35 rows: each pairedRawHex byte drawn as tile 0x100+byte; bytes below 0x40 use base 0x100+byte+0x80 plus dakuten tile 0x1BF, and bytes 0x40-0x7F use base 0x100+byte+0x40 plus handakuten tile 0x1BE. GLYPH is the exact strip; IDENTITY is the standard name; glyphText differs at 3:1 (ウェィプ) and 8:3 (ゴドンコ)."
+        "note": "35 rows: each pairedRawHex byte drawn as tile 0x100+byte; bytes below 0x40 use base 0x100+byte+0x80 plus dakuten tile 0x1BF, and bytes 0x40-0x7F use base 0x100+byte+0x40 plus handakuten tile 0x1BE. GLYPH is the exact strip; IDENTITY is the standard name; glyphText differs at 3:1 (ウェィプ)."
       },
       "screenCheck": {
         "status": "forced-render",
@@ -9417,11 +9461,11 @@
           "0x18E at (72,112)",
           "0x184 at (80,112)"
         ],
-        "glyphText": "ゴドンコ",
-        "identity": "ゴドンゴ",
+        "glyphText": "どうくつ",
+        "identity": "どうくつ",
         "screen": "artifacts/map8-forced-screen.png",
         "proofSheet": "artifacts/map8-forced-8-3.png",
-        "note": "The label strip is the baserom's own OAM output; the background is the shared world-map BG with OBJ labels suppressed. Tile 0x184 is コ-shaped with no dakuten."
+        "note": "The label strip is the baserom's own OAM output; the background is the shared world-map BG with OBJ labels suppressed. The five sprites are dakuten over 0x190, then 0x190 0x18F 0x18E 0x184, which the decoded page reads と(゛) う く つ: どうくつ, the Frontier slot-5 label. The earlier ゴドンコ reading came from the katakana misreads 0x190=コ and 0x184=コ that the full page decode replaced with と and つ."
       },
       "records": [
         {
@@ -9513,9 +9557,7 @@
         {
           "map": 8,
           "index": 3,
-          "identity": "ゴドンゴ",
-          "glyphText": "ゴドンコ",
-          "glyphVariant": "final tile 0x184 is コ-shaped with no dakuten; the forced map 8 OAM render reads ゴドンコ; the standard town name is ゴドンゴ",
+          "identity": "どうくつ",
           "pairedBlock": 1,
           "pairedRawHex": "108F8E84"
         },

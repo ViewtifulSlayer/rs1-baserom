@@ -619,7 +619,7 @@ test('0xC8060 country/town-symbol inventory matches the JP ROM', { skip: !exists
   const identities = inventory.townSymbolIdentities;
   assert.equal(identities.status, 'decoded');
   assert.equal(identities.pairs, 35);
-  assert.equal(identities.uniqueLabels, 32);
+  assert.equal(identities.uniqueLabels, 33);
   assert.equal(identities.sourceSha256, '6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838');
   const identityBySymbol = new Map(identities.records.map((entry) => [`${entry.map}:${entry.index}`, entry]));
   assert.equal(identityBySymbol.size, 35);
@@ -640,16 +640,18 @@ test('0xC8060 country/town-symbol inventory matches the JP ROM', { skip: !exists
 
   assert.equal(typeof identities.labelPolicy, 'string');
   assert.match(identities.labelPolicy, /glyphText/);
-  assert.equal(identities.glyphVariants, 2);
-  assert.deepEqual(identities.glyphVariantKeys, ['3:1', '8:3']);
+  assert.equal(identities.glyphVariants, 1);
+  assert.deepEqual(identities.glyphVariantKeys, ['3:1']);
   const variant31 = identityBySymbol.get('3:1');
   assert.equal(variant31.identity, 'ウェイプ');
   assert.equal(variant31.glyphText, 'ウェィプ');
   assert.match(variant31.glyphVariant, /0x1BA/);
-  const variant83 = identityBySymbol.get('8:3');
-  assert.equal(variant83.identity, 'ゴドンゴ');
-  assert.equal(variant83.glyphText, 'ゴドンコ');
-  assert.match(variant83.glyphVariant, /0x184/);
+  // 8:3 pairs with the どうくつ block (10 8F 8E 84); the page reads the last four
+  // tiles as と(゛) う く つ, so there is no glyph/identity split to record.
+  const symbol83 = identityBySymbol.get('8:3');
+  assert.equal(symbol83.identity, 'どうくつ');
+  assert.equal(symbol83.glyphText, undefined);
+  assert.equal(symbol83.pairedRawHex, '108F8E84');
   for (const entry of identityBySymbol.values()) {
     const glyphText = entry.glyphText ?? entry.identity;
     assert.equal([...glyphText].length, entry.pairedRawHex.length / 2, `glyph count for ${entry.map}:${entry.index}`);
