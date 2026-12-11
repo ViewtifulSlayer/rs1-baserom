@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "target": "en",
-  "description": "Registry of known EN tables. Only the tables whose EN shape is established are registered. The town-block and country/town-symbol families are not here: the English patch keeps the JP pointers but repacks the records, so they need a repacking pass rather than a re-discovery.",
+  "description": "Registry of known EN tables. Only the tables whose EN shape is established are registered. The town-block family keeps the JP pointer table and block offsets and is registered here; the country/town-symbol family is still a repacking job and is not.",
   "entries": [
     {
       "id": "character-table",
@@ -48,6 +48,29 @@
       "evidenceStatus": "confirmed",
       "notes": [
         "Round-trips byte-identically; the table aligns slot for slot with the JP monster family at 0x0E6340."
+      ]
+    },
+    {
+      "id": "town-blocks",
+      "name": "Town blocks",
+      "location": {
+        "fileOffset": "0xC8040",
+        "pointerBase": "0xC8040",
+        "bankBase": "0xC0000"
+      },
+      "record": {
+        "stride": 16,
+        "count": 65,
+        "terminator": "0xFF end-of-block marker",
+        "layout": "16 little-endian word pointers to 16-byte blocks"
+      },
+      "codec": "rs1-town",
+      "dataHome": "db-en/text.json#families[en-town-blocks]",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "The 16 pointer words are byte-identical to JP and all 65 blocks sit at the JP offsets, so the family was relabelled in place, not relocated.",
+        "The patch rewrites only the 10-byte string field at +4; kind, condition and the dispatch bytes match JP in all 65 blocks, while 34 horizontal and 20 vertical positions moved.",
+        "14 English labels fill all 10 string bytes, against 0 in JP; 65 blocks plus 16 end-of-block records round-trip byte-identically."
       ]
     }
   ]

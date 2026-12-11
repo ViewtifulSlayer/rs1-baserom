@@ -1,6 +1,6 @@
 # RS1 Baserom Runbook
 
-Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and five proven text families (JP monster, item and town; EN monster and item). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json` with its seven country labels and all 35 town-symbol identities decoded. The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
+Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and six proven text families (JP monster, item and town; EN monster, item and town). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json` with its seven country labels and all 35 town-symbol identities decoded. The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
 
 This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
 
@@ -187,9 +187,10 @@ EN declares 11 inside a 64-region partition. Mapped bytes stay at 12,304 (1.17%)
 (0.96%) for EN because the code spans are partial; 122,871 further bytes sit inside named code
 regions. JP holds 14 RAM entries of which 6 are confirmed, 5 tables and 832 routines (822
 confirmed). The routine inventory covers banks 0, 1, 2, 3, 4, 9 and 18. EN holds the same 14 RAM
-rows (gold confirmed by the EN endgame save, the other 13 observed transfers), 3 located tables
-and a 349-routine code index transferred from JP for the byte-identical banks (2, 4, 9, 18); the
-EN town-block and country/town-symbol families are still unlocated and unregistered.
+rows (gold confirmed by the EN endgame save, the other 13 observed transfers), 4 located tables
+and a 349-routine code index transferred from JP for the byte-identical banks (2, 4, 9, 18). The
+EN town-block family is located at the JP pointer table and block offsets and registered as a
+table; the country/town-symbol family is still unlocated.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
 far broader than anything in this repo, but its rows carry no per-fact evidence status and
@@ -321,6 +322,7 @@ Current state: `located` for both targets. The Tier 1 text criterion passes.
 | `jp` | `jp-town-blocks` | `0xC8040` pointer table; `0xC80D0`-`0xC85DF` blocks | 16 pointers + 65 x 16 B blocks | 65 data blocks + 16 EOB (81 slots) | `rs1-town` |
 | `en` | `en-monster-names` | `0x10A400`-`0x10AFFF` | 192 x 16 B | 192 non-empty, 3 full | `ddst-latin` |
 | `en` | `en-item-technique-names` | `0x108000`-`0x109F7F` | 504 x 16 B | 471 non-empty, 33 empty, 11 full | `ddst-latin` |
+| `en` | `en-town-blocks` | `0xC8040` pointer table; `0xC80D0`-`0xC85DF` blocks | 16 pointers + 65 x 16 B blocks | 65 data blocks + 16 EOB (81 slots), 14 full | `rs1-town` |
 
 The structurally verified `0xC8060` inventory is recorded separately under `countryTownSymbols`: 16 map pointers, 42 five-byte records (7 country strings and 35 town symbols); the country labels and all 35 town-symbol identities are decoded.
 
@@ -337,11 +339,23 @@ The JP town family is the 16-byte map overlay structure from the `rs1re.txt` ref
 - The 16 maps contain 65 blocks and 16 `0xFF` end-of-block records. All conditions are one of `0x01`, `0x02`, `0x04`, `0x08`; all positions are `<= 0x3F`; all strings are `0x00`/`0xFF`-terminated within 10 bytes and `0xFF`-padded.
 - The `0xC8060` table is the separate 5-byte country/town-symbol block family; it is not part of this family.
 
+The EN family sits at the same addresses: all 16 pointer words are byte-identical to JP and every
+block is at its JP offset, so the patch relabelled the family in place rather than moving it. Kind,
+condition and the two dispatch bytes match JP in all 65 blocks; 34 horizontal and 20 vertical
+positions moved, and 566 bytes differ inside the 10-byte string fields. Fourteen EN labels fill all
+ten string bytes with no `0xFF` padding, against none in JP. Bytes `0x80`-`0x99` render A-Z (for
+example `0xC83EB` is MELVIR, `0xC840B` is MAZEWOOD and `0xC841B` is AUREFONT), `0x9B` renders `.`
+(`MT.TOMAE`, `MT.SCURVE`) and `0x9C` renders a space (`TO LOBAN`, `CORAL SEA`). Codes `0x01`-`0x38`
+carry the rest of the patch's Latin glyphs (`FRONTIER` at `0xC817A` starts `0x05 0x06`, `NORTHPOINT`
+at `0xC82EA` starts `0x1C 0x1D`); resolving them needs the EN font page, which is not captured, so
+the family declares no glyph map and the proof keeps placeholders, exactly as JP does.
+
 Codec rules:
 
 - JP (`rs1-kana-kanji`): `0x00` is EOT; `0xFF` is terminator and padding. `0x3F` plus one byte is a kanji. The monster and item families share one 159-kana, 10-digit and 101-kanji name-page map: `0x8A`-`0xBB` hiragana, `0xBC`-`0xF6` katakana (with `0x4D` as ヴ), `0x4E`-`0x61` and `0x62`-`0x75` voiced kana, `0x76`-`0x7A` and `0x7B`-`0x7F` semi-voiced kana, and `0x80`-`0x89` digits. The monster table uses 115 kana and 7 kanji; the item table uses 140 kana, 97 kanji and 8 digit codes. The base offsets were taken from the `rs1re.txt` reference (WriteTownString at `0x00ED5A`-`0x00EDEC`); the local scratch copy is not retained. The canonical result is `db-jp/charset/rs1-kana-kanji.json`. The identity map is recorded once as canonical data in `db-jp/charset/rs1-kana-kanji.json` (159 kana, 10 digits, 101 kanji); the family maps in `db-jp/text.json` carry per-family usage evidence, and a test requires them to stay equal to that file. The page is OBJ tiles `0x180`-`0x1FF`: OAM attribute `0x25` sets name bit 8, so the tile read is `code + 0x100`. Codes `0x80`-`0xDB` were rendered from a live VRAM dump and agree with the table-derived map, including `0x80`-`0x89` as the digits and `0x8A` as あ.
 - JP town (`rs1-town`): `0x00` and `0xFF` end the string. A byte `>= 0x80` is used directly as the OBJ tile number. A byte `< 0x40` draws mark tile `0xBF` eight pixels above the glyph and then the base tile for `code + 0x80`; a byte in `0x40`-`0x7F` draws mark tile `0xBE` and the base tile for `code + 0x40`. `0x3F` is a marker here, not a kanji escape. The base page is not the name-table page: applying the `rs1-kana-kanji` identities to the blocks produces nonsense, so the codec records raw tile tokens and the identities stay unassigned.
 - EN (`ddst-latin`): `0x8A`-`0xA3` are A-Z, `0xA4`-`0xBD` are a-z, `0xD1` is space, and `0xFF` is terminator and padding. The monster family uses no punctuation.
+- EN town (`rs1-town`): the same tile codec as JP, with the patch's own page. `0x80`-`0x99` are A-Z, `0x9B` is `.`, `0x9C` is space, and `0x01`-`0x38` hold the remaining Latin glyphs; only the `0x80`-`0x9C` range is identified, so no glyph map is declared.
 
 Proofs are generated, not hand-written:
 
@@ -360,6 +374,7 @@ jp-item     361f3e37fc3cdcfeccb36b4274d369c6366b5b2e733b1b9840cbb4980b782eb5
 jp-town     b60344ca2dec164d2416b309701bb261bfc83871cb2da9196418093c3b047fe1
 en-monster  6dc95f1b08b9aab5e39fdca86f5cfa22c699bf476bb85eb8f66c8edf344425eb
 en-item     28cd429b8886d37934fdbd768a3cdfe707b501f4ab250c5a6cf2fbe58914f5e3
+en-town     41dbb9336226656596175b69bcb845e9f0a88ebb9b25c1a3e2b1c69482067d86
 ```
 
 Completed text targets:
@@ -367,6 +382,7 @@ Completed text targets:
 - Full shared JP name-page map: 159 kana, 10 digits and 101 kanji, resolving all 192 monster slots and all 471 non-empty item, technique and location slots.
 - JP counterpart of the 504-slot EN item and technique table: located at `0x0E4A20`, round-trip proven, and decoded into `db-jp/item-technique-names.json` with the EN name beside every slot.
 - 16-byte town-block family: located at `0xC8040` / `0xC80D0` and structurally proven by the pointer walk and the `jp-town-blocks` proof (65 data blocks + 16 EOB).
+- EN town-block family: registered as a table at the identical JP addresses, with its own proof (`en-town-blocks`, 65 data blocks + 16 EOB, 1328 bytes round-tripping byte-identically).
 - Canonical glyph map: recorded in `db-jp/charset/rs1-kana-kanji.json`, cross-checked against a live VRAM rendering of the page, and pinned by a test that compares it with both JP family maps.
 
 Remaining text work is content-level, not Tier 1 gating:
