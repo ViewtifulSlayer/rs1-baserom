@@ -186,8 +186,9 @@ Current state: JP declares 11 regions (5 mapped, 6 partial code) inside a 51-reg
 EN declares 11 inside a 64-region partition. Mapped bytes stay at 12,304 (1.17%) for JP and 15,040
 (0.96%) for EN because the code spans are partial; 122,871 further bytes sit inside named code
 regions. JP holds 14 RAM entries of which 6 are confirmed, 5 tables and 832 routines (822
-confirmed). The routine inventory covers banks 0, 1, 2, 3, 4, 9 and 18; EN has no RAM map, table
-index or code index yet, which `check` reports as a warning rather than an error.
+confirmed). The routine inventory covers banks 0, 1, 2, 3, 4, 9 and 18; EN has no RAM map or table
+index yet; its code index is transferred from JP for the byte-identical banks (2, 4, 9, 18),
+and the two missing files are warnings rather than errors.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
 far broader than anything in this repo, but its rows carry no per-fact evidence status and
@@ -939,8 +940,8 @@ Rules:
 - `MF` is accumulator width (`1` = 8-bit, `0` = 16-bit); `XF` is index width. Ghidra
   follows `REP`/`SEP`, but not `PLP`/`RTI`, so each routine needs the mode it is entered
   with.
-- `entry-points.json` is JP-only today. An EN run warns and applies no entry points; add
-  an EN table when EN code offsets are confirmed.
+- `entry-points.json` is JP-only today. An EN run warns and applies no entry points; the EN
+  index is seeded from the JP one for byte-identical banks instead (`ghidra:transfer`, below).
 - Decompilation is unreliable upstream. Use this for instruction boundaries, `codeRefs`
   and disassembly, not for C output.
 
@@ -983,6 +984,22 @@ Every call carries a `resolution`:
 The merge also sets `sparse` when a routine's body span is wider than its instructions
 could cover. A 65816 instruction is at most 4 bytes, so a wider span means Ghidra fitted
 the function around an undecoded island: the entry is real, the extent is not a claim.
+
+#### Transferring the index to the other target
+
+`node tools/ghidra/transfer.mjs` (`npm run ghidra:transfer`) seeds the EN index from the JP
+one. It compares every indexed bank byte for byte and copies only banks that are identical; a
+differing bank is skipped, and naming one with `--banks` is an error. A copied routine keeps its
+address, body, mode evidence and name because the bytes are the same; only the id prefix changes
+(`jp-b09-c000` becomes `en-b09-c000`). A call that leaves the transferred banks is kept as
+`outside-indexed-banks`, and incoming calls from banks that were not transferred are omitted,
+because those banks differ between the targets and a source-side call site there is not evidence
+for the other image.
+
+`db-en/code/index.json` currently covers banks 2, 4, 9 and 18: 349 routines, all confirmed, 637
+call sites and 3 edges outside the indexed set (`$02:BCB8 -> $00:8003`, `$02:C275 -> $00:9827`,
+`$09:F50B -> $03:B800`). Banks 0, 1 and 3 are skipped because they differ (638, 3 and 42 bytes).
+The index records the transfer basis and the skipped banks under `transfer`.
 
 Banks 0, 1, 2, 3, 4, 9 and 18 on JP v1.1: 531 routines (150 confirmed, 23 stubs, 21 sparse)
 and 850 call sites - 790 on an entry, 41 through a jump, 16 inside a routine, 1 into work
@@ -2260,6 +2277,7 @@ Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, 
 | `check` | No | `artifacts/check.json` |
 | `ghidra:bank` | Yes | `artifacts/ghidra/` |
 | `ghidra:index` | No | `db-<target>/code/index.json` |
+| `ghidra:transfer` | No | `db-<target>/code/index.json` |
 
 ## Appendix B: character ID summary
 
