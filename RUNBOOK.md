@@ -1841,29 +1841,45 @@ The water byte's gate is separate from the byte. `$00B1` keeps its value while t
 unknown and the menu simply does not draw it, so a learned-spell bitfield exists outside the
 level byte and has not been located.
 
+Where the other elemental levels sit is not settled. Two EN states read zero across
+`+$26..+$38` for every record, so a live read gives no ordering, and the only static access to
+`+$30`/`+$31` with a constant offset is the record shuffle at `$B1:F4D9`/`$B1:F5AF`, which
+moves the pair together. A state with trained levels is the missing input. The two states do
+carry an eight-value block at `+$16..+$25`, stored twice (both read
+`06 07 04 04 04 06 05 06` for the same character), which is recorded here as a lead only: it is
+not the water byte's array.
+
 #### The event rank at `$7E:1125`
 
 A console edit of `$7E:1125` changes world state, but only after entering a map that forces the
 check: the value is an input read at map load, not something recomputed while the map is drawn.
 It sits inside the saved block and packs to `slot+0x0925`.
 
-The readers are static, but they are not in the index. A byte scan for an opcode followed by
+The readers are static, and both are now declared. A byte scan for an opcode followed by
 `25 11` finds two loads of the word in the JP ROM, `AF 25 11 00` at `$02:BF37` and `$02:BFBC`,
-both inside routines that no entry point declares. Their boundaries are clean: `$02:BED6` and
-`$02:BF5F` open with the standard `PHD`/`PHP`/`REP #$20` prologue, and the first ends with
-`PLB`/`PLP`/`PLD`/`RTS` at `$BF5B-$BF5E`. The first load is preceded by `REP #$20`, so it takes
+inside `$02:BED8` and `$02:BF5F`. The first ends with `PLB`/`PLP`/`PLD`/`RTS` at `$BF5B-$BF5E`;
+the second runs to `$C000`. The first load is preceded by `REP #$20`, so it takes
 the 16-bit word and puts it in X before calling `$B88E`; the second copy has no `REP` of its own,
 takes at least the low byte and calls `$B8C0`, so its width depends on the mode the `$09C736`
-thunk leaves behind. Before the call the first reader reads `$00:15F0` (the map record word the
-dispatcher uses),
+thunk leaves behind. The second copy then fills 16 bytes with `$63` at `$7F:6016 + n*$100` for
+six units through the fill helper at `$C789`, and its only caller, the wrapper at `$BD88`,
+has no reference anywhere in either ROM. Before the call the first reader reads `$00:15F0` (the
+map record word the dispatcher uses),
 `$15FB-$15FF` and `$00:119D`, the counter `$00:C3CF` increments, so it is the same map-entry
 system seen from the event side rather than the drawing side.
 
 The word load explains the second code. `$7E112600` writes `$00` to `$1126`, the high byte of
 the same word, so the pair is one rank value and the cheat pins the high byte at zero.
 
-Bank 2 has index entries up to `$BD02` and from `$C27D`, so the two readers sit in an unindexed
-gap. Declaring them is the next pass, and the prologues give the boundaries without guessing.
+Bank 2 had no index entry between `$BD02` and `$C27D`. The gap is now closed by five
+declarations: the wrappers at `$BD3E`, `$BD63` and `$BD88` and the two routines at `$BED8` and
+`$BF5F`. The wrappers are the call sites, and two of them are themselves reached from the
+script-call thunk grid at `$8000` and `$8050`/`$8058`/`$805C` (`JSR $BD3E`/`$BD63`; `RTL`), so
+the first reader runs in normal play. Declaring the five lifted the bank from 102 to 107 entry
+points and the index from 656 to 750 routines, because the readers' callees were followed for
+the first time. 89 of the 94 new routines still carry Ghidra's `FUN_` names and need a naming
+pass like the one that cleared the original 102. The 21 unresolved edges are far calls into
+bank 9's `$CD9E-$F449` stretch, which has no declarations yet.
 
 One static writer is indexed: the script store at `$00:BE39` writes `pageSel` (`$13:00`, the
 current page selector) to `$1125` before jumping to `$C06A`, in script 8 of the bank-`$1D`

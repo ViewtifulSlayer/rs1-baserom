@@ -164,8 +164,8 @@
       "meaning": "16-bit little-endian event rank read when a map forces a world-state check. Editing it changes world state only on entering one of those maps, so it is an input consumed at map load, not a value recomputed while the map is drawn. Sits in the saved global block $7E:1000-$7E:11FB, packing to slot+0x0925.",
       "evidenceStatus": "observed",
       "codeRefs": [
-        "0x02BF37 (REP #$20 then LDA $00:1125 and TAX: the word becomes X and is passed on; the site is inside the routine at $02:BED6, which no entry point declares)",
-        "0x02BFBC (the same load in the second copy of the routine at $02:BF5F, which calls $B8C0 instead of $B88E)",
+        "0x02BF37 (REP #$20 then LDA $00:1125 and TAX: the word becomes X and is passed on; the site is inside Bank02_EventRankReader at $02:BED8)",
+        "0x02BFBC (the same load in the copy at $02:BF5F, which calls $B8C0 instead of $B88E and then fills six unit records with $63)",
         "0x00BE39 (script store: $1125 = var pageSel, then the stream jumps to $C06A; script 8 of the bank-$1D table, which no map record dispatches and which is reached from another script)"
       ],
       "verifiedBy": [
@@ -173,8 +173,8 @@
       ],
       "notes": [
         "The first reader does REP #$20 before LDA $00:1125 and consumes $1125 and $1126 as one word; that is what the reported second code does, $7E112600 writing $00 to the high byte. The second reader has no REP of its own, so how much of the word it takes depends on the mode the $09C736 thunk leaves.",
-        "Neither reader is in the code index. Bank 2 has entries up to $BD02 and from $C27D, and the two routines live in the gap; their boundaries are the PHD/PHP prologues at $BED6 and $BF5F and the RTS at $BF5E.",
-        "The first reader reads $00:15F0 (the map record word the dispatcher uses), $00:119D (the counter $00:C3CF increments) and $15FB-$15FF, then calls $B88E with X = rank and A = $15FC. The second calls $B8C0 instead.",
+        "Both reader sites are now indexed. Bank 2 had no entry between $BD02 and $C27D; the gap is filled by the three wrappers at $BD3E, $BD63 and $BD88 and the two routines at $BED8 and $BF5F, all declared in tools/ghidra/entry-points.json.",
+        "The first reader reads $00:15F0 (the map record word the dispatcher uses), $00:119D (the counter $00:C3CF increments) and $15FB-$15FF, then calls $B88E with X = rank and A = $15FC. The second calls $B8C0 instead, then fills 16 bytes with $63 at $7F:6016 + n*$100 for six units; its only caller, $BD88, has no reference anywhere.",
         "The one static writer stores pageSel, the current page selector, which fits a per-map page input but does not show that the value is monotonic."
       ]
     },
@@ -295,9 +295,9 @@
       "evidence": "Both readers load the rank word into X immediately before the call, so X is an index into whatever the callee walks; the callee itself has not been analysed, and the two copies differ only in that target."
     },
     {
-      "id": "bank2_unindexed_gap",
-      "question": "Which routines live between $BD02 and $C27D in bank 2, and what are their entry modes?",
-      "evidence": "The code index has no entry in that stretch, yet it holds at least the two event-rank readers starting at $BED6 and $BF5F, both with complete prologues and epilogues. The region has to be declared and indexed before it can be named."
+      "id": "element_level_layout",
+      "question": "Which offsets hold the seven elemental levels that sit around the water byte at record +$31?",
+      "evidence": "Two EN states read zero across +$26..+$38 for every record, so no ordering signal comes from a live read; the only static access to +$30/+$31 with a constant offset is the record shuffle at $B1:F4D9 and $B1:F5AF, which moves the two bytes as a pair. A state with trained levels is needed."
     },
     {
       "id": "spell_learned_bits",

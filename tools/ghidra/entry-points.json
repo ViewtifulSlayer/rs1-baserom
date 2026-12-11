@@ -6850,6 +6850,91 @@
     },
     {
       "bank": 2,
+      "address": "0xBD3E",
+      "kind": "function",
+      "name": "Bank02_Routine_BD3E",
+      "mf": 0,
+      "xf": 0,
+      "window": 37,
+      "note": "Map-event wrapper reached from the bank-2 thunk grid. Sets $8020 = 1, calls the event-rank reader at $BED8, then calls $C066, and restores DBR/D/P before returning.",
+      "evidence": [
+        "Thunk $02:8000: 20 3E BD 6B = JSR $BD3E; RTL",
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68",
+        "Body: JSR $C1E0; LDA #$01; STA $8020; JSR $BED8; JSR $C066; ends PLB/PLP/PLD/RTS at $BD5F-$BD62",
+        "Body $BD3E-$BD62, 37 bytes, ends RTS; next routine $BD63"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBD63",
+      "kind": "function",
+      "name": "Bank02_Routine_BD63",
+      "mf": 0,
+      "xf": 0,
+      "window": 37,
+      "note": "Second copy of the map-event wrapper. Same $8020 = 1 and $BED8 reader call, but it finishes with $C140 instead of $C066.",
+      "evidence": [
+        "Thunks $02:8050, $02:8058 and $02:805C: 20 63 BD 6B = JSR $BD63; RTL",
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68",
+        "Body: JSR $C1E0; LDA #$01; STA $8020; JSR $BED8; JSR $C140; ends PLB/PLP/PLD/RTS at $BD84-$BD87",
+        "Body $BD63-$BD87, 37 bytes, ends RTS; next routine $BD88"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBD88",
+      "kind": "function",
+      "name": "Bank02_Routine_BD88",
+      "mf": 0,
+      "xf": 0,
+      "window": 37,
+      "note": "Third copy of the map-event wrapper, and the only caller of the alternate reader at $BF5F. No static reference to $BD88 exists anywhere in the ROM, so this copy is either reached by a pointer this scan cannot see or is unused.",
+      "evidence": [
+        "Body: JSR $C1E0; LDA #$01; STA $8020; JSR $BF5F; JSR $C066; ends PLB/PLP/PLD/RTS at $BDA9-$BDAC",
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68",
+        "Body $BD88-$BDAC, 37 bytes, ends RTS; $BDAD is data",
+        "No 20 88 BD byte pair exists in JP or EN, so no JSR names this copy"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBED8",
+      "kind": "function",
+      "name": "Bank02_EventRankReader",
+      "mf": 0,
+      "xf": 0,
+      "window": 135,
+      "note": "Event-rank reader. Loads the 16-bit rank at $7E:1125 into X and calls $B88E with it, after reading the map record words at $15F0 and $15FB-$15FF and the $119D counter.",
+      "evidence": [
+        "JSR $02:BED8 at $BD59 and $BD7E, inside Bank02_Routine_BD3E and Bank02_Routine_BD63",
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68",
+        "At $BF35 C2 20 (REP #$20) then $BF37 AF 25 11 00 = LDA $00:1125; AA = TAX, so the 16-bit rank is passed to $B88E",
+        "A2 64 82 at $BEEE is LDX #$8264, so the routine is entered with 16-bit X (XF=0)",
+        "Reads $00:15F0, $15FB-$15FF and $00:119D; calls $AF42 and $B25B before PLB/PLP/PLD/RTS at $BF5B-$BF5E",
+        "Body $BED8-$BF5E, 135 bytes, ends RTS; next routine $BF5F"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBF5F",
+      "kind": "function",
+      "name": "Bank02_Routine_BF5F",
+      "mf": 0,
+      "xf": 0,
+      "window": 162,
+      "note": "Companion to Bank02_EventRankReader with a different tail: it reads the same $1125 word and calls $B8C0, then fills sixteen bytes of six unit records ($7F:6016 + n*$100, n = 0-5) with $63. Only Bank02_Routine_BD88 calls it, and that wrapper has no reference either, so the pair may be unused.",
+      "evidence": [
+        "JSR $02:BF5F at $BDA3 in Bank02_Routine_BD88, the only reference to $BF5F in JP or EN",
+        "Entry bytes: 0B 08 C2 20 8B 48 3B 5B 68 DA",
+        "At $BFBC AF 25 11 00 = LDA $00:1125 with no REP of its own; EB XBA then LDA $00:15FC and JSR $B8C0",
+        "A2 64 82 at $BF75 is LDX #$8264, so the routine is entered with 16-bit X (XF=0)",
+        "Tail: LDA #$06 -> $01, LDX #$6016 -> $02, then a six-step loop (LDY #$10; LDA #$63; JSR $C789; X += $100; DEC $01) ending at PLB/PLP/PLD/RTS $BFF8-$C000",
+        "$C789 is a fill helper at 25 call sites, for example $8547 (LDX $01, LDY #$40, LDA #0) and $8830 (LDX #$8000, LDY #$20, LDA #0)",
+        "Body $BF5F-$C000, 162 bytes, ends RTS at $C000; $C001 starts the next routine"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC27D",
       "kind": "function",
       "name": "Bank02_Routine_C27D",
