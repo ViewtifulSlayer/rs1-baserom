@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { hex, PATHS, readJson, rel, writeText } from '../lib/io.mjs';
 import { getCodec, loadTextMap, scanSlot } from '../lib/text.mjs';
-import { poolRange, scriptEntries, scriptSegments } from '../lib/scripts.mjs';
+import { page13Names, poolRange, scriptEntries, scriptSegments } from '../lib/scripts.mjs';
 import { discoverCharacterTable, dumpCharacterTable, loadLocator, loadSeed } from '../lib/characters.mjs';
 import { loadTarget, validateTarget } from '../lib/rom.mjs';
 import { blocked, heading, info, kv, ok, warn } from '../lib/report.mjs';
@@ -151,7 +151,7 @@ function townTable(family, symbols) {
   };
 }
 
-function scriptSection(spec, data, users) {
+function scriptSection(spec, data, users, names = null) {
   const table = spec.scriptTable;
   const poolEnd = table.poolTail ? Number.parseInt(table.poolTail, 16) : null;
   const entries = scriptEntries(data, table, poolEnd);
@@ -164,7 +164,8 @@ function scriptSection(spec, data, users) {
     '# entry that ends early continues at its goto targets. Widths come from the bank-0 handlers:',
     '# $00/$01/$0A open a store block, an expression of one-byte sub-commands (each with an',
     '# $E42A operand) that ends at the byte $1F, which is the store, not a segment terminator.',
-    '# Sub-command operands: $13:XX word at page $13, *$13:XX pointer at page $13,',
+    '# Sub-command operands: $13:XX byte at page $13, *$13:XX word at page $13 (spelled',
+    '# by name once db-jp/code/script-variables.json names the field),',
     '# #$XX and #$XXXX immediate byte and word, rand(XX) a random byte in 0..XX from',
     '# $801B (vector slot 9 -> $8888) with the seed at DP $10/$11.',
     '',
@@ -174,7 +175,7 @@ function scriptSection(spec, data, users) {
   for (const entry of entries) {
     const meta = named.get(entry.id) ?? {};
     const overlays = users.get(entry.id) ?? [];
-    const decoded = scriptSegments(data, entry.pointer, entry.end);
+    const decoded = scriptSegments(data, entry.pointer, entry.end, null, names);
     const commands = decoded.segments.reduce((total, segment) => total + segment.commands.length, 0);
     rows.push({ entry, meta, overlays, decoded, commands });
     lines.push(
@@ -226,6 +227,41 @@ function scriptSection(spec, data, users) {
     for (const problem of row.decoded.problems) lines.push(`# ! ${hexAddress(problem.address)}  ${problem.reason}`);
   }
   return { lines, entries: entries.length, orphan, users: [...users.values()].reduce((total, list) => total + list.length, 0) };
+}
+
+// The page-$13 field table: every offset the streams address, with the evidence
+// behind the ones that have a name.
+function page13Table(vars) {
+  const page = vars.page;
+  const counts = vars.summary;
+  const lines = [
+    `# ${vars.target}-script-variables - the page-$13 work page`,
+    `# ${page.cpuAddress} (mirror ${page.mirror})  ${page.size} bytes  ${counts.fields} offsets, ${counts.operands} operands`,
+    `# ${counts.namedFields} named fields covering ${counts.namedOperands} operands`,
+    `# ${page.summary}`,
+    `# ${page.addressing}`,
+    '#',
+    '# evidence:'
+  ];
+  for (const item of page.evidence) lines.push(`# - ${item}`);
+  lines.push(
+    '',
+    `${pad('offset', 8)} ${pad('name', 12)} ${pad('kind', 11)} ${num('w', 2)} ${num('ops', 5)} ${num('read', 5)} ${num('word', 5)} ${num('write', 6)} ${num('ovl', 4)}  meaning`
+  );
+  for (const field of vars.fields) {
+    lines.push(
+      `${pad(field.offset, 8)} ${pad(field.name ?? '-', 12)} ${pad(field.kind, 11)} ${num(field.width, 2)} ` +
+      `${num(field.operands, 5)} ${num(field.reads, 5)} ${num(field.wordReads, 5)} ${num(field.writes, 6)} ${num(field.overlays, 4)}  ${field.meaning ?? ''}`
+    );
+    if (field.writtenBy) lines.push(`${pad('', 8)} written by ${field.writtenBy.join(', ')}`);
+  }
+  const observed = vars.observation;
+  if (observed) {
+    lines.push('', '# Live observation', `# ${observed.state}  (${observed.rom})`, `# ${observed.method}`);
+    lines.push(`# ${Object.entries(observed.read).map(([offset, value]) => `${offset}=${value}`).join('  ')}`);
+    for (const note of observed.notes) lines.push(`# - ${note}`);
+  }
+  return { lines, fields: vars.fields.length, named: counts.namedFields };
 }
 
 function symbolTable(symbols) {
@@ -351,7 +387,15 @@ export function runDump(targets, flags = {}) {
     written.push(opcodePath);
     summary.push({ id: 'script-opcodes', path: opcodePath, opcodes: opcodes.opcodes });
 
-    const scripts = scriptSection(opcodeSpec, loaded.data, blockUsers ?? new Map());
+    const variableSpec = readJson(join(PATHS.root, 'db-jp', 'code', 'script-variables.json'));
+    const variables = page13Table(variableSpec);
+    const variablePath = join(outDir, `${target}-script-variables.txt`);
+    writeText(variablePath, `${variables.lines.join('\n')}\n`);
+    written.push(variablePath);
+    summary.push({ id: 'script-variables', path: variablePath, fields: variables.fields, named: variables.named });
+
+    const page13 = page13Names(variableSpec);
+    const scripts = scriptSection(opcodeSpec, loaded.data, blockUsers ?? new Map(), page13);
     const scriptPath = join(outDir, `${target}-scripts.txt`);
     writeText(scriptPath, `${scripts.lines.join('\n')}\n`);
     written.push(scriptPath);
@@ -381,7 +425,8 @@ export function runDump(targets, flags = {}) {
           row.countries !== undefined ? `${row.countries} countries, ${row.symbols} symbols` : null,
           row.records !== undefined ? `${row.records} records` : null,
           row.opcodes !== undefined ? `${row.opcodes} opcodes` : null,
-          row.scripts !== undefined ? `${row.scripts} scripts, ${row.overlays} overlays` : null].filter(Boolean).join(', ');
+          row.scripts !== undefined ? `${row.scripts} scripts, ${row.overlays} overlays` : null,
+          row.fields !== undefined ? `${row.fields} fields, ${row.named} named` : null].filter(Boolean).join(', ');
         return `${pad(row.id, 28)} ${pad(rel(row.path), 52)} ${counts}`;
       }),
       '',

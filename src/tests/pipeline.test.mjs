@@ -11,7 +11,7 @@ import { discoverCharacterTable, dumpCharacterTable, loadSeed } from '../lib/cha
 import { encodeSlot, getCodec, loadTextMap, scanSlot, verifyTextFamily } from '../lib/text.mjs';
 import { ROOT, readJson } from '../lib/io.mjs';
 import { checkCountryTownSymbols, runCheck } from '../commands/check.mjs';
-import { scriptEntries, scriptSegments } from '../lib/scripts.mjs';
+import { page13Names, scriptEntries, scriptSegments } from '../lib/scripts.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'rs1-baserom-'));
 const jpRomPath = join(ROOT, 'roms', 'romancing-saga-jp.sfc');
@@ -867,4 +867,47 @@ test('bank-$1D script table decodes every entry to a boundary', {
       .reduce((total, segment) => total + segment.commands.length, 0);
   }
   assert.equal(commands, 1418);
+});
+
+test('every page-$13 operand resolves through the variable table', {
+  skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
+}, () => {
+  const jp = loadTarget('jp', { rom: jpRomPath });
+  const spec = readJson(join(ROOT, 'db-jp', 'code', 'opcodes.json'));
+  const variables = readJson(join(ROOT, 'db-jp', 'code', 'script-variables.json'));
+  const names = page13Names(variables);
+  const poolTail = Number.parseInt(spec.scriptTable.poolTail, 16);
+  const entries = scriptEntries(jp.data, spec.scriptTable, poolTail);
+
+  // A named field renders as its name; an unnamed one keeps *$13:XX / $13:XX.
+  const forms = variables.fields.map((field) => ({
+    offset: field.offset,
+    operands: field.operands,
+    name: field.name,
+    match: new RegExp(field.name ? `\\b${field.name}\\b` : `\\*?\\$13:${field.offset.slice(2)}`, 'g'),
+    hex: new RegExp(`\\*?\\$13:${field.offset.slice(2)}`)
+  }));
+
+  const seen = new Map();
+  for (const entry of entries) {
+    for (const segment of scriptSegments(jp.data, entry.pointer, entry.end, null, names).segments) {
+      for (const command of segment.commands) {
+        for (const form of forms) {
+          const hits = command.text.match(form.match)?.length ?? 0;
+          if (!hits) continue;
+          assert.equal(
+            form.name === null || !form.hex.test(command.text), true,
+            `${form.offset} rendered as an offset: ${command.text}`
+          );
+          seen.set(form.offset, (seen.get(form.offset) ?? 0) + hits);
+        }
+      }
+    }
+  }
+
+  for (const form of forms) {
+    assert.equal(form.operands, seen.get(form.offset) ?? 0, `${form.offset} operand count drifted`);
+  }
+  assert.equal(seen.size, variables.fields.length);
+  assert.equal([...seen.values()].reduce((total, count) => total + count, 0), variables.summary.operands);
 });

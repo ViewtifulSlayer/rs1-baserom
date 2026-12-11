@@ -126,7 +126,25 @@ export function operandWidth(data, address) {
 // vector table (JMP $8888), with $07=0 and $08=<byte>. That routine steps the seed
 // at DP $10/$11 and returns seed mod (hi - lo + 1) + lo, so the operand is a
 // random value in 0..<byte>.
-function subOperand(data, at, field) {
+// Page $13 is the script work page. db-jp/code/script-variables.json names the
+// fields whose purpose is proven; everything else keeps its offset.
+export function page13Names(table) {
+  const names = new Map();
+  for (const field of table?.fields ?? []) {
+    if (!field.name) continue;
+    names.set(field.offset.replace(/^0x/i, '').toUpperCase(), field.name);
+  }
+  return names;
+}
+
+// Fields 0-2 address a byte in page $13, fields 3-4 the word at the same offset.
+function page13Text(byte, word, names) {
+  const offset = hex2(byte);
+  const name = names?.get(offset);
+  return `${word ? '*' : ''}${name ?? `$13:${offset}`}`;
+}
+
+function subOperand(data, at, field, names = null) {
   if (field === 7) {
     const lo = data[fileOffset(at)];
     const hi = data[fileOffset(at + 1)];
@@ -135,13 +153,12 @@ function subOperand(data, at, field) {
   const byte = data[fileOffset(at)];
   if (field === 5) return `rand(${hex2(byte)})`;
   if (field === 6) return `#$${hex2(byte)}`;
-  if (field >= 3) return `*$13:${hex2(byte)}`;
-  return `$13:${hex2(byte)}`;
+  return page13Text(byte, field >= 3, names);
 }
 
 // One store block: sub-commands until the byte $1F, which is the store at
 // $E018 index 31. Returns the sub-commands and the address just past the block.
-export function decodeStore(data, start, limit) {
+export function decodeStore(data, start, limit, names = null) {
   const subs = [];
   let address = start;
   for (let guard = 0; guard < 64; guard += 1) {
@@ -157,7 +174,7 @@ export function decodeStore(data, start, limit) {
     // A bare $1F dispatches, so it is never taken as this sub-command's operand.
     const width = data[fileOffset(operandAt)] === 0x1f ? 1 : 1 + operandWidth(data, operandAt);
     const name = SUB_NAMES.get(index) ?? `expr-${hex2(index)}`;
-    const operand = width > 1 ? subOperand(data, operandAt, (data[fileOffset(operandAt)] >> 5) & 7) : '';
+    const operand = width > 1 ? subOperand(data, operandAt, (data[fileOffset(operandAt)] >> 5) & 7, names) : '';
     subs.push({
       address,
       addressHex: hex4(address),
@@ -204,7 +221,7 @@ export function poolRange(entries) {
 // One pass over a segment. Stops at the terminator or at an opcode the 13-entry
 // table cannot reach; every other command consumes exactly the width its handler
 // gives it.
-export function decodeScript(data, start, stop) {
+export function decodeScript(data, start, stop, names = null) {
   const commands = [];
   const limit = stop ?? start + 4096;
   let address = start;
@@ -235,7 +252,7 @@ export function decodeScript(data, start, stop) {
       const addressBytes = opcode === 0x01 ? 0 : opcode === 0x00 ? (field >= 5 ? 2 : 1) : (field < 3 ? 2 : 1);
       let inner = address + 1 + addressBytes;
       if (opcode === 0x01) inner += operandWidth(data, inner);
-      const store = decodeStore(data, inner, limit);
+      const store = decodeStore(data, inner, limit, names);
       if (store.problem) {
         truncated = { address, reason: store.problem, raw: hexBytes(data, address, 6) };
         break;
@@ -249,7 +266,7 @@ export function decodeScript(data, start, stop) {
         field,
         width,
         name: OPCODE_NAMES.get(opcode) ?? 'unknown',
-        text: renderStore(data, address, opcode, store.subs),
+        text: renderStore(data, address, opcode, store.subs, names),
         subs: store.subs
       });
       address = store.end;
@@ -264,7 +281,7 @@ export function decodeScript(data, start, stop) {
       field,
       width,
       name: OPCODE_NAMES.get(opcode) ?? 'unknown',
-      text: renderCommand(data, address, opcode, width)
+      text: renderCommand(data, address, opcode, width, names)
     });
     address += width;
   }
@@ -277,22 +294,22 @@ export function decodeScript(data, start, stop) {
 //   $0A field 0-2  a 16-bit address word, in bank $7F
 //   $0A field 3-7  the one address byte, a pointer in page $13
 // $01 writes where $1649/$164B already point and carries no address.
-function renderStore(data, address, opcode, subs) {
+function renderStore(data, address, opcode, subs, names = null) {
   const at = fileOffset(address);
   const field = (data[at] >> 5) & 7;
   const body = subs.map((sub) => sub.text).join('; ');
   if (opcode === 0x01) return body;
   if (opcode === 0x0a) {
-    const where = field < 3 ? `$7F:${hex4(word(data, at + 1))}` : `$13:${hex2(data[at + 1])}`;
+    const where = field < 3 ? `$7F:${hex4(word(data, at + 1))}` : page13Text(data[at + 1], false, names);
     return `${where} = ${body}`;
   }
   const where = field >= 5
     ? `$${hex2(data[at + 2])}${hex2(data[at + 1])}`
-    : `$13:${hex2(data[at + 1])}`;
+    : page13Text(data[at + 1], false, names);
   return `${where} = ${body}`;
 }
 
-function renderCommand(data, address, opcode, width) {
+function renderCommand(data, address, opcode, width, names = null) {
   const at = fileOffset(address);
   switch (opcode) {
     case 0x02:
@@ -305,9 +322,11 @@ function renderCommand(data, address, opcode, width) {
       return `script-jsr ${hex4(word(data, at + 1))}`;
     case 0x07:
     case 0x08: {
-      // $DE3B: the length field is a repeat count, $22 = field + 1.
+      // $DE3B: the length field is a repeat count, $22 = field + 1. The address
+      // byte is a page-$13 offset: the handler fixes the high byte at $13.
       const repeats = ((data[at] >> 5) & 7) + 1;
-      return `variable $${hex2(data[at + 1])}${repeats > 1 ? ` x${repeats}` : ''}`;
+      const target = names?.get(hex2(data[at + 1])) ?? `$13:${hex2(data[at + 1])}`;
+      return `variable ${target}${repeats > 1 ? ` x${repeats}` : ''}`;
     }
     case 0x09:
       return `jump-table index 0x${hex2(data[at + 1])}`;
@@ -325,7 +344,7 @@ function renderCommand(data, address, opcode, width) {
 // against followLimit (the bank by default) rather than being called a failure.
 // Each target is decoded on its own; a target that lands inside an already-decoded
 // command is reported, not silently merged.
-export function scriptSegments(data, start, stop, followLimit = null) {
+export function scriptSegments(data, start, stop, followLimit = null, names = null) {
   const seen = new Set();
   const segments = [];
   const problems = [];
@@ -335,7 +354,7 @@ export function scriptSegments(data, start, stop, followLimit = null) {
     const target = queue.shift();
     if (seen.has(target)) continue;
     seen.add(target);
-    const decode = decodeScript(data, target, within(target) ? stop : followLimit);
+    const decode = decodeScript(data, target, within(target) ? stop : followLimit, names);
     segments.push({ start: target, startHex: hex4(target), withinEntry: within(target), ...decode });
     for (const command of decode.commands) {
       if (command.opcode !== 0x02) continue;

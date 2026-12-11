@@ -1714,6 +1714,68 @@ kind, parameter and resolved target in `artifacts/dump/jp-town-blocks.txt`. The 
 string is a map-font tile string whose glyphs live in the VRAM page, not the ROM; the
 `fontPage` table above decodes it to text, so every block reads as its label.
 
+#### The page-$13 work page
+
+Every bank-$1D expression reads and writes through page `$13`. A sub-command operand byte with
+its length field 0-2 is a byte at `$13:XX`; with field 3-4 the same offset is read as a word
+(`*$13:XX`); opcodes `$07`/`$08` increment the word at `$13:<byte>` because `$DE3B` fixes the
+high byte at `$13`. The interpreter resolves that through the bank-0 mirror - `$00:1300` is
+`$7E:1300` - so the page is ordinary work RAM, not a bank of its own.
+
+Nothing else in the ROM observes it. A scan of all 1 MiB for the `13 7E` long-addressing pair
+found three hits, and all three are operand bytes inside unrelated instructions; no absolute
+access to page `$13` appears anywhere in the bank-0 listing. Boot clears `$0000-$16FF` at
+`$00:8191` (`CPX #$1700`), which puts the page inside the cleared block: it is script scratch,
+not save data. Across the 13 streams the page carries 2973 operands over 93 offsets.
+
+One engine routine publishes the head of the page. `$00:AE50`-`$AF56` runs on the map screen
+and needs no script:
+
+| Field | Written by | From |
+|---|---|---|
+| `$13:00` | `$AE96`, `$AF06` | `($41 & $0380) >> 7`; the `$AEF5` path stores `$80` instead when `$161B,Y` is `$10` |
+| `$13:73` | `$AE83`, `$AED7` | `(($51 mod 10) & $0F) or $80`; or `$1619,Y` |
+| `$13:74` | `$AE88`, `$AEDA` | `$20`; or `0` |
+| `$13:75` | `$AF50` | `$1614,Y`, only when `$1615,Y` is 0, after clearing `$1684` bit 2 |
+| `$13:76` | `$AEE9` | `($161C,Y - $161A,Y) >> 1` |
+
+The routine is gated on a per-entity flag read from bank `$1D` - `$1DE180,X` for bit `$40`,
+`$1DD900,X`/`$1DD907,X` for `$0C` - so it is the same bank-$1D record system the event-id
+mapping uses, seen from the drawing side. `$13:73` and `$13:74` are one little-endian word:
+the engine writes the two bytes separately, and the streams read the result with `*$13:73`.
+
+`db-jp/code/script-variables.json` holds the field table and `npm run dump` writes
+`artifacts/dump/jp-script-variables.txt`. Twelve fields are named, which covers 1410 of the
+2973 operands (47%):
+
+| Offset | Name | Kind | Basis |
+|---|---|---|---|
+| `$13:00` | `pageSel` | engine | the `$AE96`/`$AF06` writes |
+| `$13:73` | `cellValue` | engine | the `$AE83`/`$AED7` writes |
+| `$13:74` | `cellOffset` | engine | high byte of the same word, added after scaling |
+| `$13:75` | `cellAlt` | engine | the single `$AF50` write |
+| `$13:76` | `cellSpan` | engine | the extent halved, and `div *$13:76` reads it as a divisor |
+| `$13:7F` | `mask` | read-only | every use is `x and *$13:7F` |
+| `$13:80` | `range` | read-only | `rand(B7) mul *$13:80` and `var *$13:80 mul ...` |
+| `$13:85` | `scale` | read-only | `$1990 = var *$13:85 mul` |
+| `$13:96` | `copyDest` | script | the RAM map row `battle_counter` (holds `$0096` at battle end) |
+| `$13:98` | `workPtr` | script | loaded from `$13:1D`, stepped, read back |
+| `$13:9A` | `workIndex` | script | `rand(B7) mul *$13:80 add rand(B6)` |
+| `$13:9C` | `workPtr2` | script | `#$D2 mul $13:02 add *$13:91`, then dereferenced |
+
+The other 81 offsets stay unnamed on purpose. Their read/write counts and the overlays that
+touch them are in the table, but no static evidence fixes what they hold: 43 of them are read
+and never written by any stream, so their writer is outside the 13 bodies, and a name invented from the
+shape of an expression would be worse than the offset. One live read (`read_memory` on
+`snesWorkRam` `0x1300`, castle-prologue state) is recorded in `observation` and agrees with the
+engine paths - `$13:00` reads `$80`, the byte that branch stores - but a single state cannot
+name a field.
+
+`tests/build-page13-table.mjs` regenerates the table from the ROM (it decodes with names
+disabled, so it never feeds on its own output), and the test *every page-$13 operand resolves
+through the variable table* keeps the counts and the renderer in step: a named field must never
+fall back to hex, and no offset may appear in a stream without a row.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition
