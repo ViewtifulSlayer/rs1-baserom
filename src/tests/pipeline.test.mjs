@@ -11,6 +11,7 @@ import { discoverCharacterTable, dumpCharacterTable, loadSeed } from '../lib/cha
 import { encodeSlot, getCodec, loadTextMap, scanSlot, verifyTextFamily } from '../lib/text.mjs';
 import { ROOT, readJson, sha256 } from '../lib/io.mjs';
 import { checkCountryTownSymbols, runCheck } from '../commands/check.mjs';
+import { findPlaceholderTokens, runDump } from '../commands/dump.mjs';
 import { page13Names, scriptEntries, scriptSegments } from '../lib/scripts.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'rs1-baserom-'));
@@ -392,6 +393,16 @@ test('ddst-latin decodes a crib and round-trips a fixed-width slot', () => {
   assert.deepEqual(encodeSlot(codec, scan.tokens, raw.length), raw);
 });
 
+test('ddst-latin decodes the digit row and the le/ll/in ligatures', () => {
+  const codec = getCodec('ddst-latin');
+  const raw = Buffer.from('BEC7D7D8DC' + 'FF'.repeat(11), 'hex');
+  const scan = scanSlot(codec, raw);
+
+  assert.equal(scan.tokens.map((token) => token.kind).join(','), 'digit,digit,ligature,ligature,ligature');
+  assert.equal(scan.tokens.map((token) => token.text).join(''), '09lellin');
+  assert.deepEqual(encodeSlot(codec, scan.tokens, raw.length), raw);
+});
+
 test('rs1-kana-kanji round-trips kana and kanji tokens', () => {
   const codec = getCodec('rs1-kana-kanji');
   const kana = Buffer.from('6BE872FFFFFFFFFF', 'hex');
@@ -573,6 +584,64 @@ test('rs1-kana-kanji resolves the 504-slot item and technique table', {
       const expected = scan.tokens.length === 0 ? null : scan.tokens.map((token) => token.text).join('');
       assert.equal(decoded.slots[slot].en, expected, `EN slot ${slot}`);
     }
+  }
+});
+
+test('ddst-latin resolves the EN item table without placeholders', {
+  skip: existsSync(enRomPath) ? false : 'local EN ROM not present'
+}, () => {
+  const en = loadTarget('en', { rom: enRomPath });
+  const family = loadTextMap('en').families.find((candidate) => candidate.id === 'en-item-technique-names');
+  const codec = getCodec('ddst-latin');
+  const scanSlotAt = (slot) => scanSlot(
+    codec,
+    en.data.subarray(family.offset + slot * family.stride, family.offset + (slot + 1) * family.stride)
+  );
+  const text = (slot) => scanSlotAt(slot).tokens.map((token) => token.text).join('');
+
+  assert.equal(text(0), 'Rapier');
+  assert.equal(text(42), 'Item 42');
+  assert.equal(text(82), 'Intelligence Book');
+  assert.equal(text(138), 'Special Armor 2');
+  assert.equal(text(163), 'Special Gauntlet1');
+  assert.equal(text(172), 'Neck 3');
+  assert.equal(text(219), 'Item 219');
+  assert.equal(text(253), 'Item 253');
+  assert.equal(text(334), 'Illusory Lightning');
+
+  let unresolved = 0;
+  let special = 0;
+  for (let slot = 0; slot < family.slotCount; slot += 1) {
+    const tokens = scanSlotAt(slot).tokens;
+    if (tokens.some((token) => token.kind === 'unresolved')) unresolved += 1;
+    if (tokens.some((token) => token.kind === 'digit' || token.kind === 'ligature')) special += 1;
+  }
+  assert.equal(unresolved, 0);
+  assert.equal(special, 21);
+});
+
+test('placeholder detector recognizes every EN dump placeholder form', () => {
+  assert.deepEqual(findPlaceholderTokens(['42  Item 42', '82  Intelligence Book']), []);
+  const hits = findPlaceholderTokens([
+    '1  0x1082A0  7  Item {D7}',
+    '2  0xC80D0  0x00 {T1A}',
+    '3  0x0C8060  0x01 {symbol 0:1}'
+  ]);
+  assert.deepEqual(hits.map((hit) => hit.tokens), [['{D7}'], ['{T1A}'], ['{symbol 0:1}']]);
+  assert.deepEqual(hits.map((hit) => hit.line), [1, 2, 3]);
+});
+
+test('EN content dump contains no placeholder tokens', {
+  skip: existsSync(enRomPath) ? false : 'local EN ROM not present'
+}, () => {
+  const outDir = join(work, 'en-dump');
+  const result = runDump(['en'], { rom: enRomPath, outDir, json: true });
+  assert.equal(result.ok, true, result.results[0]?.errors?.join('; ') ?? 'EN dump failed');
+  const files = result.results[0].files;
+  assert.ok(files.length > 0);
+  for (const path of files) {
+    const hits = findPlaceholderTokens(readFileSync(path, 'utf8').split(/\r?\n/));
+    assert.deepEqual(hits, [], `${path} contains ${hits[0]?.tokens?.join(', ') ?? 'a placeholder'}`);
   }
 });
 

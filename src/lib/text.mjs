@@ -13,9 +13,21 @@ const LATIN_PUNCTUATION = new Map([
   [0xCF, '-']
 ]);
 
+// The item-menu font page at VRAM 0x4000 has two digit rows; the name-table
+// encoder uses 0xBE-0xC7 for 0-9. 0xD7, 0xD8 and 0xDC are 8x8 ligature tiles
+// that expand to "le", "ll" and "in". The page is captured in
+// artifacts/rs1-en-itemmenu-vram-20261211.bin from the EN Item screen.
+const LATIN_LIGATURES = new Map([
+  [0xD7, 'le'],
+  [0xD8, 'll'],
+  [0xDC, 'in']
+]);
+
 function decodeLatin(byte) {
   if (byte >= 0x8A && byte <= 0xA3) return String.fromCharCode(0x41 + byte - 0x8A);
   if (byte >= 0xA4 && byte <= 0xBD) return String.fromCharCode(0x61 + byte - 0xA4);
+  if (byte >= 0xBE && byte <= 0xC7) return String.fromCharCode(0x30 + byte - 0xBE);
+  if (LATIN_LIGATURES.has(byte)) return LATIN_LIGATURES.get(byte);
   if (byte === 0xD1) return ' ';
   if (LATIN_PUNCTUATION.has(byte)) return LATIN_PUNCTUATION.get(byte);
   return `{${byteHex(byte)}}`;
@@ -31,9 +43,11 @@ const DDST_LATIN = {
     let kind = 'glyph';
     if (byte === 0xD1) kind = 'space';
     else if (LATIN_PUNCTUATION.has(byte)) kind = 'punctuation';
+    else if (byte >= 0xBE && byte <= 0xC7) kind = 'digit';
+    else if (LATIN_LIGATURES.has(byte)) kind = 'ligature';
     else if (byte < 0x8A || byte > 0xBD) kind = 'unresolved';
     return {
-      token: { kind, bytes: [byte], text: decodeLatin(byte) },
+      token: { kind, bytes: [byte], text: decodeLatin(byte), resolved: kind !== 'unresolved' },
       next: index + 1
     };
   },

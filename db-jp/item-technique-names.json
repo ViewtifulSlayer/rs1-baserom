@@ -10,7 +10,7 @@
   "decodedSlots": 471,
   "emptySlots": 33,
   "jpUnresolvedSlots": 0,
-  "enSlotsWithControlBytes": 21,
+  "enSlotsWithControlBytes": 0,
   "alignment": {
     "target": "en-item-technique-names",
     "offset": 1081344,
@@ -22,7 +22,8 @@
     "Empty slots are null in both text and en. The EN slot is the translated counterpart at the same index.",
     "Some JP slots store kana readings (for example きのたて) where the guide prints kanji (木の盾); the cribs in db-jp/text.json keep the guide spelling in guideText.",
     "Placeholder slots (アイテムNN, スペシャル...) put the JP slot or local index in the JP name; the EN side uses a different item index, so the number is not a shared key.",
-    "21 EN slots still contain DDST control bytes, shown as {XX}. The JP side has zero unresolved slots."
+    "All 471 non-empty EN slots decode; 21 use the DDST digit row or the le/ll/in ligatures. The JP side has zero unresolved slots.",
+    "The EN digit row 0xBE-0xC7 and the D7/D8/DC ligatures were confirmed from the item-menu font page at VRAM 0x4000 (artifacts/rs1-en-itemmenu-20261211.mss; VRAM SHA-1 f0342d08ddee2e077b21b4d6df5e6422e532fa55)."
   ],
   "slots": [
     {
@@ -367,7 +368,7 @@
       "offsetHex": "0x0E4BC4",
       "rawHex": "BCBDCEDC8482",
       "text": "アイテム42",
-      "en": "Item {C2}{C0}"
+      "en": "Item 42"
     },
     {
       "slot": 43,
@@ -375,7 +376,7 @@
       "offsetHex": "0x0E4BCE",
       "rawHex": "BCBDCEDC8483",
       "text": "アイテム43",
-      "en": "Item {C2}{C1}"
+      "en": "Item 43"
     },
     {
       "slot": 44,
@@ -511,7 +512,7 @@
       "offsetHex": "0x0E4C78",
       "rawHex": "BCBDCEDC8680",
       "text": "アイテム60",
-      "en": "Item {C4}{BE}"
+      "en": "Item 60"
     },
     {
       "slot": 61,
@@ -519,7 +520,7 @@
       "offsetHex": "0x0E4C82",
       "rawHex": "BCBDCEDC8681",
       "text": "アイテム61",
-      "en": "Item {C4}{BF}"
+      "en": "Item 61"
     },
     {
       "slot": 62,
@@ -527,7 +528,7 @@
       "offsetHex": "0x0E4C8C",
       "rawHex": "BCBDCEDC8682",
       "text": "アイテム62",
-      "en": "Item {C4}{C0}"
+      "en": "Item 62"
     },
     {
       "slot": 63,
@@ -535,7 +536,7 @@
       "offsetHex": "0x0E4C96",
       "rawHex": "BCBDCEDC8683",
       "text": "アイテム63",
-      "en": "Item {C4}{C1}"
+      "en": "Item 63"
     },
     {
       "slot": 64,
@@ -687,7 +688,7 @@
       "offsetHex": "0x0E4D54",
       "rawHex": "3F1C3F13A23F3C",
       "text": "知力の本",
-      "en": "Inte{D8}igence Book"
+      "en": "Intelligence Book"
     },
     {
       "slot": 83,
@@ -751,7 +752,7 @@
       "offsetHex": "0x0E4DA4",
       "rawHex": "BCBDCEDC8980",
       "text": "アイテム90",
-      "en": "Item {C7}{BE}"
+      "en": "Item 90"
     },
     {
       "slot": 91,
@@ -1135,7 +1136,7 @@
       "offsetHex": "0x0E4F84",
       "rawHex": "C87EC7EFE4BCF6DAF682",
       "text": "スペシャルアーマー2",
-      "en": "Special Armor {C0}"
+      "en": "Special Armor 2"
     },
     {
       "slot": 139,
@@ -1239,7 +1240,7 @@
       "offsetHex": "0x0E5006",
       "rawHex": "C87EC7EFE4D8E4DC82",
       "text": "スペシャルヘルム2",
-      "en": "Special Helm {C0}"
+      "en": "Special Helm 2"
     },
     {
       "slot": 152,
@@ -1335,7 +1336,7 @@
       "offsetHex": "0x0E507E",
       "rawHex": "C87EC7EFE4939C81",
       "text": "スペシャルこて1",
-      "en": "Special Gaunt{D7}t{BF}"
+      "en": "Special Gauntlet1"
     },
     {
       "slot": 164,
@@ -1343,7 +1344,7 @@
       "offsetHex": "0x0E5088",
       "rawHex": "C87EC7EFE4939C82",
       "text": "スペシャルこて2",
-      "en": "Special Gaunt{D7}t{C0}"
+      "en": "Special Gauntlet2"
     },
     {
       "slot": 165,
@@ -1407,7 +1408,7 @@
       "offsetHex": "0x0E50D8",
       "rawHex": "915E83",
       "text": "くび3",
-      "en": "Neck {C1}"
+      "en": "Neck 3"
     },
     {
       "slot": 173,
@@ -1783,7 +1784,7 @@
       "offsetHex": "0x0E52AE",
       "rawHex": "BCBDCEDC828189",
       "text": "アイテム219",
-      "en": "Item {C0}{BF}{C7}"
+      "en": "Item 219"
     },
     {
       "slot": 220,
@@ -1791,7 +1792,7 @@
       "offsetHex": "0x0E52B8",
       "rawHex": "BCBDCEDC828280",
       "text": "アイテム220",
-      "en": "Item {C0}{C0}{BE}"
+      "en": "Item 220"
     },
     {
       "slot": 221,
@@ -1799,7 +1800,7 @@
       "offsetHex": "0x0E52C2",
       "rawHex": "BCBDCEDC828281",
       "text": "アイテム221",
-      "en": "Item {C0}{C0}{BF}"
+      "en": "Item 221"
     },
     {
       "slot": 222,
@@ -1807,7 +1808,7 @@
       "offsetHex": "0x0E52CC",
       "rawHex": "BCBDCEDC828282",
       "text": "アイテム222",
-      "en": "Item {C0}{C0}{C0}"
+      "en": "Item 222"
     },
     {
       "slot": 223,
@@ -1815,7 +1816,7 @@
       "offsetHex": "0x0E52D6",
       "rawHex": "BCBDCEDC828283",
       "text": "アイテム223",
-      "en": "Item {C0}{C0}{C1}"
+      "en": "Item 223"
     },
     {
       "slot": 224,
@@ -2055,7 +2056,7 @@
       "offsetHex": "0x0E5402",
       "rawHex": "BCBDCEDC828583",
       "text": "アイテム253",
-      "en": "Item {C0}{C3}{C1}"
+      "en": "Item 253"
     },
     {
       "slot": 254,
@@ -2063,7 +2064,7 @@
       "offsetHex": "0x0E540C",
       "rawHex": "BCBDCEDC828584",
       "text": "アイテム254",
-      "en": "Item {C0}{C3}{C2}"
+      "en": "Item 254"
     },
     {
       "slot": 255,
@@ -2703,7 +2704,7 @@
       "offsetHex": "0x0E572C",
       "rawHex": "3F3B3F093F0A",
       "text": "雷幻術",
-      "en": "I{D8}usory Lightn{DC}g"
+      "en": "Illusory Lightning"
     },
     {
       "slot": 335,

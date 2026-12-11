@@ -327,11 +327,28 @@
           "slot": 203,
           "text": "Knights Dominion",
           "evidenceStatus": "corroborated"
+        },
+        {
+          "slot": 82,
+          "text": "Intelligence Book",
+          "evidenceStatus": "confirmed"
+        },
+        {
+          "slot": 163,
+          "text": "Special Gauntlet1",
+          "evidenceStatus": "confirmed"
+        },
+        {
+          "slot": 334,
+          "text": "Illusory Lightning",
+          "evidenceStatus": "confirmed"
         }
       ],
       "notes": [
         "This is a shared name table, not an item-only table: slots 0xCA and above are locations.",
-        "Some slots contain unresolved control bytes in both tables; the codec preserves them for a byte-identical round-trip.",
+        "All 471 non-empty slots decode; 21 use the DDST digit row (0xBE-0xC7 = 0-9) or the D7/D8/DC le/ll/in ligatures.",
+        "The item-menu font page at VRAM 0x4000 confirms those codes; the capture is artifacts/rs1-en-itemmenu-20261211.mss (frame 53191, VRAM SHA-1 f0342d08ddee2e077b21b4d6df5e6422e532fa55).",
+        "Special Gauntlet1/2 have no space before the digit because the 16-byte field is full; that is the patch's stored text.",
         "Do not merge this family with the monster-name table at 0x10A400."
       ],
       "roundTrip": true,
@@ -364,7 +381,8 @@
           "glyph": 4418,
           "space": 321,
           "punctuation": 25,
-          "unresolved": 45
+          "digit": 40,
+          "ligature": 5
         },
         "bytes": {
           "1": 4809

@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { hex, PATHS, readJson, rel, writeText } from '../lib/io.mjs';
 import { getCodec, loadTextMap, scanSlot, townLabelLines } from '../lib/text.mjs';
@@ -10,6 +10,18 @@ import { blocked, heading, kv, ok, warn } from '../lib/report.mjs';
 const pad = (value, width) => String(value).padEnd(width);
 const num = (value, width) => String(value).padStart(width);
 const hexAddress = (value) => `0x${value.toString(16).toUpperCase().padStart(4, '0')}`;
+
+// Placeholder forms emitted by the text codecs: {XX} for an unknown Latin byte,
+// {K/T/L/H/G/Dxx} for a missing glyph or font tile, and {symbol m:i} for an
+// unnamed country/town symbol. The EN dump must resolve all of them.
+export function findPlaceholderTokens(lines) {
+  const hits = [];
+  lines.forEach((line, index) => {
+    const tokens = line.match(/\{(?:[0-9A-F]{2}|[A-Z][0-9A-F]{2}|symbol \d+:\d+)\}/g);
+    if (tokens) hits.push({ line: index + 1, tokens, text: line });
+  });
+  return hits;
+}
 
 function slotTable(family) {
   const codec = getCodec(family.codec);
@@ -367,7 +379,7 @@ export function runDump(targets, flags = {}) {
       continue;
     }
 
-    const outDir = join(PATHS.artifacts, 'dump');
+    const outDir = flags.outDir ? String(flags.outDir) : join(PATHS.artifacts, 'dump');
     mkdirSync(outDir, { recursive: true });
     const text = loadTextMap(target);
     const written = [];
@@ -454,6 +466,23 @@ export function runDump(targets, flags = {}) {
     ];
     writeText(indexPath, `${indexLines.join('\n')}\n`);
     written.push(indexPath);
+
+    if (target === 'en') {
+      const placeholderHits = written.flatMap((path) => {
+        const lines = readFileSync(path, 'utf8').split(/\r?\n/);
+        return findPlaceholderTokens(lines).map((hit) => ({ ...hit, file: rel(path) }));
+      });
+      if (placeholderHits.length) {
+        okAll = false;
+        const errors = placeholderHits.slice(0, 10).map(
+          (hit) => `${hit.file}:${hit.line} contains ${hit.tokens.join(', ')}`
+        );
+        if (placeholderHits.length > 10) errors.push(`${placeholderHits.length - 10} more placeholder line(s) not listed.`);
+        if (!flags.json) for (const error of errors) warn(error);
+        results.push({ target, status: 'failed', errors, outDir, files: written });
+        continue;
+      }
+    }
 
     if (!flags.json) {
       for (const row of summary) {

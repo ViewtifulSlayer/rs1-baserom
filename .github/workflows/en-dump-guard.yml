@@ -1,0 +1,30 @@
+name: en-dump-guard
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: EN content dump guard
+        env:
+          EN_DUMP_GUARD_OUT: ${{ github.workspace }}/artifacts/en-dump-guard
+        run: npm run test:en-dump-guard
+
+      - name: Upload failing EN dump
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: en-dump-guard-failure
+          path: artifacts/en-dump-guard
+          if-no-files-found: warn
+          retention-days: 7

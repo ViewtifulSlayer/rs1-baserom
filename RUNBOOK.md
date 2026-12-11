@@ -332,6 +332,8 @@ The two monster tables align slot for slot. Both have 192 non-empty slots. The J
 
 The JP item family is the counterpart of the EN 504-slot table at `0x108000`. It is a shared name table, not item-only: slots `0xCA` and above are locations. The shared name-page map decodes 471 non-empty slots and leaves 33 empty; the decoded table is in `db-jp/item-technique-names.json`, aligned slot for slot with the EN names. Cribs cover slots 0-2 (レイピア, エストック, ヴェルニーレイピア), `0x80`-`0x89` (リングメイル through 死の鎧), `0xB0`-`0xC9` (デステニィストーン through フロンティア) and `0xDB` (アイテム219). Where the ROM stores a kana reading (きのたて, きずぐすり, せきかをとく, 死のよろい), the crib keeps the ROM text and records the guide spelling in `guideText`.
 
+The EN table decodes all 471 non-empty slots. Twenty-one slots carry codes outside the letter rows: `0xBE`-`0xC7` are the digits 0-9, and `0xD7`/`0xD8`/`0xDC` are the `le`/`ll`/`in` ligatures, so the dump reads `Item 42`, `Intelligence Book`, `Special Gauntlet1` and `Illusory Lightning`. The evidence is the live item-menu font page at VRAM `0x4000`; the saved state is `artifacts/rs1-en-itemmenu-20261211.mss` (frame 53191, VRAM SHA-1 `f0342d08ddee2e077b21b4d6df5e6422e532fa55`), the page render is `artifacts/rs1-en-item-font-page-20261211.png` and the ligature crop is `artifacts/rs1-en-item-ligatures-20261211.png`.
+
 The JP town family is the 16-byte map overlay structure from the `rs1re.txt` reference (the local scratch copy is not retained):
 
 - `0xC8040`: 16 little-endian pointers, one per display map.
@@ -358,7 +360,7 @@ Codec rules:
 
 - JP (`rs1-kana-kanji`): `0x00` is EOT; `0xFF` is terminator and padding. `0x3F` plus one byte is a kanji. The monster and item families share one 159-kana, 10-digit and 101-kanji name-page map: `0x8A`-`0xBB` hiragana, `0xBC`-`0xF6` katakana (with `0x4D` as ヴ), `0x4E`-`0x61` and `0x62`-`0x75` voiced kana, `0x76`-`0x7A` and `0x7B`-`0x7F` semi-voiced kana, and `0x80`-`0x89` digits. The monster table uses 115 kana and 7 kanji; the item table uses 140 kana, 97 kanji and 8 digit codes. The base offsets were taken from the `rs1re.txt` reference (WriteTownString at `0x00ED5A`-`0x00EDEC`); the local scratch copy is not retained. The canonical result is `db-jp/charset/rs1-kana-kanji.json`. The identity map is recorded once as canonical data in `db-jp/charset/rs1-kana-kanji.json` (159 kana, 10 digits, 101 kanji); the family maps in `db-jp/text.json` carry per-family usage evidence, and a test requires them to stay equal to that file. The page is OBJ tiles `0x180`-`0x1FF`: OAM attribute `0x25` sets name bit 8, so the tile read is `code + 0x100`. Codes `0x80`-`0xDB` were rendered from a live VRAM dump and agree with the table-derived map, including `0x80`-`0x89` as the digits and `0x8A` as あ.
 - JP town (`rs1-town`): `0x00` and `0xFF` end the string. A byte `>= 0x80` is used directly as the OBJ tile number. A byte `< 0x40` draws mark tile `0xBF` eight pixels above the glyph and then the base tile for `code + 0x80`; a byte in `0x40`-`0x7F` draws mark tile `0xBE` and the base tile for `code + 0x40`. `0x3F` is a marker here, not a kanji escape. The base page is not the name-table page: applying the `rs1-kana-kanji` identities to the blocks produces nonsense, so the codec records raw tile tokens and the identities stay unassigned.
-- EN (`ddst-latin`): `0x8A`-`0xA3` are A-Z, `0xA4`-`0xBD` are a-z, `0xD1` is space, and `0xFF` is terminator and padding. The monster family uses no punctuation.
+- EN (`ddst-latin`): `0x8A`-`0xA3` are A-Z, `0xA4`-`0xBD` are a-z, `0xBE`-`0xC7` are 0-9, `0xD1` is space, and `0xFF` is terminator and padding. `0xC8`, `0xCC` and `0xCF` render `.`, `'` and `-`. `0xD7`, `0xD8` and `0xDC` are 8x8 ligature tiles that expand to `le`, `ll` and `in`; the item-menu font page at VRAM `0x4000` confirms them (`artifacts/rs1-en-item-font-page-20261211.png`). The monster family uses no punctuation.
 - EN town (`rs1-town-en`): `0x00` and `0xFF` end the string. A byte `>= 0x80` is one 8x8 tile
   `0x100+code` on the bottom line. A byte `< 0x40` selects a word in the `$20:F000` table: the
   high byte is drawn at `y-8` (top line) and the low byte at `y` (bottom line), so one code carries
@@ -392,6 +394,7 @@ Completed text targets:
 - JP counterpart of the 504-slot EN item and technique table: located at `0x0E4A20`, round-trip proven, and decoded into `db-jp/item-technique-names.json` with the EN name beside every slot.
 - 16-byte town-block family: located at `0xC8040` / `0xC80D0` and structurally proven by the pointer walk and the `jp-town-blocks` proof (65 data blocks + 16 EOB).
 - EN town-block family: registered as a table at the identical JP addresses, with its own proof (`en-town-blocks`, 65 data blocks + 16 EOB, 1328 bytes round-tripping byte-identically). All 65 labels decode through `rs1-town-en` and the 57-pair page at `$20:F000`; the proof sheet is `artifacts/rs1-en-town-label-proof-20261211.png`.
+- EN item table: all 471 non-empty slots decode with zero unresolved glyphs. The 21 digit and ligature slots are resolved from the live item-menu font page at VRAM `0x4000`, and the dump carries `Item 42`, `Intelligence Book`, `Special Gauntlet1` and `Illusory Lightning` as text.
 - Canonical glyph map: recorded in `db-jp/charset/rs1-kana-kanji.json`, cross-checked against a live VRAM rendering of the page, and pinned by a test that compares it with both JP family maps.
 
 Remaining text work is content-level, not Tier 1 gating:
@@ -1706,11 +1709,35 @@ left unchanged) and `en-character-table.txt` (60 records). The EN town family ha
 The opcode, page-$13 and segment dumps stay JP-only: db-en has no equivalent spec, so the
 EN index says so instead of labelling JP tables as EN output.
 
-The EN item table still carries DDST glyph codes that `ddst-latin` does not expand: `D7`,
-`D8` and `DC` sit inside words such as `Gaunt{D7}t` and `Inte{D8}igence`, and `C0`-`C4`
-follow labels such as `Item` and `Special Armor`. Those tokens round-trip byte-identically,
-but their readable expansion needs the DDST Latin font page; the dump counts all 45
-occurrences across 21 slots rather than hiding them.
+All 471 non-empty EN item slots now decode without placeholders. Twenty-one slots use codes
+outside the letter rows: `BE`-`C7` are the digits 0-9 in labels such as `Item 42` and
+`Special Armor 2`, while `D7`, `D8` and `DC` are the ligature tiles `le`, `ll` and `in`
+(`Intelligence Book`, `Illusory Lightning`). The test pins `Item 42`, `Intelligence Book`,
+`Special Gauntlet1` and `Illusory Lightning`; the dump writes them as text.
+
+`dump --target=en` scans every written line before reporting success. A `{XX}`, `{TXX}`,
+`{KXX}` or `{symbol m:i}` placeholder fails the run and names the file and line, so a font
+page or glyph map that regresses cannot produce a silently incomplete EN dump.
+
+`.github/workflows/en-dump-guard.yml` runs `npm run test:en-dump-guard` on every push. That
+test builds a 1.5 MiB synthetic EN ROM with known item, monster and town labels, including a
+two-line `TO / FRONTIER` block and one block for every printable low-pair code (`0x01`-`0x38`),
+and checks the country-symbol dump. The 57-entry pair table also has `0x00`; that byte is the
+string EOT, so it cannot occur inside a block and the test covers its entry through the codec
+instead. The test runs the real `dump --target=en` path into a temp directory and checks both
+outcomes: a clean fixture writes no placeholder lines, and a deliberate `0x01` item byte fails
+the guard with `{01}`. When the guard fails, the workflow uploads the generated dump as the
+`en-dump-guard-failure` artifact. CI needs no copyrighted ROM; the real-ROM dump test still runs
+in `npm test` when the EN ROM is present.
+
+`.github/workflows/en-dump-guard-self-hosted.yml` is the optional real-ROM counterpart. It is
+skipped unless the repository variable `ENABLE_SELF_HOSTED_ROM_GUARD` is `true`. Register a
+self-hosted runner with the `rs1-rom` label, keep the EN ROM outside the checkout, set
+`RS1_ROM_EN_PATH` to that absolute path, then enable the variable. Enable it only while the
+runner is online; otherwise the job stays queued. The job runs
+`node src/cli.mjs dump --target=en --rom="$RS1_ROM_EN_PATH"` and fails on placeholders; it
+does not delete the ROM. On failure it uploads `artifacts/dump` as the
+`en-dump-guard-failure-self-hosted` artifact.
 
 The dump is generated output; the registry of what is confirmed stays in
 `db-<target>/tables/index.json`.

@@ -2,6 +2,8 @@
 
 ![IMAGE](https://i.ibb.co/mV3xY3bh/RS-Baserom.png)
 
+[![check](https://github.com/ViewtifulSlayer/rs1-baserom/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/ViewtifulSlayer/rs1-baserom/actions/workflows/check.yml) [![EN dump guard](https://github.com/ViewtifulSlayer/rs1-baserom/actions/workflows/en-dump-guard.yml/badge.svg?branch=main)](https://github.com/ViewtifulSlayer/rs1-baserom/actions/workflows/en-dump-guard.yml)
+
 Romancing SaGa (Super Famicom) base-ROM workspace: a five-tier extraction, rebuild, restoration and expansion toolchain.
 
 - Canonical targets: clean Japanese v1.1 and the English-patched expanded Rev 1. Both are equal build targets; neither is a byte source for the other.
@@ -27,6 +29,10 @@ No B-side protagonist ID has been assigned. The real character table must be dum
 ## Source rights
 
 The Tiger's Nest manifest records only page identity, provenance, hashes and derived metrics. It does not reproduce article text, tables, formulas, images, section headings or Japanese page titles. See [NOTICE.md](NOTICE.md) for the source's rights statement, the ROM-derived data policy and the removal process.
+
+## Continuous integration
+
+`.github/workflows/check.yml` runs the test suite, the data check and the Tiger manifest check on pushes to `main` and on pull requests. `.github/workflows/en-dump-guard.yml` runs the EN content dump guard on every push against a synthetic EN ROM fixture, so CI needs no copyrighted ROM; when the guard fails, it uploads the generated dump as the `en-dump-guard-failure` artifact. The same guard also runs against the real EN ROM in `npm test` when `roms/romancing-saga-en.sfc` is present. `.github/workflows/en-dump-guard-self-hosted.yml` is the optional real-ROM counterpart: it is skipped unless the repository variable `ENABLE_SELF_HOSTED_ROM_GUARD` is `true`, then runs on a runner labeled `rs1-rom` and reads the ROM from `RS1_ROM_EN_PATH`; on failure it uploads `artifacts/dump` as `en-dump-guard-failure-self-hosted`. Keep that path outside the checkout so `actions/checkout` cannot delete it. Enable the variable only while that runner is online; a missing runner leaves the job queued.
 
 ## Quick start
 
@@ -54,7 +60,7 @@ node src/cli.mjs gate tier1
 # Plan any preset without a ROM
 node src/cli.mjs build --preset=expansion --dry-run
 
-# Tests use a synthetic LoROM fixture, not a copyrighted ROM
+# Tests use synthetic LoROM fixtures, not a copyrighted ROM
 npm test
 ```
 

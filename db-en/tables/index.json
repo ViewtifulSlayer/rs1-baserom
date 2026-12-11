@@ -31,7 +31,8 @@
       "dataHome": "db-en/text.json#families[en-item-technique-names]",
       "evidenceStatus": "confirmed",
       "notes": [
-        "Round-trips byte-identically under text verify; 471 slots are non-empty and 11 are full."
+        "Round-trips byte-identically under text verify; 471 slots are non-empty and 11 are full.",
+        "All 471 non-empty slots decode; 21 use the digit row 0xBE-0xC7 or the D7/D8/DC le/ll/in ligatures, confirmed from the item-menu font page at VRAM 0x4000 (artifacts/rs1-en-itemmenu-20261211.mss, frame 53191)."
       ]
     },
     {
