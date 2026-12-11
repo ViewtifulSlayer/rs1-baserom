@@ -1877,9 +1877,28 @@ declarations: the wrappers at `$BD3E`, `$BD63` and `$BD88` and the two routines 
 script-call thunk grid at `$8000` and `$8050`/`$8058`/`$805C` (`JSR $BD3E`/`$BD63`; `RTL`), so
 the first reader runs in normal play. Declaring the five lifted the bank from 102 to 107 entry
 points and the index from 656 to 750 routines, because the readers' callees were followed for
-the first time. 89 of the 94 new routines still carry Ghidra's `FUN_` names and need a naming
-pass like the one that cleared the original 102. The 21 unresolved edges are far calls into
-bank 9's `$CD9E-$F449` stretch, which has no declarations yet.
+the first time.
+
+The 89 anonymous bodies that pass left behind are now named, and bank 2 has no `FUN_` function
+left: 68 `Bank02_Routine_*` bodies and 21 `Bank02_FarCall_*` trampolines, each declared with
+the extent Ghidra reaches from it, so the bank's 201 entry points cover its 201 routines
+exactly. The 21 trampolines were the whole of the old unresolved count: every one is
+`22 lo hi 09 60`, a `JSL` into bank 9 followed by `RTS`.
+
+The bank-9 side of those edges is declared as well. Each far call lands on a 4-byte `JSR`/`RTL`
+thunk in bank 9, and 19 of the 21 thunks jump into a routine that begins at the very next byte,
+so both halves are declared: 21 `Bank09_Thunk_*` and 19 `Bank09_Routine_*`. The two remaining
+targets, `$CFC5` and `$DFF6`, were already declared. All 21 thunks decode to the same two
+instructions in all four MF/XF modes, and each target is entered at MF=0 XF=0: 13 change width
+or desync on a BRK at XF=1, six are inert. Closing those edges surfaced eight in the other
+direction, `JSL $02:C7A6`, `$02:C7C7` and `$02:CB8C` from bank 9. They are three more 4-byte
+bank-2 API thunks over the routines at `$C7AA`, `$C7CB` and the already-declared `$CB90`, and
+declaring those five closes them.
+
+The index is now 824 routines (785 confirmed), 1,505 call sites and 0 unresolved, up from 750
+routines, 1,375 call sites and 21 unresolved. Bank 2 has 201 entry points and no unresolved
+edge; bank 9 has 107 entries, and 29 `FUN_` bodies remain outside the `$C000-$F46F` range this
+pass covered.
 
 One static writer is indexed: the script store at `$00:BE39` writes `pageSel` (`$13:00`, the
 current page selector) to `$1125` before jumping to `$C06A`, in script 8 of the bank-`$1D`

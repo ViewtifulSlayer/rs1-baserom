@@ -1823,6 +1823,51 @@
     },
     {
       "bank": 0,
+      "address": "0xDDC1",
+      "kind": "function",
+      "name": "EventExecute_Dispatch",
+      "mf": 1,
+      "xf": 0,
+      "window": 40,
+      "note": "Second dispatch: reads the same command byte, masks the opcode with $1F, shifts it once and jumps through the table at $E018. Opcodes $00 and $0A jump here after they set $1649/$164B/$164C.",
+      "evidence": [
+        "Bytes A7 6F / 29 1F / 0A / 85 1C / 64 1D / A6 1C / 7C 18 E0",
+        "Table $E018 entries: $E17D, $E18F, $E223, $E274, $E291, $E2AE, $E2CA, $E2E6, $E307, $E323",
+        "Targets of JMP $DDC1 in $DF02 (opcode $00) and $DEBA (opcode $0A)"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDDE9",
+      "kind": "function",
+      "name": "EventOp_0B_MirrorLowToHigh",
+      "mf": 1,
+      "xf": 0,
+      "window": 41,
+      "note": "Opcode $0B. Copies 128 bytes from $7F0000+operand to $7F0080+operand, then re-enters the step routine.",
+      "evidence": [
+        "Table $DDCF slot 11 holds $DDE9",
+        "Bytes A9 00 85 22 / BF 00 00 7F / 9F 80 00 7F loop over X",
+        "Ends JMP $DDA2 at $DE0F"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDE12",
+      "kind": "function",
+      "name": "EventOp_0C_MirrorHighToLow",
+      "mf": 1,
+      "xf": 0,
+      "window": 41,
+      "note": "Opcode $0C. Copies 128 bytes from $7F0080+operand to $7F0000+operand, then re-enters the step routine.",
+      "evidence": [
+        "Table $DDCF slot 12 holds $DE12",
+        "Bytes BF 80 00 7F / 9F 00 00 7F loop over X",
+        "Ends JMP $DDA2 at $DE38"
+      ]
+    },
+    {
+      "bank": 0,
       "address": "0xDE3B",
       "kind": "function",
       "name": "EventInterpreter_IncrementOpcode",
@@ -1833,6 +1878,21 @@
       "evidence": [
         "RUNBOOK 5.11",
         "file offset 0x5E3B"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDEBA",
+      "kind": "function",
+      "name": "EventOp_0A_CopyBlock",
+      "mf": 1,
+      "xf": 0,
+      "window": 72,
+      "note": "Opcode $0A. Reads a destination, sets $164B=$7F and $164C to the encoded operand count, then jumps to the execute dispatch at $DDC1.",
+      "evidence": [
+        "Table $DDCF slot 10 holds $DEBA",
+        "Bytes A9 00 8D 4D 16 / A7 6F / 2A 2A 2A 2A / 29 07 / 85 22 / C9 03 / 90 19 ...",
+        "Bytes A9 7F 8D 4B 16 / A5 22 8D 4C 16 / 4C C1 DD"
       ]
     },
     {
@@ -1851,6 +1911,107 @@
     },
     {
       "bank": 0,
+      "address": "0xDF4A",
+      "kind": "function",
+      "name": "EventOp_01_SetExecuteFlag",
+      "mf": 1,
+      "xf": 0,
+      "window": 8,
+      "note": "Opcode $01. Sets $164D=1 and jumps straight to the execute handler at $E17D, bypassing the $E018 table.",
+      "evidence": [
+        "Table $DDCF slot 1 holds $DF4A",
+        "Bytes A9 01 8D 4D 16 4C 7D E1"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDF52",
+      "kind": "function",
+      "name": "EventOp_09_JumpScriptTable",
+      "mf": 1,
+      "xf": 0,
+      "window": 28,
+      "note": "Opcode $09. Reads a 16-bit index, loads a 16-bit target from $1D:1300+index and enters the push/jump path at $DF7C.",
+      "evidence": [
+        "Table $DDCF slot 9 holds $DF52",
+        "Bytes A9 13 85 23 / A9 1D 85 24 / C2 20 A7 22 85 22 E2 20 / 80 0E to $DF7C",
+        "Target $1D:13xx is the same page the opcode $07/$08 pointer uses"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDF6E",
+      "kind": "function",
+      "name": "EventOp_05_CallScriptLocal",
+      "mf": 1,
+      "xf": 0,
+      "window": 61,
+      "note": "Opcode $05. Reads a 16-bit target, advances twice, pushes the current read pointer on the $1658 stack and jumps to the target. The intra-bank script call.",
+      "evidence": [
+        "Table $DDCF slot 5 holds $DF6E",
+        "Bytes 20 CE E4 / C2 20 A7 6F 85 22 E2 20 / 20 D5 E4, then the push block at $DF7C",
+        "Ends LDX $22 / STX $6F / JMP $DDA2 at $DFA4"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDFAB",
+      "kind": "function",
+      "name": "EventOp_06_ReturnScript",
+      "mf": 1,
+      "xf": 0,
+      "window": 27,
+      "note": "Opcode $06. Pops the two-byte return address from $1658 into $6F and re-enters the step routine.",
+      "evidence": [
+        "Table $DDCF slot 6 holds $DFAB",
+        "Bytes 64 6B / AE 58 16 / CA / 86 69 / ... / 4C A2 DD"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDFC6",
+      "kind": "function",
+      "name": "EventOp_02_JumpScript",
+      "mf": 1,
+      "xf": 0,
+      "window": 14,
+      "note": "Opcode $02. Reads a 16-bit pointer with REP #$20 / LDA [$6F], stores it in $6F and re-enters the step routine. The script GOTO.",
+      "evidence": [
+        "Table $DDCF slot 2 holds $DFC6",
+        "Bytes 20 CE E4 / C2 20 / A7 6F / 85 6F / E2 20 / 4C A2 DD"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xDFD4",
+      "kind": "function",
+      "name": "EventOp_03_CallScript",
+      "mf": 1,
+      "xf": 0,
+      "window": 51,
+      "note": "Opcode $03. Stores a 16-bit address at $16B3 and a bank byte at $16B5, builds 22 xx xx xx 60 at $16B2-$16B6 and JSRs it. The script CALL and the only opcode that reaches code outside the interpreter.",
+      "evidence": [
+        "Table $DDCF slot 3 holds $DFD4",
+        "Bytes 8D B3 16 / 8D B5 16 / A9 22 8D B2 16 / A9 60 8D B6 16 / 20 B2 16",
+        "Runtime: execution breakpoint on $16B2 hit 6 times in 600 battle frames"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xE00A",
+      "kind": "function",
+      "name": "EventOp_04_SetOperandBank",
+      "mf": 1,
+      "xf": 0,
+      "window": 14,
+      "note": "Opcode $04. Stores one byte in $1648, advances twice and re-enters the step routine. $1648 is the bank byte of the opcode $07/$08 pointer.",
+      "evidence": [
+        "Table $DDCF slot 4 holds $E00A",
+        "Bytes 20 CE E4 / A7 6F / 8D 48 16 / 20 CE E4 / 4C A2 DD"
+      ]
+    },
+    {
+      "bank": 0,
       "address": "0xE0BB",
       "kind": "function",
       "name": "EventInterpreter_CopyHandler",
@@ -1861,6 +2022,36 @@
       "evidence": [
         "RUNBOOK 5.14",
         "file offset 0x60BB"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xE17D",
+      "kind": "function",
+      "name": "EventExecute_Entry_00",
+      "mf": 1,
+      "xf": 0,
+      "window": 18,
+      "note": "Entry 0 of the $E018 execute table and the direct target of opcode $01. Moves the staged operand pointer at $1651 into $164E and $1653 into $1650, then jumps to the execute dispatch at $DDC1.",
+      "evidence": [
+        "Bytes 20 2A E4 / AE 51 16 / 8E 4E 16 / AD 53 16 / 8D 50 16 / 4C C1 DD",
+        "Target of JMP $E17D in EventOp_01_SetExecuteFlag"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xE42A",
+      "kind": "function",
+      "name": "EventOperand_Decode",
+      "mf": 1,
+      "xf": 0,
+      "window": 127,
+      "note": "Shared operand decoder called by the execute table entries. Reads the command byte, derives the operand count from bits 7-5, stages the address in $1651 and the bank or count in $1653, and returns; $E48F and the tail at $E499 handle the short forms.",
+      "evidence": [
+        "JSR $E42A in EventExecute_Entry_00",
+        "Bytes A7 6F / 20 CE E4 / 2A 2A 2A 2A / 29 07 / 85 22 / C9 05 / D0 03 / 4C B8 E4 / C9 06 / D0 03 / 4C A9 E4 / C9 07 / F0 50",
+        "Trace mode MF=1 XF=0: 60 instructions, body $E42A-$E4A8, ends RTS at $E4A8",
+        "Declared MF=1 (8-bit accumulator); MF=0 turns 29 07 85 into a 3-byte AND and invents a JSL at $E436"
       ]
     },
     {
@@ -6076,6 +6267,21 @@
     },
     {
       "bank": 2,
+      "address": "0x8060",
+      "kind": "function",
+      "name": "Bank02_Routine_8060",
+      "mf": 0,
+      "xf": 0,
+      "window": 37,
+      "note": "37-byte body, 27 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $C789, $8186; ends RTS at $8084.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 8B 48 A9 7F 48 AB 68 DA 9B A2 80 80 A9 00 20 89 C7 FA 20 86 81 AB 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $8060-$8084 decodes to 27 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0x8085",
       "kind": "function",
       "name": "Bank02_Routine_8085",
@@ -6168,6 +6374,21 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $81B2-$81CB, 26 bytes, ends RTS; next indexed routine Bank02_Routine_841E starts at 0x841E"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x81CC",
+      "kind": "function",
+      "name": "Bank02_Routine_81CC",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "48-byte body, 29 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $8186, $C789; ends RTS at $81FB.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 8B 48 A9 7F 48 AB 68 A2 00 10 20 86 81 8E 80 81 A0 00 10 A9 00 20 89 C7 9C 84 81 A9 E0 8D 86 81 AB 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $81CC-$81FB decodes to 29 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -6464,6 +6685,111 @@
     },
     {
       "bank": 2,
+      "address": "0xAA31",
+      "kind": "function",
+      "name": "Bank02_FarCall_C000",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 00 C0 09 60 is JSL $09:C000; RTS. Bank 2 reaches the bank-9 body at $C000 through it.",
+      "evidence": [
+        "Entry bytes: 22 00 C0 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AA31-$AA35 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA36",
+      "kind": "function",
+      "name": "Bank02_FarCall_C6C6",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 C6 C6 09 60 is JSL $09:C6C6; RTS. Bank 2 reaches the bank-9 body at $C6C6 through it.",
+      "evidence": [
+        "Entry bytes: 22 C6 C6 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AA36-$AA3A decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA3B",
+      "kind": "function",
+      "name": "Bank02_FarCall_C736",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 36 C7 09 60 is JSL $09:C736; RTS. Bank 2 reaches the bank-9 body at $C736 through it.",
+      "evidence": [
+        "Entry bytes: 22 36 C7 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AA3B-$AA3F decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA40",
+      "kind": "function",
+      "name": "Bank02_FarCall_C77D",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 7D C7 09 60 is JSL $09:C77D; RTS. Bank 2 reaches the bank-9 body at $C77D through it.",
+      "evidence": [
+        "Entry bytes: 22 7D C7 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AA40-$AA44 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA45",
+      "kind": "function",
+      "name": "Bank02_FarCall_C7C4",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 C4 C7 09 60 is JSL $09:C7C4; RTS. Bank 2 reaches the bank-9 body at $C7C4 through it.",
+      "evidence": [
+        "Entry bytes: 22 C4 C7 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AA45-$AA49 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAAA4",
+      "kind": "function",
+      "name": "Bank02_FarCall_CB14",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 14 CB 09 60 is JSL $09:CB14; RTS. Bank 2 reaches the bank-9 body at $CB14 through it.",
+      "evidence": [
+        "Entry bytes: 22 14 CB 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AAA4-$AAA8 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAAAE",
+      "kind": "function",
+      "name": "Bank02_FarCall_CD9E",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 9E CD 09 60 is JSL $09:CD9E; RTS. Bank 2 reaches the bank-9 body at $CD9E through it.",
+      "evidence": [
+        "Entry bytes: 22 9E CD 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AAAE-$AAB2 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xAAB3",
       "kind": "function",
       "name": "Bank02_FarCall_CE8E",
@@ -6476,6 +6802,66 @@
         "JSR $02:EAEE in Bank02_Routine_EADD",
         "Entry bytes: 22 8E CE 09 60",
         "Target $09:CE8E is the declared Bank09_Thunk_CE8E, a 4-byte JSR/RTL thunk over Bank09_Routine_CE92"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAAB8",
+      "kind": "function",
+      "name": "Bank02_FarCall_CEC1",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 C1 CE 09 60 is JSL $09:CEC1; RTS. Bank 2 reaches the bank-9 body at $CEC1 through it.",
+      "evidence": [
+        "Entry bytes: 22 C1 CE 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AAB8-$AABC decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAABD",
+      "kind": "function",
+      "name": "Bank02_FarCall_CFC1",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 C1 CF 09 60 is JSL $09:CFC1; RTS. Bank 2 reaches the bank-9 body at $CFC1 through it.",
+      "evidence": [
+        "Entry bytes: 22 C1 CF 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AABD-$AAC1 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAAC2",
+      "kind": "function",
+      "name": "Bank02_Routine_AAC2",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "29-byte body, 22 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $AADE.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 8B 48 A9 00 48 AB 68 A9 00 8F F3 15 00 AB 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AAC2-$AADE decodes to 22 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAADF",
+      "kind": "function",
+      "name": "Bank02_FarCall_CFE7",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 E7 CF 09 60 is JSL $09:CFE7; RTS. Bank 2 reaches the bank-9 body at $CFE7 through it.",
+      "evidence": [
+        "Entry bytes: 22 E7 CF 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AADF-$AAE3 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -6572,6 +6958,21 @@
     },
     {
       "bank": 2,
+      "address": "0xACA3",
+      "kind": "function",
+      "name": "Bank02_Routine_ACA3",
+      "mf": 0,
+      "xf": 0,
+      "window": 102,
+      "note": "102-byte body, 54 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $AD08.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 5B 68 8B E2 20 85 01 EB 08 78 8F 04 42 00 A9 00 8F 05 42 00 A9 03 8F 06 42 00 C2 20 48 68 48 68 AF 14 42 00 E2 20 28 A5 01 C9 01 F0 0E C9 02 F0 17 C9 03 F0 19 AF 16 42 00 80 1E AF 14 42 00 85 01 A9 02 38 E5 01 80 11 AF 14 42 00 80 0B AF 16 42 00 85 01 A9 02 38 E5 01 83 01 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $ACA3-$AD08 decodes to 54 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xAD09",
       "kind": "function",
       "name": "Bank02_Routine_AD09",
@@ -6585,6 +6986,111 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $AD09-$AD55, 77 bytes, ends RTS; next indexed routine Bank02_Routine_AF74 starts at 0xAF74"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAD56",
+      "kind": "function",
+      "name": "Bank02_Routine_AD56",
+      "mf": 0,
+      "xf": 0,
+      "window": 53,
+      "note": "53-byte body, 35 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $AD8A.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 04 00 5B 1B A3 05 85 01 29 FF 00 0A 0A 0A 85 03 A5 02 29 FF 00 0A 0A 0A 3A 85 05 A5 01 A6 03 A4 05 83 05 3B 18 69 04 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AD56-$AD8A decodes to 35 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAD8B",
+      "kind": "function",
+      "name": "Bank02_Routine_AD8B",
+      "mf": 0,
+      "xf": 0,
+      "window": 133,
+      "note": "133-byte body, 72 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $FFA7, $ACA3, $AD09, $FF93 and 2 more; 3 indexed stores (STA !$0x19,X; STA !$0x18,X); ends RTS at $AE0F.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 05 00 5B 1B A3 06 E2 20 85 01 EB 85 06 C2 20 29 FF 00 0A 18 69 D2 81 A8 E2 20 BE 00 00 D0 50 A5 06 20 A7 FF EB A5 01 20 A3 AC A6 01 85 07 EB A5 06 EB 20 09 AD C2 20 85 04 A8 E2 20 A5 06 EB A9 00 20 93 FF 86 02 E0 00 00 F0 24 20 9D FF 48 EB A9 01 EB 20 42 C5 68 E0 00 00 F0 13 A5 06 9D 19 00 A5 07 9D 18 00 C2 20 A5 02 9D 10 00 E2 20 C2 20 83 06 3B 18 69 05 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AD8B-$AE0F decodes to 72 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAE10",
+      "kind": "function",
+      "name": "Bank02_Routine_AE10",
+      "mf": 0,
+      "xf": 0,
+      "window": 72,
+      "note": "72-byte body, 42 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $AD8B; 1 indexed store (STA !$0x0,Y); ends RTS at $AE57.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 02 00 5B 1B A3 03 E2 20 85 01 A2 D2 81 BD 0C 00 85 04 F0 23 86 02 A2 D2 81 BD 0C 00 38 E5 04 EB A5 01 20 8B AD A4 02 C2 20 8A 99 00 00 E2 20 C8 C8 84 02 C6 04 D0 DF 83 04 68 68 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AE10-$AE57 decodes to 42 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAE58",
+      "kind": "function",
+      "name": "Bank02_Routine_AE58",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "52-byte body, 31 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $AE8B.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 5B 68 DA E2 20 A0 D2 81 B9 0C 00 85 01 F0 18 A9 FF 85 02 BE 00 00 BD 18 00 C5 02 B0 02 85 02 C8 C8 C6 01 D0 EE A5 02 83 02 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AE58-$AE8B decodes to 31 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAE8C",
+      "kind": "function",
+      "name": "Bank02_Routine_AE8C",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "48-byte body, 29 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; 1 indexed store (STA !$0x18,X); ends RTS at $AEBB.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 5B 68 DA E2 20 85 02 A0 D2 81 B9 0C 00 85 01 F0 12 BE 00 00 BD 18 00 38 E5 02 9D 18 00 C8 C8 C6 01 D0 EE 83 02 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AE8C-$AEBB decodes to 29 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAEBC",
+      "kind": "function",
+      "name": "Bank02_Routine_AEBC",
+      "mf": 0,
+      "xf": 0,
+      "window": 100,
+      "note": "100-byte body, 51 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $AD09, $AD56, $C54C, $FF89; 2 indexed stores (STA !$0x4,X; STA !$0x6,X); ends RTS at $AF1F.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 03 00 5B 1B A3 04 E2 20 A0 D2 81 B9 0C 00 85 01 F0 3C 84 02 BE 00 00 86 04 C2 20 BD 18 00 20 09 AD 20 56 AD 8A A6 04 9D 04 00 98 9D 06 00 A9 00 00 20 4C C5 A4 04 B9 18 00 20 09 AD A4 04 BE 10 00 20 89 FF E2 20 A4 02 C8 C8 C6 01 D0 C4 C2 20 83 04 3B 18 69 03 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AEBC-$AF1F decodes to 51 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAF42",
+      "kind": "function",
+      "name": "Bank02_Routine_AF42",
+      "mf": 0,
+      "xf": 0,
+      "window": 50,
+      "note": "50-byte body, 31 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $AE10, $AE58, $AE8C, $AEBC; 2 indexed stores (STA !$0xd,X; STA !$0xc,X); ends RTS at $AF73.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 8B 48 A9 7F 48 AB 68 A2 D2 81 9D 0D 00 EB 9D 0C 00 EB 20 10 AE 20 58 AE C9 00 F0 03 20 8C AE 20 BC AE AB 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $AF42-$AF73 decodes to 31 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -6686,6 +7192,96 @@
     },
     {
       "bank": 2,
+      "address": "0xB2FB",
+      "kind": "function",
+      "name": "Bank02_Routine_B2FB",
+      "mf": 0,
+      "xf": 0,
+      "window": 40,
+      "note": "40-byte body, 26 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $8186, $C789; ends RTS at $B322.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 8B 48 A9 7F 48 AB 68 A2 80 01 20 86 81 8E E4 81 A0 80 01 A9 00 20 89 C7 AB 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B2FB-$B322 decodes to 26 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB340",
+      "kind": "function",
+      "name": "Bank02_Routine_B340",
+      "mf": 0,
+      "xf": 0,
+      "window": 104,
+      "note": "104-byte body, 71 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $B3A7.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 5B 68 8B E2 20 85 01 C9 00 F0 33 C9 01 F0 16 C9 02 F0 1F 5A A9 05 38 E3 01 83 01 A9 05 38 E3 02 83 02 7A 80 19 5A A9 05 38 E3 01 EB A3 02 7A A8 80 0C 5A A9 05 38 E3 02 EB A3 01 EB 7A A8 5A A3 02 3A 0A 0A 18 63 01 3A EB A9 00 EB DA C2 20 18 63 01 FA FA AA E2 20 BF 00 00 1E 83 01 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B340-$B3A7 decodes to 71 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB3A8",
+      "kind": "function",
+      "name": "Bank02_Routine_B3A8",
+      "mf": 0,
+      "xf": 0,
+      "window": 120,
+      "note": "120-byte body, 84 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $B41F.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 5B 68 8B E2 20 85 01 C9 00 F0 33 C9 01 F0 16 C9 02 F0 1F 5A A9 05 38 E3 01 83 01 A9 05 38 E3 02 83 02 7A 80 19 5A A9 05 38 E3 01 EB A3 02 7A A8 80 0C 5A A9 05 38 E3 02 EB A3 01 EB 7A A8 5A A3 02 3A 0A 0A 18 63 01 3A 4A EB A9 00 EB DA C2 20 18 63 01 FA AA 68 E2 20 EB BF 00 00 1E EB 29 01 F0 06 EB 4A 4A 4A 4A EB EB 29 0F 83 01 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B3A8-$B41F decodes to 84 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB420",
+      "kind": "function",
+      "name": "Bank02_Routine_B420",
+      "mf": 0,
+      "xf": 0,
+      "window": 104,
+      "note": "104-byte body, 62 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $DD0B; 2 indexed stores (STA !$0x12,X; STA !$0x0,X); ends RTS at $B487.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 03 00 5B 1B A3 04 E2 20 85 01 EB 48 84 04 A5 05 3A 0A 0A C6 04 05 04 08 78 EB A9 18 EB C2 20 8F 02 42 00 48 68 AF 16 42 00 E2 20 28 C2 20 18 6D E4 81 85 02 E2 20 68 EB A9 43 EB 20 0B DD C2 20 8A A6 02 9D 12 00 C9 00 00 F0 09 E2 20 A9 04 9D 00 00 C2 20 83 04 3B 18 69 03 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B420-$B487 decodes to 62 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB488",
+      "kind": "function",
+      "name": "Bank02_Routine_B488",
+      "mf": 0,
+      "xf": 0,
+      "window": 118,
+      "note": "118-byte body, 69 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $B3A8, $CB90, $B340, $B420; ends RTS at $B4FD.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 05 00 5B 1B A3 06 E2 20 85 01 C2 20 8A 48 29 FF 00 0A 0A 0A 0A 18 69 08 84 85 06 68 EB 29 FF 00 0A 0A 0A 18 69 08 88 85 04 E2 20 A9 04 85 03 A9 04 85 02 A5 01 A4 02 A6 04 20 A8 B3 48 A9 0F 20 90 CB C3 01 B0 11 A5 01 A4 02 A6 06 20 40 B3 EB A5 01 A4 02 20 20 B4 68 C6 02 D0 D7 C6 03 D0 CF C2 20 83 06 3B 18 69 05 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B488-$B4FD decodes to 69 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB4FE",
+      "kind": "function",
+      "name": "Bank02_Routine_B4FE",
+      "mf": 0,
+      "xf": 0,
+      "window": 156,
+      "note": "156-byte body, 86 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $C7EC, $C789; ends RTS at $B599.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 06 00 5B 1B A3 07 29 03 00 85 01 A9 03 00 38 E5 01 F0 4F 90 4D 85 03 A5 01 08 78 E2 20 EB A9 18 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 18 6D E4 81 85 07 AA A9 04 00 85 05 9B 18 8A 69 18 00 AA A9 18 00 20 EC C7 A6 07 18 8A 69 60 00 AA 86 07 C6 05 D0 E5 A6 07 38 8A E9 68 01 AA 86 07 C6 03 D0 D2 A9 04 00 85 05 AD E4 81 18 69 48 00 85 07 AA A0 18 00 A9 00 00 20 89 C7 A6 07 18 8A 69 60 00 AA 86 07 C6 05 D0 E9 83 07 3B 18 69 06 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B4FE-$B599 decodes to 86 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xB59A",
       "kind": "function",
       "name": "Bank02_Routine_B59A",
@@ -6698,6 +7294,156 @@
         "First index-sensitive instruction at 0xB5D8: A0 60 00 = LDY #$6000",
         "XF=0 body ends RTS at 0xB5F2 after 48 instructions; XF=1 desyncs at 0xB5D8 and ends 0xB5DC after 36",
         "Not executed in the 4,000-frame battle sample; the extent rests on the epilogue and the next routine boundary"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB5F2",
+      "kind": "function",
+      "name": "Bank02_Routine_B5F2",
+      "mf": 0,
+      "xf": 0,
+      "window": 35,
+      "note": "35-byte body, 23 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $B59A; ends RTS at $B614.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 5B 68 8B E2 20 A9 04 85 01 20 9A B5 C9 00 D0 04 C6 01 D0 F5 A5 01 83 01 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B5F2-$B614 decodes to 23 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB615",
+      "kind": "function",
+      "name": "Bank02_Routine_B615",
+      "mf": 0,
+      "xf": 0,
+      "window": 95,
+      "note": "95-byte body, 54 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $B4FE; ends RTS at $B673.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 03 00 5B 1B A3 04 E2 20 A9 04 85 02 AE E4 81 86 03 64 05 A9 04 85 01 BD 00 00 D0 17 18 C2 20 8A 69 60 00 AA E2 20 C6 01 D0 ED A5 05 20 FE B4 A6 03 80 10 E6 05 A6 03 18 C2 20 8A 69 18 00 AA E2 20 86 03 C6 02 D0 CC A5 05 C2 20 83 04 3B 18 69 03 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B615-$B673 decodes to 54 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB674",
+      "kind": "function",
+      "name": "Bank02_Routine_B674",
+      "mf": 0,
+      "xf": 0,
+      "window": 25,
+      "note": "25-byte body, 19 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $B5F2, $B615; ends RTS at $B68C.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 20 F2 B5 48 20 15 B6 EB 68 EB 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B674-$B68C decodes to 19 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB68D",
+      "kind": "function",
+      "name": "Bank02_Routine_B68D",
+      "mf": 0,
+      "xf": 0,
+      "window": 168,
+      "note": "168-byte body, 101 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $E3FA, $E271, $FF93; 7 indexed stores (STA !$0x14,X; STA !$0x4,X); ends RTS at $B734.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 08 00 5B 1B A3 09 E2 20 85 02 EB 85 01 86 03 BC 12 00 BB 20 FA E3 84 07 86 09 A9 12 38 E5 02 38 E5 02 38 E5 02 38 E5 02 38 E5 07 38 E5 09 85 05 A5 08 4A 48 A5 01 38 E3 01 38 E5 0A 85 06 68 A6 03 A5 07 0A 0A 48 A5 05 9D 14 00 0A 0A 0A 18 63 01 9D 04 00 68 0A 9D 08 00 A5 08 0A 0A 48 A5 06 9D 15 00 0A 0A 0A 18 63 01 9D 06 00 68 0A 9D 09 00 BC 12 00 BB A4 05 A9 00 20 71 E2 A4 03 BE 14 00 DA BE 12 00 7A A9 01 20 93 FF C2 20 8A A6 03 9D 10 00 EB 83 09 3B 18 69 08 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B68D-$B734 decodes to 101 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB745",
+      "kind": "function",
+      "name": "Bank02_Routine_B745",
+      "mf": 0,
+      "xf": 0,
+      "window": 155,
+      "note": "155-byte body, 88 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $B68D, $BA4F, $E28B; ends RTS at $B7DF.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 05 00 5B 1B A3 06 E2 20 84 02 85 01 A5 02 3A 0A 0A C2 20 29 FF 00 85 04 E2 20 64 07 64 06 A5 07 0A 0A 18 65 06 08 78 EB A9 18 EB C2 20 8F 02 42 00 48 68 AF 16 42 00 E2 20 28 C2 20 18 6D E4 81 A8 A5 06 29 FF 00 18 65 04 AA E2 20 BF 35 B7 02 EB A5 07 BB BC 12 00 F0 17 DA 20 8D B6 FA EB AF F3 15 00 1A 8F F3 15 00 EB C9 00 D0 03 20 4F BA A5 06 1A 85 06 C5 02 90 A5 A5 07 1A 85 07 C5 03 90 9A 20 8B E2 C2 20 83 06 3B 18 69 05 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B745-$B7DF decodes to 88 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB7E0",
+      "kind": "function",
+      "name": "Bank02_Routine_B7E0",
+      "mf": 0,
+      "xf": 0,
+      "window": 33,
+      "note": "33-byte body, 23 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $B800.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 8A A2 20 00 A0 10 00 CA CA DF 08 80 1E B0 03 88 D0 F5 8A 4A 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B7E0-$B800 decodes to 23 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB801",
+      "kind": "function",
+      "name": "Bank02_Routine_B801",
+      "mf": 0,
+      "xf": 0,
+      "window": 41,
+      "note": "41-byte body, 25 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $CB90; ends RTS at $B829.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 A9 00 20 90 CB A2 00 00 A0 08 00 DF 00 80 1E F0 06 90 04 E8 88 D0 F4 8A 29 07 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B801-$B829 decodes to 25 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB82A",
+      "kind": "function",
+      "name": "Bank02_Routine_B82A",
+      "mf": 0,
+      "xf": 0,
+      "window": 100,
+      "note": "100-byte body, 57 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $B7E0, $B801; ends RTS at $B88D.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 5B 68 DA E2 20 C9 80 B0 40 29 0F 85 01 20 E0 B7 85 02 20 01 B8 18 65 02 8D 30 80 0A C2 20 29 FF 00 48 A5 01 29 FF 00 08 78 E2 20 EB A9 2E C2 20 8F 02 42 00 48 68 AF 16 42 00 28 18 63 01 AA BF 28 80 1E FA AA E2 20 80 0E 0A C2 20 29 FF 00 AA BF 08 83 1E AA E2 20 83 02 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B82A-$B88D decodes to 57 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB88E",
+      "kind": "function",
+      "name": "Bank02_Routine_B88E",
+      "mf": 0,
+      "xf": 0,
+      "window": 50,
+      "note": "50-byte body, 35 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $B82A, $B488, $B674, $B745; ends RTS at $B8BF.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 5B 68 8B E2 20 8B 48 A9 7F 48 AB 68 85 01 EB 20 2A B8 A5 01 20 88 B4 20 74 B6 EB 48 EB 48 7A A5 01 20 45 B7 AB 83 01 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B88E-$B8BF decodes to 35 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB8C0",
+      "kind": "function",
+      "name": "Bank02_Routine_B8C0",
+      "mf": 0,
+      "xf": 0,
+      "window": 45,
+      "note": "45-byte body, 32 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $B420, $B674, $B745; ends RTS at $B8EC.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 5B 68 8B E2 20 8B 48 A9 7F 48 AB 68 A0 01 01 20 20 B4 20 74 B6 EB 48 EB 48 7A A5 01 20 45 B7 AB 83 01 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $B8C0-$B8EC decodes to 32 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -6814,6 +7560,21 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $BC51-$BC84, 52 bytes, ends RTS; next indexed routine Bank02_Thunk_BCFE starts at 0xBCFE"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBCA5",
+      "kind": "function",
+      "name": "Bank02_Routine_BCA5",
+      "mf": 0,
+      "xf": 0,
+      "window": 27,
+      "note": "27-byte body, 21 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $00:8003; ends RTS at $BCBF.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 8B 48 A9 7F 48 AB 68 22 03 80 00 AB 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $BCA5-$BCBF decodes to 21 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -6935,6 +7696,66 @@
     },
     {
       "bank": 2,
+      "address": "0xC066",
+      "kind": "function",
+      "name": "Bank02_Routine_C066",
+      "mf": 0,
+      "xf": 0,
+      "window": 137,
+      "note": "137-byte body, 58 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $BD02, $BC1C, $E895, $AAE9 and 5 more; 5 indexed stores (STA !$0x0,X; STA !$0x4,X); ends RTS at $C0EE.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 20 02 BD A9 00 8F A0 19 00 A9 81 8F 00 42 00 8D 2A 80 A9 00 8F 00 21 00 20 1C BC 20 95 E8 A9 00 8F CD 16 00 A9 02 0C 20 80 A9 03 20 E9 AA A9 01 9D 00 00 A9 14 9D 04 00 C2 20 A9 00 C0 9D 02 00 A9 00 05 9D 05 00 A9 00 68 9D 0C 00 E2 20 20 F3 AA A2 24 C0 A9 02 EB A9 00 EB 20 DF 86 20 A0 88 20 02 BD 20 02 BD 20 02 BD A9 01 8F CD 16 00 A9 02 1C 20 80 20 1C E9 20 51 BC 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C066-$C0EE decodes to 58 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC140",
+      "kind": "function",
+      "name": "Bank02_Routine_C140",
+      "mf": 0,
+      "xf": 0,
+      "window": 160,
+      "note": "160-byte body, 66 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $AA40, $AA36, $AA3B, $BD02 and 8 more; 5 indexed stores (STA !$0x0,X; STA !$0x4,X); ends RTS at $C1DF.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 A9 41 8F 07 21 00 20 40 AA A2 E0 2B A9 1F 20 36 AA 20 3B AA 20 02 BD A9 00 8F A0 19 00 A9 81 8F 00 42 00 8D 2A 80 A9 00 8F 00 21 00 20 1C BC 20 95 E8 A9 00 8F CD 16 00 A9 02 0C 20 80 A9 03 20 E9 AA A9 01 9D 00 00 A9 14 9D 04 00 C2 20 A9 00 C0 9D 02 00 A9 00 05 9D 05 00 A9 00 68 9D 0C 00 E2 20 20 F3 AA A2 EF C0 A9 02 EB A9 00 EB 20 DF 86 20 A0 88 20 02 BD 20 02 BD 20 02 BD A9 01 8F CD 16 00 A9 02 1C 20 80 20 1C E9 20 51 BC 9C E6 81 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C140-$C1DF decodes to 66 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC1E0",
+      "kind": "function",
+      "name": "Bank02_Routine_C1E0",
+      "mf": 0,
+      "xf": 0,
+      "window": 130,
+      "note": "130-byte body, 49 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $BCA5, $C262; ends RTS at $C261.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 20 A5 BC A9 01 8F 00 42 00 8D 2A 80 A9 80 8F 00 21 00 A9 FF 8F A0 19 00 A9 00 8F 0C 42 00 20 62 C2 A9 00 8F 0C 42 00 A9 17 8F 2C 21 00 A9 02 8F 2D 21 00 A9 02 8F 30 21 00 A9 43 8F 31 21 00 A9 E0 8F 32 21 00 A9 01 8F 05 21 00 A9 49 8F 08 21 00 A9 00 8F 0D 21 00 8F 0D 21 00 8F 0E 21 00 8F 0E 21 00 8F 0F 21 00 8F 0F 21 00 8F 10 21 00 8F 10 21 00 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C1E0-$C261 decodes to 49 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC262",
+      "kind": "function",
+      "name": "Bank02_Routine_C262",
+      "mf": 0,
+      "xf": 0,
+      "window": 27,
+      "note": "27-byte body, 21 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $00:9827; ends RTS at $C27C.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 8B 48 A9 7F 48 AB 68 22 27 98 00 AB 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C262-$C27C decodes to 21 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC27D",
       "kind": "function",
       "name": "Bank02_Routine_C27D",
@@ -6961,6 +7782,36 @@
       "evidence": [
         "JSR target of the thunk at $02:8044",
         "CDL marks $02:C2B3 onward as code; 23 instructions decoded before declaration"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3B7",
+      "kind": "function",
+      "name": "Bank02_FarCall_D40A",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 0A D4 09 60 is JSL $09:D40A; RTS. Bank 2 reaches the bank-9 body at $D40A through it.",
+      "evidence": [
+        "Entry bytes: 22 0A D4 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C3B7-$C3BB decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3E9",
+      "kind": "function",
+      "name": "Bank02_FarCall_D95E",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 5E D9 09 60 is JSL $09:D95E; RTS. Bank 2 reaches the bank-9 body at $D95E through it.",
+      "evidence": [
+        "Entry bytes: 22 5E D9 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C3E9-$C3ED decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -7103,6 +7954,21 @@
     },
     {
       "bank": 2,
+      "address": "0xC501",
+      "kind": "function",
+      "name": "Bank02_FarCall_DDA1",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 A1 DD 09 60 is JSL $09:DDA1; RTS. Bank 2 reaches the bank-9 body at $DDA1 through it.",
+      "evidence": [
+        "Entry bytes: 22 A1 DD 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C501-$C505 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC50B",
       "kind": "function",
       "name": "Bank02_FarCall_DE09",
@@ -7136,6 +8002,21 @@
     },
     {
       "bank": 2,
+      "address": "0xC515",
+      "kind": "function",
+      "name": "Bank02_FarCall_DEAB",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 AB DE 09 60 is JSL $09:DEAB; RTS. Bank 2 reaches the bank-9 body at $DEAB through it.",
+      "evidence": [
+        "Entry bytes: 22 AB DE 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C515-$C519 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC51A",
       "kind": "function",
       "name": "Bank02_FarCall_DF00",
@@ -7147,6 +8028,51 @@
         "JSR $02:88FA in Bank02_Routine_88C4",
         "Entry bytes: 22 00 DF 09 60",
         "Target $09:DF00 is the declared Bank09_Thunk_DF00, a 4-byte JSR/RTL thunk over FUN_00df04"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC529",
+      "kind": "function",
+      "name": "Bank02_FarCall_DFF2",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 F2 DF 09 60 is JSL $09:DFF2; RTS. Bank 2 reaches the bank-9 body at $DFF2 through it.",
+      "evidence": [
+        "Entry bytes: 22 F2 DF 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C529-$C52D decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC533",
+      "kind": "function",
+      "name": "Bank02_FarCall_E071",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 71 E0 09 60 is JSL $09:E071; RTS. Bank 2 reaches the bank-9 body at $E071 through it.",
+      "evidence": [
+        "Entry bytes: 22 71 E0 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C533-$C537 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC542",
+      "kind": "function",
+      "name": "Bank02_FarCall_E406",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 06 E4 09 60 is JSL $09:E406; RTS. Bank 2 reaches the bank-9 body at $E406 through it.",
+      "evidence": [
+        "Entry bytes: 22 06 E4 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C542-$C546 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -7216,6 +8142,36 @@
     },
     {
       "bank": 2,
+      "address": "0xC5CD",
+      "kind": "function",
+      "name": "Bank02_Routine_C5CD",
+      "mf": 0,
+      "xf": 0,
+      "window": 39,
+      "note": "39-byte body, 26 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $C5F3.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 02 00 5B 1B A3 03 86 01 A2 10 00 06 01 66 03 CA D0 F9 A6 03 E2 20 83 04 68 68 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C5CD-$C5F3 decodes to 26 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC5F8",
+      "kind": "function",
+      "name": "Bank02_Routine_C5F8",
+      "mf": 0,
+      "xf": 0,
+      "window": 67,
+      "note": "67-byte body, 42 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $C63A.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 02 00 5B 1B A3 03 E2 20 A2 00 00 85 01 64 02 EB 38 E5 01 F0 1D 85 03 64 04 C2 20 A9 00 00 38 2A C6 03 D0 FA E6 01 C6 01 F0 05 0A C6 01 D0 FB AA E2 20 83 04 68 68 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C5F8-$C63A decodes to 42 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC6A1",
       "kind": "function",
       "name": "Bank02_Thunk_C6A1",
@@ -7278,6 +8234,75 @@
     },
     {
       "bank": 2,
+      "address": "0xC7A6",
+      "kind": "function",
+      "name": "Bank02_Thunk_C7A6",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 AA C7 6B is JSR $C7AA; RTL. Bank 9 calls it directly and the target $C7AA is a declared bank-2 routine.",
+      "evidence": [
+        "JSL $02:C7A6 at 0x09CC5D",
+        "JSL $02:C7A6 at 0x09CD55",
+        "JSL $02:C7A6 at 0x09CF3F",
+        "Entry bytes: 20 AA C7 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $C7A6-$C7A9, ends RTL; the target $C7AA starts at the next byte"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC7AA",
+      "kind": "function",
+      "name": "Bank02_Routine_C7AA",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "29-byte body, 20 instructions: opens PHD; ends RTS at $C7C7. Reached by JSR from Bank02_Thunk_C7A6.",
+      "evidence": [
+        "JSR $02:C7AA in Bank02_Thunk_C7A6",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 20 instructions with no BRK/COP to RTS at $C7C7, while XF=1 desyncs on a BRK after 13 instructions",
+        "Body $C7AA-$C7C6; the next entry starts at $C7C7"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC7C7",
+      "kind": "function",
+      "name": "Bank02_Thunk_C7C7",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 CB C7 6B is JSR $C7CB; RTL. Bank 9 calls it directly and the target $C7CB is a declared bank-2 routine.",
+      "evidence": [
+        "JSL $02:C7C7 at 0x09CC6D",
+        "JSL $02:C7C7 at 0x09CC8B",
+        "JSL $02:C7C7 at 0x09CD62",
+        "JSL $02:C7C7 at 0x09CEF7",
+        "Entry bytes: 20 CB C7 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $C7C7-$C7CA, ends RTL; the target $C7CB starts at the next byte"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC7CB",
+      "kind": "function",
+      "name": "Bank02_Routine_C7CB",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "29-byte body, 20 instructions: opens PHD; ends RTS at $C7E8. Reached by JSR from Bank02_Thunk_C7C7.",
+      "evidence": [
+        "JSR $02:C7CB in Bank02_Thunk_C7C7",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 20 instructions with no BRK/COP to RTS at $C7E8, while XF=1 desyncs on a BRK after 13 instructions",
+        "Body $C7CB-$C7E7; the next entry starts at $C7E8"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC7E8",
       "kind": "function",
       "name": "Bank02_Thunk_C7E8",
@@ -7306,6 +8331,21 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $C7EC-$C860, 117 bytes, ends RTS; next indexed routine Bank02_Thunk_C966 starts at 0xC966"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC8EC",
+      "kind": "function",
+      "name": "Bank02_Routine_C8EC",
+      "mf": 0,
+      "xf": 0,
+      "window": 122,
+      "note": "122-byte body, 59 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $C965.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 02 00 5B 1B A3 03 E2 20 8B 48 A9 00 48 AB 68 C2 20 A5 10 C9 00 00 F0 4E 3A 85 10 E2 20 A9 54 85 01 A5 0C 85 02 A5 0F 85 03 A9 60 85 04 A4 0A A6 0D E6 11 08 C2 20 A9 3C C9 48 7B 18 69 00 00 48 E2 20 A9 00 EB A5 10 78 60 AB E2 20 83 04 68 68 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C8EC-$C965 decodes to 59 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -7340,6 +8380,22 @@
     },
     {
       "bank": 2,
+      "address": "0xCB8C",
+      "kind": "function",
+      "name": "Bank02_Thunk_CB8C",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 90 CB 6B is JSR $CB90; RTL. Bank 9 calls it directly and the target $CB90 is a declared bank-2 routine.",
+      "evidence": [
+        "JSL $02:CB8C at 0x09F1FF",
+        "Entry bytes: 20 90 CB 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $CB8C-$CB8F, ends RTL; the target $CB90 starts at the next byte"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xCB90",
       "kind": "function",
       "name": "Bank02_Routine_CB90",
@@ -7352,6 +8408,306 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $CB90-$CBDD, 78 bytes, ends RTS; next indexed routine Bank02_Routine_DD34 starts at 0xDD34"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xCC02",
+      "kind": "function",
+      "name": "Bank02_Routine_CC02",
+      "mf": 0,
+      "xf": 0,
+      "window": 183,
+      "note": "183-byte body, 83 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $8186, $C789, $AAE9, $AAF3 and 3 more; 10 indexed stores (STA !$0x4,X; STA !$0x0,X); ends RTS at $CCB8.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 8B 48 A9 7F 48 AB 68 A2 00 08 20 86 81 8E F8 81 A0 00 08 A9 00 20 89 C7 A2 50 00 20 86 81 8E FA 81 A0 50 00 A9 00 20 89 C7 A9 03 20 E9 AA A9 02 9D 04 00 A9 09 9D 00 00 C2 20 A9 00 00 9D 0C 00 A9 E0 CB 9D 02 00 A9 20 00 9D 05 00 E2 20 20 F3 AA A9 03 20 E9 AA A9 02 9D 04 00 A9 09 9D 00 00 C2 20 A9 00 48 9D 0C 00 A9 DE CB 9D 02 00 A9 00 10 9D 05 00 E2 20 20 F3 AA A9 03 20 0B C5 8E 0C 82 F4 20 00 A9 02 48 F4 E2 CB A9 7F 48 DA 20 EC C8 C2 20 3B 18 69 08 00 1B E2 20 AE 0C 82 20 15 C5 8D 0E 82 9C 0F 82 AB 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $CC02-$CCB8 decodes to 83 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xCCDC",
+      "kind": "function",
+      "name": "Bank02_Routine_CCDC",
+      "mf": 0,
+      "xf": 0,
+      "window": 31,
+      "note": "31-byte body, 22 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $CCFA.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 5B 68 DA E2 20 85 01 A9 08 66 01 26 02 3A D0 F9 A5 02 83 02 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $CCDC-$CCFA decodes to 22 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xCCFB",
+      "kind": "function",
+      "name": "Bank02_Routine_CCFB",
+      "mf": 0,
+      "xf": 0,
+      "window": 156,
+      "note": "156-byte body, 89 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $C5F8, $C5CD; ends RTS at $CD96.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 06 00 5B 1B A3 07 E2 20 EB 85 02 EB 85 01 64 05 4A 4A 4A 4A 85 03 DD 0A 00 B0 0B 38 FD 0A 00 49 FF 1A 85 05 A5 03 18 65 02 85 07 BD 0A 00 18 7D 08 00 C5 07 B0 05 38 E5 03 85 07 A5 07 EB A5 05 DA 20 F8 C5 20 CD C5 86 03 FA A5 01 29 0F 85 01 64 06 DD 0B 00 B0 0B 38 FD 0B 00 49 FF 1A 85 06 A5 01 18 65 02 85 08 BD 0B 00 18 7D 09 00 C5 08 B0 05 38 E5 01 85 08 A5 08 C5 02 F0 04 90 02 A5 02 EB A5 06 A6 03 C2 20 83 07 3B 18 69 06 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $CCFB-$CD96 decodes to 89 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xCD97",
+      "kind": "function",
+      "name": "Bank02_Routine_CD97",
+      "mf": 0,
+      "xf": 0,
+      "window": 346,
+      "note": "346-byte body, 190 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $CCFB, $CCDC, $C8EC; 1 indexed store (STA !$0x0,X); ends RTS at $CEF0.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 11 00 5B 1B A3 12 E2 20 29 40 85 0C EB 85 0F EB 84 06 86 08 A6 19 BD 08 00 1A 29 FE C2 20 08 78 E2 20 EB A9 20 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 85 0A 64 04 E2 20 A5 0F EB A9 08 EB 20 FB CC 85 0F DA 68 68 85 0E EB 85 03 38 E5 0F 85 0F A5 0C F0 12 A5 0E 20 DC CC 85 0E C2 20 A5 08 18 65 0A 85 08 E2 20 A6 06 BF 00 00 1E 85 01 25 0E 85 10 E8 86 06 A9 08 85 02 A5 0E 85 11 A6 08 86 12 A5 0C D0 5B 06 10 90 2B A5 0F C5 03 90 25 F4 20 00 A5 1D 48 A4 04 18 C2 20 98 65 1B A8 E2 20 5A A9 7F 48 DA 20 EC C8 C2 20 3B 18 69 08 00 1B E2 20 A6 12 06 01 90 0C C2 20 A5 04 18 69 20 00 85 04 E2 20 A5 0F C5 03 90 10 06 11 90 0C 18 C2 20 8A 69 20 00 AA E2 20 86 12 C6 02 D0 A7 80 4A 06 11 90 12 A5 0F C5 03 90 0C 38 C2 20 8A E9 20 00 AA E2 20 86 12 06 10 90 1C A5 0F C5 03 90 16 A4 04 A9 20 85 0D B7 1B 20 DC CC 9D 00 00 E8 C8 C6 0D D0 F2 A6 12 06 01 90 0C C2 20 A5 04 18 69 20 00 85 04 E2 20 C6 02 D0 B6 A5 0F C5 03 90 0D A6 08 18 C2 20 8A 65 0A AA E2 20 86 08 C6 03 F0 03 4C 05 CE C2 20 83 12 3B 18 69 11 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $CD97-$CEF0 decodes to 190 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xCEF1",
+      "kind": "function",
+      "name": "Bank02_Routine_CEF1",
+      "mf": 0,
+      "xf": 0,
+      "window": 334,
+      "note": "334-byte body, 182 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $CCFB, $C5CD, $C8EC, $CCDC; 1 indexed store (STA !$0x0,X); ends RTS at $D03E.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 17 00 5B 1B A3 18 E2 20 EB 85 10 EB 64 11 C2 20 29 40 00 85 0C 84 06 86 08 A6 21 BD 08 00 1A 29 FE 00 08 78 E2 20 EB A9 20 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 85 0A 64 04 E2 20 A5 10 EB A5 1F EB 20 FB CC 85 10 86 0E EB 85 1F 38 E5 10 85 10 C2 20 A5 0C F0 0E A6 0E 20 CD C5 86 0E A5 08 18 65 0A 85 08 A6 06 BF 00 00 1E EB 85 14 25 0E 85 12 E8 E8 86 06 A9 10 00 85 02 A5 0E 85 16 A6 08 86 18 A5 0C D0 57 06 12 90 2F A5 10 C5 1F 90 29 E2 20 F4 20 00 A5 25 48 A4 04 18 C2 20 98 65 23 A8 E2 20 5A A9 7F 48 DA 20 EC C8 C2 20 3B 18 69 08 00 1B E2 20 C2 20 A6 18 06 14 90 08 A5 04 18 69 20 00 85 04 06 16 90 0E A5 10 C5 1F 90 08 18 8A 69 20 00 AA 86 18 C6 02 D0 AB 80 46 06 12 90 0E A5 10 C5 1F 90 08 38 8A E9 20 00 AA 86 18 06 12 90 20 A5 10 C5 1F 90 1A A4 04 E2 20 A9 20 85 01 B7 21 20 DC CC 9D 00 00 E8 C8 C6 01 D0 F2 A6 18 C2 20 06 14 90 08 A5 04 18 69 20 00 85 04 C6 02 D0 BA A5 10 C5 1F 90 09 A6 08 18 8A 65 0A AA 86 08 C6 1F F0 03 4C 5E CF 83 18 3B 18 69 17 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $CEF1-$D03E decodes to 182 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD03F",
+      "kind": "function",
+      "name": "Bank02_Routine_D03F",
+      "mf": 0,
+      "xf": 0,
+      "window": 276,
+      "note": "276-byte body, 150 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $CCFB, $C789; ends RTS at $D152.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 11 00 5B 1B A3 12 E2 20 29 40 85 0C EB 85 0F EB 84 06 86 08 A6 19 BD 08 00 1A 29 FE C2 20 08 78 E2 20 EB A9 20 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 85 0A E2 20 A5 0F EB A9 08 EB 20 FB CC 85 0F DA 68 68 85 0E EB 85 03 38 E5 0F 85 0F A5 0C F0 0B C2 20 A5 08 18 65 0A 85 08 E2 20 A6 06 BF 00 00 1E 85 01 25 0E 85 10 E8 86 06 A9 08 85 02 A5 0E 85 11 A6 08 86 12 A5 0C D0 34 06 10 90 10 A5 0F C5 03 90 0A A0 20 00 A9 00 20 89 C7 A6 12 06 01 90 00 A5 0F C5 03 90 10 06 11 90 0C 18 C2 20 8A 69 20 00 AA E2 20 86 12 C6 02 D0 CE 80 34 06 11 90 12 A5 0F C5 03 90 0C 38 C2 20 8A E9 20 00 AA E2 20 86 12 06 10 90 12 A5 0F C5 03 90 0C A0 20 00 A9 00 20 89 C7 A6 12 80 04 06 01 90 00 C6 02 D0 CC A5 0F C5 03 90 0D A6 08 18 C2 20 8A 65 0A AA E2 20 86 08 C6 03 F0 03 4C A4 D0 C2 20 83 12 3B 18 69 11 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D03F-$D152 decodes to 150 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD153",
+      "kind": "function",
+      "name": "Bank02_Routine_D153",
+      "mf": 0,
+      "xf": 0,
+      "window": 179,
+      "note": "179-byte body, 99 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $CD97, $D03F; ends RTS at $D205.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 05 00 5B 1B A3 06 86 04 BC 0E 00 84 02 9B BE 00 00 BF 0C 00 1E AA E2 20 BF 00 00 1E F0 7F 85 01 BF 01 00 1E E8 86 06 C9 80 B0 3F C2 20 08 78 E2 20 EB A9 0B C2 20 8F 02 42 00 48 68 AF 16 42 00 28 18 69 68 B9 AA E2 20 BF 02 00 1E 48 C2 20 BF 00 00 1E 48 A4 04 5A E8 E8 E8 A9 00 00 9B A6 02 20 97 CD E2 20 FA FA 68 80 2D 38 E9 80 08 78 EB A9 08 EB C2 20 8F 02 42 00 48 68 AF 16 42 00 E2 20 28 C2 20 18 69 28 BD A8 A6 04 DA A6 02 A9 00 00 20 3F D0 FA E2 20 A6 06 C6 01 D0 83 C2 20 83 06 3B 18 69 05 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D153-$D205 decodes to 99 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD206",
+      "kind": "function",
+      "name": "Bank02_Routine_D206",
+      "mf": 0,
+      "xf": 0,
+      "window": 189,
+      "note": "189-byte body, 105 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $D2C2.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 05 00 5B 1B A3 06 E2 20 48 29 F0 4A 4A 4A 4A DD 0A 00 B0 03 BD 0A 00 85 02 68 29 0F DD 0B 00 B0 03 BD 0B 00 85 03 BD 08 00 1A 29 FE C2 20 08 78 E2 20 EB A5 03 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 85 06 A5 02 29 FF 00 18 65 06 08 78 E2 20 EB A9 20 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 18 7D 0E 00 85 06 BD 08 00 1A 29 FE 00 08 78 E2 20 EB BD 0B 00 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 85 04 BD 0A 00 29 FF 00 18 65 04 08 78 E2 20 EB A9 20 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 85 04 A5 06 38 E5 04 AA 83 06 3B 18 69 05 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D206-$D2C2 decodes to 105 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD2C3",
+      "kind": "function",
+      "name": "Bank02_Routine_D2C3",
+      "mf": 0,
+      "xf": 0,
+      "window": 207,
+      "note": "207-byte body, 113 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $D206, $CD97, $D03F; ends RTS at $D391.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 07 00 5B 1B A3 08 86 04 BC 0E 00 84 02 9B BE 00 00 BF 0C 00 1E AA E2 20 BF 00 00 1E 85 01 D0 03 4C 84 D3 BF 01 00 1E E8 48 BF 01 00 1E 85 08 E8 86 06 A6 04 20 06 D2 68 86 02 C9 80 B0 42 C2 20 08 78 E2 20 EB A9 0B C2 20 8F 02 42 00 48 68 AF 16 42 00 28 18 69 68 B9 AA E2 20 BF 02 00 1E 48 C2 20 BF 00 00 1E 48 A4 04 5A E8 E8 E8 A5 08 29 FF 00 EB 9B A6 02 20 97 CD E2 20 FA FA 68 80 30 38 E9 80 08 78 EB A9 08 EB C2 20 8F 02 42 00 48 68 AF 16 42 00 E2 20 28 C2 20 18 69 28 BD A8 A6 04 DA A5 08 29 FF 00 EB A6 02 20 3F D0 FA E2 20 A6 06 C6 01 F0 03 4C EE D2 C2 20 83 08 3B 18 69 07 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D2C3-$D391 decodes to 113 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD392",
+      "kind": "function",
+      "name": "Bank02_Routine_D392",
+      "mf": 0,
+      "xf": 0,
+      "window": 174,
+      "note": "174-byte body, 91 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $D74A, $CD97, $CEF1, $D153 and 1 more; ends RTS at $D43F.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 08 00 5B 1B A3 09 E2 20 86 01 20 4A D7 86 05 BF 02 00 1E 48 C2 20 BF 00 00 1E 48 64 07 E2 20 A6 01 DA BC 0E 00 84 03 BD 03 00 89 08 F0 09 A5 07 49 40 85 07 BD 03 00 64 0A 64 09 89 C0 F0 0E 89 80 D0 06 A9 10 85 09 80 04 A9 18 85 09 C2 20 A4 05 C8 C8 C8 A6 09 D0 09 A6 03 A5 07 20 97 CD 80 09 DA A6 03 A5 07 20 F1 CE FA E2 20 A4 01 BE 00 00 BF 0E 00 1E 89 80 C2 20 F0 18 A5 09 D0 0B A5 07 A6 01 A4 03 20 53 D1 80 09 A5 07 A6 01 A4 03 20 C3 D2 FA FA E2 20 68 C2 20 83 09 3B 18 69 08 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D392-$D43F decodes to 91 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD440",
+      "kind": "function",
+      "name": "Bank02_Routine_D440",
+      "mf": 0,
+      "xf": 0,
+      "window": 135,
+      "note": "135-byte body, 75 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; 1 indexed store (STA !$0x0,X); ends RTS at $D4C6.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 07 00 5B 1B A3 08 85 04 86 06 84 08 E2 20 A9 08 85 03 A6 06 BF 00 00 1E 85 01 E8 86 06 A6 08 A9 08 85 02 A9 40 24 05 F0 02 CA CA 06 01 90 18 C2 20 A5 04 EC 14 82 B0 03 09 00 20 9D 00 00 A5 04 1A 85 04 E2 20 A9 40 24 05 D0 02 E8 E8 C6 02 D0 D4 24 05 D0 0D C2 20 8A 18 69 30 00 85 08 E2 20 80 0B C2 20 8A 18 69 50 00 85 08 E2 20 C6 03 D0 A1 C2 20 83 08 3B 18 69 07 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D440-$D4C6 decodes to 75 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD4C7",
+      "kind": "function",
+      "name": "Bank02_Routine_D4C7",
+      "mf": 0,
+      "xf": 0,
+      "window": 120,
+      "note": "120-byte body, 67 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; 1 indexed store (STA !$0x0,X); ends RTS at $D53E.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 08 00 5B 1B A3 09 85 05 86 07 84 09 A6 07 BF 00 00 1E EB 85 01 E8 E8 86 07 A6 09 A9 10 00 85 03 A9 00 40 24 05 F0 02 CA CA 06 01 90 15 A5 05 EC 14 82 B0 03 09 00 20 9D 00 00 A5 05 1A 85 05 A9 00 40 24 05 D0 02 E8 E8 C6 03 D0 D7 24 05 D0 09 8A 18 69 20 00 85 09 80 07 8A 18 69 60 00 85 09 C6 10 D0 A8 83 09 3B 18 69 08 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D4C7-$D53E decodes to 67 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD53F",
+      "kind": "function",
+      "name": "Bank02_Routine_D53F",
+      "mf": 0,
+      "xf": 0,
+      "window": 122,
+      "note": "122-byte body, 69 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; 1 indexed store (STA !$0x0,X); ends RTS at $D5B8.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 07 00 5B 1B A3 08 85 04 86 06 84 08 E2 20 A9 08 85 03 A6 06 BF 00 00 1E 85 01 E8 86 06 A6 08 A9 08 85 02 A9 40 24 05 F0 02 CA CA 06 01 90 0B C2 20 A5 04 9D 00 00 E2 20 A9 40 24 05 D0 02 E8 E8 C6 02 D0 E1 24 05 D0 0D C2 20 8A 18 69 30 00 85 08 E2 20 80 0B C2 20 8A 18 69 50 00 85 08 E2 20 C6 03 D0 AE C2 20 83 08 3B 18 69 07 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D53F-$D5B8 decodes to 69 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD650",
+      "kind": "function",
+      "name": "Bank02_Routine_D650",
+      "mf": 0,
+      "xf": 0,
+      "window": 58,
+      "note": "58-byte body, 40 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $C8EC, $C515; ends RTS at $D689.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 DA 29 FF 00 0A 0A 0A 0A 0A 18 69 00 80 AA 7A F4 20 00 E2 20 A9 15 48 DA A9 7F 48 5A 20 EC C8 FA C2 20 3B 18 69 06 00 1B E2 20 20 15 C5 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D650-$D689 decodes to 40 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD68A",
+      "kind": "function",
+      "name": "Bank02_Routine_D68A",
+      "mf": 0,
+      "xf": 0,
+      "window": 96,
+      "note": "96-byte body, 55 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $C50B, $D650; ends RTS at $D6E9.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 03 00 5B 1B A3 04 E2 20 C9 FE 90 31 F0 04 A9 D4 80 02 A9 D0 85 04 64 02 64 03 A9 04 85 01 EB 29 0F 85 05 A5 05 20 0B C5 A4 02 D0 02 86 02 A5 04 20 50 D6 E6 04 C6 01 D0 EA A6 02 80 0D 48 EB 29 0F 20 0B C5 68 DA 20 50 D6 FA C2 20 83 04 3B 18 69 03 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D68A-$D6E9 decodes to 55 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD6EA",
+      "kind": "function",
+      "name": "Bank02_Routine_D6EA",
+      "mf": 0,
+      "xf": 0,
+      "window": 96,
+      "note": "96-byte body, 54 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; 2 indexed stores (STA !$0x2,X; STA !$0x3,Y); ends RTS at $D749.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 8B 48 3B 5B 68 DA E2 20 85 01 EB 85 03 EB AE FA 81 A9 05 85 02 BC 00 00 F0 22 A5 03 C9 88 F0 07 BD 02 00 C5 01 F0 11 18 C2 20 8A 69 10 00 AA E2 20 C6 02 D0 E0 A2 00 00 A9 00 80 18 A5 01 9D 02 00 9B C2 20 29 FF 00 AA E2 20 BF E8 B2 1E 99 03 00 BB A9 01 83 03 68 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D6EA-$D749 decodes to 54 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD74A",
+      "kind": "function",
+      "name": "Bank02_Routine_D74A",
+      "mf": 0,
+      "xf": 0,
+      "window": 101,
+      "note": "101-byte body, 55 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $D7AE.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 BD 02 00 C9 FE 90 05 A2 08 B1 80 4A C2 20 BD 00 00 AA BF 0E 00 1E 89 40 00 D0 19 29 3F 00 08 78 E2 20 EB A9 0B C2 20 8F 02 42 00 48 68 AF 16 42 00 28 80 1B 29 3F 00 08 78 E2 20 EB A9 23 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 18 69 C0 02 18 69 E8 B3 AA E2 20 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D74A-$D7AE decodes to 55 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD7AF",
+      "kind": "function",
+      "name": "Bank02_Routine_D7AF",
+      "mf": 0,
+      "xf": 0,
+      "window": 131,
+      "note": "131-byte body, 72 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $8186, $C789, $D392; 1 indexed store (STA !$0xe,X); ends RTS at $D831.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 02 00 5B 1B A3 03 E2 20 8B 48 A9 7F 48 AB 68 C2 20 86 01 BD 08 00 18 69 01 01 29 FE FE 85 03 EB 08 78 E2 20 EB A5 03 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 08 78 E2 20 8F 1B 21 00 EB 8F 1B 21 00 A9 20 8F 1C 21 00 8F 1C 21 00 C2 20 AF 34 21 00 28 AA 48 20 86 81 8A A6 01 9D 0E 00 AA 7A A9 00 00 20 89 C7 A6 01 20 92 D3 A4 01 BE 0E 00 AB E2 20 83 04 68 68 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D7AF-$D831 decodes to 72 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDC57",
+      "kind": "function",
+      "name": "Bank02_Routine_DC57",
+      "mf": 0,
+      "xf": 0,
+      "window": 176,
+      "note": "176-byte body, 92 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $D6EA, $D68A, $E353, $AAAE and 2 more; 6 indexed stores (STA !$0x0,X; STA !$0x2,X); ends RTS at $DD06.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 06 00 5B 1B A3 07 E2 20 85 01 EB 85 06 EB C2 20 08 78 E2 20 EB A9 10 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 18 69 08 8A AA 86 02 E2 20 A5 06 EB A3 01 20 EA D6 C9 00 C2 20 D0 03 4C FB DC 86 04 A5 02 9D 00 00 E2 20 A5 01 9D 02 00 EB A5 06 EB 20 8A D6 C2 20 8A A6 04 9D 04 00 20 53 E3 DA A6 04 98 9D 08 00 68 9D 0A 00 98 18 69 01 01 29 FE FE AA A5 06 29 F0 00 09 20 00 20 AE AA 8A A6 04 9D 06 00 A6 04 20 AF D7 A6 04 BC 0E 00 BD 06 00 AA A9 7F 08 20 B8 AA A6 04 A9 01 00 83 07 3B 18 69 06 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $DC57-$DD06 decodes to 92 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDD0B",
+      "kind": "function",
+      "name": "Bank02_Routine_DD0B",
+      "mf": 0,
+      "xf": 0,
+      "window": 41,
+      "note": "41-byte body, 28 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $DC57; 1 indexed store (STZ !$0xc,X); ends RTS at $DD33.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 5B 68 DA E2 20 8B 48 A9 7F 48 AB 68 20 57 DC C9 00 F0 05 9E 0C 00 A9 01 FE 0C 00 AB 83 02 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $DD0B-$DD33 decodes to 28 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -7388,6 +8744,171 @@
     },
     {
       "bank": 2,
+      "address": "0xDDE3",
+      "kind": "function",
+      "name": "Bank02_Routine_DDE3",
+      "mf": 0,
+      "xf": 0,
+      "window": 86,
+      "note": "86-byte body, 51 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $C529, $AABD; ends RTS at $DE38.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 03 00 5B 1B A3 04 E2 20 85 01 86 02 BC 04 00 BB 20 29 C5 85 04 A5 01 29 10 F0 05 AD 0E 82 85 04 A5 04 0A 0A 48 A5 01 49 20 29 E0 03 01 EB 68 A9 00 C2 20 85 04 A4 02 BE 06 00 20 BD AA 8A 18 65 04 AA 83 04 3B 18 69 03 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $DDE3-$DE38 decodes to 51 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDE39",
+      "kind": "function",
+      "name": "Bank02_Routine_DE39",
+      "mf": 0,
+      "xf": 0,
+      "window": 54,
+      "note": "54-byte body, 38 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $DE6E.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 5B 68 DA E2 20 18 C2 20 98 7D 0A 00 A8 E2 20 84 01 A5 01 29 1F 0A 0A 0A EB A5 02 29 1F EB C2 20 4A 4A 18 6D F8 81 AA E2 20 83 02 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $DE39-$DE6E decodes to 38 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDE6F",
+      "kind": "function",
+      "name": "Bank02_Routine_DE6F",
+      "mf": 0,
+      "xf": 0,
+      "window": 161,
+      "note": "161-byte body, 89 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $D440, $D53F; ends RTS at $DF0F.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 07 00 5B 1B A3 08 85 06 86 04 84 02 9B BE 00 00 BF 0C 00 1E AA E2 20 BF 00 00 1E F0 6E 85 01 BF 01 00 1E E8 86 08 C9 80 B0 30 08 78 EB A9 0B EB C2 20 8F 02 42 00 48 68 AF 16 42 00 E2 20 28 C2 20 18 69 6B B9 48 A4 04 A5 06 FA A4 02 20 40 D4 E2 20 A6 04 E8 E8 86 04 80 2B 38 E9 80 08 78 EB A9 08 EB C2 20 8F 02 42 00 48 68 AF 16 42 00 E2 20 28 C2 20 18 69 28 BD AA A5 06 29 00 FC A4 02 20 3F D5 E2 20 A6 08 C6 01 D0 94 C2 20 83 08 3B 18 69 07 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $DE6F-$DF0F decodes to 89 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDF10",
+      "kind": "function",
+      "name": "Bank02_Routine_DF10",
+      "mf": 0,
+      "xf": 0,
+      "window": 70,
+      "note": "70-byte body, 51 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $DF55.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 8B 48 3B 5B 68 DA E2 20 EB 85 01 EB 48 29 F0 4A 4A 4A 85 02 64 03 68 29 0F EB A9 00 C2 20 4A 4A 48 A5 01 29 40 00 D0 06 68 18 65 02 80 04 68 38 E5 02 DA 18 63 01 FA AA E2 20 83 03 68 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $DF10-$DF55 decodes to 51 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDF56",
+      "kind": "function",
+      "name": "Bank02_Routine_DF56",
+      "mf": 0,
+      "xf": 0,
+      "window": 182,
+      "note": "182-byte body, 101 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $DF10, $D440, $D53F; ends RTS at $E00B.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 07 00 5B 1B A3 08 85 06 86 04 84 02 9B BE 00 00 BF 0C 00 1E AA E2 20 BF 00 00 1E 85 01 D0 03 4C FE DF BF 01 00 1E E8 48 BF 01 00 1E E8 86 08 A6 02 EB A5 07 EB 20 10 DF 68 DA C9 80 B0 2F 08 78 EB A9 0B EB C2 20 8F 02 42 00 48 68 AF 16 42 00 E2 20 28 C2 20 18 69 6B B9 48 A4 04 A5 06 FA 7A 20 40 D4 E2 20 A6 04 E8 E8 86 04 80 2A 38 E9 80 08 78 EB A9 08 EB C2 20 8F 02 42 00 48 68 AF 16 42 00 E2 20 28 C2 20 18 69 28 BD AA A5 06 29 00 FC 7A 20 3F D5 E2 20 A6 08 C6 01 F0 03 4C 80 DF C2 20 83 08 3B 18 69 07 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $DF56-$E00B decodes to 101 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE00C",
+      "kind": "function",
+      "name": "Bank02_Routine_E00C",
+      "mf": 0,
+      "xf": 0,
+      "window": 82,
+      "note": "82-byte body, 44 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $E05D.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 9C 14 82 CE 14 82 29 20 00 F0 3A 8C 14 82 E2 20 BD 09 00 1A 4A 18 7D 0B 00 C2 20 08 78 E2 20 EB A9 40 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 18 6D 14 82 8D 14 82 AD F8 81 18 69 80 02 CD 14 82 90 03 8D 14 82 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $E00C-$E05D decodes to 44 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE05E",
+      "kind": "function",
+      "name": "Bank02_Routine_E05E",
+      "mf": 0,
+      "xf": 0,
+      "window": 59,
+      "note": "59-byte body, 42 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $E098.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 8B 48 3B 5B 68 DA 85 02 8A 4A 4A 48 8A E2 20 29 03 1A 85 01 FA BF 3B B1 1E C6 01 F0 04 0A 0A 80 F8 C2 20 29 C0 00 0A 0A 0A 0A 18 65 02 E2 20 83 03 68 68 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $E05E-$E098 decodes to 42 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE099",
+      "kind": "function",
+      "name": "Bank02_Routine_E099",
+      "mf": 0,
+      "xf": 0,
+      "window": 245,
+      "note": "245-byte body, 121 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $AA45, $DDE3, $E00C, $E05E; 1 indexed store (STA !$0x0,X); ends RTS at $E18D.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 10 00 5B 1B A3 11 E2 20 EB 85 12 EB 86 04 84 02 BD 03 00 89 04 F0 09 A5 12 09 20 85 12 BD 03 00 20 45 AA C9 00 D0 06 A5 12 29 DF 85 12 A5 12 A6 04 20 E3 DD 86 06 A5 12 A6 04 A4 02 20 0C E0 C2 20 A6 04 BD 0B 00 08 78 E2 20 EB BD 08 00 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 85 10 BD 0A 00 29 FF 00 18 65 10 85 10 BD 09 00 29 FF 00 85 0C A5 06 85 08 A5 02 85 0E A6 04 A5 12 29 40 00 F0 0B BD 08 00 29 FF 00 18 65 08 85 08 BD 08 00 29 FF 00 85 0A A5 12 89 40 00 F0 02 C6 08 89 10 00 F0 04 A5 08 80 07 A5 08 A6 10 20 5E E0 A6 0E EC 14 82 B0 03 09 00 20 9D 00 00 E8 E8 86 0E A5 12 29 40 00 D0 02 E6 08 E6 10 C6 0A D0 C7 A5 06 18 69 10 00 85 06 A5 02 18 69 40 00 85 02 C6 0C D0 8F 83 11 3B 18 69 10 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $E099-$E18D decodes to 121 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE18E",
+      "kind": "function",
+      "name": "Bank02_Routine_E18E",
+      "mf": 0,
+      "xf": 0,
+      "window": 192,
+      "note": "192-byte body, 96 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $AA45, $DDE3, $E00C; 1 indexed store (STA !$0x0,X); ends RTS at $E24D.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 0E 00 5B 1B A3 0F E2 20 EB 85 10 EB 86 04 84 02 BD 03 00 89 04 F0 09 A5 10 09 20 85 10 BD 03 00 20 45 AA C9 00 D0 06 A5 10 29 DF 85 10 A5 10 A6 04 20 E3 DD 86 06 A5 10 A6 04 A4 02 20 0C E0 C2 20 A6 04 BD 09 00 29 FF 00 85 0C A5 06 85 08 A5 02 85 0E A6 04 A5 10 29 40 00 F0 0B BD 08 00 29 FF 00 18 65 08 85 08 BD 08 00 29 FF 00 85 0A A5 10 29 40 00 F0 02 C6 08 A5 08 A6 0E EC 14 82 B0 03 09 00 20 9D 00 00 E8 E8 86 0E A5 10 29 40 00 D0 02 E6 08 C6 0A D0 D7 A5 06 18 69 10 00 85 06 A5 02 18 69 40 00 85 02 C6 0C D0 9F 83 0F 3B 18 69 0E 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $E18E-$E24D decodes to 96 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE252",
+      "kind": "function",
+      "name": "Bank02_Routine_E252",
+      "mf": 0,
+      "xf": 0,
+      "window": 31,
+      "note": "31-byte body, 20 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $E099, $E18E; ends RTS at $E270.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 EB BD 02 00 C9 FE 90 05 20 99 E0 80 03 20 8E E1 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $E252-$E270 decodes to 20 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE271",
+      "kind": "function",
+      "name": "Bank02_Routine_E271",
+      "mf": 0,
+      "xf": 0,
+      "window": 26,
+      "note": "26-byte body, 20 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $DE39, $E252; ends RTS at $E28A.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A 5B 68 E2 20 48 DA 20 39 DE 9B FA 68 20 52 E2 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $E271-$E28A decodes to 20 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xE28B",
       "kind": "function",
       "name": "Bank02_Routine_E28B",
@@ -7400,6 +8921,36 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $E28B-$E2C9, 63 bytes, ends RTS; next indexed routine Bank02_Thunk_E3F6 starts at 0xE3F6"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE2CE",
+      "kind": "function",
+      "name": "Bank02_Routine_E2CE",
+      "mf": 0,
+      "xf": 0,
+      "window": 133,
+      "note": "133-byte body, 79 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; no calls out; ends RTS at $E352.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 06 00 5B 1B A3 07 E2 20 86 07 A9 20 85 04 A9 20 85 03 64 06 64 05 A9 20 85 02 A9 20 85 01 A5 02 3A EB A5 01 3A 0A 0A 0A C2 20 4A 4A 18 65 07 AA BD 00 00 E2 20 F0 22 A5 01 3A C5 03 B0 02 85 03 C5 05 F0 04 90 02 85 05 A5 02 3A C5 04 B0 02 85 04 C5 06 F0 04 90 02 85 06 C6 01 D0 C1 C6 02 D0 B9 A6 03 A4 05 C2 20 A5 05 38 E5 03 18 69 01 01 A8 83 07 3B 18 69 06 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $E2CE-$E352 decodes to 79 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE353",
+      "kind": "function",
+      "name": "Bank02_Routine_E353",
+      "mf": 0,
+      "xf": 0,
+      "window": 163,
+      "note": "163-byte body, 83 instructions: shared PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$7F; calls $8186, $C789, $D74A, $D440 and 5 more; ends RTS at $E3F5.",
+      "evidence": [
+        "Entry bytes: 0B 08 C2 20 48 3B 38 E9 05 00 5B 1B A3 06 E2 20 86 02 A2 00 08 20 86 81 86 06 A9 00 A6 06 A0 00 08 20 89 C7 A6 02 BD 03 00 64 05 64 04 89 C0 F0 0E 89 80 D0 06 A9 10 85 04 80 04 A9 18 85 04 A6 02 20 4A D7 C2 20 E8 E8 E8 A9 01 00 A4 04 D0 07 A4 06 20 40 D4 80 07 5A A4 06 20 C7 D4 7A E2 20 A4 02 BE 00 00 BF 0E 00 1E 89 80 C2 20 F0 1A A5 04 D0 0C A9 01 00 A6 02 A4 06 20 6F DE 80 0A A9 01 00 A6 02 A4 06 20 56 DF A6 06 20 CE E2 DA 5A A6 06 20 B2 81 7A FA 83 06 3B 18 69 05 00 1B 68 28 2B 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $E353-$E3F5 decodes to 83 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -7597,6 +9148,21 @@
     },
     {
       "bank": 2,
+      "address": "0xFF84",
+      "kind": "function",
+      "name": "Bank02_FarCall_EF4E",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 4E EF 09 60 is JSL $09:EF4E; RTS. Bank 2 reaches the bank-9 body at $EF4E through it.",
+      "evidence": [
+        "Entry bytes: 22 4E EF 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $FF84-$FF88 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xFF89",
       "kind": "function",
       "name": "Bank02_FarCall_EFD4",
@@ -7628,6 +9194,21 @@
     },
     {
       "bank": 2,
+      "address": "0xFF93",
+      "kind": "function",
+      "name": "Bank02_FarCall_F3C2",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 C2 F3 09 60 is JSL $09:F3C2; RTS. Bank 2 reaches the bank-9 body at $F3C2 through it.",
+      "evidence": [
+        "Entry bytes: 22 C2 F3 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $FF93-$FF97 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xFF98",
       "kind": "function",
       "name": "Bank02_FarCall_F3E9",
@@ -7639,6 +9220,21 @@
         "JSR $02:BA8C in Bank02_Routine_BA4F",
         "Entry bytes: 22 E9 F3 09 60",
         "Target $09:F3E9 is the declared Bank09_Thunk_F3E9, a 4-byte JSR/RTL thunk over FUN_00f3ed"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFF9D",
+      "kind": "function",
+      "name": "Bank02_FarCall_F40C",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 0C F4 09 60 is JSL $09:F40C; RTS. Bank 2 reaches the bank-9 body at $F40C through it.",
+      "evidence": [
+        "Entry bytes: 22 0C F4 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $FF9D-$FFA1 decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -7656,6 +9252,21 @@
         "JSR $02:B290 in Bank02_Routine_B25B",
         "Entry bytes: 22 2A F4 09 60",
         "Target $09:F42A is the declared Bank09_Thunk_F42A, a 4-byte JSR/RTL thunk over FUN_00f42e"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFFA7",
+      "kind": "function",
+      "name": "Bank02_FarCall_F449",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 49 F4 09 60 is JSL $09:F449; RTS. Bank 2 reaches the bank-9 body at $F449 through it.",
+      "evidence": [
+        "Entry bytes: 22 49 F4 09 60",
+        "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $FFA7-$FFAB decodes to 2 instructions ending RTS",
+        "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
       ]
     },
     {
@@ -9141,6 +10752,198 @@
     },
     {
       "bank": 9,
+      "address": "0xC000",
+      "kind": "function",
+      "name": "Bank09_Thunk_C000",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 04 C0 6B is JSR $C004; RTL. Bank02_FarCall_C000 at $02:AA31 reaches it with JSL $09:C000.",
+      "evidence": [
+        "JSL $09:C000 in Bank02_FarCall_C000",
+        "Entry bytes: 20 04 C0 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $C000-$C003, ends RTL; the target $C004 starts at the next byte; next entry Bank09_Routine_C004 starts at $C004"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC004",
+      "kind": "function",
+      "name": "Bank09_Routine_C004",
+      "mf": 0,
+      "xf": 0,
+      "window": 51,
+      "note": "51-byte body, 29 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:8182, $02:C785, ends RTS at $C036. Reached by JSR $C004 from Bank09_Thunk_C000.",
+      "evidence": [
+        "JSR $09:C004 in Bank09_Thunk_C000",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 29 instructions with no BRK/COP to RTS at $C037, while XF=1 instead ends RTS at $C037 after 31 instructions",
+        "Body $C004-$C036; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_C6C6 starts at $C6C6"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC6C6",
+      "kind": "function",
+      "name": "Bank09_Thunk_C6C6",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 CA C6 6B is JSR $C6CA; RTL. Bank02_FarCall_C6C6 at $02:AA36 reaches it with JSL $09:C6C6.",
+      "evidence": [
+        "JSL $09:C6C6 in Bank02_FarCall_C6C6",
+        "Entry bytes: 20 CA C6 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $C6C6-$C6C9, ends RTL; the target $C6CA starts at the next byte; next entry Bank09_Routine_C6CA starts at $C6CA"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC6CA",
+      "kind": "function",
+      "name": "Bank09_Routine_C6CA",
+      "mf": 0,
+      "xf": 0,
+      "window": 108,
+      "note": "108-byte body, 64 instructions, shared PHD/PHP/REP #$20 prologue, calls $C037, $C5F7, $C699, ends RTS at $C735. Reached by JSR $C6CA from Bank09_Thunk_C6C6.",
+      "evidence": [
+        "JSR $09:C6CA in Bank09_Thunk_C6C6",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "MF and XF are inert at entry: all four modes decode the same 64 instructions, ending RTS at $C736",
+        "Body $C6CA-$C735; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_C736 starts at $C736"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC736",
+      "kind": "function",
+      "name": "Bank09_Thunk_C736",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 3A C7 6B is JSR $C73A; RTL. Bank02_FarCall_C736 at $02:AA3B reaches it with JSL $09:C736.",
+      "evidence": [
+        "JSL $09:C736 in Bank02_FarCall_C736",
+        "Entry bytes: 20 3A C7 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $C736-$C739, ends RTL; the target $C73A starts at the next byte; next entry Bank09_Routine_C73A starts at $C73A"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC73A",
+      "kind": "function",
+      "name": "Bank09_Routine_C73A",
+      "mf": 0,
+      "xf": 0,
+      "window": 67,
+      "note": "67-byte body, 36 instructions, shared PHD/PHP/REP #$20 prologue, calls $D05A, $D0BC, $02:BCFE, 5 indexed stores (STA !$0x2,X; STA !$0xc,X), ends RTS at $C77C. Reached by JSR $C73A from Bank09_Thunk_C736.",
+      "evidence": [
+        "JSR $09:C73A in Bank09_Thunk_C736",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF and XF are inert at entry: all four modes decode the same 36 instructions, ending RTS at $C77D",
+        "Body $C73A-$C77C; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_C77D starts at $C77D"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC77D",
+      "kind": "function",
+      "name": "Bank09_Thunk_C77D",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 81 C7 6B is JSR $C781; RTL. Bank02_FarCall_C77D at $02:AA40 reaches it with JSL $09:C77D.",
+      "evidence": [
+        "JSL $09:C77D in Bank02_FarCall_C77D",
+        "Entry bytes: 20 81 C7 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $C77D-$C780, ends RTL; the target $C781 starts at the next byte; next entry Bank09_Routine_C781 starts at $C781"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC781",
+      "kind": "function",
+      "name": "Bank09_Routine_C781",
+      "mf": 0,
+      "xf": 0,
+      "window": 67,
+      "note": "67-byte body, 36 instructions, shared PHD/PHP/REP #$20 prologue, calls $D05A, $D0BC, $02:BCFE, 5 indexed stores (STA !$0x2,X; STA !$0xc,X), ends RTS at $C7C3. Reached by JSR $C781 from Bank09_Thunk_C77D.",
+      "evidence": [
+        "JSR $09:C781 in Bank09_Thunk_C77D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF and XF are inert at entry: all four modes decode the same 36 instructions, ending RTS at $C7C4",
+        "Body $C781-$C7C3; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_C7C4 starts at $C7C4"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC7C4",
+      "kind": "function",
+      "name": "Bank09_Thunk_C7C4",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 C8 C7 6B is JSR $C7C8; RTL. Bank02_FarCall_C7C4 at $02:AA45 reaches it with JSL $09:C7C4.",
+      "evidence": [
+        "JSL $09:C7C4 in Bank02_FarCall_C7C4",
+        "Entry bytes: 20 C8 C7 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $C7C4-$C7C7, ends RTL; the target $C7C8 starts at the next byte; next entry Bank09_Routine_C7C8 starts at $C7C8"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xC7C8",
+      "kind": "function",
+      "name": "Bank09_Routine_C7C8",
+      "mf": 0,
+      "xf": 0,
+      "window": 26,
+      "note": "26-byte body, 21 instructions, shared PHD/PHP/REP #$20 prologue, no calls out, ends RTS at $C7E1. Reached by JSR $C7C8 from Bank09_Thunk_C7C4.",
+      "evidence": [
+        "JSR $09:C7C8 in Bank09_Thunk_C7C4",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF and XF are inert at entry: all four modes decode the same 21 instructions, ending RTS at $C7E2",
+        "Body $C7C8-$C7E1; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_CB14 starts at $CB14"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCB14",
+      "kind": "function",
+      "name": "Bank09_Thunk_CB14",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 18 CB 6B is JSR $CB18; RTL. Bank02_FarCall_CB14 at $02:AAA4 reaches it with JSL $09:CB14.",
+      "evidence": [
+        "JSL $09:CB14 in Bank02_FarCall_CB14",
+        "Entry bytes: 20 18 CB 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $CB14-$CB17, ends RTL; the target $CB18 starts at the next byte; next entry Bank09_Routine_CB18 starts at $CB18"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCB18",
+      "kind": "function",
+      "name": "Bank09_Routine_CB18",
+      "mf": 0,
+      "xf": 0,
+      "window": 54,
+      "note": "54-byte body, 30 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:8182, $02:C785, ends RTS at $CB4D. Reached by JSR $CB18 from Bank09_Thunk_CB14.",
+      "evidence": [
+        "JSR $09:CB18 in Bank09_Thunk_CB14",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 30 instructions with no BRK/COP to RTS at $CB4E, while XF=1 instead ends BRL at $CB32 after 19 instructions",
+        "Body $CB18-$CB4D; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Routine_CBAB starts at $CBAB"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xCBAB",
       "kind": "function",
       "name": "Bank09_Routine_CBAB",
@@ -9153,6 +10956,38 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $CBAB-$CBE0, 54 bytes, ends RTS; next indexed routine Bank09_Routine_CE24 starts at 0xCE24"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCD9E",
+      "kind": "function",
+      "name": "Bank09_Thunk_CD9E",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 A2 CD 6B is JSR $CDA2; RTL. Bank02_FarCall_CD9E at $02:AAAE reaches it with JSL $09:CD9E.",
+      "evidence": [
+        "JSL $09:CD9E in Bank02_FarCall_CD9E",
+        "Entry bytes: 20 A2 CD 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $CD9E-$CDA1, ends RTL; the target $CDA2 starts at the next byte; next entry Bank09_Routine_CDA2 starts at $CDA2"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCDA2",
+      "kind": "function",
+      "name": "Bank09_Routine_CDA2",
+      "mf": 0,
+      "xf": 0,
+      "window": 41,
+      "note": "41-byte body, 65 instructions, shared PHD/PHP/REP #$20 prologue, calls $CD05, $CBE1, ends BRK at $CE1E. Reached by JSR $CDA2 from Bank09_Thunk_CD9E.",
+      "evidence": [
+        "JSR $09:CDA2 in Bank09_Thunk_CD9E",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 25 instructions with no BRK/COP to BRA at $CDCB, while XF=1 desyncs on a BRK after 22 instructions",
+        "Body $CDA2-$CDCA; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Routine_CE24 starts at $CE24"
       ]
     },
     {
@@ -9203,6 +11038,54 @@
     },
     {
       "bank": 9,
+      "address": "0xCEC1",
+      "kind": "function",
+      "name": "Bank09_Thunk_CEC1",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 C5 CE 6B is JSR $CEC5; RTL. Bank02_FarCall_CEC1 at $02:AAB8 reaches it with JSL $09:CEC1.",
+      "evidence": [
+        "JSL $09:CEC1 in Bank02_FarCall_CEC1",
+        "Entry bytes: 20 C5 CE 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $CEC1-$CEC4, ends RTL; the target $CEC5 starts at the next byte; next entry Bank09_Routine_CEC5 starts at $CEC5"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCEC5",
+      "kind": "function",
+      "name": "Bank09_Routine_CEC5",
+      "mf": 0,
+      "xf": 0,
+      "window": 37,
+      "note": "37-byte body, 138 instructions, shared PHD/PHP/REP #$20 prologue, calls $CE24, $02:C7C7, $02:C7A6, $D05A and 1 more, 5 indexed stores (STA !$0x4,X; STA !$0x0,X), ends RTS at $CFC0. Reached by JSR $CEC5 from Bank09_Thunk_CEC1.",
+      "evidence": [
+        "JSR $09:CEC5 in Bank09_Thunk_CEC1",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 23 instructions with no BRK/COP to JMP at $CEEA, while XF=1 desyncs on a BRK after 23 instructions",
+        "Body $CEC5-$CEE9; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_CFC1 starts at $CFC1"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCFC1",
+      "kind": "function",
+      "name": "Bank09_Thunk_CFC1",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 C5 CF 6B is JSR $CFC5; RTL. Bank02_FarCall_CFC1 at $02:AABD reaches it with JSL $09:CFC1.",
+      "evidence": [
+        "JSL $09:CFC1 in Bank02_FarCall_CFC1",
+        "Entry bytes: 20 C5 CF 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $CFC1-$CFC4, ends RTL; the target $CFC5 starts at the next byte; next entry Bank09_Routine_CFC5 starts at $CFC5"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xCFC5",
       "kind": "function",
       "name": "Bank09_Routine_CFC5",
@@ -9215,6 +11098,38 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $CFC5-$CFE6, 34 bytes, ends RTS; next indexed routine Bank09_Thunk_D056 starts at 0xD056"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCFE7",
+      "kind": "function",
+      "name": "Bank09_Thunk_CFE7",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 EB CF 6B is JSR $CFEB; RTL. Bank02_FarCall_CFE7 at $02:AADF reaches it with JSL $09:CFE7.",
+      "evidence": [
+        "JSL $09:CFE7 in Bank02_FarCall_CFE7",
+        "Entry bytes: 20 EB CF 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $CFE7-$CFEA, ends RTL; the target $CFEB starts at the next byte; next entry Bank09_Routine_CFEB starts at $CFEB"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xCFEB",
+      "kind": "function",
+      "name": "Bank09_Routine_CFEB",
+      "mf": 0,
+      "xf": 0,
+      "window": 66,
+      "note": "66-byte body, 34 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:8182, $02:C785, ends RTS at $D02C. Reached by JSR $CFEB from Bank09_Thunk_CFE7.",
+      "evidence": [
+        "JSR $09:CFEB in Bank09_Thunk_CFE7",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 34 instructions with no BRK/COP to RTS at $D02D, while XF=1 desyncs on a BRK after 19 instructions",
+        "Body $CFEB-$D02C; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_D056 starts at $D056"
       ]
     },
     {
@@ -9385,6 +11300,70 @@
         "Entry bytes: 0B 08 C2 20 8B 48",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $D355-$D3E4, 144 bytes, ends RTS; next indexed routine Bank09_Routine_D9FD starts at 0xD9FD"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD40A",
+      "kind": "function",
+      "name": "Bank09_Thunk_D40A",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 0E D4 6B is JSR $D40E; RTL. Bank02_FarCall_D40A at $02:C3B7 reaches it with JSL $09:D40A.",
+      "evidence": [
+        "JSL $09:D40A in Bank02_FarCall_D40A",
+        "Entry bytes: 20 0E D4 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $D40A-$D40D, ends RTL; the target $D40E starts at the next byte; next entry Bank09_Routine_D40E starts at $D40E"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD40E",
+      "kind": "function",
+      "name": "Bank09_Routine_D40E",
+      "mf": 0,
+      "xf": 0,
+      "window": 94,
+      "note": "94-byte body, 47 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:8182, $02:C785, 1 indexed store (STA !$0x6,X), ends RTS at $D46B. Reached by JSR $D40E from Bank09_Thunk_D40A.",
+      "evidence": [
+        "JSR $09:D40E in Bank09_Thunk_D40A",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 47 instructions with no BRK/COP to RTS at $D46C, while XF=1 desyncs on a BRK after 19 instructions",
+        "Body $D40E-$D46B; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_D95E starts at $D95E"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD95E",
+      "kind": "function",
+      "name": "Bank09_Thunk_D95E",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 62 D9 6B is JSR $D962; RTL. Bank02_FarCall_D95E at $02:C3E9 reaches it with JSL $09:D95E.",
+      "evidence": [
+        "JSL $09:D95E in Bank02_FarCall_D95E",
+        "Entry bytes: 20 62 D9 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $D95E-$D961, ends RTL; the target $D962 starts at the next byte; next entry Bank09_Routine_D962 starts at $D962"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD962",
+      "kind": "function",
+      "name": "Bank09_Routine_D962",
+      "mf": 0,
+      "xf": 0,
+      "window": 114,
+      "note": "114-byte body, 59 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:8182, $02:C785, $D9FD, 7 indexed stores (STA !$0x1,X; STZ !$0x2,X), ends RTS at $D9D3. Reached by JSR $D962 from Bank09_Thunk_D95E.",
+      "evidence": [
+        "JSR $09:D962 in Bank09_Thunk_D95E",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 59 instructions with no BRK/COP to RTS at $D9D4, while XF=1 desyncs on a BRK after 27 instructions",
+        "Body $D962-$D9D3; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Routine_D9FD starts at $D9FD"
       ]
     },
     {
@@ -9572,6 +11551,38 @@
     },
     {
       "bank": 9,
+      "address": "0xDDA1",
+      "kind": "function",
+      "name": "Bank09_Thunk_DDA1",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 A5 DD 6B is JSR $DDA5; RTL. Bank02_FarCall_DDA1 at $02:C501 reaches it with JSL $09:DDA1.",
+      "evidence": [
+        "JSL $09:DDA1 in Bank02_FarCall_DDA1",
+        "Entry bytes: 20 A5 DD 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $DDA1-$DDA4, ends RTL; the target $DDA5 starts at the next byte; next entry Bank09_Routine_DDA5 starts at $DDA5"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDDA5",
+      "kind": "function",
+      "name": "Bank09_Routine_DDA5",
+      "mf": 0,
+      "xf": 0,
+      "window": 66,
+      "note": "66-byte body, 37 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:8182, $02:C785, 1 indexed store (STA !$0x0,X), ends RTS at $DDE6. Reached by JSR $DDA5 from Bank09_Thunk_DDA1.",
+      "evidence": [
+        "JSR $09:DDA5 in Bank09_Thunk_DDA1",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 37 instructions with no BRK/COP to RTS at $DDE7, while XF=1 instead ends BRL at $DDC1 after 20 instructions",
+        "Body $DDA5-$DDE6; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_DE09 starts at $DE09"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xDE09",
       "kind": "function",
       "name": "Bank09_Thunk_DE09",
@@ -9632,6 +11643,38 @@
     },
     {
       "bank": 9,
+      "address": "0xDEAB",
+      "kind": "function",
+      "name": "Bank09_Thunk_DEAB",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 AF DE 6B is JSR $DEAF; RTL. Bank02_FarCall_DEAB at $02:C515 reaches it with JSL $09:DEAB.",
+      "evidence": [
+        "JSL $09:DEAB in Bank02_FarCall_DEAB",
+        "Entry bytes: 20 AF DE 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $DEAB-$DEAE, ends RTL; the target $DEAF starts at the next byte; next entry Bank09_Routine_DEAF starts at $DEAF"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDEAF",
+      "kind": "function",
+      "name": "Bank09_Routine_DEAF",
+      "mf": 0,
+      "xf": 0,
+      "window": 81,
+      "note": "81-byte body, 48 instructions, shared PHD/PHP/REP #$20 prologue, calls $D05A, $D0BC, 6 indexed stores (STZ !$0x0,X; STA !$0x5,X), ends RTS at $DEFF. Reached by JSR $DEAF from Bank09_Thunk_DEAB.",
+      "evidence": [
+        "JSR $09:DEAF in Bank09_Thunk_DEAB",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF and XF are inert at entry: all four modes decode the same 48 instructions, ending RTS at $DF00",
+        "Body $DEAF-$DEFF; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_DF00 starts at $DF00"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xDF00",
       "kind": "function",
       "name": "Bank09_Thunk_DF00",
@@ -9662,6 +11705,22 @@
     },
     {
       "bank": 9,
+      "address": "0xDFF2",
+      "kind": "function",
+      "name": "Bank09_Thunk_DFF2",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 F6 DF 6B is JSR $DFF6; RTL. Bank02_FarCall_DFF2 at $02:C529 reaches it with JSL $09:DFF2.",
+      "evidence": [
+        "JSL $09:DFF2 in Bank02_FarCall_DFF2",
+        "Entry bytes: 20 F6 DF 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $DFF2-$DFF5, ends RTL; the target $DFF6 starts at the next byte; next entry Bank09_Routine_DFF6 starts at $DFF6"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xDFF6",
       "kind": "function",
       "name": "Bank09_Routine_DFF6",
@@ -9674,6 +11733,38 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $DFF6-$E01B, 38 bytes, ends RTS; next indexed routine Bank09_Routine_E128 starts at 0xE128"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE071",
+      "kind": "function",
+      "name": "Bank09_Thunk_E071",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 75 E0 6B is JSR $E075; RTL. Bank02_FarCall_E071 at $02:C533 reaches it with JSL $09:E071.",
+      "evidence": [
+        "JSL $09:E071 in Bank02_FarCall_E071",
+        "Entry bytes: 20 75 E0 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $E071-$E074, ends RTL; the target $E075 starts at the next byte; next entry Bank09_Routine_E075 starts at $E075"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE075",
+      "kind": "function",
+      "name": "Bank09_Routine_E075",
+      "mf": 0,
+      "xf": 0,
+      "window": 45,
+      "note": "45-byte body, 28 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:8182, $02:C785, ends RTS at $E0A1. Reached by JSR $E075 from Bank09_Thunk_E071.",
+      "evidence": [
+        "JSR $09:E075 in Bank09_Thunk_E071",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 28 instructions with no BRK/COP to RTS at $E0A2, while XF=1 instead ends BRL at $E08F after 19 instructions",
+        "Body $E075-$E0A1; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Routine_E128 starts at $E128"
       ]
     },
     {
@@ -9691,6 +11782,38 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $E128-$E143, 28 bytes, ends RTS; next indexed routine Bank09_Routine_E540 starts at 0xE540"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE406",
+      "kind": "function",
+      "name": "Bank09_Thunk_E406",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 0A E4 6B is JSR $E40A; RTL. Bank02_FarCall_E406 at $02:C542 reaches it with JSL $09:E406.",
+      "evidence": [
+        "JSL $09:E406 in Bank02_FarCall_E406",
+        "Entry bytes: 20 0A E4 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $E406-$E409, ends RTL; the target $E40A starts at the next byte; next entry Bank09_Routine_E40A starts at $E40A"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE40A",
+      "kind": "function",
+      "name": "Bank09_Routine_E40A",
+      "mf": 0,
+      "xf": 0,
+      "window": 114,
+      "note": "114-byte body, 62 instructions, shared PHD/PHP/REP #$20 prologue, calls $E0C4, $E3DD, $E323, 4 indexed stores (STA !$0x12,X; STA !$0x1e,X), ends RTS at $E47B. Reached by JSR $E40A from Bank09_Thunk_E406.",
+      "evidence": [
+        "JSR $09:E40A in Bank09_Thunk_E406",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 62 instructions with no BRK/COP to RTS at $E47C, while XF=1 desyncs on a BRK after 31 instructions",
+        "Body $E40A-$E47B; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Routine_E540 starts at $E540"
       ]
     },
     {
@@ -9928,6 +12051,38 @@
     },
     {
       "bank": 9,
+      "address": "0xEF4E",
+      "kind": "function",
+      "name": "Bank09_Thunk_EF4E",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 52 EF 6B is JSR $EF52; RTL. Bank02_FarCall_EF4E at $02:FF84 reaches it with JSL $09:EF4E.",
+      "evidence": [
+        "JSL $09:EF4E in Bank02_FarCall_EF4E",
+        "Entry bytes: 20 52 EF 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $EF4E-$EF51, ends RTL; the target $EF52 starts at the next byte; next entry Bank09_Routine_EF52 starts at $EF52"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEF52",
+      "kind": "function",
+      "name": "Bank09_Routine_EF52",
+      "mf": 0,
+      "xf": 0,
+      "window": 80,
+      "note": "80-byte body, 43 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:C785, 1 indexed store (STA !$0xc,X), ends RTS at $EFA1. Reached by JSR $EF52 from Bank09_Thunk_EF4E.",
+      "evidence": [
+        "JSR $09:EF52 in Bank09_Thunk_EF4E",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: it decodes 43 instructions with no BRK/COP to RTS at $EFA2, while XF=1 instead ends RTS at $EF6E after 20 instructions",
+        "Body $EF52-$EFA1; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_EFD4 starts at $EFD4"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xEFD4",
       "kind": "function",
       "name": "Bank09_Thunk_EFD4",
@@ -9988,6 +12143,38 @@
     },
     {
       "bank": 9,
+      "address": "0xF3C2",
+      "kind": "function",
+      "name": "Bank09_Thunk_F3C2",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 C6 F3 6B is JSR $F3C6; RTL. Bank02_FarCall_F3C2 at $02:FF93 reaches it with JSL $09:F3C2.",
+      "evidence": [
+        "JSL $09:F3C2 in Bank02_FarCall_F3C2",
+        "Entry bytes: 20 C6 F3 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $F3C2-$F3C5, ends RTL; the target $F3C6 starts at the next byte; next entry Bank09_Routine_F3C6 starts at $F3C6"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF3C6",
+      "kind": "function",
+      "name": "Bank09_Routine_F3C6",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "28-byte body, 25 instructions, shared PHD/PHP/REP #$20 prologue, calls $F030, $F33A, ends RTS at $F3E8. Reached by JSR $F3C6 from Bank09_Thunk_F3C2.",
+      "evidence": [
+        "JSR $09:F3C6 in Bank09_Thunk_F3C2",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF and XF are inert at entry: all four modes decode the same 20 instructions, ending BRA at $F3E2",
+        "Body $F3C6-$F3E1; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_F3E9 starts at $F3E9"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xF3E9",
       "kind": "function",
       "name": "Bank09_Thunk_F3E9",
@@ -10018,6 +12205,38 @@
     },
     {
       "bank": 9,
+      "address": "0xF40C",
+      "kind": "function",
+      "name": "Bank09_Thunk_F40C",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 10 F4 6B is JSR $F410; RTL. Bank02_FarCall_F40C at $02:FF9D reaches it with JSL $09:F40C.",
+      "evidence": [
+        "JSL $09:F40C in Bank02_FarCall_F40C",
+        "Entry bytes: 20 10 F4 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $F40C-$F40F, ends RTL; the target $F410 starts at the next byte; next entry Bank09_Routine_F410 starts at $F410"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF410",
+      "kind": "function",
+      "name": "Bank09_Routine_F410",
+      "mf": 0,
+      "xf": 0,
+      "window": 26,
+      "note": "26-byte body, 21 instructions, shared PHD/PHP/REP #$20 prologue, no calls out, ends RTS at $F429. Reached by JSR $F410 from Bank09_Thunk_F40C.",
+      "evidence": [
+        "JSR $09:F410 in Bank09_Thunk_F40C",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF and XF are inert at entry: all four modes decode the same 21 instructions, ending RTS at $F42A",
+        "Body $F410-$F429; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_F42A starts at $F42A"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xF42A",
       "kind": "function",
       "name": "Bank09_Thunk_F42A",
@@ -10044,6 +12263,38 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $F42E-$F448, 27 bytes, ends RTS; next indexed routine Bank09_Thunk_F492 starts at 0xF492"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF449",
+      "kind": "function",
+      "name": "Bank09_Thunk_F449",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 4D F4 6B is JSR $F44D; RTL. Bank02_FarCall_F449 at $02:FFA7 reaches it with JSL $09:F449.",
+      "evidence": [
+        "JSL $09:F449 in Bank02_FarCall_F449",
+        "Entry bytes: 20 4D F4 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $F449-$F44C, ends RTL; the target $F44D starts at the next byte; next entry Bank09_Routine_F44D starts at $F44D"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF44D",
+      "kind": "function",
+      "name": "Bank09_Routine_F44D",
+      "mf": 0,
+      "xf": 0,
+      "window": 35,
+      "note": "35-byte body, 25 instructions, shared PHD/PHP/REP #$20 prologue, no calls out, ends RTS at $F46F. Reached by JSR $F44D from Bank09_Thunk_F449.",
+      "evidence": [
+        "JSR $09:F44D in Bank09_Thunk_F449",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF and XF are inert at entry: all four modes decode the same 25 instructions, ending RTS at $F470",
+        "Body $F44D-$F46F; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_F492 starts at $F492"
       ]
     },
     {
@@ -10166,197 +12417,6 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $F540-$F55C, 29 bytes, ends RTS"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xDDC1",
-      "kind": "function",
-      "name": "EventExecute_Dispatch",
-      "mf": 1,
-      "xf": 0,
-      "window": 40,
-      "note": "Second dispatch: reads the same command byte, masks the opcode with $1F, shifts it once and jumps through the table at $E018. Opcodes $00 and $0A jump here after they set $1649/$164B/$164C.",
-      "evidence": [
-        "Bytes A7 6F / 29 1F / 0A / 85 1C / 64 1D / A6 1C / 7C 18 E0",
-        "Table $E018 entries: $E17D, $E18F, $E223, $E274, $E291, $E2AE, $E2CA, $E2E6, $E307, $E323",
-        "Targets of JMP $DDC1 in $DF02 (opcode $00) and $DEBA (opcode $0A)"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xDDE9",
-      "kind": "function",
-      "name": "EventOp_0B_MirrorLowToHigh",
-      "mf": 1,
-      "xf": 0,
-      "window": 41,
-      "note": "Opcode $0B. Copies 128 bytes from $7F0000+operand to $7F0080+operand, then re-enters the step routine.",
-      "evidence": [
-        "Table $DDCF slot 11 holds $DDE9",
-        "Bytes A9 00 85 22 / BF 00 00 7F / 9F 80 00 7F loop over X",
-        "Ends JMP $DDA2 at $DE0F"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xDE12",
-      "kind": "function",
-      "name": "EventOp_0C_MirrorHighToLow",
-      "mf": 1,
-      "xf": 0,
-      "window": 41,
-      "note": "Opcode $0C. Copies 128 bytes from $7F0080+operand to $7F0000+operand, then re-enters the step routine.",
-      "evidence": [
-        "Table $DDCF slot 12 holds $DE12",
-        "Bytes BF 80 00 7F / 9F 00 00 7F loop over X",
-        "Ends JMP $DDA2 at $DE38"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xDEBA",
-      "kind": "function",
-      "name": "EventOp_0A_CopyBlock",
-      "mf": 1,
-      "xf": 0,
-      "window": 72,
-      "note": "Opcode $0A. Reads a destination, sets $164B=$7F and $164C to the encoded operand count, then jumps to the execute dispatch at $DDC1.",
-      "evidence": [
-        "Table $DDCF slot 10 holds $DEBA",
-        "Bytes A9 00 8D 4D 16 / A7 6F / 2A 2A 2A 2A / 29 07 / 85 22 / C9 03 / 90 19 ...",
-        "Bytes A9 7F 8D 4B 16 / A5 22 8D 4C 16 / 4C C1 DD"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xDF4A",
-      "kind": "function",
-      "name": "EventOp_01_SetExecuteFlag",
-      "mf": 1,
-      "xf": 0,
-      "window": 8,
-      "note": "Opcode $01. Sets $164D=1 and jumps straight to the execute handler at $E17D, bypassing the $E018 table.",
-      "evidence": [
-        "Table $DDCF slot 1 holds $DF4A",
-        "Bytes A9 01 8D 4D 16 4C 7D E1"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xDF52",
-      "kind": "function",
-      "name": "EventOp_09_JumpScriptTable",
-      "mf": 1,
-      "xf": 0,
-      "window": 28,
-      "note": "Opcode $09. Reads a 16-bit index, loads a 16-bit target from $1D:1300+index and enters the push/jump path at $DF7C.",
-      "evidence": [
-        "Table $DDCF slot 9 holds $DF52",
-        "Bytes A9 13 85 23 / A9 1D 85 24 / C2 20 A7 22 85 22 E2 20 / 80 0E to $DF7C",
-        "Target $1D:13xx is the same page the opcode $07/$08 pointer uses"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xDF6E",
-      "kind": "function",
-      "name": "EventOp_05_CallScriptLocal",
-      "mf": 1,
-      "xf": 0,
-      "window": 61,
-      "note": "Opcode $05. Reads a 16-bit target, advances twice, pushes the current read pointer on the $1658 stack and jumps to the target. The intra-bank script call.",
-      "evidence": [
-        "Table $DDCF slot 5 holds $DF6E",
-        "Bytes 20 CE E4 / C2 20 A7 6F 85 22 E2 20 / 20 D5 E4, then the push block at $DF7C",
-        "Ends LDX $22 / STX $6F / JMP $DDA2 at $DFA4"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xDFAB",
-      "kind": "function",
-      "name": "EventOp_06_ReturnScript",
-      "mf": 1,
-      "xf": 0,
-      "window": 27,
-      "note": "Opcode $06. Pops the two-byte return address from $1658 into $6F and re-enters the step routine.",
-      "evidence": [
-        "Table $DDCF slot 6 holds $DFAB",
-        "Bytes 64 6B / AE 58 16 / CA / 86 69 / ... / 4C A2 DD"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xDFC6",
-      "kind": "function",
-      "name": "EventOp_02_JumpScript",
-      "mf": 1,
-      "xf": 0,
-      "window": 14,
-      "note": "Opcode $02. Reads a 16-bit pointer with REP #$20 / LDA [$6F], stores it in $6F and re-enters the step routine. The script GOTO.",
-      "evidence": [
-        "Table $DDCF slot 2 holds $DFC6",
-        "Bytes 20 CE E4 / C2 20 / A7 6F / 85 6F / E2 20 / 4C A2 DD"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xDFD4",
-      "kind": "function",
-      "name": "EventOp_03_CallScript",
-      "mf": 1,
-      "xf": 0,
-      "window": 51,
-      "note": "Opcode $03. Stores a 16-bit address at $16B3 and a bank byte at $16B5, builds 22 xx xx xx 60 at $16B2-$16B6 and JSRs it. The script CALL and the only opcode that reaches code outside the interpreter.",
-      "evidence": [
-        "Table $DDCF slot 3 holds $DFD4",
-        "Bytes 8D B3 16 / 8D B5 16 / A9 22 8D B2 16 / A9 60 8D B6 16 / 20 B2 16",
-        "Runtime: execution breakpoint on $16B2 hit 6 times in 600 battle frames"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xE00A",
-      "kind": "function",
-      "name": "EventOp_04_SetOperandBank",
-      "mf": 1,
-      "xf": 0,
-      "window": 14,
-      "note": "Opcode $04. Stores one byte in $1648, advances twice and re-enters the step routine. $1648 is the bank byte of the opcode $07/$08 pointer.",
-      "evidence": [
-        "Table $DDCF slot 4 holds $E00A",
-        "Bytes 20 CE E4 / A7 6F / 8D 48 16 / 20 CE E4 / 4C A2 DD"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xE42A",
-      "kind": "function",
-      "name": "EventOperand_Decode",
-      "mf": 1,
-      "xf": 0,
-      "window": 127,
-      "note": "Shared operand decoder called by the execute table entries. Reads the command byte, derives the operand count from bits 7-5, stages the address in $1651 and the bank or count in $1653, and returns; $E48F and the tail at $E499 handle the short forms.",
-      "evidence": [
-        "JSR $E42A in EventExecute_Entry_00",
-        "Bytes A7 6F / 20 CE E4 / 2A 2A 2A 2A / 29 07 / 85 22 / C9 05 / D0 03 / 4C B8 E4 / C9 06 / D0 03 / 4C A9 E4 / C9 07 / F0 50",
-        "Trace mode MF=1 XF=0: 60 instructions, body $E42A-$E4A8, ends RTS at $E4A8",
-        "Declared MF=1 (8-bit accumulator); MF=0 turns 29 07 85 into a 3-byte AND and invents a JSL at $E436"
-      ]
-    },
-    {
-      "bank": 0,
-      "address": "0xE17D",
-      "kind": "function",
-      "name": "EventExecute_Entry_00",
-      "mf": 1,
-      "xf": 0,
-      "window": 18,
-      "note": "Entry 0 of the $E018 execute table and the direct target of opcode $01. Moves the staged operand pointer at $1651 into $164E and $1653 into $1650, then jumps to the execute dispatch at $DDC1.",
-      "evidence": [
-        "Bytes 20 2A E4 / AE 51 16 / 8E 4E 16 / AD 53 16 / 8D 50 16 / 4C C1 DD",
-        "Target of JMP $E17D in EventOp_01_SetExecuteFlag"
       ]
     }
   ],
