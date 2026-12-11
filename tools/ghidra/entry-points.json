@@ -7913,11 +7913,12 @@
       "name": "Bank02_Routine_C459",
       "mf": 0,
       "xf": 0,
-      "window": 48,
+      "window": 68,
       "note": "PHD/PHP/REP #$20 prologue that sets D from its own stack and DBR=$00, then stores $01 and masks the result into $02. Sets its own widths.",
       "evidence": [
         "JSR $C459 at $02:C455",
-        "Entry bytes: 0B 08 C2 20 8B 48 3B 5B"
+        "Entry bytes: 0B 08 C2 20 8B 48 3B 5B",
+        "Window repaired to $C459-$C49C: the tail continues past the branch the probe stopped on"
       ]
     },
     {
@@ -10786,30 +10787,32 @@
       "bank": 9,
       "address": "0xC037",
       "kind": "function",
-      "name": "Bank09_Routine_C037",
+      "name": "Bank09_TileRowUpload_819C",
       "mf": 0,
       "xf": 0,
       "window": 79,
-      "note": "79-byte body, 46 instructions, shared PHD/PHP/REP #$20 prologue, calls $DE8C, $DE0D, $EED4, $DEAF, ends RTS at $C085.",
+      "note": "Tile-row upload, channel $819C. Takes the row index from the high byte of the argument, computes a 32-byte row source at $7F:A000 + row*$20 (a 1 KiB page of 32-byte rows), and queues a type-1 32-byte entry through $DE0D; the previous handle is committed with $DE8C first and the new handle is kept at $7F:819C, so $C037/$C086 double-buffer two rows. Called by the record dispatcher at $C6CA, which passes word 0 of a $1E:BDE8 entry.",
       "evidence": [
         "JSR $09:C037 in FUN_000XC6F0 at $09:0XC6F0",
         "Entry bytes: 0B 08 C2 20 48 3B",
-        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $C037-$C085 decodes at that width to 46 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_C086 starts at $C086"
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $C037-$C085 decodes at that width to 46 instructions with no BRK/COP, ending RTS; next entry Bank09_TileRowUpload_819A starts at $C086",
+        "Renamed from Bank09_TileRowUpload_819C after the behavioural pass"
       ]
     },
     {
       "bank": 9,
       "address": "0xC086",
       "kind": "function",
-      "name": "Bank09_Routine_C086",
+      "name": "Bank09_TileRowUpload_819A",
       "mf": 0,
       "xf": 0,
       "window": 79,
-      "note": "79-byte body, 46 instructions, shared PHD/PHP/REP #$20 prologue, calls $DE8C, $DE0D, $EED4, $DEAF, ends RTS at $C0D4.",
+      "note": "Tile-row upload, channel $819A. Identical to $C037 except that the live handle is $7F:819A, so the two routines queue alternate rows of the $7F:A000 page. Called by $C5F7 with the argument at $09,S; $C5F7 is a sibling of the $C6CA record dispatcher, which is why the twins share a callee set.",
       "evidence": [
         "JSR $09:C086 in FUN_000XC622 at $09:0XC622",
         "Entry bytes: 0B 08 C2 20 48 3B",
-        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $C086-$C0D4 decodes at that width to 46 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_C115 starts at $C115"
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $C086-$C0D4 decodes at that width to 46 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_C115 starts at $C115",
+        "Renamed from Bank09_TileRowUpload_819A after the behavioural pass"
       ]
     },
     {
@@ -11068,15 +11071,16 @@
       "bank": 9,
       "address": "0xCBE1",
       "kind": "function",
-      "name": "Bank09_Routine_CBE1",
+      "name": "Bank09_TextWindowRender_81C6",
       "mf": 0,
       "xf": 0,
       "window": 292,
-      "note": "292-byte body, 158 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:C7A6, $02:C7C7, $CB70, $02:C785, ends RTS at $CD04.",
+      "note": "Text-window renderer for the 32-column tile buffer at $7F:81C6. Argument bits 6-7 select the 0x180-tile (12-row) buffer at $81C6 or the 0x140-tile (10-row) buffer at $8346; X is a buffer pointer that comes back advanced. The string is measured with the bank-2 scan helpers $C7A6 (find $00) and $C7C7 (find the next non-$00) and runs are filled through $C785. Caller $CDA2 turns the returned offset into a VRAM byte address with the Mode-7 multiplier ($211B/$211C, product at $2134), base $0800 or $6C00.",
       "evidence": [
         "JSR $09:CBE1 in FUN_000XCDCB at $09:0XCDCB",
         "Entry bytes: 0B 08 C2 20 48 3B",
-        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $CBE1-$CD04 decodes at that width to 158 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_CD05 starts at $CD05"
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $CBE1-$CD04 decodes at that width to 158 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_CD05 starts at $CD05",
+        "Renamed from Bank09_TextWindowRender_81C6 after the behavioural pass"
       ]
     },
     {
@@ -11117,13 +11121,14 @@
       "name": "Bank09_Routine_CDA2",
       "mf": 0,
       "xf": 0,
-      "window": 41,
+      "window": 130,
       "note": "41-byte body, 65 instructions, shared PHD/PHP/REP #$20 prologue, calls $CD05, $CBE1, ends BRK at $CE1E. Reached by JSR $CDA2 from Bank09_Thunk_CD9E.",
       "evidence": [
         "JSR $09:CDA2 in Bank09_Thunk_CD9E",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: it decodes 25 instructions with no BRK/COP to BRA at $CDCB, while XF=1 desyncs on a BRK after 22 instructions",
-        "Body $CDA2-$CDCA; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Routine_CE24 starts at $CE24"
+        "Body $CDA2-$CDCA; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Routine_CE24 starts at $CE24",
+        "Window repaired to $CDA2-$CE23: the eight-byte PHP/PLP tail from $CE1A is decoded as BRK by Ghidra because it does not follow PLP; the raw bytes are TSC/CLC/ADC #$0003/TCS/PLA/PLP/PLD/RTS"
       ]
     },
     {
@@ -11195,13 +11200,14 @@
       "name": "Bank09_Routine_CEC5",
       "mf": 0,
       "xf": 0,
-      "window": 37,
+      "window": 252,
       "note": "37-byte body, 138 instructions, shared PHD/PHP/REP #$20 prologue, calls $CE24, $02:C7C7, $02:C7A6, $D05A and 1 more, 5 indexed stores (STA !$0x4,X; STA !$0x0,X), ends RTS at $CFC0. Reached by JSR $CEC5 from Bank09_Thunk_CEC1.",
       "evidence": [
         "JSR $09:CEC5 in Bank09_Thunk_CEC1",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: it decodes 23 instructions with no BRK/COP to JMP at $CEEA, while XF=1 desyncs on a BRK after 23 instructions",
-        "Body $CEC5-$CEE9; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_CFC1 starts at $CFC1"
+        "Body $CEC5-$CEE9; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_CFC1 starts at $CFC1",
+        "Window repaired to $CEC5-$CFC0: same PHP/PLP tail: the raw bytes end PLA/PLP/PLD/RTS at $CFC0"
       ]
     },
     {
@@ -11648,11 +11654,12 @@
       "name": "Bank09_Routine_DC19",
       "mf": 0,
       "xf": 0,
-      "window": 48,
+      "window": 88,
       "note": "PHD/PHP/REP #$20 prologue that sets D from its own stack (TSC / INC A / INC A / TCD), switches DBR to $7F, then branches on $81F0 and $8020. MF is set explicitly; no instruction boundary depends on XF.",
       "evidence": [
         "JSR $DC19 at $09:DC15",
-        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A"
+        "Entry bytes: 0B 08 C2 20 48 3B 1A 1A",
+        "Window repaired to $DC19-$DC70: the tail past the probe stop ends PLA/PLP/PLD/RTS at $DC70"
       ]
     },
     {
@@ -12220,12 +12227,13 @@
       "name": "Bank09_Routine_E7AD",
       "mf": 0,
       "xf": 0,
-      "window": 48,
+      "window": 107,
       "note": "Same prologue shape as $DC19, but it trims the stack by 2 before TCD/TCS, stores X in $02, calls $02:C455 and increments $8028. MF is set explicitly; no instruction boundary depends on XF.",
       "evidence": [
         "JSR $E7AD at $09:E7A9",
         "Entry bytes: 0B 08 C2 20 48 3B 38 E9",
-        "JSL $02:C455 at $09:E7C6 is the next cross-bank edge"
+        "JSL $02:C455 at $09:E7C6 is the next cross-bank edge",
+        "Window repaired to $E7AD-$E817: the tail past the probe stop ends PLA/PLP/PLD/RTS at $E817"
       ]
     },
     {
@@ -12602,13 +12610,14 @@
       "name": "Bank09_Routine_F3C6",
       "mf": 0,
       "xf": 0,
-      "window": 28,
+      "window": 35,
       "note": "28-byte body, 25 instructions, shared PHD/PHP/REP #$20 prologue, calls $F030, $F33A, ends RTS at $F3E8. Reached by JSR $F3C6 from Bank09_Thunk_F3C2.",
       "evidence": [
         "JSR $09:F3C6 in Bank09_Thunk_F3C2",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF and XF are inert at entry: all four modes decode the same 20 instructions, ending BRA at $F3E2",
-        "Body $F3C6-$F3E1; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_F3E9 starts at $F3E9"
+        "Body $F3C6-$F3E1; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_F3E9 starts at $F3E9",
+        "Window repaired to $F3C6-$F3E8: the probe stopped on a BRA that skips one call; the body ends PLA/PLP/PLD/RTS at $F3E8"
       ]
     },
     {

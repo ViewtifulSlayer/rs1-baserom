@@ -1905,6 +1905,29 @@ edges already showed MF is inert across this bank, so the mode is corroborated r
 assumed. They sit in five runs - `$C037-$C154`, `$C5AF-$C6BD`, `$CB70-$CD9D`, `$DAC6-$DB53`
 and `$E0C4-$F3C1` - and every window stops at the next entry.
 
+Three of them now carry behavioural names. `$C037` and `$C086` are
+`Bank09_TileRowUpload_819C` and `Bank09_TileRowUpload_819A`: both take a row index from the
+high byte of the argument, compute a 32-byte source at `$7F:A000 + row*$20` (a 1 KiB page of
+32-byte rows), commit the previous transfer handle with `$DE8C`, queue a type-1 32-byte entry
+through `$DE0D` and keep the new handle at `$7F:819C` and `$7F:819A` respectively, so the pair
+double-buffers two rows. `$CBE1` is `Bank09_TextWindowRender_81C6`: it works in the 32-column
+tile buffer at `$7F:81C6`, uses argument bits 6-7 to pick the 0x180-tile (12-row) buffer at
+`$81C6` or the 0x140-tile (10-row) buffer at `$8346`, measures the string with the bank-2 scan
+helpers `$C7A6`/`$C7C7` and fills runs through `$C785`. Its caller `$CDA2` converts the returned
+offset into a VRAM byte address with the Mode-7 multiplier (`$211B`/`$211C`, product at `$2134`),
+base `$0800` or `$6C00`, which is what ties the buffer contents to the PPU.
+
+The same pass caught six truncated windows. `ProbeModes4` stops at a branch, and `$CDA2`,
+`$CEC5`, `$DC19`, `$E7AD`, `$F3C6` and bank 2's `$C459` continue past it, usually into the
+`PHP` ... `PLP`/`PLD`/`RTS` frame restore that Ghidra decodes as a `BRK` because it does not
+follow `PLP`. All six windows now cover the true extent and none touches a neighbour. `$CDA2`
+still analyses only to `$CE1F` for that reason; the raw bytes from `$CE1A` are
+`TSC/CLC/ADC #$0003/TCS/PLA/PLP/PLD/RTS`, ending `$CE23`.
+
+One unclaimed stretch is recorded as a lead: `$E818-$E938` sits between `Bank09_Routine_E7AD`
+and `Bank09_Thunk_E939`, starts with `20 1C E8` (`JSR $E81C`) and no entry or analysed function
+covers it.
+
 The index is now 824 routines (814 confirmed), 1,505 call sites and 0 unresolved, up from 750
 routines, 1,375 call sites and 21 unresolved. Bank 2 has 201 entry points and bank 9 has 136,
 with no unresolved edge and no anonymous body in either bank.
