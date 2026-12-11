@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "target": "en",
   "strategy": "bank-partition",
-  "description": "Full 32 KB bank partition for the expanded English ROM. Only the header and vector table are mapped.",
+  "description": "Full 32 KB bank partition for the expanded English ROM. The header, the vector table and three confirmed data tables are mapped; every other byte is declared unmapped.",
   "regions": [
     {
       "id": "snes_header",
@@ -26,6 +26,45 @@
       "note": "Native and emulation interrupt vectors.",
       "evidence": [
         "https://en.wikibooks.org/wiki/Super_NES_Programming/SNES_memory_map"
+      ]
+    },
+    {
+      "id": "en_item_technique_names",
+      "kind": "text",
+      "start": "0x108000",
+      "end": "0x109F80",
+      "status": "mapped",
+      "tier": 1,
+      "note": "504-slot shared item and technique name table, 16 bytes per record, codec ddst-latin. 471 slots are non-empty.",
+      "evidence": [
+        "db-en/text.json family en-item-technique-names; 504 x 16 B, 471 non-empty, 11 full records.",
+        "Round-trips byte-identically under `node src/cli.mjs text verify --target=all --write`."
+      ]
+    },
+    {
+      "id": "en_monster_names",
+      "kind": "text",
+      "start": "0x10A400",
+      "end": "0x10B000",
+      "status": "mapped",
+      "tier": 1,
+      "note": "192-slot monster name table, 16 bytes per record, codec ddst-latin. All 192 slots are non-empty.",
+      "evidence": [
+        "db-en/text.json family en-monster-names; 192 x 16 B, 3 full records, round-trips byte-identically.",
+        "The table aligns slot for slot with the JP monster family at 0x0E6340."
+      ]
+    },
+    {
+      "id": "en_character_table",
+      "kind": "table",
+      "start": "0x0F2208",
+      "end": "0x0F3108",
+      "status": "mapped",
+      "tier": 1,
+      "note": "60-slot character record table, 64 bytes per record, at the same offset and stride as the JP table. The next table begins at 0x0F3108.",
+      "evidence": [
+        "db-en/character-locator.json resolves to 0x0F2208 at stride 64 with the same layout as JP.",
+        "JP bank 30 (file 0x0F0000-0x0F7FFF) is byte-identical between the two targets, so the JP confirmation transfers."
       ]
     }
   ],

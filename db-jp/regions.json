@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "target": "jp",
   "strategy": "bank-partition",
-  "description": "Full 32 KB bank partition. Only the SNES header and vector table are mapped; every other byte is declared unmapped until a source confirms its contents.",
+  "description": "Full 32 KB bank partition. The SNES header, the vector table and four confirmed data tables are mapped; every other byte is declared unmapped until a source confirms its contents.",
   "regions": [
     {
       "id": "snes_header",
@@ -26,6 +26,58 @@
       "note": "Native and emulation interrupt vectors.",
       "evidence": [
         "https://en.wikibooks.org/wiki/Super_NES_Programming/SNES_memory_map"
+      ]
+    },
+    {
+      "id": "jp_item_technique_names",
+      "kind": "text",
+      "start": "0x0E4A20",
+      "end": "0x0E5DD0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "504-slot shared item and technique name table, 10 bytes per record, codec rs1-kana-kanji. Slots 0xCA and above hold locations; 471 slots are non-empty.",
+      "evidence": [
+        "db-jp/text.json family jp-item-technique-names; 504 x 10 B, 471 non-empty, 20 full records.",
+        "db-jp/item-technique-names.json decodes slot for slot against the EN 504-slot table and round-trips byte-identically under `node src/cli.mjs text verify --target=all --write`."
+      ]
+    },
+    {
+      "id": "jp_monster_names",
+      "kind": "text",
+      "start": "0x0E6340",
+      "end": "0x0E6AC0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "192-slot monster name table, 10 bytes per record, codec rs1-kana-kanji. All 192 slots are non-empty.",
+      "evidence": [
+        "db-jp/text.json family jp-monster-names; 192 x 10 B, all slots round-trip byte-identically.",
+        "The table aligns slot for slot with the EN 192 x 16 B monster family at 0x10A400."
+      ]
+    },
+    {
+      "id": "jp_town_blocks",
+      "kind": "text",
+      "start": "0xC8040",
+      "end": "0xC85E0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Map-overlay text pool: 16 map pointers at 0xC8040, 65 16-byte town blocks at 0xC80D0-0xC85DF, and the 42 five-byte country/town-symbol records at 0xC8060. The families interleave, so one region covers them; codec rs1-town.",
+      "evidence": [
+        "db-jp/text.json family jp-town-blocks and countryTownSymbols; 16 map pointers, 65 blocks, 42 symbol records.",
+        "`node src/cli.mjs dump --target=jp` prints all 65 blocks with 0 residual VRAM tile tokens; map pointers resolve to 0xC0000 + pointer in CPU bank $19."
+      ]
+    },
+    {
+      "id": "jp_character_table",
+      "kind": "table",
+      "start": "0x0F2208",
+      "end": "0x0F3108",
+      "status": "mapped",
+      "tier": 1,
+      "note": "60-slot character record table, 64 bytes per record, HP at +1, defense at +58, weight at +59. The next table begins at 0x0F3108.",
+      "evidence": [
+        "db-jp/character-locator.json status confirmed; HP at +1 matched against 25 documented values and the record layout checked against four class and stat rows.",
+        "`node src/cli.mjs characters dump --target=jp` enumerates all 60 slots, including the blank templates."
       ]
     }
   ],
