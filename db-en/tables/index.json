@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "target": "en",
-  "description": "Registry of known EN tables. Only the tables whose EN shape is established are registered. Both the town-block and country/town-symbol families keep the JP pointer tables and are registered here; the EN country labels themselves remain unresolved.",
+  "description": "Registry of known EN tables. Only the tables whose EN shape is established are registered. Both the town-block and country/town-symbol families keep the JP pointer tables and are registered here; the EN country labels decode from the live label pages.",
   "entries": [
     {
       "id": "character-table",
@@ -92,7 +92,7 @@
       "notes": [
         "All 16 pointer words and all 35 town-symbol records are byte-identical to JP; only the 7 country records changed.",
         "The 7 country records changed in character count and OAM base, with three also moving tile H; the English labels are shorter or longer, but no record left its slot.",
-        "Country label glyphs are unresolved: a record stores only a count and an OAM page base, and no EN VRAM capture exists. The 35 JP town-symbol identities transfer unchanged."
+        "The 7 country labels decode as Bafal (maps 0/1), Frontier, Kjaraht, Knights Dominion, Valhalland and Rosalia; the record count is 8x16 cells, not letters. The 35 JP town-symbol identities transfer unchanged."
       ]
     }
   ]

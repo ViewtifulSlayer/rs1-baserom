@@ -1,6 +1,6 @@
 # RS1 Baserom Runbook
 
-Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and six proven text families (JP monster, item and town; EN monster, item and town). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json` with its seven country labels and all 35 town-symbol identities decoded; `db-en/text.json` records the same 42 records with the 35 identities transferred and the seven English country labels unresolved. The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
+Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and six proven text families (JP monster, item and town; EN monster, item and town). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json` with its seven country labels and all 35 town-symbol identities decoded; `db-en/text.json` records the same 42 records with the 35 identities transferred and the seven English country labels decoded as Bafal, Frontier, Kjaraht, Knights Dominion, Valhalland and Rosalia. The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
 
 This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
 
@@ -191,7 +191,7 @@ rows (gold confirmed by the EN endgame save, the other 13 observed transfers), 5
 and a 349-routine code index transferred from JP for the byte-identical banks (2, 4, 9, 18). The
 EN town-block family is located at the JP pointer table and block offsets; the country/town-symbol
 family sits at the identical 16-pointer table, with all 35 symbol records byte-identical and the
-seven English country labels unresolved. Both are registered as tables.
+seven English country labels decoded from the live label pages. Both are registered as tables.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
 far broader than anything in this repo, but its rows carry no per-fact evidence status and
@@ -499,12 +499,39 @@ the seven country records changed, and only in character count, tile H and ObjNa
 | 15 | `FE06080820` | `FE0508081A` | -1 | 0 | -6 |
 
 Maps 0 and 1 still share one byte-identical record. The EN character counts are
-4, 4, 6, 6, 12, 7 and 5, so the patch did not simply shorten the labels: map 11 gained
-five characters. The glyphs live in the patch's font pages at `0x100 + ObjName`, and
-no EN VRAM capture exists to name them, so `db-en/text.json` records each country
-`text` as `null` and marks `countryLabelDecode.status` `unresolved`; the `glyphPage`
-value is still checked as `0x100 + ObjName`. Do not copy the JP labels into the EN
-rows, and do not use the EN world-map labels from the atlas below as substitutes.
+4, 4, 6, 6, 12, 7 and 5, but they count 8x16 cells, not letters: the EN Latin glyphs
+are proportional. `Bafal` is 5 letters in 4 cells and `Valhalland` is 10 in 7, while
+`Knights Dominion` fills its 12 cells.
+
+The labels decode from the live label pages. A country record points at page
+`0x100 + ObjName`; the page draws N 8x8 tiles on the top row and N on the bottom row,
+with OBJ base `0x8000`, so page `0x124` starts at VRAM `0xA480`. OAM attribute bit 0
+supplies tile bit 8 (the map-0 label uses OAM tiles `0x24`-`0x2B`). Rendering each page
+from a live EN Bafal world-map state gives:
+
+| Map | Page | Cells | Label |
+|---|---:|---:|---|
+| 0, 1 | `0x124` | 4 | Bafal |
+| 8 | `0x12C` | 6 | Frontier |
+| 9 | `0x10E` | 6 | Kjaraht |
+| 11 | `0x138` | 12 | Knights Dominion |
+| 12 | `0x100` | 7 | Valhalland |
+| 15 | `0x11A` | 5 | Rosalia |
+
+The same six pages are byte-identical in the Frontier state, whose OAM uses page
+`0x12C` for the map-8 label, which pins the ObjName mapping. The English labels are
+the region names, not translations of the JP kingdom labels: map 0 is `Bafal`, not
+`エスタミル`, and map 12 is `Valhalland`, not `サラマンダー王国`. The spelling also
+matches the 504-slot location names (`Valhalland`, `Rosalia`, `Frontier`, `Kjaraht`,
+`Knights Dominion`, `Bafal Empire`).
+
+The source is `artifacts/rs1-en-bafal-vram-20261211.bin` (SHA-256
+`a6528ae8d107cf908d87e966563e3a955d6309bc3349d049c60fd64bfe3cc5fc`) from state
+`artifacts/rs1-en-map-bafal-20261208.mss` (frame 74778); the proof render is
+`artifacts/rs1-en-country-label-proof-20261211.png` (SHA-256
+`5e329af97db9d8cd22f15a93a69a9c9cc9d1a85a95487313c98ac48a031044c3`).
+`countryLabelDecode.status` is `decoded`, and each of the seven EN country records
+carries its `text`.
 
 The EN walk is pinned by `romProof`: the 32-byte pointer table hashes to
 `4d837108cf2394167019c3d9a42b35989cc6e9f57738f0cc443e83bee59771a6` and the 210 bytes

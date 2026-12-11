@@ -894,7 +894,7 @@
     "label": "Country and town symbols",
     "kind": "country-town-symbols",
     "status": "located",
-    "semantics": "16 map pointers to 5-byte country and town-symbol records; 7 country records and 35 town symbols; the 35 symbol records are byte-identical to JP, the 7 country records were relabelled and their labels are not decoded",
+    "semantics": "16 map pointers to 5-byte country and town-symbol records; 7 country records and 35 town symbols; the 35 symbol records are byte-identical to JP, and the 7 English country labels decode as Bafal, Frontier, Kjaraht, Knights Dominion, Valhalland and Rosalia",
     "offset": 819296,
     "offsetHex": "0xC8060",
     "stride": 5,
@@ -1159,7 +1159,7 @@
         "tileV": 9,
         "objName": 36,
         "glyphPage": 292,
-        "text": null
+        "text": "Bafal"
       },
       {
         "map": 1,
@@ -1217,7 +1217,7 @@
         "tileV": 9,
         "objName": 36,
         "glyphPage": 292,
-        "text": null
+        "text": "Bafal"
       },
       {
         "map": 3,
@@ -1387,7 +1387,7 @@
         "tileV": 12,
         "objName": 44,
         "glyphPage": 300,
-        "text": null
+        "text": "Frontier"
       },
       {
         "map": 9,
@@ -1459,7 +1459,7 @@
         "tileV": 8,
         "objName": 14,
         "glyphPage": 270,
-        "text": null
+        "text": "Kjaraht"
       },
       {
         "map": 11,
@@ -1559,7 +1559,7 @@
         "tileV": 12,
         "objName": 56,
         "glyphPage": 312,
-        "text": null
+        "text": "Knights Dominion"
       },
       {
         "map": 12,
@@ -1575,7 +1575,7 @@
         "tileV": 13,
         "objName": 0,
         "glyphPage": 256,
-        "text": null
+        "text": "Valhalland"
       },
       {
         "map": 13,
@@ -1717,15 +1717,25 @@
         "tileV": 8,
         "objName": 26,
         "glyphPage": 282,
-        "text": null
+        "text": "Rosalia"
       }
     ],
     "countryLabelDecode": {
-      "status": "unresolved",
-      "reason": "The 5-byte country record stores only a character count and an OAM tile base; the glyphs live in the EN font pages, and no EN VRAM capture exists to name them.",
+      "status": "decoded",
+      "method": "Rendered the 8x16 OAM label page for each country record from a live EN world-map VRAM dump and read the glyph strips.",
+      "source": "artifacts/rs1-en-bafal-vram-20261211.bin",
+      "sourceSha256": "a6528ae8d107cf908d87e966563e3a955d6309bc3349d049c60fd64bfe3cc5fc",
+      "state": "artifacts/rs1-en-map-bafal-20261208.mss",
+      "stateFrame": 74778,
+      "screenshot": "artifacts/rs1-en-map-bafal-20261208.png",
+      "screenshotSha256": "cff336ce82459568f9529a12308a0eb64cdd3cef88a8b3e33f26fa584e0b1064",
+      "layout": "8x16 OAM text: N 8x8 tiles in the top row and N in the bottom row at OBJ base 0x8000, page 0x100 + ObjName; OAM attribute bit 0 supplies tile bit 8. The Latin glyphs are proportional, so charCount counts 8x16 cells, not letters.",
+      "render": "artifacts/rs1-en-country-label-proof-20261211.png",
+      "renderSha256": "5e329af97db9d8cd22f15a93a69a9c9cc9d1a85a95487313c98ac48a031044c3",
       "recordLabels": 7,
       "uniqueLabels": 6,
-      "jpCounterpart": "db-jp/text.json#countryTownSymbols.countryLabelDecode"
+      "jpCounterpart": "db-jp/text.json#countryTownSymbols.countryLabelDecode",
+      "note": "All six pages are byte-identical in the Bafal and Frontier states, and the Frontier OAM uses page 0x12C for the map-8 label, which pins the ObjName mapping. The English labels are the region names, not translations of the JP kingdom labels."
     },
     "townSymbolIdentities": {
       "status": "transferred",
@@ -2126,11 +2136,12 @@
       "42 records parse with no structural errors: 7 country strings and 35 town symbols",
       "maps 2, 5, 6, 7 and 10 are empty (the first byte is 0xFF)",
       "the 16 pointer words and all 35 town-symbol records are byte-identical to JP",
-      "the 7 country records changed only in character count, tile H and OAM base; kind and stride did not move"
+      "the 7 country records changed only in character count, tile H and OAM base; kind and stride did not move",
+      "the 7 country labels render from page 0x100 + ObjName as Bafal (maps 0/1), Frontier, Kjaraht, Knights Dominion, Valhalland and Rosalia"
     ],
     "notes": [
       "Record layout: +0 type (0xFE country, 0xFF end, other value is a town-symbol condition mask), +1 character count or mask, +2 tile H, +3 tile V, +4 ObjName (OAM tile base).",
-      "Country labels are 8x16 OAM text on page 0x100 + ObjName. The EN patch shortened or lengthened the count and moved most bases, but no EN VRAM capture exists, so the labels are not decoded and no text is claimed.",
+      "Country labels are 8x16 OAM text on page 0x100 + ObjName and all seven now decode (see countryLabelDecode). The English glyphs are proportional, so the +1 count is 8x16 cells, not letters: Bafal is 5 letters in 4 cells, Valhalland 10 in 7.",
       "The 35 town-symbol records and their JP identities transfer unchanged; the EN patch did not touch them.",
       "The pointer table follows the 16 town-block pointers at 0xC8040; any edit to one table must preserve the other."
     ]

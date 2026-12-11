@@ -762,13 +762,29 @@ test('0xC8060 EN country/town-symbol inventory matches the EN ROM', { skip: !exi
   assert.deepEqual(changed.map((record) => `${record.map}:${record.index}`), ['0:2', '1:3', '8:7', '9:4', '11:6', '12:0', '15:6']);
   assert.ok(changed.every((record) => record.type === 'country'));
 
-  assert.equal(inventory.countryLabelDecode.status, 'unresolved');
+  assert.equal(inventory.countryLabelDecode.status, 'decoded');
+  assert.equal(inventory.countryLabelDecode.sourceSha256, 'a6528ae8d107cf908d87e966563e3a955d6309bc3349d049c60fd64bfe3cc5fc');
+  assert.equal(inventory.countryLabelDecode.renderSha256, '5e329af97db9d8cd22f15a93a69a9c9cc9d1a85a95487313c98ac48a031044c3');
   assert.equal(inventory.countryLabelDecode.recordLabels, 7);
   assert.equal(inventory.countryLabelDecode.uniqueLabels, 6);
+  const labels = new Map(inventory.records.filter((record) => record.type === 'country').map((record) => [record.map, record.text]));
+  assert.equal(labels.get(0), 'Bafal');
+  assert.equal(labels.get(1), 'Bafal');
+  assert.equal(labels.get(8), 'Frontier');
+  assert.equal(labels.get(9), 'Kjaraht');
+  assert.equal(labels.get(11), 'Knights Dominion');
+  assert.equal(labels.get(12), 'Valhalland');
+  assert.equal(labels.get(15), 'Rosalia');
   for (const record of inventory.records.filter((candidate) => candidate.type === 'country')) {
-    assert.equal(record.text, null);
+    assert.equal(typeof record.text, 'string');
+    assert.ok(record.text.length > 0);
     assert.equal(record.glyphPage, 0x100 + record.objName);
   }
+  // The EN glyphs are proportional: charCount is the number of 8x16 cells.
+  assert.equal(inventory.records.find((record) => record.map === 12 && record.type === 'country').charCount, 7);
+  assert.equal([...labels.get(12)].length, 10);
+  assert.equal(inventory.records.find((record) => record.map === 0 && record.type === 'country').charCount, 4);
+  assert.equal([...labels.get(0)].length, 5);
 
   const identities = inventory.townSymbolIdentities;
   assert.equal(identities.status, 'transferred');

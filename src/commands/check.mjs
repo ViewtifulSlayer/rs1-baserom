@@ -245,13 +245,18 @@ export function checkCountryTownSymbols(inventory, size, target) {
   if (!decode || typeof decode !== 'object' || Array.isArray(decode)) {
     errors.push(`${label}.countryLabelDecode must be an object.`);
   } else if (target === 'en') {
-    // The EN patch relabelled the country records, but the glyphs live in its
-    // font pages and there is no EN VRAM capture to name them.
-    if (decode.status !== 'unresolved') {
-      errors.push(`${label}.countryLabelDecode.status must be "unresolved" for EN.`);
+    // The EN labels come from the patch's own 8x16 OAM pages. The Latin glyphs
+    // are proportional, so charCount is a cell count, not a letter count.
+    if (decode.status !== 'decoded') {
+      errors.push(`${label}.countryLabelDecode.status must be "decoded" for EN.`);
     }
-    if (typeof decode.reason !== 'string' || decode.reason.length < 20) {
-      errors.push(`${label}.countryLabelDecode.reason must explain why the EN labels are unresolved.`);
+    if (!/^[0-9a-f]{64}$/i.test(decode.sourceSha256 ?? '')) {
+      errors.push(`${label}.countryLabelDecode.sourceSha256 is not a SHA-256.`);
+    }
+    for (const field of ['source', 'state', 'render']) {
+      if (typeof decode[field] !== 'string' || decode[field].length === 0) {
+        errors.push(`${label}.countryLabelDecode.${field} must name a file.`);
+      }
     }
     if (typeof decode.jpCounterpart !== 'string' || decode.jpCounterpart.length === 0) {
       errors.push(`${label}.countryLabelDecode.jpCounterpart must name the decoded JP counterpart.`);
@@ -486,9 +491,11 @@ export function checkCountryTownSymbols(inventory, size, target) {
       if (record.conditionMask !== null) errors.push(`${prefix}.conditionMask must be null for a country record.`);
       if (record.charCount !== Number.parseInt(raw.slice(2, 4), 16)) errors.push(`${prefix}.charCount does not match rawHex.`);
       if (target === 'en') {
-        if (record.text !== null) {
-          errors.push(`${prefix}.text must be null while the EN country labels are unresolved.`);
+        if (typeof record.text !== 'string' || record.text.length === 0) {
+          errors.push(`${prefix}.text is missing.`);
         }
+        // charCount is the number of 8x16 cells, not the letter count, because
+        // the EN glyphs are proportional.
       } else if (typeof record.text !== 'string' || record.text.length === 0) {
         errors.push(`${prefix}.text is missing.`);
       } else if ([...record.text].length !== record.charCount) {
