@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "target": "en",
-  "description": "Registry of known EN tables. Only the tables whose EN shape is established are registered. The town-block family keeps the JP pointer table and block offsets and is registered here; the country/town-symbol family is still a repacking job and is not.",
+  "description": "Registry of known EN tables. Only the tables whose EN shape is established are registered. Both the town-block and country/town-symbol families keep the JP pointer tables and are registered here; the EN country labels themselves remain unresolved.",
   "entries": [
     {
       "id": "character-table",
@@ -71,6 +71,28 @@
         "The 16 pointer words are byte-identical to JP and all 65 blocks sit at the JP offsets, so the family was relabelled in place, not relocated.",
         "The patch rewrites only the 10-byte string field at +4; kind, condition and the dispatch bytes match JP in all 65 blocks, while 34 horizontal and 20 vertical positions moved.",
         "14 English labels fill all 10 string bytes, against 0 in JP; 65 blocks plus 16 end-of-block records round-trip byte-identically."
+      ]
+    },
+    {
+      "id": "country-town-symbols",
+      "name": "Country strings and town symbols",
+      "location": {
+        "fileOffset": "0xC8060",
+        "pointerBase": "0xC8060",
+        "bankBase": "0xC0000"
+      },
+      "record": {
+        "stride": 5,
+        "count": 42,
+        "terminator": "0xFF end-of-list; 0xFE starts a country string",
+        "layout": "+0 selector or marker, +1 count or condition mask, +2 tile H, +3 tile V, +4 OAM or text tile base"
+      },
+      "dataHome": "db-en/text.json#countryTownSymbols",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "All 16 pointer words and all 35 town-symbol records are byte-identical to JP; only the 7 country records changed.",
+        "The 7 country records changed in character count and OAM base, with three also moving tile H; the English labels are shorter or longer, but no record left its slot.",
+        "Country label glyphs are unresolved: a record stores only a count and an OAM page base, and no EN VRAM capture exists. The 35 JP town-symbol identities transfer unchanged."
       ]
     }
   ]

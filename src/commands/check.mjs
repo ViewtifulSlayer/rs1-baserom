@@ -244,6 +244,20 @@ export function checkCountryTownSymbols(inventory, size, target) {
   const decode = inventory.countryLabelDecode;
   if (!decode || typeof decode !== 'object' || Array.isArray(decode)) {
     errors.push(`${label}.countryLabelDecode must be an object.`);
+  } else if (target === 'en') {
+    // The EN patch relabelled the country records, but the glyphs live in its
+    // font pages and there is no EN VRAM capture to name them.
+    if (decode.status !== 'unresolved') {
+      errors.push(`${label}.countryLabelDecode.status must be "unresolved" for EN.`);
+    }
+    if (typeof decode.reason !== 'string' || decode.reason.length < 20) {
+      errors.push(`${label}.countryLabelDecode.reason must explain why the EN labels are unresolved.`);
+    }
+    if (typeof decode.jpCounterpart !== 'string' || decode.jpCounterpart.length === 0) {
+      errors.push(`${label}.countryLabelDecode.jpCounterpart must name the decoded JP counterpart.`);
+    }
+    if (decode.recordLabels !== 7) errors.push(`${label}.countryLabelDecode.recordLabels must be 7.`);
+    if (decode.uniqueLabels !== 6) errors.push(`${label}.countryLabelDecode.uniqueLabels must be 6.`);
   } else {
     if (decode.status !== 'decoded') errors.push(`${label}.countryLabelDecode.status must be "decoded".`);
     if (!/^[0-9a-f]{64}$/i.test(decode.sourceSha256 ?? '')) {
@@ -335,7 +349,16 @@ export function checkCountryTownSymbols(inventory, size, target) {
   if (!identities || typeof identities !== 'object' || Array.isArray(identities)) {
     errors.push(`${label}.townSymbolIdentities must be an object.`);
   } else {
-    if (identities.status !== 'decoded') errors.push(`${label}.townSymbolIdentities.status must be "decoded".`);
+    if (target === 'en') {
+      if (identities.status !== 'transferred') {
+        errors.push(`${label}.townSymbolIdentities.status must be "transferred" for EN.`);
+      }
+      if (typeof identities.source !== 'string' || identities.source.length === 0) {
+        errors.push(`${label}.townSymbolIdentities.source must name the JP identities it was transferred from.`);
+      }
+    } else if (identities.status !== 'decoded') {
+      errors.push(`${label}.townSymbolIdentities.status must be "decoded".`);
+    }
     if (!/^[0-9a-f]{64}$/i.test(identities.sourceSha256 ?? '')) {
       errors.push(`${label}.townSymbolIdentities.sourceSha256 is not a SHA-256.`);
     }
@@ -462,7 +485,11 @@ export function checkCountryTownSymbols(inventory, size, target) {
     if (expectedType === 'country') {
       if (record.conditionMask !== null) errors.push(`${prefix}.conditionMask must be null for a country record.`);
       if (record.charCount !== Number.parseInt(raw.slice(2, 4), 16)) errors.push(`${prefix}.charCount does not match rawHex.`);
-      if (typeof record.text !== 'string' || record.text.length === 0) {
+      if (target === 'en') {
+        if (record.text !== null) {
+          errors.push(`${prefix}.text must be null while the EN country labels are unresolved.`);
+        }
+      } else if (typeof record.text !== 'string' || record.text.length === 0) {
         errors.push(`${prefix}.text is missing.`);
       } else if ([...record.text].length !== record.charCount) {
         errors.push(`${prefix}.text length does not match charCount.`);
@@ -500,6 +527,40 @@ export function checkCountryTownSymbols(inventory, size, target) {
   }
   if (symbolCount !== inventory.symbolCount) {
     errors.push(`${label}.symbolCount is ${inventory.symbolCount}, but ${symbolCount} records are symbols.`);
+  }
+
+  if (target === 'en') {
+    const comparison = inventory.comparisonToJp;
+    if (!comparison || typeof comparison !== 'object' || Array.isArray(comparison)) {
+      errors.push(`${label}.comparisonToJp must be an object for EN.`);
+    } else {
+      if (comparison.pointersIdentical !== 16) errors.push(`${label}.comparisonToJp.pointersIdentical must be 16.`);
+      if (comparison.symbolRecordsIdentical !== 35) errors.push(`${label}.comparisonToJp.symbolRecordsIdentical must be 35.`);
+      if (comparison.countryRecordsChanged !== 7) errors.push(`${label}.comparisonToJp.countryRecordsChanged must be 7.`);
+      const changed = Array.isArray(comparison.changedRecords) ? comparison.changedRecords : [];
+      if (changed.length !== 7) errors.push(`${label}.comparisonToJp.changedRecords must have 7 entries.`);
+      for (const [index, entry] of changed.entries()) {
+        const prefix = `${label}.comparisonToJp.changedRecords[${index}]`;
+        if (!entry || !records.some((record) => record.map === entry.map && record.index === entry.index)) {
+          errors.push(`${prefix} does not name a parsed record.`);
+        }
+        if (typeof entry?.jpRawHex !== 'string' || typeof entry?.enRawHex !== 'string') {
+          errors.push(`${prefix} must name both raw hex values.`);
+        }
+      }
+    }
+    const proof = inventory.romProof;
+    if (!proof || typeof proof !== 'object' || Array.isArray(proof)) {
+      errors.push(`${label}.romProof must be an object for EN.`);
+    } else {
+      if (proof.match !== true) errors.push(`${label}.romProof.match must be true.`);
+      for (const field of ['pointerTableSha256', 'recordsSha256']) {
+        if (!/^[0-9a-f]{64}$/i.test(proof[field] ?? '')) errors.push(`${label}.romProof.${field} is not a SHA-256.`);
+      }
+      if (proof.recordBytes !== inventory.recordCount * inventory.stride) {
+        errors.push(`${label}.romProof.recordBytes must equal recordCount * stride.`);
+      }
+    }
   }
 
   return {
@@ -1095,10 +1156,12 @@ export function runCheck(flags = {}) {
       ? `${code.entries} routines (${code.confirmed} confirmed), ${code.calls} call sites, ${code.unresolved} unresolved`
       : 'missing');
   }
-  const symbolSection = sections.text_jp?.countryTownSymbols;
-  kv('JP country/town symbols', symbolSection?.present
-    ? `${symbolSection.records} records across ${symbolSection.maps} maps (${symbolSection.countries} country, ${symbolSection.symbols} town), ${symbolSection.emptyMaps.length} empty`
-    : 'missing');
+  for (const target of ['jp', 'en']) {
+    const symbolSection = sections[`text_${target}`]?.countryTownSymbols;
+    kv(`${target.toUpperCase()} country/town symbols`, symbolSection?.present
+      ? `${symbolSection.records} records across ${symbolSection.maps} maps (${symbolSection.countries} country, ${symbolSection.symbols} town), ${symbolSection.emptyMaps.length} empty`
+      : 'missing');
+  }
   for (const warning of warnings) warn(warning);
   for (const error of errors) warn(error);
   if (result.ok) ok('Project data is internally consistent.');

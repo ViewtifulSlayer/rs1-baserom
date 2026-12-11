@@ -9,7 +9,7 @@ import { extractTo, rebuildFrom, applyPatches } from '../lib/pipeline.mjs';
 import { loadModules, loadPresets, resolvePreset } from '../lib/modules.mjs';
 import { discoverCharacterTable, dumpCharacterTable, loadSeed } from '../lib/characters.mjs';
 import { encodeSlot, getCodec, loadTextMap, scanSlot, verifyTextFamily } from '../lib/text.mjs';
-import { ROOT, readJson } from '../lib/io.mjs';
+import { ROOT, readJson, sha256 } from '../lib/io.mjs';
 import { checkCountryTownSymbols, runCheck } from '../commands/check.mjs';
 import { page13Names, scriptEntries, scriptSegments } from '../lib/scripts.mjs';
 
@@ -713,6 +713,79 @@ test('0xC8060 country/town-symbol inventory matches the JP ROM', { skip: !exists
     objNames.set(entry.raw[4], (objNames.get(entry.raw[4]) ?? 0) + 1);
   }
   assert.deepEqual([...objNames.entries()].sort((a, b) => a[0] - b[0]), [[125, 24], [126, 10], [127, 1]]);
+});
+
+test('0xC8060 EN country/town-symbol inventory matches the EN ROM', { skip: !existsSync(enRomPath) }, () => {
+  const rom = readFileSync(enRomPath);
+  const inventory = loadTextMap('en').countryTownSymbols;
+  assert.ok(inventory, 'EN text map should record countryTownSymbols');
+  assert.equal(inventory.id, 'en-country-town-symbols');
+  assert.equal(inventory.kind, 'country-town-symbols');
+  assert.equal(inventory.status, 'located');
+  assert.equal(inventory.offset, 0xC8060);
+  assert.equal(inventory.stride, 5);
+  assert.equal(inventory.pointerTable.offset, 0xC8060);
+  assert.equal(inventory.pointerTable.count, 16);
+  assert.equal(inventory.pointerTable.entrySize, 2);
+  assert.equal(inventory.pointerTable.base, 0xC0000);
+  assert.equal(inventory.maps.length, 16);
+  assert.equal(inventory.records.length, 42);
+  assert.equal(inventory.countryCount, 7);
+  assert.equal(inventory.symbolCount, 35);
+  assert.deepEqual(inventory.emptyMaps, [2, 5, 6, 7, 10]);
+
+  const parsed = [];
+  for (let map = 0; map < 16; map += 1) {
+    let offset = 0xC0000 + rom.readUInt16LE(0xC8060 + map * 2);
+    let index = 0;
+    while (rom[offset] !== 0xFF) {
+      parsed.push({ map, index, offset, raw: rom.subarray(offset, offset + 5) });
+      index += 1;
+      offset += 5;
+    }
+  }
+  assert.equal(parsed.length, 42);
+  assert.deepEqual(parsed.map((entry) => entry.offset), inventory.records.map((entry) => entry.offset));
+  assert.deepEqual(
+    parsed.map((entry) => entry.raw.toString('hex').toUpperCase()),
+    inventory.records.map((entry) => entry.rawHex)
+  );
+
+  const jpInventory = loadTextMap('jp').countryTownSymbols;
+  const jpRecords = new Map(jpInventory.records.map((record) => [`${record.map}:${record.index}`, record]));
+  const symbols = inventory.records.filter((record) => record.type === 'symbol');
+  assert.equal(symbols.length, 35);
+  for (const record of symbols) {
+    assert.equal(record.rawHex, jpRecords.get(`${record.map}:${record.index}`).rawHex, `symbol ${record.map}:${record.index}`);
+  }
+  const changed = inventory.records.filter((record) => record.rawHex !== jpRecords.get(`${record.map}:${record.index}`).rawHex);
+  assert.deepEqual(changed.map((record) => `${record.map}:${record.index}`), ['0:2', '1:3', '8:7', '9:4', '11:6', '12:0', '15:6']);
+  assert.ok(changed.every((record) => record.type === 'country'));
+
+  assert.equal(inventory.countryLabelDecode.status, 'unresolved');
+  assert.equal(inventory.countryLabelDecode.recordLabels, 7);
+  assert.equal(inventory.countryLabelDecode.uniqueLabels, 6);
+  for (const record of inventory.records.filter((candidate) => candidate.type === 'country')) {
+    assert.equal(record.text, null);
+    assert.equal(record.glyphPage, 0x100 + record.objName);
+  }
+
+  const identities = inventory.townSymbolIdentities;
+  assert.equal(identities.status, 'transferred');
+  assert.equal(identities.pairs, 35);
+  assert.equal(identities.records.length, 35);
+  const identityKeys = new Set(identities.records.map((entry) => `${entry.map}:${entry.index}`));
+  for (const record of symbols) assert.ok(identityKeys.has(`${record.map}:${record.index}`));
+
+  assert.equal(inventory.comparisonToJp.pointersIdentical, 16);
+  assert.equal(inventory.comparisonToJp.symbolRecordsIdentical, 35);
+  assert.equal(inventory.comparisonToJp.countryRecordsChanged, 7);
+  assert.equal(inventory.romProof.recordBytes, 42 * 5);
+  assert.equal(inventory.romProof.pointerTableSha256, sha256(rom.subarray(0xC8060, 0xC8080)));
+  assert.equal(inventory.romProof.recordsSha256, sha256(Buffer.concat(parsed.map((entry) => entry.raw))));
+
+  const checked = checkCountryTownSymbols(inventory, rom.length, 'en');
+  assert.deepEqual(checked.errors, []);
 });
 
 test('canonical charset matches every JP family glyph map', () => {

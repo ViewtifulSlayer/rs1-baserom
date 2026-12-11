@@ -1,6 +1,6 @@
 # RS1 Baserom Runbook
 
-Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and six proven text families (JP monster, item and town; EN monster, item and town). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json` with its seven country labels and all 35 town-symbol identities decoded. The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
+Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and six proven text families (JP monster, item and town; EN monster, item and town). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json` with its seven country labels and all 35 town-symbol identities decoded; `db-en/text.json` records the same 42 records with the 35 identities transferred and the seven English country labels unresolved. The Tier 1 gate passes. Tiers 2-5 have contracts, not implementations.
 
 This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
 
@@ -187,10 +187,11 @@ EN declares 11 inside a 64-region partition. Mapped bytes stay at 12,304 (1.17%)
 (0.96%) for EN because the code spans are partial; 122,871 further bytes sit inside named code
 regions. JP holds 14 RAM entries of which 6 are confirmed, 5 tables and 832 routines (822
 confirmed). The routine inventory covers banks 0, 1, 2, 3, 4, 9 and 18. EN holds the same 14 RAM
-rows (gold confirmed by the EN endgame save, the other 13 observed transfers), 4 located tables
+rows (gold confirmed by the EN endgame save, the other 13 observed transfers), 5 located tables
 and a 349-routine code index transferred from JP for the byte-identical banks (2, 4, 9, 18). The
-EN town-block family is located at the JP pointer table and block offsets and registered as a
-table; the country/town-symbol family is still unlocated.
+EN town-block family is located at the JP pointer table and block offsets; the country/town-symbol
+family sits at the identical 16-pointer table, with all 35 symbol records byte-identical and the
+seven English country labels unresolved. Both are registered as tables.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
 far broader than anything in this repo, but its rows carry no per-fact evidence status and
@@ -480,6 +481,36 @@ The seven records decode as: `エスタミル` (maps 0 and 1), `クリスタル�
 `イスマス王国。` (map 9), `タルミッタ王国` (map 11), `サラマンダー王国。` (map 12) and
 `ローザリア。` (map 15). The stored character counts include the trailing `。` where
 present; every decoded text length matches its stored count.
+
+The EN patch kept this table in place: all 16 pointer words are byte-identical, so the
+same 42 records sit at the same offsets, with the same 7 country / 35 symbol split and
+the same five empty maps. All 35 town-symbol records are byte-identical too, so their
+identities transfer from JP unchanged (`townSymbolIdentities.status` is `transferred`,
+and its `pairedRawHex` and `glyphText` describe the JP block, not the EN label). Only
+the seven country records changed, and only in character count, tile H and ObjName:
+
+| Map | JP record | EN record | Count | Tile H | ObjName |
+|---|---|---|---:|---:|---:|
+| 0, 1 | `FE0509092C` | `FE04090924` | -1 | 0 | -8 |
+| 8 | `FE08070C36` | `FE06080C2C` | -2 | +1 | -10 |
+| 9 | `FE07080812` | `FE0608080E` | -1 | 0 | -4 |
+| 11 | `FE07090C46` | `FE0C070C38` | +5 | -2 | -14 |
+| 12 | `FE09080D00` | `FE07090D00` | -2 | +1 | 0 |
+| 15 | `FE06080820` | `FE0508081A` | -1 | 0 | -6 |
+
+Maps 0 and 1 still share one byte-identical record. The EN character counts are
+4, 4, 6, 6, 12, 7 and 5, so the patch did not simply shorten the labels: map 11 gained
+five characters. The glyphs live in the patch's font pages at `0x100 + ObjName`, and
+no EN VRAM capture exists to name them, so `db-en/text.json` records each country
+`text` as `null` and marks `countryLabelDecode.status` `unresolved`; the `glyphPage`
+value is still checked as `0x100 + ObjName`. Do not copy the JP labels into the EN
+rows, and do not use the EN world-map labels from the atlas below as substitutes.
+
+The EN walk is pinned by `romProof`: the 32-byte pointer table hashes to
+`4d837108cf2394167019c3d9a42b35989cc6e9f57738f0cc443e83bee59771a6` and the 210 bytes
+of records to `0c8ab30a453a80caf25d94456a22fc6e767f7f5bce899e24b20d592efb654a23`.
+The whole inventory is under `countryTownSymbols` in `db-en/text.json`; the table entry
+is `country-town-symbols` in `db-en/tables/index.json`.
 
 The 35 identities, in symbol-index order per map, are:
 
