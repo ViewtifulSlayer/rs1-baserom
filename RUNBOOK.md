@@ -367,7 +367,7 @@ Completed text targets:
 
 Remaining text work is content-level, not Tier 1 gating:
 
-- Assign the JP town tile identities if decoded names are needed. The town strings use a separate tile page, so do not assume the name-page glyph map applies. The fonts are compressed in ROM, so that page has to be read from a live map screen that is displaying labels; the original capture and contact-sheet scripts are not retained, so a fresh VRAM capture is required.
+- JP town tile identities are now assigned for the whole kana part of the page (`fontPage` in `db-jp/text.json`); the ten kanji tiles at `0x180`, `0x185`, `0x187`-`0x18D`, `0x191` and `0x192` still need names. The town strings use their own VRAM tile page, so do not apply the `rs1-kana-kanji` name-page map to them. See the map-font subsection in 5.15.
 - The separate 5-byte country/town-symbol family at `0xC8060` is structurally verified: 16 pointers, 42 records (7 country strings, 35 town symbols), recorded under `countryTownSymbols` in `db-jp/text.json`; country labels and all 35 town-symbol identities decoded, with two `glyphText` variants (map 3:1 `ウェィプ`, map 8:3 `ゴドンコ`; standard names `ウェイプ` and `ゴドンゴ`). See 5.10.
 - The Tier 1 gate requires at least one family per target with `roundTrip: true` and matching source/encoded hashes; both targets exceed that.
 
@@ -1446,12 +1446,53 @@ declaration of the interpreter handlers used `mf: 0` for 8-bit code; `$DEBA` the
 two false gaps to the index. All twelve first-pass declarations were corrected to `mf: 1`,
 and the `$E42A` operand decoder added later was declared `mf: 1` from the start.
 
+#### Map-font page and the town tile-string decode
+
+The town-overlay strings in `0xC8040` are live OBJ tile codes, not ROM kana, and the page
+they name is now extracted. `$00ED5A` (WriteTownString, bank 0) fixes the encoding:
+
+- code `0x00`-`0x3F` writes dakuten sprite `0x1BF` at `(x, y-8)`, then base tile
+  `0x180 + code` at `(x, y)`;
+- code `0x40`-`0x7F` writes handakuten sprite `0x1BE` at `(x, y-8)`, then base tile
+  `0x180 + (code - 0x40)`;
+- code `0x80`-`0xFE` writes base tile `0x100 + code` with no mark;
+- `0x00` ends the string, `0xFF` is padding, and each code advances `x` by 8.
+
+The routine stores attribute `0x25`, whose bit 0 is the OAM tile bit 8, so the tiles read
+through `0x100 + code`. The page is VRAM bytes `0x8000`-`0x9FFF` (words `0x4000`-`0x4FFF`,
+OBSEL base `0x4000` + address offset `0x1000`), tiles `0x180`-`0x1BF`, 4bpp, OBJ palette 2.
+Tiles `0x1C0`-`0x1FF` in the same 8 KiB page are map and UI graphics, not this font. The
+screen check is direct: the map-15 label `エスタミル` uses OAM tiles `0x198`, `0x1A1`,
+`0x1A3`, `0x1AF`, `0x1B5` (attribute `0x25`), and tile `0x198` at VRAM `0xB300` matches the
+screen glyph exactly. The first render attempts failed only because they used palette 5;
+palette 2 has index 1 = black (shadow), 2 = white (fill), and index 0 transparent.
+
+`db-jp/text.json` family `jp-town-blocks` carries the page as `fontPage`: 47 base tile
+identities taken from the 35 decoded town symbols (no code conflicts), plus `0x1A7` = ニ
+from `ニューロード`, `0x1AC` = ヘ from `ベイル` (and the `...へ` map-transition labels),
+`0x181` = 湖 from `マラル湖`, and `0x182` = 海 from `サンゴ海` (the last two cross-checked
+against the EN labels `lake malar` and `coral sea`), 51 tiles in all. The dakuten and handakuten tables turn
+the marked codes into voiced and semi-voiced kana, which also brings `ジャングル`, `ウェィプ`,
+`ギルド`, `ゼル`, `バルハラント` and `ポ` into the dump as text.
+
+With that table, `npm run dump` prints readable names instead of placeholders: 65 blocks,
+17 residual `{Txx}`/`{Dxx}` tokens over the ten kanji tiles the page still cannot name
+(`0x180`, `0x185`, `0x187`-`0x18D`, `0x191`, `0x192`). Those are the next identification
+task; the table is partial by design and `check` still requires a complete table only when
+a family declares `glyphs`, not this evidence-only `fontPage`. The map-transition labels
+end in tile `0x1AC` (ヘ), so `ローバーンへ` is the game's own `to Lobann` sign and matches
+the EN block of the same index. One oddity is left as decoded: the four island records read
+`アロンコド`, `マスクコド`, `カントコド` and `リガウコド` while the EN blocks say `... isle`.
+Codes `0x90` and `0x8F` are tile `0x190` (コ, screen-proven as the first glyph of `ゴドンコ`)
+and tile `0x18F` (ド), and the writer draws no mark for either, so the dump keeps the
+literal reading rather than inventing a kanji.
+
 #### Content dump and the script command map
 
 `npm run dump` now writes the confirmed extraction surface to `artifacts/dump/` as plain
 text: `jp-monster-names.txt` (192 non-empty), `jp-item-technique-names.txt` (471),
-`jp-town-blocks.txt` (65 blocks, 298 tile placeholders that live in the VRAM map font, not
-the ROM), `jp-country-town-symbols.txt` (7 country, 35 town), `jp-character-table.txt` (60
+`jp-town-blocks.txt` (65 blocks; the font-page decode resolves all but 17 of the 298 tile
+codes), `jp-country-town-symbols.txt` (7 country, 35 town), `jp-character-table.txt` (60
 records), `jp-script-opcodes.txt` and an index. The dump is generated output; the registry
 of what is confirmed stays in `db-jp/tables/index.json`.
 
@@ -1519,8 +1560,9 @@ model: the Kjarat state's `$7F:5800` holds `$BE42`, which is only reachable thro
 `text verify --write` re-derives the per-map `events` arrays, so the mapping is checked
 against the ROM rather than annotated by hand. `npm run dump` writes each block with its
 kind, parameter and resolved target in `artifacts/dump/jp-town-blocks.txt`. The 10-byte
-string stays a map-font tile string: its glyphs live in the VRAM page, not the ROM, so
-this names events but does not decode their display text to kana.
+string is a map-font tile string whose glyphs live in the VRAM page, not the ROM; the
+`fontPage` table above now decodes it to kana, leaving only the ten unnamed kanji tiles
+as placeholders.
 
 ## 6. Tier 2: Bugfix
 

@@ -116,6 +116,15 @@ const RS1_KANA_KANJI = {
   }
 };
 
+// A town block stores font-page tile codes, not a kana byte table. $00ED5A
+// draws a code below 0x40 as the dakuten sprite 0x1BF over base tile 0x180+code,
+// 0x40-0x7F as the handakuten sprite 0x1BE over 0x180+(code-0x40), and 0x80+
+// as tile 0x100+code. The glyph identities come from the family `fontPage`,
+// a live VRAM capture, so an unknown tile keeps a stable placeholder.
+function fontTileHex(tile) {
+  return `0x${tile.toString(16).toUpperCase()}`;
+}
+
 const RS1_TOWN = {
   id: 'rs1-town',
   label: 'RS1 town overlay tile string',
@@ -123,27 +132,68 @@ const RS1_TOWN = {
   eot: 0x00,
   readToken(raw, index, glyphs = null) {
     const byte = raw[index];
+    const page = glyphs?.tiles ?? null;
+    const marks = [glyphs?.dakuten, glyphs?.handakuten];
+    // Without a font page the codec keeps the original placeholders so a family
+    // can be scanned before its VRAM capture is assigned.
+    if (!page) {
+      if (byte < 0x40) {
+        return { token: { kind: 'dakuten', bytes: [byte], text: `{D${byteHex(byte)}}`, resolved: true }, next: index + 1 };
+      }
+      if (byte < 0x80) {
+        return { token: { kind: 'handakuten', bytes: [byte], text: `{H${byteHex(byte)}}`, resolved: true }, next: index + 1 };
+      }
+      const key = fontTileHex(0x100 + byte);
+      return { token: { kind: 'base-unresolved', bytes: [byte], text: `{T${byteHex(byte)}}`, resolved: false, fontTile: key }, next: index + 1 };
+    }
+    const read = (tile, mark) => {
+      const base = page?.[fontTileHex(tile)] ?? null;
+      if (!base) return null;
+      if (!mark) return { char: base, mark: null };
+      const table = mark === 'dakuten' ? marks[0] : marks[1];
+      const voiced = table?.[base];
+      if (voiced) return { char: voiced, mark };
+      return { char: `${base}${mark === 'dakuten' ? '゛' : '゜'}`, mark };
+    };
     if (byte < 0x40) {
+      const tile = 0x180 + byte;
+      const hit = read(tile, 'dakuten');
       return {
-        token: { kind: 'dakuten', bytes: [byte], text: `{D${byteHex(byte)}}`, resolved: true },
+        token: {
+          kind: hit ? 'dakuten' : 'dakuten-unresolved',
+          bytes: [byte],
+          text: hit ? hit.char : `{D${byteHex(byte)}}`,
+          resolved: Boolean(hit),
+          fontTile: fontTileHex(tile),
+          mark: 'dakuten'
+        },
         next: index + 1
       };
     }
     if (byte < 0x80) {
+      const tile = 0x180 + (byte - 0x40);
+      const hit = read(tile, 'handakuten');
       return {
-        token: { kind: 'handakuten', bytes: [byte], text: `{H${byteHex(byte)}}`, resolved: true },
+        token: {
+          kind: hit ? 'handakuten' : 'handakuten-unresolved',
+          bytes: [byte],
+          text: hit ? hit.char : `{H${byteHex(byte)}}`,
+          resolved: Boolean(hit),
+          fontTile: fontTileHex(tile),
+          mark: 'handakuten'
+        },
         next: index + 1
       };
     }
-    const key = `0x${byteHex(byte)}`;
-    const char = glyphs?.kana?.[key] ?? null;
+    const tile = 0x100 + byte;
+    const hit = read(tile, null);
     return {
       token: {
-        kind: char ? 'base' : 'base-unresolved',
+        kind: hit ? 'base' : 'base-unresolved',
         bytes: [byte],
-        text: char ?? `{T${byteHex(byte)}}`,
-        resolved: Boolean(char),
-        glyphKey: key
+        text: hit ? hit.char : `{T${byteHex(byte)}}`,
+        resolved: Boolean(hit),
+        fontTile: fontTileHex(tile)
       },
       next: index + 1
     };

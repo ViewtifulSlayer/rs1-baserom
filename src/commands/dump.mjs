@@ -43,18 +43,30 @@ function slotTable(family) {
 function townTable(family, symbols) {
   const codec = getCodec(family.codec);
   if (!codec) throw new Error(`Unknown text codec "${family.codec}".`);
-  const glyphs = family.glyphs ?? null;
+  const glyphs = family.glyphs ?? family.fontPage ?? null;
+  const fontPage = family.fontPage ?? null;
   const table = family.pointerTable;
   const stride = family.stride;
   const lines = [
     `# ${family.id} - ${family.label}`,
     `# pointers ${table.offsetHex} (${table.count} x ${table.entrySize})  blocks ${family.blockPool.startHex}-${family.blockPool.endHex}  codec ${family.codec}`,
     `# ${family.semantics}`,
-    '# Tile placeholders {TB1}, {D2A} are live map-font tile codes: the glyph identity lives',
-    '# in the VRAM page at 0x8000, tiles 0x180-0x1FE, not in the ROM. Country strings and the',
-    '# 35 town-symbol identities are decoded in the country-town-symbols dump',
+    '# Tile codes are drawn by $00ED5A from the live VRAM page at 0x8000 (tiles 0x180-0x1BF,',
+    '# 4bpp, OBJ palette 2). Below 0x40 a dakuten sprite 0x1BF is drawn over base tile',
+    '# 0x180+code; 0x40-0x7F a handakuten 0x1BE over 0x180+(code-0x40); 0x80+ is tile 0x100+code.',
+    fontPage
+      ? '# Identities come from the fontPage table; {Txx}, {Dxx} and {Hxx} mark tiles it cannot name yet.'
+      : '# No fontPage table is loaded, so every code stays a tile placeholder.',
     ''
   ];
+  if (fontPage) {
+    const tiles = Object.keys(fontPage.tiles ?? {}).length;
+    lines.push(
+      `# fontPage ${fontPage.status}: ${tiles} named tiles, source ${fontPage.source?.state ?? '-'} frame ${fontPage.source?.frame ?? '-'}`,
+      `# decode ${fontPage.decode?.routine ?? '-'}`,
+      ''
+    );
+  }
   const dispatch = family.dispatch ?? null;
   const scriptPointers = dispatch?.scriptTable?.pointers ?? [];
   if (dispatch) {
