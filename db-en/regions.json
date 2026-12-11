@@ -5,7 +5,7 @@
   "description": "Full 32 KB bank partition for the expanded English ROM. The header, the vector table, three confirmed data tables and the six JP-indexed code banks are declared; every other byte is unmapped.",
   "regions": [
     {
-      "id": "en_bank00_code",
+      "id": "bank00_code",
       "kind": "code",
       "start": "0x00000",
       "end": "0x06E2F",
@@ -42,7 +42,7 @@
       ]
     },
     {
-      "id": "en_bank01_code",
+      "id": "bank01_code",
       "kind": "code",
       "start": "0x08000",
       "end": "0x0FA4C",
@@ -55,7 +55,7 @@
       ]
     },
     {
-      "id": "en_bank02_code",
+      "id": "bank02_code",
       "kind": "code",
       "start": "0x10020",
       "end": "0x17FCA",
@@ -68,7 +68,7 @@
       ]
     },
     {
-      "id": "en_bank03_code",
+      "id": "bank03_code",
       "kind": "code",
       "start": "0x18000",
       "end": "0x1BC77",
@@ -81,7 +81,7 @@
       ]
     },
     {
-      "id": "en_bank04_code",
+      "id": "bank04_code",
       "kind": "code",
       "start": "0x20004",
       "end": "0x20602",
@@ -94,7 +94,7 @@
       ]
     },
     {
-      "id": "en_bank09_code",
+      "id": "bank09_code",
       "kind": "code",
       "start": "0x4C000",
       "end": "0x4F55D",
@@ -107,7 +107,7 @@
       ]
     },
     {
-      "id": "en_item_technique_names",
+      "id": "item_technique_names",
       "kind": "text",
       "start": "0x108000",
       "end": "0x109F80",
@@ -120,7 +120,7 @@
       ]
     },
     {
-      "id": "en_monster_names",
+      "id": "monster_names",
       "kind": "text",
       "start": "0x10A400",
       "end": "0x10B000",
@@ -133,7 +133,7 @@
       ]
     },
     {
-      "id": "en_character_table",
+      "id": "character_table",
       "kind": "table",
       "start": "0x0F2208",
       "end": "0x0F3108",
