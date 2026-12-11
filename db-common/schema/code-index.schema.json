@@ -46,7 +46,21 @@
           "confirmed": { "type": "integer", "minimum": 0 },
           "callSites": { "type": "integer", "minimum": 0 },
           "crossBankCalls": { "type": "integer", "minimum": 0 },
-          "unresolvedCalls": { "type": "integer", "minimum": 0 }
+          "unresolvedCalls": { "type": "integer", "minimum": 0 },
+          "partial": {
+            "type": "boolean",
+            "description": "Only byte-identical external call targets are present; this is not a full bank inventory."
+          },
+          "dataOnly": {
+            "type": "boolean",
+            "description": "The bank has no known routines; the row records mapped data structures instead."
+          },
+          "note": { "type": "string" },
+          "dataStructures": {
+            "type": "array",
+            "description": "Human-readable map of the structures a data-only bank holds.",
+            "items": { "type": "string" }
+          }
         }
       }
     },
@@ -64,7 +78,8 @@
         "resolvedToJumptable": { "type": "integer", "minimum": 0 },
         "resolvedInsideEntry": { "type": "integer", "minimum": 0 },
         "crossBank": { "type": "integer", "minimum": 0 },
-        "unresolved": { "type": "integer", "minimum": 0 }
+        "unresolved": { "type": "integer", "minimum": 0 },
+        "partialBanks": { "type": "integer", "minimum": 0 }
       }
     },
     "entries": {
@@ -98,6 +113,15 @@
           "sparse": {
             "type": "boolean",
             "description": "The body span is wider than its instructions could cover, so the routine was fitted around an undecoded island. The entry point is real; the extent is not a claim."
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "Copied as an external call target only; the bank's local call graph is not transferred."
+          },
+          "transferredFrom": {
+            "type": "string",
+            "pattern": "^(jp|en)-b[0-9a-f]{2}-[0-9a-f]{4}$",
+            "description": "Source entry id when the boundary was copied from the other target's index."
           },
           "forwardsTo": {
             "type": "string",

@@ -113,6 +113,7 @@ try {
 const entriesPath = join(ROOT, 'tools', 'ghidra', 'entry-points.json');
 const entrySpec = exists(entriesPath) ? readJson(entriesPath) : { entries: [] };
 const declared = entrySpec.entries ?? [];
+const dataBanks = (entrySpec.dataBanks ?? []).filter((row) => !row.target || String(row.target) === target);
 const entryKeys = new Set(declared.map((entry) => `${Number(entry.bank)}:${parseNumber(String(entry.address))}`));
 
 // Work-RAM code is not in the image, so it cannot be an entry: it has no file
@@ -328,6 +329,33 @@ const banks = reports.map(({ bank, report }) => {
     unresolvedCalls: edges.filter((call) => !RESOLVED.has(call.resolution)).length
   };
 });
+
+// A bank with no routine inventory still belongs in the index once it has been
+// identified. dataBanks records that identification without inventing entries.
+for (const row of dataBanks) {
+  const bank = Number(row.bank);
+  if (banks.some((candidate) => candidate.bank === bank)) continue;
+  banks.push({
+    bank,
+    cpuBank: hex(bank, 2),
+    fileOffsetStart: hex(bank * BANK_SIZE, 6),
+    fileOffsetEnd: hex(bank * BANK_SIZE + BANK_SIZE - 1, 6),
+    entryPoints: 0,
+    cdlSeeds: 0,
+    cdlCodeBytes: 0,
+    instructionCount: 0,
+    routines: 0,
+    stubs: 0,
+    confirmed: 0,
+    callSites: 0,
+    crossBankCalls: 0,
+    unresolvedCalls: 0,
+    dataOnly: true,
+    note: row.note ?? null,
+    dataStructures: row.dataStructures ?? []
+  });
+}
+banks.sort((a, b) => a.bank - b.bank);
 
 calls.sort((a, b) => parseNumber(a.from) - parseNumber(b.from) || parseNumber(a.target) - parseNumber(b.target));
 for (const entry of entries) {

@@ -176,7 +176,98 @@ for (const call of source.calls ?? []) {
   calls.push(row);
 }
 
+// A call that leaves the transferred banks is normally left unresolved. Some
+// targets sit in banks that differ between the images, but the target routine
+// itself can still be byte-identical. Copy only the boundary (and its jump
+// trampoline) after checking the body and target bytes, and mark the bank row
+// partial so it is never mistaken for a full inventory.
+const resolvedExternals = [];
+const externalEntries = new Map();
+const sourceEntriesById = new Map((source.entries ?? []).map((entry) => [entry.id, entry]));
+const sourceCallsByKey = new Map(
+  (source.calls ?? []).map((call) => [`${call.from}|${call.op}|${call.target}`, call])
+);
+
+function sameBytes(bank, start, end) {
+  if (start < 0x8000 || end > 0x10000 || end <= start) return false;
+  const offset = bank * BANK_SIZE + (start - 0x8000);
+  const length = end - start;
+  if (offset < 0 || offset + length > fromRom.data.length || offset + length > targetRom.data.length) return false;
+  return fromRom.data.subarray(offset, offset + length).equals(targetRom.data.subarray(offset, offset + length));
+}
+
+function addExternalEntry(sourceEntry) {
+  if (externalEntries.has(sourceEntry.id)) return externalEntries.get(sourceEntry.id);
+  if (!sourceEntry.body) return null;
+  if (!sameBytes(sourceEntry.bank, parseNumber(sourceEntry.body[0]), parseNumber(sourceEntry.body[1]))) return null;
+  const addr = parseNumber(sourceEntry.address);
+  const id = idFor(sourceEntry.bank, addr);
+  if (entryById.has(id)) return entryById.get(id);
+  const copy = {
+    id,
+    bank: sourceEntry.bank,
+    address: hex(addr, 4),
+    cpuAddress: hex((sourceEntry.bank << 16) | addr, 6),
+    fileOffset: hex(sourceEntry.bank * BANK_SIZE + (addr - 0x8000), 6),
+    name: sourceEntry.name ?? null,
+    nameSource: sourceEntry.nameSource ?? (sourceEntry.sources?.includes('entry') ? 'entry-point' : 'ghidra'),
+    kind: sourceEntry.kind ?? 'routine',
+    stub: Boolean(sourceEntry.stub),
+    evidenceStatus: sourceEntry.evidenceStatus,
+    sources: [...(sourceEntry.sources ?? [])],
+    instructions: sourceEntry.instructions,
+    body: [...sourceEntry.body],
+    sparse: Boolean(sourceEntry.sparse),
+    callers: [],
+    callees: [],
+    partial: true,
+    transferredFrom: sourceEntry.id
+  };
+  entries.push(copy);
+  entryById.set(id, copy);
+  externalEntries.set(sourceEntry.id, copy);
+  return copy;
+}
+
+for (const call of calls) {
+  if (call.resolution !== 'outside-indexed-banks') continue;
+  const sourceCall = sourceCallsByKey.get(`${call.from}|${call.op}|${call.target}`);
+  if (!sourceCall || !sourceCall.entryId) continue;
+  if (!['entry', 'trampoline'].includes(sourceCall.resolution)) continue;
+  const targetAddr = parseNumber(call.target) & 0xFFFF;
+  if (!sameBytes(call.targetBank, targetAddr, targetAddr + 4)) continue;
+  const sourceEntry = sourceEntriesById.get(sourceCall.entryId);
+  if (!sourceEntry) continue;
+  const sourceThrough = sourceCall.through ? sourceEntriesById.get(sourceCall.through) : null;
+  if (sourceCall.resolution === 'trampoline' && (!sourceThrough
+    || !sameBytes(sourceThrough.bank, parseNumber(sourceThrough.address), parseNumber(sourceThrough.address) + 4))) continue;
+  const entry = addExternalEntry(sourceEntry);
+  const through = sourceThrough ? addExternalEntry(sourceThrough) : null;
+  if (!entry || (sourceThrough && !through)) continue;
+  call.resolution = sourceCall.resolution;
+  call.entryId = entry.id;
+  if (through) call.through = through.id;
+  else delete call.through;
+  resolvedExternals.push({
+    from: call.from,
+    target: call.target,
+    targetBank: call.targetBank,
+    resolution: call.resolution,
+    entryId: entry.id,
+    through: through?.id ?? null
+  });
+}
+
+for (const [sourceId, copy] of externalEntries) {
+  const sourceEntry = sourceEntriesById.get(sourceId);
+  const targetId = sourceEntry?.forwardsTo
+    ? idMap.get(sourceEntry.forwardsTo) ?? externalEntries.get(sourceEntry.forwardsTo)?.id
+    : null;
+  if (targetId) copy.forwardsTo = targetId;
+}
+
 calls.sort((a, b) => parseNumber(a.from) - parseNumber(b.from) || parseNumber(a.target) - parseNumber(b.target));
+entries.sort((a, b) => a.bank - b.bank || parseNumber(a.address) - parseNumber(b.address));
 
 const entriesByBank = new Map();
 for (const entry of entries) {
@@ -249,6 +340,31 @@ const banks = [...transferBanks].sort((a, b) => a - b).map((bank) => {
   };
 });
 
+const partialBanks = [...new Set(entries.filter((entry) => entry.partial).map((entry) => entry.bank))]
+  .sort((a, b) => a - b);
+for (const bank of partialBanks) {
+  const routines = entries.filter((entry) => entry.bank === bank);
+  banks.push({
+    bank,
+    cpuBank: hex(bank, 2),
+    fileOffsetStart: hex(bank * BANK_SIZE, 6),
+    fileOffsetEnd: hex(bank * BANK_SIZE + BANK_SIZE - 1, 6),
+    entryPoints: 0,
+    cdlSeeds: 0,
+    cdlCodeBytes: 0,
+    instructionCount: sum(routines, (entry) => entry.instructions),
+    routines: routines.length,
+    stubs: routines.filter((entry) => entry.stub).length,
+    confirmed: routines.filter((entry) => entry.evidenceStatus === 'confirmed').length,
+    callSites: 0,
+    crossBankCalls: 0,
+    unresolvedCalls: 0,
+    partial: true,
+    note: 'Only the byte-identical external call targets are present; this is not a full bank inventory.'
+  });
+}
+banks.sort((a, b) => a.bank - b.bank);
+
 const crossBank = calls.filter((call) => call.targetBank !== call.fromBank);
 const index = {
   schemaVersion: 1,
@@ -258,7 +374,9 @@ const index = {
     'identical in both ROMs. An entry is a routine boundary, not a verified symbol. A call that ' +
     'leaves the transferred banks is kept and marked outside-indexed-banks rather than guessed; ' +
     'incoming calls from banks that were not transferred are omitted, because those banks differ ' +
-    'between the targets and a source-side call site there is not evidence for this image.',
+    'between the targets and a source-side call site there is not evidence for this image. Where ' +
+    'such a call names a source routine whose bytes are identical in the target ROM, that entry ' +
+    'boundary is copied and marked partial; the bank row says the inventory is not complete.',
   rom: {
     label: targetRom.label ?? null,
     sha256: targetRom.sha256,
@@ -274,12 +392,14 @@ const index = {
     from: rel(sourcePath),
     fromRom: { sha256: fromRom.sha256, crc32: fromRom.crc32 ?? null },
     toRom: { sha256: targetRom.sha256, crc32: targetRom.crc32 ?? null },
-    banks: banks.map((bank) => ({ bank: bank.bank, differingBytes: 0 })),
-    skipped
+    banks: [...transferBanks].sort((a, b) => a - b).map((bank) => ({ bank, differingBytes: 0 })),
+    skipped,
+    externalTargets: resolvedExternals
   },
   banks,
   summary: {
     banks: banks.length,
+    partialBanks: partialBanks.length,
     routines: entries.length,
     confirmed: entries.filter((entry) => entry.evidenceStatus === 'confirmed').length,
     stubs: entries.filter((entry) => entry.stub).length,

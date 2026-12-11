@@ -643,6 +643,24 @@ test('EN content dump contains no placeholder tokens', {
     const hits = findPlaceholderTokens(readFileSync(path, 'utf8').split(/\r?\n/));
     assert.deepEqual(hits, [], `${path} contains ${hits[0]?.tokens?.join(', ') ?? 'a placeholder'}`);
   }
+
+  const townFamily = loadTextMap('en').families.find((family) => family.id === 'en-town-blocks');
+  assert.ok(townFamily, 'EN text map should have the en-town-blocks family');
+  const rows = new Map();
+  for (const line of readFileSync(join(outDir, 'en-town-blocks.txt'), 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^\s*(\d+)\s+(\d+)\s+(0x[0-9A-F]+)\s/);
+    if (!match) continue;
+    const parts = line.split(/\s{2,}/);
+    rows.set(`${match[1]}:${match[2]}`, { offset: match[3], text: parts[parts.length - 1].trim() });
+  }
+  assert.equal(rows.size, townFamily.labels.length);
+  for (const label of townFamily.labels) {
+    const row = rows.get(`${label.map}:${label.block}`);
+    assert.ok(row, `missing dump row ${label.map}:${label.block}`);
+    assert.equal(row.offset.toUpperCase(), label.offsetHex.toUpperCase());
+    const expected = label.lines.length > 1 ? label.lines.join(' / ') : label.text;
+    assert.equal(row.text, expected, `dump text ${label.map}:${label.block}`);
+  }
 });
 
 test('0xC8060 country/town-symbol inventory matches the JP ROM', { skip: !existsSync(jpRomPath) }, () => {

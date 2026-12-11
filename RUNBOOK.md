@@ -186,9 +186,12 @@ Current state: JP declares 11 regions (5 mapped, 6 partial code) inside a 51-reg
 EN declares 11 inside a 64-region partition. Mapped bytes stay at 12,304 (1.17%) for JP and 15,040
 (0.96%) for EN because the code spans are partial; 122,871 further bytes sit inside named code
 regions. JP holds 14 RAM entries of which 6 are confirmed, 5 tables and 832 routines (822
-confirmed). The routine inventory covers banks 0, 1, 2, 3, 4, 9 and 18. EN holds the same 14 RAM
+confirmed). The routine inventory covers banks 0, 1, 2, 3, 4, 9 and 18, plus a data-only bank 25
+row for the town/symbol structures. EN holds the same 14 RAM
 rows (gold confirmed by the EN endgame save, the other 13 observed transfers), 5 located tables
-and a 349-routine code index transferred from JP for the byte-identical banks (2, 4, 9, 18). The
+and a 354-routine code index transferred from JP for the byte-identical banks (2, 4, 9, 18), with
+partial rows for banks 0 and 3 carrying the five byte-identical targets that close the three
+external calls. The
 EN town-block family is located at the JP pointer table and block offsets, and all 65 labels
 decode from the patch's two-line font page; the country/town-symbol family sits at the identical
 16-pointer table, with all 35 symbol records byte-identical and the seven English country labels
@@ -1078,15 +1081,24 @@ the function around an undecoded island: the entry is real, the extent is not a 
 one. It compares every indexed bank byte for byte and copies only banks that are identical; a
 differing bank is skipped, and naming one with `--banks` is an error. A copied routine keeps its
 address, body, mode evidence and name because the bytes are the same; only the id prefix changes
-(`jp-b09-c000` becomes `en-b09-c000`). A call that leaves the transferred banks is kept as
-`outside-indexed-banks`, and incoming calls from banks that were not transferred are omitted,
+(`jp-b09-c000` becomes `en-b09-c000`). A call that leaves the transferred banks is normally kept
+as `outside-indexed-banks`, and incoming calls from banks that were not transferred are omitted,
 because those banks differ between the targets and a source-side call site there is not evidence
 for the other image.
 
-`db-en/code/index.json` currently covers banks 2, 4, 9 and 18: 349 routines, all confirmed, 637
-call sites and 3 edges outside the indexed set (`$02:BCB8 -> $00:8003`, `$02:C275 -> $00:9827`,
-`$09:F50B -> $03:B800`). Banks 0, 1 and 3 are skipped because they differ (638, 3 and 42 bytes).
-The index records the transfer basis and the skipped banks under `transfer`.
+When such a call names a JP routine whose body, target bytes and jump slot are byte-identical in
+EN, the tool copies only that entry boundary (and the one-instruction jump it passes through),
+marks the entry `partial`, and adds a `partial` bank row. It does not claim a full bank inventory.
+The three former gaps now resolve: `$02:BCB8 -> $00:8003` reaches `en-b00-88f3` through
+`en-b00-8003`; `$02:C275 -> $00:9827` reaches `en-b00-9432` through `en-b00-9800`; and
+`$09:F50B -> $03:B800` reaches `en-b03-b800`. The index records these under
+`transfer.externalTargets`.
+
+`db-en/code/index.json` now covers banks 2, 4, 9 and 18 in full, plus partial bank 0 (4 routines)
+and partial bank 3 (1 routine): 354 routines, 353 confirmed, 637 call sites and 0 unresolved
+edges. Banks 0, 1 and 3 remain byte-different (638, 3 and 42 bytes), so their full inventories are
+not transferred. The index records the transfer basis, skipped banks and external targets under
+`transfer`.
 
 Banks 0, 1, 2, 3, 4, 9 and 18 on JP v1.1: 531 routines (150 confirmed, 23 stubs, 21 sparse)
 and 850 call sites - 790 on an entry, 41 through a jump, 16 inside a routine, 1 into work
@@ -1202,6 +1214,17 @@ Bank 18 is a data bank. It has no header code (its base is zeros), no CDL code b
 no callers in the ROM, and the one `JSL` that names it (`$00:A054` to `$12:9C99`) lands in
 tile-like data inside the sparse `FUN_0088C2` fit. Indexing it adds a bank row that says
 so; it declares no entries.
+
+Bank 25 (`$19`) is the next data-only row. It holds the 16 town pointers at `0xC8040`, the 65
+town blocks at `0xC80D0-0xC85DF` and the 42 five-byte country/town-symbol records at `0xC8060`,
+all already mapped by the `town_blocks` region and the `jp-town-blocks` / `country-town-symbols`
+tables. The code index records `dataOnly: true`, zero routines and three `dataStructures` entries:
+the 16 town-screen pointers at `0xC8040-0xC805F`, the 16 country/town-symbol pointers at
+`0xC8060-0xC807F`, and the interleaved 16-byte town-block / 5-byte symbol pool at
+`0xC80D0-0xC85DF` (65 blocks, 16 end records, 42 symbol records). The 64 bytes at
+`0xC8000-0xC803F` are not yet identified, so they are left out of the map. The row is declared in
+`tools/ghidra/entry-points.json` under `dataBanks`, so `npm run ghidra:index -- --target=jp`
+reproduces it instead of dropping it as an unreported bank.
 
 Bank 0's own dispatch was extended while closing these calls. The table at `$8000` holds
 17 `JMP` slots (`$8000-$8030`), and a second table at `$9800` holds 24 (`$9800-$9845`,

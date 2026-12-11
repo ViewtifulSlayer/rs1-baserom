@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "target": "en",
-  "description": "Routine inventory transferred from the JP index for banks whose bytes are identical in both ROMs. An entry is a routine boundary, not a verified symbol. A call that leaves the transferred banks is kept and marked outside-indexed-banks rather than guessed; incoming calls from banks that were not transferred are omitted, because those banks differ between the targets and a source-side call site there is not evidence for this image.",
+  "description": "Routine inventory transferred from the JP index for banks whose bytes are identical in both ROMs. An entry is a routine boundary, not a verified symbol. A call that leaves the transferred banks is kept and marked outside-indexed-banks rather than guessed; incoming calls from banks that were not transferred are omitted, because those banks differ between the targets and a source-side call site there is not evidence for this image. Where such a call names a source routine whose bytes are identical in the target ROM, that entry boundary is copied and marked partial; the bank row says the inventory is not complete.",
   "rom": {
     "label": "English-patched expanded Rev 1 (DDSTranslation v1.2)",
     "sha256": "e70f37fea7efa6bed6c4bd21ab3c3f0dbbcb06f15a727b53d642a015ee143066",
@@ -55,10 +55,58 @@
       {
         "bank": 3,
         "differingBytes": 42
+      },
+      {
+        "bank": 25,
+        "differingBytes": 582
+      }
+    ],
+    "externalTargets": [
+      {
+        "from": "0x02BCB8",
+        "target": "0x008003",
+        "targetBank": 0,
+        "resolution": "trampoline",
+        "entryId": "en-b00-88f3",
+        "through": "en-b00-8003"
+      },
+      {
+        "from": "0x02C275",
+        "target": "0x009827",
+        "targetBank": 0,
+        "resolution": "trampoline",
+        "entryId": "en-b00-9432",
+        "through": "en-b00-9800"
+      },
+      {
+        "from": "0x09F50B",
+        "target": "0x03B800",
+        "targetBank": 3,
+        "resolution": "entry",
+        "entryId": "en-b03-b800",
+        "through": null
       }
     ]
   },
   "banks": [
+    {
+      "bank": 0,
+      "cpuBank": "0x00",
+      "fileOffsetStart": "0x000000",
+      "fileOffsetEnd": "0x007FFF",
+      "entryPoints": 0,
+      "cdlSeeds": 0,
+      "cdlCodeBytes": 0,
+      "instructionCount": 77,
+      "routines": 4,
+      "stubs": 2,
+      "confirmed": 3,
+      "callSites": 0,
+      "crossBankCalls": 0,
+      "unresolvedCalls": 0,
+      "partial": true,
+      "note": "Only the byte-identical external call targets are present; this is not a full bank inventory."
+    },
     {
       "bank": 2,
       "cpuBank": "0x02",
@@ -73,7 +121,25 @@
       "confirmed": 201,
       "callSites": 423,
       "crossBankCalls": 47,
-      "unresolvedCalls": 2
+      "unresolvedCalls": 0
+    },
+    {
+      "bank": 3,
+      "cpuBank": "0x03",
+      "fileOffsetStart": "0x018000",
+      "fileOffsetEnd": "0x01FFFF",
+      "entryPoints": 0,
+      "cdlSeeds": 0,
+      "cdlCodeBytes": 0,
+      "instructionCount": 1,
+      "routines": 1,
+      "stubs": 1,
+      "confirmed": 1,
+      "callSites": 0,
+      "crossBankCalls": 0,
+      "unresolvedCalls": 0,
+      "partial": true,
+      "note": "Only the byte-identical external call targets are present; this is not a full bank inventory."
     },
     {
       "bank": 4,
@@ -105,7 +171,7 @@
       "confirmed": 144,
       "callSites": 211,
       "crossBankCalls": 54,
-      "unresolvedCalls": 1
+      "unresolvedCalls": 0
     },
     {
       "bank": 18,
@@ -125,21 +191,151 @@
     }
   ],
   "summary": {
-    "banks": 4,
-    "routines": 349,
-    "confirmed": 349,
-    "stubs": 0,
+    "banks": 6,
+    "partialBanks": 2,
+    "routines": 354,
+    "confirmed": 353,
+    "stubs": 3,
     "sparse": 0,
-    "instructions": 12414,
+    "instructions": 12492,
     "callSites": 637,
-    "resolvedToEntry": 634,
+    "resolvedToEntry": 635,
     "resolvedToJumptable": 0,
     "resolvedInsideEntry": 0,
-    "resolvedThroughTrampoline": 0,
+    "resolvedThroughTrampoline": 2,
     "crossBank": 101,
-    "unresolved": 3
+    "unresolved": 0
   },
   "entries": [
+    {
+      "id": "en-b00-8003",
+      "bank": 0,
+      "address": "0x8003",
+      "cpuAddress": "0x008003",
+      "fileOffset": "0x000003",
+      "name": null,
+      "nameSource": "ghidra",
+      "kind": "jumptable",
+      "stub": true,
+      "evidenceStatus": "observed",
+      "sources": [
+        "jsl",
+        "cdl"
+      ],
+      "instructions": 1,
+      "body": [
+        "0x8003",
+        "0x8006"
+      ],
+      "sparse": false,
+      "callers": [
+        {
+          "from": "0x02BCB8",
+          "fromBank": 2,
+          "op": "JSL"
+        }
+      ],
+      "callees": [],
+      "partial": true,
+      "transferredFrom": "jp-b00-8003",
+      "forwardsTo": "en-b00-88f3"
+    },
+    {
+      "id": "en-b00-88f3",
+      "bank": 0,
+      "address": "0x88F3",
+      "cpuAddress": "0x0088F3",
+      "fileOffset": "0x0008F3",
+      "name": "Bank00_Routine_88F3",
+      "nameSource": "entry-point",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sources": [
+        "entry",
+        "cdl"
+      ],
+      "instructions": 59,
+      "body": [
+        "0x88F3",
+        "0x8964"
+      ],
+      "sparse": false,
+      "callers": [
+        {
+          "from": "0x02BCB8",
+          "fromBank": 2,
+          "op": "JSL"
+        }
+      ],
+      "callees": [],
+      "partial": true,
+      "transferredFrom": "jp-b00-88f3"
+    },
+    {
+      "id": "en-b00-9432",
+      "bank": 0,
+      "address": "0x9432",
+      "cpuAddress": "0x009432",
+      "fileOffset": "0x001432",
+      "name": "Bank00_Routine_9432",
+      "nameSource": "entry-point",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sources": [
+        "entry"
+      ],
+      "instructions": 16,
+      "body": [
+        "0x9432",
+        "0x944A"
+      ],
+      "sparse": false,
+      "callers": [
+        {
+          "from": "0x02C275",
+          "fromBank": 2,
+          "op": "JSL"
+        }
+      ],
+      "callees": [],
+      "partial": true,
+      "transferredFrom": "jp-b00-9432"
+    },
+    {
+      "id": "en-b00-9800",
+      "bank": 0,
+      "address": "0x9800",
+      "cpuAddress": "0x009800",
+      "fileOffset": "0x001800",
+      "name": "Bank00_SecondJumps",
+      "nameSource": "entry-point",
+      "kind": "jumptable",
+      "stub": true,
+      "evidenceStatus": "confirmed",
+      "sources": [
+        "entry",
+        "jsr",
+        "cdl"
+      ],
+      "instructions": 1,
+      "body": [
+        "0x9800",
+        "0x9803"
+      ],
+      "sparse": false,
+      "callers": [
+        {
+          "from": "0x02C275",
+          "fromBank": 2,
+          "op": "JSL"
+        }
+      ],
+      "callees": [],
+      "partial": true,
+      "transferredFrom": "jp-b00-9800"
+    },
     {
       "id": "en-b02-8020",
       "bank": 2,
@@ -4490,8 +4686,9 @@
           "to": "0x008003",
           "op": "JSL",
           "targetBank": 0,
-          "resolution": "outside-indexed-banks",
-          "entryId": null
+          "resolution": "trampoline",
+          "entryId": "en-b00-88f3",
+          "through": "en-b00-8003"
         }
       ]
     },
@@ -5492,8 +5689,9 @@
           "to": "0x009827",
           "op": "JSL",
           "targetBank": 0,
-          "resolution": "outside-indexed-banks",
-          "entryId": null
+          "resolution": "trampoline",
+          "entryId": "en-b00-9432",
+          "through": "en-b00-9800"
         }
       ]
     },
@@ -10225,6 +10423,37 @@
           "entryId": "en-b09-f53c"
         }
       ]
+    },
+    {
+      "id": "en-b03-b800",
+      "bank": 3,
+      "address": "0xB800",
+      "cpuAddress": "0x03B800",
+      "fileOffset": "0x01B800",
+      "name": "Bank03_Slot_B800",
+      "nameSource": "entry-point",
+      "kind": "routine",
+      "stub": true,
+      "evidenceStatus": "confirmed",
+      "sources": [
+        "entry"
+      ],
+      "instructions": 1,
+      "body": [
+        "0xB800",
+        "0xB803"
+      ],
+      "sparse": false,
+      "callers": [
+        {
+          "from": "0x09F50B",
+          "fromBank": 9,
+          "op": "JSL"
+        }
+      ],
+      "callees": [],
+      "partial": true,
+      "transferredFrom": "jp-b03-b800"
     },
     {
       "id": "en-b04-8004",
@@ -16345,8 +16574,8 @@
           "to": "0x03B800",
           "op": "JSL",
           "targetBank": 3,
-          "resolution": "outside-indexed-banks",
-          "entryId": null
+          "resolution": "entry",
+          "entryId": "en-b03-b800"
         }
       ]
     },
@@ -18089,8 +18318,9 @@
       "op": "JSL",
       "target": "0x008003",
       "targetBank": 0,
-      "resolution": "outside-indexed-banks",
-      "entryId": null
+      "resolution": "trampoline",
+      "entryId": "en-b00-88f3",
+      "through": "en-b00-8003"
     },
     {
       "from": "0x02BCFE",
@@ -18809,8 +19039,9 @@
       "op": "JSL",
       "target": "0x009827",
       "targetBank": 0,
-      "resolution": "outside-indexed-banks",
-      "entryId": null
+      "resolution": "trampoline",
+      "entryId": "en-b00-9432",
+      "through": "en-b00-9800"
     },
     {
       "from": "0x02C295",
@@ -22139,8 +22370,8 @@
       "op": "JSL",
       "target": "0x03B800",
       "targetBank": 3,
-      "resolution": "outside-indexed-banks",
-      "entryId": null
+      "resolution": "entry",
+      "entryId": "en-b03-b800"
     },
     {
       "from": "0x09F53C",

@@ -133,10 +133,33 @@
       "callSites": 0,
       "crossBankCalls": 0,
       "unresolvedCalls": 0
+    },
+    {
+      "bank": 25,
+      "cpuBank": "0x19",
+      "fileOffsetStart": "0x0C8000",
+      "fileOffsetEnd": "0x0CFFFF",
+      "entryPoints": 0,
+      "cdlSeeds": 0,
+      "cdlCodeBytes": 0,
+      "instructionCount": 0,
+      "routines": 0,
+      "stubs": 0,
+      "confirmed": 0,
+      "callSites": 0,
+      "crossBankCalls": 0,
+      "unresolvedCalls": 0,
+      "dataOnly": true,
+      "note": "Data-only bank. No header code, no CDL code bytes and no callers in the ROM; bank 24 fills the upper 32 KiB, then $0F:A1AE copies $19:8000 to $7E:F000 and $19:8100 varargs build the overworld town and symbol maps. The bank holds no routines to index. The 64 bytes at 0xC8000-0xC803F are not yet identified.",
+      "dataStructures": [
+        "0xC8040-0xC805F: 16 little-endian town-screen pointers; each is a $8000-based bank-$19 address resolved at 0xC0000 + pointer.",
+        "0xC8060-0xC807F: 16 little-endian country/town-symbol pointers; same base and resolution.",
+        "0xC80D0-0xC85DF: 65 16-byte town blocks plus 16 end-of-block records, with 42 five-byte country/town-symbol records interleaved."
+      ]
     }
   ],
   "summary": {
-    "banks": 7,
+    "banks": 8,
     "routines": 832,
     "confirmed": 822,
     "stubs": 24,
