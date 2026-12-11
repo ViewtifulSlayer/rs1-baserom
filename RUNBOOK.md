@@ -1924,9 +1924,13 @@ follow `PLP`. All six windows now cover the true extent and none touches a neigh
 still analyses only to `$CE1F` for that reason; the raw bytes from `$CE1A` are
 `TSC/CLC/ADC #$0003/TCS/PLA/PLP/PLD/RTS`, ending `$CE23`.
 
-One unclaimed stretch is recorded as a lead: `$E818-$E938` sits between `Bank09_Routine_E7AD`
-and `Bank09_Thunk_E939`, starts with `20 1C E8` (`JSR $E81C`) and no entry or analysed function
-covers it.
+The last unclaimed stretch, `$E818-$E938`, turned out to be another API block and is declared:
+four 4-byte thunks and their bodies, `$E818`->`$E81C`, `$E83E`->`$E842`, `$E863`->`$E867` and
+`$E8C4`->`$E8C8`, each pair ending exactly where the next begins and the last body ending at
+`$E938`, one byte before the declared `$E939` thunk. It follows the same layout as the
+`$E7A9`/`$E7AD` and `$E939`/`$E93D` pairs, but nothing in the indexed banks calls it and
+neither CDL recording marks it, so the layout rather than a trace is what identifies it. Bank 9
+is now 144 entries over 144 routines with no unclaimed code between `$C000` and `$F46F`.
 
 The index is now 824 routines (814 confirmed), 1,505 call sites and 0 unresolved, up from 750
 routines, 1,375 call sites and 21 unresolved. Bank 2 has 201 entry points and bank 9 has 136,

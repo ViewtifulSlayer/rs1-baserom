@@ -12238,6 +12238,134 @@
     },
     {
       "bank": 9,
+      "address": "0xE818",
+      "kind": "function",
+      "name": "Bank09_Thunk_E818",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte API thunk: 20 1C E8 6B is JSR $E81C; RTL. Pairs with the body at $E81C, the same layout as the $E7A9/$E7AD and $E939/$E93D pairs.",
+      "evidence": [
+        "No indexed JSL names $09:E818; the entry is identified by the thunk/body layout, not a call site",
+        "Entry bytes: 20 1C E8 6B",
+        "MF and XF are inert: all four modes decode the same JSR and RTL",
+        "Neither CDL recording marks this range, so no trace backs the entry"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE81C",
+      "kind": "function",
+      "name": "Bank09_Routine_E81C",
+      "mf": 0,
+      "xf": 0,
+      "window": 34,
+      "note": "34-byte body, 25 instructions: opens PHD; ends RTS at $E83E. Reached by JSR $E81C from Bank09_Thunk_E818.",
+      "evidence": [
+        "JSR $09:E81C in Bank09_Thunk_E818",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF and XF are inert at entry: all four modes decode the same 25 instructions, ending RTS at $E83E",
+        "Body $E81C-$E83D; next entry Bank09_Thunk_E939 starts at $E939"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE83E",
+      "kind": "function",
+      "name": "Bank09_Thunk_E83E",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte API thunk: 20 42 E8 6B is JSR $E842; RTL. Pairs with the body at $E842, the same layout as the $E7A9/$E7AD and $E939/$E93D pairs.",
+      "evidence": [
+        "No indexed JSL names $09:E83E; the entry is identified by the thunk/body layout, not a call site",
+        "Entry bytes: 20 42 E8 6B",
+        "MF and XF are inert: all four modes decode the same JSR and RTL",
+        "Neither CDL recording marks this range, so no trace backs the entry"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE842",
+      "kind": "function",
+      "name": "Bank09_Routine_E842",
+      "mf": 0,
+      "xf": 0,
+      "window": 33,
+      "note": "33-byte body, 25 instructions: opens PHD; ends RTS at $E863. Reached by JSR $E842 from Bank09_Thunk_E83E.",
+      "evidence": [
+        "JSR $09:E842 in Bank09_Thunk_E83E",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF and XF are inert at entry: all four modes decode the same 25 instructions, ending RTS at $E863",
+        "Body $E842-$E862; next entry Bank09_Thunk_E939 starts at $E939"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE863",
+      "kind": "function",
+      "name": "Bank09_Thunk_E863",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte API thunk: 20 67 E8 6B is JSR $E867; RTL. Pairs with the body at $E867, the same layout as the $E7A9/$E7AD and $E939/$E93D pairs.",
+      "evidence": [
+        "No indexed JSL names $09:E863; the entry is identified by the thunk/body layout, not a call site",
+        "Entry bytes: 20 67 E8 6B",
+        "MF and XF are inert: all four modes decode the same JSR and RTL",
+        "Neither CDL recording marks this range, so no trace backs the entry"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE867",
+      "kind": "function",
+      "name": "Bank09_Routine_E867",
+      "mf": 0,
+      "xf": 0,
+      "window": 93,
+      "note": "93-byte body, 53 instructions: opens PHD; ends RTS at $E8C4. Reached by JSR $E867 from Bank09_Thunk_E863.",
+      "evidence": [
+        "JSR $09:E867 in Bank09_Thunk_E863",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "MF=0 XF=0 is the entry mode: 53 instructions with no BRK/COP to $E8C4, while XF=1 desyncs on a BRK after 45",
+        "Body $E867-$E8C3; next entry Bank09_Thunk_E939 starts at $E939"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE8C4",
+      "kind": "function",
+      "name": "Bank09_Thunk_E8C4",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte API thunk: 20 C8 E8 6B is JSR $E8C8; RTL. Pairs with the body at $E8C8, the same layout as the $E7A9/$E7AD and $E939/$E93D pairs.",
+      "evidence": [
+        "No indexed JSL names $09:E8C4; the entry is identified by the thunk/body layout, not a call site",
+        "Entry bytes: 20 C8 E8 6B",
+        "MF and XF are inert: all four modes decode the same JSR and RTL",
+        "Neither CDL recording marks this range, so no trace backs the entry"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE8C8",
+      "kind": "function",
+      "name": "Bank09_Routine_E8C8",
+      "mf": 0,
+      "xf": 0,
+      "window": 113,
+      "note": "113-byte body, 62 instructions: opens PHD; ends RTS at $E939. Reached by JSR $E8C8 from Bank09_Thunk_E8C4.",
+      "evidence": [
+        "JSR $09:E8C8 in Bank09_Thunk_E8C4",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF and XF are inert at entry: all four modes decode the same 62 instructions, ending RTS at $E939",
+        "Body $E8C8-$E938; next entry Bank09_Thunk_E939 starts at $E939"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xE939",
       "kind": "function",
       "name": "Bank09_Thunk_E939",
