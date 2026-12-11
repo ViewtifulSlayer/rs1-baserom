@@ -1796,9 +1796,12 @@ training) the protagonist's first weapon slot reads an id at `$7E:0053` with its
 `$7E:0054`, that is record 0 at `+$53`/`+$54`. The id is the slot number of the 504-entry name
 table, not a private item number: ids `$00-$1F` produce weapons, `$40` produces the wound
 medicine and `$FF` an empty slot. JP slot 64 decodes at `0x0E4CA0` to the same medicine, so
-the console result and the extracted table agree without a translation shim. Whether `+$53`
-is the durable slot is open: the record repack stops at `+$46`, while the `$1000` block is
-saved whole.
+the console result and the extracted table agree without a translation shim. The sweep then
+covered all 255 ids, and each produced the row the English 256-row table lists at that id, so
+the id space is the name-table slot space across the whole range: `$00-$1F` weapons and
+shields, `$2A-$3F` enemy skills and placeholder rows, `$40-$55` consumables, `$80-$AC` armor
+and `$E0-$EC` gems and key items. Whether `+$53` is the durable slot is open: the record
+repack stops at `+$46`, while the `$1000` block is saved whole.
 
 Bank 4 is not part of the money path. Its 32 KiB is byte-identical in JP and EN, and only
 `$8000-$8602` is 65816 code (the field CDL marks executed code only in `$800D-$857B`): the
@@ -1810,6 +1813,61 @@ byte scan for `$1006` produced `8C 06 10` at `$04:D2C0` and `BD 06 10` at `$04:D
 are operands inside that data, and disassembling them desyncs to `BRK` within ten
 instructions. The same scan finds no absolute or long reference to `$7E:1006` in either
 target, so the gold reader has to be found at run time with a read breakpoint.
+
+#### The party record layout
+
+The party records are `$80`-stride blocks at `$7E:0000`, `$0080`, `$0100` and `$0180` (5.13,
+`party_roster_hp`). Console work on English hardware filled in three offsets, and all three
+are consistent with that stride and with the repack spans in 5.13:
+
+| Offset | Field | Records read | Status |
+|---|---|---|---|
+| `+$0E` / `+$10` | current / max HP | 0-3 | read live |
+| `+$31` | elemental water level | 1 (`$00B1`) | written on console |
+| `+$53..+$62` | eight 2-byte item slots | 0-3 (`$0053`, `$00D3`, `$0153`, `$01D3`) | written on console |
+
+`+$53` is 16 bytes: eight slots of (id, value). The four bases are the same offset in four
+consecutive records, so the block belongs to the record and not to the global block. Records 4
+and 5 would put it at `$0253` and `$02D3`, which follows from the stride and has not been read.
+
+The split between saved and unsaved fields is the useful part. `+$31` sits inside span 3
+(`+$26..+$46`) and is packed with the record - `slot+0x27` for record 0 and `slot+0x64` for
+record 1, on the same arithmetic that puts the battle counter at `slot+0x51`. `+$53` sits past
+the end of every span, so the item block is not in the per-record save at all. Either it is
+rebuilt at load or the items live in the `$1000-$11FB` block; reading `$7E:0053` after a save
+and a reload separates those two, and that is the open `item_slot_durability` question.
+
+The water byte's gate is separate from the byte. `$00B1` keeps its value while the spell is
+unknown and the menu simply does not draw it, so a learned-spell bitfield exists outside the
+level byte and has not been located.
+
+#### The event rank at `$7E:1125`
+
+A console edit of `$7E:1125` changes world state, but only after entering a map that forces the
+check: the value is an input read at map load, not something recomputed while the map is drawn.
+It sits inside the saved block and packs to `slot+0x0925`.
+
+The readers are static, but they are not in the index. A byte scan for an opcode followed by
+`25 11` finds two loads of the word in the JP ROM, `AF 25 11 00` at `$02:BF37` and `$02:BFBC`,
+both inside routines that no entry point declares. Their boundaries are clean: `$02:BED6` and
+`$02:BF5F` open with the standard `PHD`/`PHP`/`REP #$20` prologue, and the first ends with
+`PLB`/`PLP`/`PLD`/`RTS` at `$BF5B-$BF5E`. The first load is preceded by `REP #$20`, so it takes
+the 16-bit word and puts it in X before calling `$B88E`; the second copy has no `REP` of its own,
+takes at least the low byte and calls `$B8C0`, so its width depends on the mode the `$09C736`
+thunk leaves behind. Before the call the first reader reads `$00:15F0` (the map record word the
+dispatcher uses),
+`$15FB-$15FF` and `$00:119D`, the counter `$00:C3CF` increments, so it is the same map-entry
+system seen from the event side rather than the drawing side.
+
+The word load explains the second code. `$7E112600` writes `$00` to `$1126`, the high byte of
+the same word, so the pair is one rank value and the cheat pins the high byte at zero.
+
+Bank 2 has index entries up to `$BD02` and from `$C27D`, so the two readers sit in an unindexed
+gap. Declaring them is the next pass, and the prologues give the boundaries without guessing.
+
+One static writer is indexed: the script store at `$00:BE39` writes `pageSel` (`$13:00`, the
+current page selector) to `$1125` before jumping to `$C06A`, in script 8 of the bank-`$1D`
+table, which no map record dispatches.
 
 ## 6. Tier 2: Bugfix
 

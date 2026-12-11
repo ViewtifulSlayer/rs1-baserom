@@ -6,6 +6,48 @@
   "description": "Seeded from dynamic proof only. Every confirmed row was observed in a running emulator with a stated method; nothing here is copied from a guide or another hack. Rows marked observed were read live but their meaning is not yet proven, and rows are kept in address order so gaps are visible.",
   "entries": [
     {
+      "id": "party_roster_hp",
+      "cpuAddress": "0x7E000E",
+      "wramOffset": 14,
+      "width": 2,
+      "endian": "le",
+      "name": "Party roster HP (unit 0, current)",
+      "kind": "stat",
+      "meaning": "Current HP in the roster copy that the field and menus read. Party records repeat every 0x80 bytes at $7E:0000, $7E:0080, $7E:0100 and $7E:0180, with current HP at +0x0E and max HP at +0x10, the same relative offsets as the $7F:6xxx battle copies.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 60/60, 70/70, 40/40, 40/40 at the start of a battle while the live $7F:6xxx copies read 60, 69, 40, 40, so the roster keeps the uninjured value.",
+        "Record layout is the same 0x80 stride and +0x0E/+0x10 offsets as the battle copies, which are confirmed."
+      ],
+      "notes": [
+        "Observed by value and position, not proven by a write trace. The save file offsets are two bytes earlier (+0x0C/+0x0E) because the save routine repacks the record: it copies +0x00..+0x07, then +0x0A..+0x1D, then +0x26..+0x46, skipping the two-byte and eight-byte gaps (RUNBOOK 5.13).",
+        "Packed destination for this word is slot+0x0C/+0x0E, which an independent JP save dump confirms by reading 32 00 at both offsets."
+      ]
+    },
+    {
+      "id": "party_item_slot_0",
+      "cpuAddress": "0x7E0053",
+      "wramOffset": 83,
+      "width": 2,
+      "name": "Party item slot 0 (id, value)",
+      "kind": "buffer",
+      "meaning": "Head of the eight-slot item block in party record 0 ($7E:0000, stride $80) at +$53/+$54: the first byte is an item id and the second its quantity or uses. The block runs +$53..+$62, and records 1-3 carry the same block at $7E:00D3, $0153 and $01D3. The id indexes the 504-slot shared name table directly (JP 0x0E4A20, stride 10): ids $00-$1F are weapons and shields, $40-$42 are the Balm family and $FF marks an empty slot.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "EN console (FXPak Pro data training, DDSTranslation v1.2): the protagonist's first weapon slot reads at $7E:0053 with its value at $7E:0054; ids $00-$1F all produced weapons, $40 produced Balm and $FF produced an empty slot.",
+        "The console-identified $40 matches slot 64 of the JP table independently: 0x0E4CA0 decodes to きずぐすり, the wound medicine the English build calls Balm.",
+        "All 255 ids were swept on the same hardware and each produced the entry the English 256-row table lists at that id, so the id space and the name-table slot space agree across the whole range and not only at $40: 0x00-0x1F are weapons and shields, 0x2A-0x3F hold enemy skills and placeholder rows, 0x40-0x55 the consumables, 0x80-0xAC the armor pieces and 0xE0-0xEC the gems and key items.",
+        "The four bases were read as the same offset in four consecutive records ($0053, $00D3, $0153, $01D3), which is the $80 stride the HP rows already use."
+      ],
+      "notes": [
+        "Whether this pair is the durable slot or a per-frame display copy is unresolved. The save repack at $00:8654 stops at record +$46, so +$53 is outside all three of its MVN spans, while the global block at $1000-$11FB is saved as one unit.",
+        "The id space and the name-table slot space are the same space, not two numbering schemes: the console test and the JP table agree on slot 64.",
+        "Record 0 spans $7E:0000-$007F, so +$53 is 83 bytes into the first record; the four records sit at $0000, $0080, $0100 and $0180. The equivalent offsets were then read on console at $00D3, $0153 and $01D3, so the block is per-record rather than global.",
+        "The guide's table agrees on the id: 0x40-0x42 are Balm, Quality Balm and Ultimate Balm, the same three slots the JP name table gives.",
+        "Records 4 and 5 would put the block at $0253 and $02D3 on the same stride; that is derived, not read."
+      ]
+    },
+    {
       "id": "battle_counter",
       "cpuAddress": "0x7E0096",
       "wramOffset": 150,
@@ -51,6 +93,24 @@
       ]
     },
     {
+      "id": "party_level_water",
+      "cpuAddress": "0x7E00B1",
+      "wramOffset": 177,
+      "width": 1,
+      "name": "Party water level (record 1)",
+      "kind": "stat",
+      "meaning": "Elemental water level for record 1, the second character: one binary byte counting to 99 ($63). The menu hides it until the character has learned a water spell, so the gate is a separate learned-spell bitfield, not this byte.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "EN console (FXPak Pro data training, DDSTranslation v1.2): record 1's water level read at $7E:00B1; writing $63 displayed 99 once a water spell was known and showed nothing before that."
+      ],
+      "notes": [
+        "Record 1 spans $7E:0080-$7E:00FF, so this is +$31 in the same $80-stride layout the item slots use. The same field would be $7E:0031 for record 0 and $7E:0131, $01B1, $0231 and $02B1 for records 2-5; those were not read on console.",
+        "+$31 falls inside span 3 of the save repack (+$26..+$46) at $00:8654, so unlike the item block at +$53 this byte is written to SRAM with the record. On the packing arithmetic 5.13 uses for the battle counter it lands at slot+0x27 for record 0 and slot+0x64 for record 1.",
+        "Whether the elemental levels form one contiguous run around +$31 was not tested."
+      ]
+    },
+    {
       "id": "gold",
       "cpuAddress": "0x7E1006",
       "wramOffset": 4102,
@@ -92,6 +152,31 @@
       "kind": "unknown",
       "meaning": "High nibble gates whether the 8:3 town-symbol strip is drawn. Both clean Frontier states read 0x0A (high nibble 0), so the 8:3 strip was absent.",
       "evidenceStatus": "observed"
+    },
+    {
+      "id": "event_rank",
+      "cpuAddress": "0x7E1125",
+      "wramOffset": 4389,
+      "width": 2,
+      "endian": "le",
+      "name": "Event battle rank",
+      "kind": "counter",
+      "meaning": "16-bit little-endian event rank read when a map forces a world-state check. Editing it changes world state only on entering one of those maps, so it is an input consumed at map load, not a value recomputed while the map is drawn. Sits in the saved global block $7E:1000-$7E:11FB, packing to slot+0x0925.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x02BF37 (REP #$20 then LDA $00:1125 and TAX: the word becomes X and is passed on; the site is inside the routine at $02:BED6, which no entry point declares)",
+        "0x02BFBC (the same load in the second copy of the routine at $02:BF5F, which calls $B8C0 instead of $B88E)",
+        "0x00BE39 (script store: $1125 = var pageSel, then the stream jumps to $C06A; script 8 of the bank-$1D table, which no map record dispatches and which is reached from another script)"
+      ],
+      "verifiedBy": [
+        "EN console (FXPak Pro data training, DDSTranslation v1.2): changing $7E:1125 altered world state after entering maps that force the check, and had no effect on maps that do not."
+      ],
+      "notes": [
+        "The first reader does REP #$20 before LDA $00:1125 and consumes $1125 and $1126 as one word; that is what the reported second code does, $7E112600 writing $00 to the high byte. The second reader has no REP of its own, so how much of the word it takes depends on the mode the $09C736 thunk leaves.",
+        "Neither reader is in the code index. Bank 2 has entries up to $BD02 and from $C27D, and the two routines live in the gap; their boundaries are the PHD/PHP prologues at $BED6 and $BF5F and the RTS at $BF5E.",
+        "The first reader reads $00:15F0 (the map record word the dispatcher uses), $00:119D (the counter $00:C3CF increments) and $15FB-$15FF, then calls $B88E with X = rank and A = $15FC. The second calls $B8C0 instead.",
+        "The one static writer stores pageSel, the current page selector, which fits a per-map page input but does not show that the value is monotonic."
+      ]
     },
     {
       "id": "map_number",
@@ -191,44 +276,6 @@
         "Damage is script-authored, not a dedicated routine: the battle script stages the post-damage word at $164E and the copy opcode stores it. The length at $164C is a code, not a byte count (4 = one 16-bit word).",
         "A second writer runs from work RAM at $7E:1EB4 and rewrote 57 to the same 57 at frame 33095, so it does not carry damage; its role is unestablished."
       ]
-    },
-    {
-      "id": "party_roster_hp",
-      "cpuAddress": "0x7E000E",
-      "wramOffset": 14,
-      "width": 2,
-      "endian": "le",
-      "name": "Party roster HP (unit 0, current)",
-      "kind": "stat",
-      "meaning": "Current HP in the roster copy that the field and menus read. Party records repeat every 0x80 bytes at $7E:0000, $7E:0080, $7E:0100 and $7E:0180, with current HP at +0x0E and max HP at +0x10, the same relative offsets as the $7F:6xxx battle copies.",
-      "evidenceStatus": "observed",
-      "verifiedBy": [
-        "Read 60/60, 70/70, 40/40, 40/40 at the start of a battle while the live $7F:6xxx copies read 60, 69, 40, 40, so the roster keeps the uninjured value.",
-        "Record layout is the same 0x80 stride and +0x0E/+0x10 offsets as the battle copies, which are confirmed."
-      ],
-      "notes": [
-        "Observed by value and position, not proven by a write trace. The save file offsets are two bytes earlier (+0x0C/+0x0E) because the save routine repacks the record: it copies +0x00..+0x07, then +0x0A..+0x1D, then +0x26..+0x46, skipping the two-byte and eight-byte gaps (RUNBOOK 5.13).",
-        "Packed destination for this word is slot+0x0C/+0x0E, which an independent JP save dump confirms by reading 32 00 at both offsets."
-      ]
-    },
-    {
-      "id": "party_item_slot_0",
-      "cpuAddress": "0x7E0053",
-      "wramOffset": 83,
-      "width": 2,
-      "name": "Party item slot 0 (id, value)",
-      "kind": "buffer",
-      "meaning": "Two adjacent bytes in party record 0 ($7E:0000, stride $80) at +$53/+$54: the first is an item id and the second its quantity or uses. The id indexes the 504-slot shared name table directly (JP 0x0E4A20, stride 10): ids $00-$1F are weapons, $40 is きずぐすり (Balm) and $FF marks an empty slot.",
-      "evidenceStatus": "observed",
-      "verifiedBy": [
-        "EN console (FXPak Pro data training, DDSTranslation v1.2): the protagonist's first weapon slot reads at $7E:0053 with its value at $7E:0054; ids $00-$1F all produced weapons, $40 produced Balm and $FF produced an empty slot.",
-        "The console-identified $40 matches slot 64 of the JP table independently: 0x0E4CA0 decodes to きずぐすり, the wound medicine the English build calls Balm."
-      ],
-      "notes": [
-        "Whether this pair is the durable slot or a per-frame display copy is unresolved. The save repack at $00:8654 stops at record +$46, so +$53 is outside all three of its MVN spans, while the global block at $1000-$11FB is saved as one unit.",
-        "The id space and the name-table slot space are the same space, not two numbering schemes: the console test and the JP table agree on slot 64.",
-        "Record 0 spans $7E:0000-$007F, so +$53 is 83 bytes into the first record; the four records sit at $0000, $0080, $0100 and $0180. The equivalent offset in the other three records has not been observed on console."
-      ]
     }
   ],
   "mappingDebt": [
@@ -239,8 +286,23 @@
     },
     {
       "id": "item_slot_durability",
-      "question": "Is $7E:0053 the durable item slot, or a display copy of a slot held in the $1000-$11FB block?",
-      "evidence": "The save repack spans stop at record +$46, so +$53 is not saved with the record; the global block at $1000-$11FB is saved whole, so an item held only at +$53 would not survive a save."
+      "question": "Is the +$53 item block the durable inventory, or a display copy of a slot held in the $1000-$11FB block?",
+      "evidence": "The same +$53 offset was read in records 0-3 ($0053, $00D3, $0153, $01D3), so the block is per-record. The save repack spans stop at +$46, so +$53 is outside every span while +$31 in the same record is inside span 3; an item held only at +$53 would not survive a save unless it is rebuilt at load from the $1000-$11FB block, which is copied whole."
+    },
+    {
+      "id": "event_rank_consumer",
+      "question": "What does $B88E do with X = the event rank, and what does the second copy reach through $B8C0?",
+      "evidence": "Both readers load the rank word into X immediately before the call, so X is an index into whatever the callee walks; the callee itself has not been analysed, and the two copies differ only in that target."
+    },
+    {
+      "id": "bank2_unindexed_gap",
+      "question": "Which routines live between $BD02 and $C27D in bank 2, and what are their entry modes?",
+      "evidence": "The code index has no entry in that stretch, yet it holds at least the two event-rank readers starting at $BED6 and $BF5F, both with complete prologues and epilogues. The region has to be declared and indexed before it can be named."
+    },
+    {
+      "id": "spell_learned_bits",
+      "question": "Where are the learned-spell bits that hide an elemental level until the spell is known?",
+      "evidence": "Writing $63 to $7E:00B1 displays 99 only after a water spell is learned, while the byte keeps its value when the level is hidden, so a separate flag gates the display. Its bitfield has not been located."
     }
   ]
 }
