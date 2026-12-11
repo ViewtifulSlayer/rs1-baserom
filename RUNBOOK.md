@@ -1544,12 +1544,74 @@ length field for every command desyncs after one or two commands.
   indexes `$1D:1300`, `$0B`/`$0C` mirror the two 128-byte `$7F0000`/`$7F0080` buffers, and
   `$00`, `$07`/`$08`, `$0A` manipulate WRAM through `$1648`/`$1649`/`$164B`.
 - The loader reads 13 pointers from `$1D:8000` (`$B6B9`, `$B4C9`, `$B9E9`, `$BD0A`, `$BD0E`,
-  `$BD25`, `$BD29`, `$BE27`, `$BE2E`, `$B5BB`, `$B61B`, `$BCEF`, `$BA05`). A linear walk from
-  a pointer reaches `$1F` for 6 of 13; the rest only align after an `$02` GOTO, so scripts
-  are segment graphs. The table index comes from the map-event records; see below. The
+  `$BD25`, `$BD29`, `$BE27`, `$BE2E`, `$B5BB`, `$B61B`, `$BCEF`, `$BA05`). The 13 pointers
+  tile one pool, `$1D:B4C9`-`$1D:BE2E` (2405 bytes), so each body runs to the next pointer
+  in address order. Scripts are segment graphs (`$02` GOTO); the table index comes from the
+  map-event records. Entry bodies and naming: see the script-table subsection below. The
   `$1D:1300` bounds remain open.
 - The `$E018` execute table has ten observed entries and a shared operand decoder at `$E42A`
   (60 instructions, `$E42A-$E4A8`, MF=1).
+
+#### The script table: entry bodies and names
+
+`db-jp/code/opcodes.json` `scriptTable.entries` names all 13 entries, and `npm run dump`
+writes the map-record mapping plus the decoded segment prefixes to
+`artifacts/dump/jp-scripts.txt`. A name here comes from the overlays that dispatch to the
+entry, not from what the body does; `idBasis` records which records those are.
+
+| id | entry | bytes | records | first command |
+|---|---|---|---|---|
+| 0 | cave-overlay | 816 | 1 (どうくつ) | `$00` copier, operand `96` |
+| 1 | dungeon-beast-overlay | 242 | 4 | `$01` |
+| 2 | cape-rock-overlay | 28 | 6 | `$00` copier, operand `00` |
+| 3 | town-forwarder-a | 4 | 6 | `$05 A5 D7` -> `$D7A5`, then `$1F` |
+| 4 | unreferenced-4 | 23 | 0 | `$05 35 D7` -> `$D735` |
+| 5 | town-forwarder-b | 4 | 9 | `$05 4B B4` -> `$B44B`, then `$1F` |
+| 6 | plateau-town-overlay | 254 | 13 | `$05 19 D7` -> `$D719` |
+| 7 | field-overlay-stub | 7 | 10 | `$00` copier, `A0 00 21 CC 07`, `$1F` |
+| 8 | unreferenced-8 | - | 0 | `20 B4 33 25 11` then `$1F` |
+| 9 | unreferenced-9 | 96 | 0 | `$05 A9 D1` -> `$D1A9` |
+| 10 | unreferenced-10 | 158 | 0 | `$05 A9 D1` -> `$D1A9` |
+| 11 | unreferenced-11 | 27 | 0 | `$00` copier, operand `C3` |
+| 12 | city-overlay | 746 | 8 | `$00` copier, operand `F6` |
+
+Three facts come from the bodies rather than the names:
+
+- **ids 3 and 5 are one-command forwarders.** `$1D:BD0A` is `05 A5 D7 1F` and `$1D:BD25` is
+  `05 4B B4 1F`: one `script-jsr` (`$05`, a fixed 3-byte operand) and a terminator. Fifteen
+  of the 57 script-bearing map records -- six town overlays on id 3, nine on id 5 -- run
+  through two routines at `$D7A5` and `$B44B`, and the per-overlay `param` byte is the only
+  thing that separates them at entry.
+- **id 12's param is an index, not a place id.** Its eight callers use `$78`-`$7F`, a
+  contiguous run in map order, while the other entries' params are scattered (id 2: `4F`,
+  `77`, `D4`, `D7`, `F3`, `F5`). A place id would not be dense.
+- **Five entries have no map-record caller** (4, 8, 9, 10, 11), matching the kind histogram:
+  only `00`, `01`, `02`, `03`, `05`, `06`, `07` and `0C` appear in records, plus `0D` for the
+  eight map transitions.
+
+Entry 8 has no successor pointer, so its body has no proven upper bound: `$1D:BE2E` runs
+`20 B4 33 25 11` into `$1F` at `$BE33`, and the bytes after that are reached from other
+segments. The dump prints the range as `0xBE2E-?` instead of inventing an end.
+
+**The stream is only partly readable, and the blocker is the copier.** Opcodes `$01`, `$02`,
+`$03`, `$04`, `$05`, `$06`, `$09`, `$0B` and `$0C` have fixed operand sizes and decode
+exactly. `$00`, `$07`, `$08` and `$0A` read the length field, and two readings of it survive:
+
+- `$E42A`, the shared operand reader, takes the field from bits 7-5 with four `ROL`s and
+  `AND #$07`, reads one operand byte, and for fields 3 and 4 replaces the address with the
+  word at `$1648:$13:<operand>`. `$E0BB` then derives the copy count as `field+1` for fields
+  0-2, `field-2` for 3-4 and `field-4` for 5-7, so one to three bytes.
+- That makes a field-1 copier four bytes (`20 96 EC 0B`). The stream at `$1D:B6B9` needs four
+  there and five for its next command, and the five-byte body at `$1D:BE2E` needs five for a
+  single field-1 copier. Both readings cannot hold, so the operand count -- not the
+  interpretation -- is the open item.
+
+`src/lib/scripts.mjs` decodes the fixed-width opcodes and stops at the first variable-width
+command instead of guessing, so a listing never claims a boundary it cannot back. Three of
+13 entries reach a terminator on a linear walk (ids 3, 5, 7); the rest stop at their first
+copier, and the goto-following pass adds whatever segments a `$02` reaches. A decode that
+produces opcode `$0D` or higher is desynced, because `$DDCF` holds exactly 13 words and ends
+at `$DDE9`.
 
 #### The event-id mapping
 

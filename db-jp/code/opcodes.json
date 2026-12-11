@@ -149,8 +149,30 @@
     "address": "0x1D8000",
     "count": 13,
     "pointers": ["0xB6B9", "0xB4C9", "0xB9E9", "0xBD0A", "0xBD0E", "0xBD25", "0xBD29", "0xBE27", "0xBE2E", "0xB5BB", "0xB61B", "0xBCEF", "0xBA05"],
-    "note": "Entries 0-12 are non-null; the next word is $0000 and then $8050, which points back into the table area. A linear walk from a pointer terminates at 0x1F for 6 of 13 entries; the others reach a segment that only starts at a command boundary after an opcode-$02 GOTO, so those scripts need the segment graph, not a single pass.",
+    "note": "Entries 0-12 are non-null; the next word is $0000 and then $8050, which points back into the table area. The 13 pointers tile one pool, $1D:B4C9-$1D:BE2E (2405 bytes), so each entry's body runs to the next pointer (entry 8's tail to $BE40). A stream is a segment graph: opcode $02 jumps elsewhere and the target is often the only way in, so entry 4, 8, 9, 10 and 11 have no map-record caller and are reached only from another script.",
+    "entryNotes": "ids 3 and 5 are one-command forwarders, $05 A5 D7 1F and $05 4B B4 1F, so 15 of the 57 script-bearing map records run through two routines at $D7A5 and $B44B. ids 4, 8, 9, 10 and 11 have no map-record caller. Entry 12's eight callers use params $78-$7F, a contiguous run, so its param is an index rather than a place id.",
+    "entries": [
+      { "id": 0, "pointer": "0xB6B9", "name": "cave-overlay", "idBasis": "One map record dispatches here: どうくつ. Entry bytes start with a $00 copier whose operand 96 makes the page-$13 slot $1396." },
+      { "id": 1, "pointer": "0xB4C9", "name": "dungeon-beast-overlay", "idBasis": "Four map records dispatch here: ジュエルビースト, ダンジョン, バンパイア, アサシンギルド." },
+      { "id": 2, "pointer": "0xB9E9", "name": "cape-rock-overlay", "idBasis": "Six map records dispatch here: アイアンロック, パイレーツコースト, マスクとう, ゴドンゴ, ウェィプ, ノースポイント." },
+      { "id": 3, "pointer": "0xBD0A", "name": "town-forwarder-a", "idBasis": "Six map records dispatch here (メルビル, まよいのもリ, イスマスヘ, エスタミル, マラル湖, イスマス). The 4-byte body is $05 A5 D7 1F, one script-jsr to $D7A5, so the body carries no behaviour of its own." },
+      { "id": 4, "pointer": "0xBD0E", "name": "unreferenced-4", "idBasis": "No map record dispatches here; reached only from another script." },
+      { "id": 5, "pointer": "0xBD25", "name": "town-forwarder-b", "idBasis": "Nine map records dispatch here (ベイル高原, ローバーン, ブルーレ, メルビル, ジャングル, ミルザブール, バイゼルハイム, オイゲンシュタット). The 4-byte body is $05 4B B4 1F, one script-jsr to $B44B." },
+      { "id": 6, "pointer": "0xBD29", "name": "plateau-town-overlay", "idBasis": "Thirteen map records dispatch here, all plateau, steppe, desert or lakeside settlements: ドラドール, コパー峠, タルミッタ, カクラムさばく, ウロ, ガレサステップ, クリスタルレイク, アルツール, オービル, エスタミル and three more." },
+      { "id": 7, "pointer": "0xBE27", "name": "field-overlay-stub", "idBasis": "Ten map records dispatch here: サンゴ海, カントとう, ジェルトン, 草原, ムラ, ウエストエンド, ニューロード, フロンティアヘ, バルハラントヘ. The 7-byte body is one $00 copier plus a terminator." },
+      { "id": 8, "pointer": "0xBE2E", "name": "unreferenced-8", "idBasis": "No map record dispatches here; reached only from another script." },
+      { "id": 9, "pointer": "0xB5BB", "name": "unreferenced-9", "idBasis": "No map record dispatches here; reached only from another script." },
+      { "id": 10, "pointer": "0xB61B", "name": "unreferenced-10", "idBasis": "No map record dispatches here; reached only from another script." },
+      { "id": 11, "pointer": "0xBCEF", "name": "unreferenced-11", "idBasis": "No map record dispatches here; reached only from another script." },
+      { "id": 12, "pointer": "0xBA05", "name": "city-overlay", "idBasis": "Eight map records dispatch here with params $78-$7F in order: コンスタンツ, テオドール, オールドキャッスル, スカーブ山, クリスタルシティ, ゴールドマイン, トマエ火山, モンスター. The contiguous param run is what makes the param an index, not a place id." }
+    ],
   "idSource": "The index is byte +$0F of a 16-byte map-event record in bank $19; byte +$0E is the parameter. $ECC5 copies the word into the $7F:2B50 queue, $E7F7 sends the high byte through $15F1 (and treats $0D as a map change instead), and the bank-1 caller at $C0FF/$C12A shifts it into A before JSL $00:8021, whose thunk reaches the loader at $DD7C. See db-jp/text.json family jp-town-blocks dispatch and RUNBOOK 5.15."
+  },
+  "decodeStatus": {
+    "state": "partial",
+    "fixedWidthOpcodes": "$01, $02, $03, $04, $05, $06, $09, $0B and $0C decode exactly; a segment listing in artifacts/dump/jp-scripts.txt stops at the first variable-width command instead of guessing.",
+    "variableWidthOpcodes": "$00, $07, $08 and $0A read the length field in bits 7-5. $E42A reads one operand byte and $E0BB derives a 1-3 byte copy length from the field (CMP #$03 / CMP #$05 / SBC / INC A), but two entry streams need more: $1D:B6B9 spends 4 bytes on a field-1 copier and $1D:BE2E needs 5 on a field-1 copier. Both readings cannot hold, so the operand count is the open item, not the interpretation.",
+    "validated": "3 of 13 entries decode to a terminator on a linear walk (ids 3, 5 and 7); the rest stop at the first copier or at a byte that is not a command. A decode that reaches opcode $0D or above is desynced, because $DDCF holds exactly 13 words and ends at $DDE9."
   },
   "openQuestions": [
     "Which table entry index maps to which event is not established; the loader takes the id from its caller at $00:8973 and the caller's source is not yet traced.",

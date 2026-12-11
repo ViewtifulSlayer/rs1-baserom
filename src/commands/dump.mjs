@@ -2,12 +2,14 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { hex, PATHS, readJson, rel, writeText } from '../lib/io.mjs';
 import { getCodec, loadTextMap, scanSlot } from '../lib/text.mjs';
+import { poolRange, scriptEntries, scriptSegments } from '../lib/scripts.mjs';
 import { discoverCharacterTable, dumpCharacterTable, loadLocator, loadSeed } from '../lib/characters.mjs';
 import { loadTarget, validateTarget } from '../lib/rom.mjs';
 import { blocked, heading, info, kv, ok, warn } from '../lib/report.mjs';
 
 const pad = (value, width) => String(value).padEnd(width);
 const num = (value, width) => String(value).padStart(width);
+const hexAddress = (value) => `0x${value.toString(16).toUpperCase().padStart(4, '0')}`;
 
 function slotTable(family) {
   const codec = getCodec(family.codec);
@@ -80,8 +82,10 @@ function townTable(family, symbols) {
   let blocks = 0;
   let unresolved = 0;
   const transitions = [];
+  const users = new Map();
   return {
     lines,
+    users,
     read(data) {
       for (let map = 0; map < table.count; map += 1) {
         const pointer = data.readUInt16LE(table.offset + map * table.entrySize);
@@ -107,6 +111,9 @@ function townTable(family, symbols) {
               transitions.push({ map, index, destination, nextIndex });
             } else if (kind < scriptPointers.length) {
               target = `script ${kind} -> 0x1D:${scriptPointers[kind].replace(/^0x/, '').toUpperCase()}`;
+              const list = users.get(kind) ?? [];
+              list.push({ map, block: index, param, text });
+              users.set(kind, list);
             } else {
               target = `unresolved kind 0x${kind.toString(16).toUpperCase().padStart(2, '0')}`;
             }
@@ -142,6 +149,74 @@ function townTable(family, symbols) {
       return { blocks, unresolved };
     }
   };
+}
+
+function scriptSection(spec, data, users) {
+  const table = spec.scriptTable;
+  const poolEnd = table.poolTail ? Number.parseInt(table.poolTail, 16) : null;
+  const entries = scriptEntries(data, table, poolEnd);
+  const pool = poolRange(entries);
+  const named = new Map((table.entries ?? []).map((entry) => [entry.id, entry]));
+  const lines = [
+    `# ${spec.target}-scripts - the bank-$1D event-script table`,
+    `# table ${table.address}  ${table.pointers.length} entries  pool 0x${pool.start.toString(16).toUpperCase()}${pool.end === null ? '+' : `-0x${pool.end.toString(16).toUpperCase()}`}`,
+    '# Each entry is the head of a segment graph: opcode $02 jumps to another address, so an',
+    '# entry that ends early continues at its goto targets. A decode stops at the first command',
+    '# whose width the handlers do not fix (opcodes $00, $07, $08 and $0A read the length field).',
+    '',
+    `${pad('id', 3)} ${pad('entry', 14)} ${num('bytes', 6)} ${num('overlays', 9)} ${num('segments', 9)} ${num('cmds', 5)}  role`
+  ];
+  const rows = [];
+  for (const entry of entries) {
+    const meta = named.get(entry.id) ?? {};
+    const overlays = users.get(entry.id) ?? [];
+    const decoded = scriptSegments(data, entry.pointer, entry.end);
+    const commands = decoded.segments.reduce((total, segment) => total + segment.commands.length, 0);
+    rows.push({ entry, meta, overlays, decoded, commands });
+    lines.push(
+      `${num(entry.id, 3)} ${pad(`${entry.pointerHex}`, 14)} ${num(entry.size ?? '-', 6)} ${num(overlays.length, 9)} ${num(decoded.segments.length, 9)} ${num(commands, 5)}  ${meta.name ?? '(unnamed)'}`
+    );
+  }
+  lines.push('', '# Overlays that dispatch to each entry (kind byte -> script-table index):');
+  lines.push(`${pad('id', 3)} ${pad('map:block', 12)} ${pad('param', 6)} place`);
+  let orphan = 0;
+  for (const row of rows) {
+    if (!row.overlays.length) {
+      orphan += 1;
+      lines.push(`${num(row.entry.id, 3)} ${pad('-', 12)} ${pad('-', 6)} no map record dispatches to this entry`);
+      continue;
+    }
+    for (const record of row.overlays) {
+      lines.push(`${num(row.entry.id, 3)} ${pad(`${record.map}:${record.block}`, 12)} ${pad(`0x${record.param.toString(16).toUpperCase().padStart(2, '0')}`, 6)} ${record.text}`);
+    }
+  }
+  for (const row of rows) {
+    const span = row.entry.endHex ? `${row.entry.pointerHex}-${row.entry.endHex}` : `${row.entry.pointerHex}-?`;
+    lines.push('', `## script ${row.entry.id} ${row.meta.name ?? '(unnamed)'}  ${span}  ${row.entry.size ?? '?'} bytes`);
+    if (row.meta.idBasis) lines.push(`# ${row.meta.idBasis}`);
+    for (const segment of row.decoded.segments) {
+      lines.push('', `# segment ${segment.startHex}${segment.start === row.entry.pointer ? ' (entry)' : ''}`);
+      if (!segment.commands.length && !segment.truncated) lines.push('#   (empty: terminator at the first byte)');
+      for (const command of segment.commands) {
+        const raw = data.subarray(
+          (0x1d & 0x7f) * 0x8000 + (command.address - 0x8000),
+          (0x1d & 0x7f) * 0x8000 + (command.address - 0x8000) + command.width
+        );
+        lines.push(`  ${command.addressHex}  ${raw.toString('hex').toUpperCase().padEnd(command.width * 2 + 4)} ${pad(command.name, 22)} ${command.text}`);
+      }
+      const last = segment.commands[segment.commands.length - 1];
+      if (segment.terminated && last) {
+        lines.push(`  ${hexAddress(last.address + last.width)}  ${'1F'.padEnd(last.width * 2 + 4)} ${pad('terminator', 22)} ends the segment`);
+      }
+      if (segment.truncated) {
+        const raw = segment.truncated.raw ? `  bytes ${segment.truncated.raw}` : '';
+        lines.push(`  ${hexAddress(segment.truncated.address)}  stop: ${segment.truncated.reason}${raw}`);
+      }
+      else if (!segment.terminated) lines.push(`  ${hexAddress(segment.start)}  stop: no terminator before ${row.entry.endHex ?? '?'}`);
+    }
+    for (const problem of row.decoded.problems) lines.push(`# ! ${hexAddress(problem.address)}  ${problem.reason}`);
+  }
+  return { lines, entries: entries.length, orphan, users: [...users.values()].reduce((total, list) => total + list.length, 0) };
 }
 
 function symbolTable(symbols) {
@@ -240,9 +315,11 @@ export function runDump(targets, flags = {}) {
     const written = [];
     const summary = [];
 
+    let blockUsers = null;
     for (const family of text.families) {
       const table = family.kind === 'town-blocks' ? townTable(family, text.countryTownSymbols) : slotTable(family);
       const counts = table.read(loaded.data);
+      if (table.users?.size) blockUsers = table.users;
       const path = join(outDir, `${family.id}.txt`);
       writeText(path, `${table.lines.join('\n')}\n`);
       written.push(path);
@@ -263,6 +340,12 @@ export function runDump(targets, flags = {}) {
     writeText(opcodePath, `${opcodes.lines.join('\n')}\n`);
     written.push(opcodePath);
     summary.push({ id: 'script-opcodes', path: opcodePath, opcodes: opcodes.opcodes });
+
+    const scripts = scriptSection(opcodeSpec, loaded.data, blockUsers ?? new Map());
+    const scriptPath = join(outDir, `${target}-scripts.txt`);
+    writeText(scriptPath, `${scripts.lines.join('\n')}\n`);
+    written.push(scriptPath);
+    summary.push({ id: 'scripts', path: scriptPath, scripts: scripts.entries, overlays: scripts.users });
 
     const seed = loadSeed();
     const locator = loadLocator(target);
@@ -287,7 +370,8 @@ export function runDump(targets, flags = {}) {
           row.blocks !== undefined ? `${row.blocks} blocks` : null,
           row.countries !== undefined ? `${row.countries} countries, ${row.symbols} symbols` : null,
           row.records !== undefined ? `${row.records} records` : null,
-          row.opcodes !== undefined ? `${row.opcodes} opcodes` : null].filter(Boolean).join(', ');
+          row.opcodes !== undefined ? `${row.opcodes} opcodes` : null,
+          row.scripts !== undefined ? `${row.scripts} scripts, ${row.overlays} overlays` : null].filter(Boolean).join(', ');
         return `${pad(row.id, 28)} ${pad(rel(row.path), 52)} ${counts}`;
       }),
       '',
