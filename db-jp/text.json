@@ -9245,7 +9245,10 @@
           "0x182": "海",
           "0x183": "山",
           "0x184": "コ",
+          "0x185": "草",
           "0x186": "火",
+          "0x187": "高",
+          "0x188": "原",
           "0x18E": "ン",
           "0x18F": "ド",
           "0x190": "コ",
@@ -9324,9 +9327,9 @@
           "ホ": "ポ"
         },
         "coverage": {
-          "tiles": 51,
-          "evidence": "35 town-symbol identities (no code conflicts); 0x1A7 and 0x1AC from the 0xC8040 block strings; 0x181 and 0x182 from the EN label cross-check",
-          "unresolvedTiles": "0x180, 0x185, 0x187-0x18D, 0x191, 0x192 are kanji/symbol glyphs not yet identified"
+          "tiles": 54,
+          "evidence": "35 town-symbol identities (no code conflicts); 0x1A7 and 0x1AC from the 0xC8040 block strings; 0x181 and 0x182 from the EN label cross-check; 0x185 草, 0x187 高 and 0x188 原 read from the bit-0 plane (`vram[0x8000 + tile*32 + y*2]`), which is the ink plane - the other three planes are the shadow - and corroborated by the block pairs 草+原 (map 4 block 3, EN `plains`) and 高+原 (map 0 block 4 / map 1 block 3, `ベイル高原`)",
+          "unresolvedTiles": "0x180, 0x189-0x18D, 0x191, 0x192 are dense kanji glyphs not yet identified"
         }
       }
     }

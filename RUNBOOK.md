@@ -1475,9 +1475,22 @@ against the EN labels `lake malar` and `coral sea`), 51 tiles in all. The dakute
 the marked codes into voiced and semi-voiced kana, which also brings `ジャングル`, `ウェィプ`,
 `ギルド`, `ゼル`, `バルハラント` and `ポ` into the dump as text.
 
+The 8x8 tile is four bit planes of 16 bytes, and **one plane carries the glyph**: the ink
+is the bit-0 plane at `vram[0x8000 + tile*32 + y*2]`, while the other three planes hold the
+drop shadow. Reading a union of all four planes is what made the first attempt at the kanji
+fail: every tile came out a solid blob. On the bit-0 plane `0x183` is unambiguously 山 and
+`0x186` 火, which calibrates the read, and the kana come out clean too (`0x18E` ン, `0x1AC`
+ヘ, `0x1B4` リ). Three kanji then read directly: `0x185` = 草 (艹 over 日 over 十), `0x187` =
+高 (亠, 口, 冂 with a 口 inside) and `0x188` = 原 (厂, 白, 小). Two block pairs confirm the
+reading independently: map 4 block 3 is `草` + `原`, and its EN record at the same offset is
+`plains`; map 0 block 4 and map 1 block 3 are `ベイル` + `高` + `原`, i.e. `ベイル高原`.
+That takes the page to 54 named tiles and the dump to 11 residual tokens over the eight
+tiles `0x180`, `0x189`-`0x18D`, `0x191` and `0x192`, which are dense multi-stroke glyphs
+that do not read at this size.
+
 With that table, `npm run dump` prints readable names instead of placeholders: 65 blocks,
-17 residual `{Txx}`/`{Dxx}` tokens over the ten kanji tiles the page still cannot name
-(`0x180`, `0x185`, `0x187`-`0x18D`, `0x191`, `0x192`). Those are the next identification
+11 residual `{Txx}`/`{Dxx}` tokens over the eight tiles the page still cannot name
+(`0x180`, `0x189`-`0x18D`, `0x191`, `0x192`). Those are the next identification
 task; the table is partial by design and `check` still requires a complete table only when
 a family declares `glyphs`, not this evidence-only `fontPage`. The map-transition labels
 end in tile `0x1AC` (ヘ), so `ローバーンへ` is the game's own `to Lobann` sign and matches
@@ -1491,7 +1504,7 @@ literal reading rather than inventing a kanji.
 
 `npm run dump` now writes the confirmed extraction surface to `artifacts/dump/` as plain
 text: `jp-monster-names.txt` (192 non-empty), `jp-item-technique-names.txt` (471),
-`jp-town-blocks.txt` (65 blocks; the font-page decode resolves all but 17 of the 298 tile
+`jp-town-blocks.txt` (65 blocks; the font-page decode resolves all but 11 of the 298 tile
 codes), `jp-country-town-symbols.txt` (7 country, 35 town), `jp-character-table.txt` (60
 records), `jp-script-opcodes.txt` and an index. The dump is generated output; the registry
 of what is confirmed stays in `db-jp/tables/index.json`.
