@@ -1776,6 +1776,41 @@ disabled, so it never feeds on its own output), and the test *every page-$13 ope
 through the variable table* keeps the counts and the renderer in step: a named field must never
 fall back to hex, and no offset may appear in a stream without a row.
 
+#### The $1000 block, the item ids and bank 4's real role
+
+`$7E:1000-$7E:11FB` is the only work-RAM block the save path copies verbatim: the final
+`MVN` at `$00:8654` moves 508 bytes to `slot+0x0800`, outside the per-record repack in 5.13.
+A console observation puts gold at `$7E:1006`, six bytes into that block, which packs to
+`slot+0x0806`.
+
+Two static routines touch the head of the same block. `$00:C0B0` fills `$1000-$1005` from
+`$1687,X AND #$0F` over six iterations (`CPX #$0006`), so the first six bytes are a map-id
+list. `$00:C3CF` writes `$1000+($119D AND #$0F)` from the byte table at `$C3E9` and then
+increments `$119D`, so its index is a counter masked to 16. The two views only agree at
+`$1000-$1005`; if `$119D` ever passes 5, the second routine writes into the gold word. Either
+the counter is clamped elsewhere or that call runs with a data bank that is not 0, which is
+the one thing the static bytes cannot settle.
+
+The item ids live in the party records, not in the block. On English hardware (FXPak Pro data
+training) the protagonist's first weapon slot reads an id at `$7E:0053` with its value at
+`$7E:0054`, that is record 0 at `+$53`/`+$54`. The id is the slot number of the 504-entry name
+table, not a private item number: ids `$00-$1F` produce weapons, `$40` produces the wound
+medicine and `$FF` an empty slot. JP slot 64 decodes at `0x0E4CA0` to the same medicine, so
+the console result and the extracted table agree without a translation shim. Whether `+$53`
+is the durable slot is open: the record repack stops at `+$46`, while the `$1000` block is
+saved whole.
+
+Bank 4 is not part of the money path. Its 32 KiB is byte-identical in JP and EN, and only
+`$8000-$8602` is 65816 code (the field CDL marks executed code only in `$800D-$857B`): the
+sound service at `$8139` sets `DBR=4` and `D=$1700`,
+dispatches on DP `$00`, and every one of the bank's 55 APU-port accesses sits in
+`$8030-$85AD`, ending with the `CMP $2140` wait loop and `STA $2140` handshake at `$85A6`.
+Everything past the `RTS` at `$8602` is SPC700 program and sample data, which is why a raw
+byte scan for `$1006` produced `8C 06 10` at `$04:D2C0` and `BD 06 10` at `$04:DF13`: both
+are operands inside that data, and disassembling them desyncs to `BRK` within ten
+instructions. The same scan finds no absolute or long reference to `$7E:1006` in either
+target, so the gold reader has to be found at run time with a read breakpoint.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition

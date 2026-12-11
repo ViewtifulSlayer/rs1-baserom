@@ -9015,7 +9015,7 @@
       "mf": 0,
       "xf": 0,
       "window": 790,
-      "note": "Sets both widths itself (REP #$20 / REP #$10 / SEP #$20), switches DBR to 4, points D at $1700, then reads $00 and dispatches on it. Reached only through the $8004 thunk.",
+      "note": "Sets both widths itself (REP #$20 / REP #$10 / SEP #$20), switches DBR to 4, points D at $1700, then reads $00 and dispatches on it. Reached only through the $8004 thunk. The remaining 31 KiB of the bank is SPC700 program and sample data, not 65816: all 55 APU-port accesses in the bank fall inside $8030-$85AD, the last instruction is the RTS at $8602, and a $1006 byte-pattern scan hits only operands inside that data.",
       "evidence": [
         "JSR $8139 at $04:8004",
         "Entry bytes: 8B 0B 08 C2 20 C2 10",

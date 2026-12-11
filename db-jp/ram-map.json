@@ -51,6 +51,29 @@
       ]
     },
     {
+      "id": "gold",
+      "cpuAddress": "0x7E1006",
+      "wramOffset": 4102,
+      "width": 2,
+      "endian": "le",
+      "name": "Gold",
+      "kind": "counter",
+      "meaning": "16-bit little-endian money in the global block at $7E:1000-$7E:11FB. Writing $FFFF makes the display read past the intended 9,999 cap, so the cap is enforced where gold is added, not where it is drawn.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x008654 (save path: the final MVN copies $7E:1000-$7E:11FB to slot+0x0800, so this word is saved at slot+0x0806)"
+      ],
+      "verifiedBy": [
+        "EN console (FXPak Pro data training, DDSTranslation v1.2): writing FF to $7E:1006 and $7E:1007 produced gold beyond the cap."
+      ],
+      "notes": [
+        "Neither target references $7E:1006 by absolute or long addressing. The only two JP hits - $04:D2C0 STY $1006 and $04:DF13 LDA $1006,X - are inside bank 4, whose 32 KiB is byte-identical in JP and EN and is SPC700/sound data, so both are rejected as code.",
+        "Bank 4's 65816 code is a sound service, not a menu: $8139 sets DBR=4 and D=$1700 and dispatches on DP $00, every one of the bank's 55 APU-port accesses sits in $8030-$85AD, and the code ends at the RTS at $8602.",
+        "Not excluded: direct-page access after LDA #$1000 / TCD, or a pointer built at runtime. A read breakpoint on $7E:1006 with a shop or the status window open is the next test.",
+        "Static neighbours: $00:C0B0 fills $1000-$1005 from $1687,X AND #$0F over six iterations, and $00:C3CF writes $1000+($119D AND #$0F) from the byte table at $C3E9 then increments $119D. That index can reach $1006 if $119D is never clamped, so either it stays below 6 or the call runs with a non-zero data bank."
+      ]
+    },
+    {
       "id": "condition_byte_109d",
       "cpuAddress": "0x7E109D",
       "wramOffset": 4253,
@@ -187,7 +210,37 @@
         "Observed by value and position, not proven by a write trace. The save file offsets are two bytes earlier (+0x0C/+0x0E) because the save routine repacks the record: it copies +0x00..+0x07, then +0x0A..+0x1D, then +0x26..+0x46, skipping the two-byte and eight-byte gaps (RUNBOOK 5.13).",
         "Packed destination for this word is slot+0x0C/+0x0E, which an independent JP save dump confirms by reading 32 00 at both offsets."
       ]
+    },
+    {
+      "id": "party_item_slot_0",
+      "cpuAddress": "0x7E0053",
+      "wramOffset": 83,
+      "width": 2,
+      "name": "Party item slot 0 (id, value)",
+      "kind": "buffer",
+      "meaning": "Two adjacent bytes in party record 0 ($7E:0000, stride $80) at +$53/+$54: the first is an item id and the second its quantity or uses. The id indexes the 504-slot shared name table directly (JP 0x0E4A20, stride 10): ids $00-$1F are weapons, $40 is きずぐすり (Balm) and $FF marks an empty slot.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "EN console (FXPak Pro data training, DDSTranslation v1.2): the protagonist's first weapon slot reads at $7E:0053 with its value at $7E:0054; ids $00-$1F all produced weapons, $40 produced Balm and $FF produced an empty slot.",
+        "The console-identified $40 matches slot 64 of the JP table independently: 0x0E4CA0 decodes to きずぐすり, the wound medicine the English build calls Balm."
+      ],
+      "notes": [
+        "Whether this pair is the durable slot or a per-frame display copy is unresolved. The save repack at $00:8654 stops at record +$46, so +$53 is outside all three of its MVN spans, while the global block at $1000-$11FB is saved as one unit.",
+        "The id space and the name-table slot space are the same space, not two numbering schemes: the console test and the JP table agree on slot 64.",
+        "Record 0 spans $7E:0000-$007F, so +$53 is 83 bytes into the first record; the four records sit at $0000, $0080, $0100 and $0180. The equivalent offset in the other three records has not been observed on console."
+      ]
     }
   ],
-  "mappingDebt": []
+  "mappingDebt": [
+    {
+      "id": "gold_reader",
+      "question": "Which routine reads $7E:1006 when gold is displayed or spent?",
+      "evidence": "No absolute or long reference to $1006 exists in either target; the only JP hits are SPC700 data in bank 4. A runtime read breakpoint is required, because a pointer built at run time leaves no static site."
+    },
+    {
+      "id": "item_slot_durability",
+      "question": "Is $7E:0053 the durable item slot, or a display copy of a slot held in the $1000-$11FB block?",
+      "evidence": "The save repack spans stop at record +$46, so +$53 is not saved with the record; the global block at $1000-$11FB is saved whole, so an item held only at +$53 would not survive a save."
+    }
+  ]
 }
