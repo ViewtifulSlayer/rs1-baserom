@@ -165,7 +165,8 @@ function scriptSection(spec, data, users) {
     '# $00/$01/$0A open a store block, an expression of one-byte sub-commands (each with an',
     '# $E42A operand) that ends at the byte $1F, which is the store, not a segment terminator.',
     '# Sub-command operands: $13:XX word at page $13, *$13:XX pointer at page $13,',
-    '# tbl:XX $801B lookup, #$XX and #$XXXX immediate byte and word.',
+    '# #$XX and #$XXXX immediate byte and word, rand(XX) a random byte in 0..XX from',
+    '# $801B (vector slot 9 -> $8888) with the seed at DP $10/$11.',
     '',
     `${pad('id', 3)} ${pad('entry', 14)} ${num('bytes', 6)} ${num('overlays', 9)} ${num('segments', 9)} ${num('cmds', 5)}  role`
   ];

@@ -122,6 +122,10 @@ export function operandWidth(data, address) {
 
 // How $E42A turns its one operand byte into a value. The length field picks the
 // addressing mode, so the dump spells it out rather than showing a bare byte.
+// Field 5 is not a literal: $E4B8 passes the byte to $801B, slot 9 of the bank-0
+// vector table (JMP $8888), with $07=0 and $08=<byte>. That routine steps the seed
+// at DP $10/$11 and returns seed mod (hi - lo + 1) + lo, so the operand is a
+// random value in 0..<byte>.
 function subOperand(data, at, field) {
   if (field === 7) {
     const lo = data[fileOffset(at)];
@@ -129,7 +133,7 @@ function subOperand(data, at, field) {
     return `#$${hex2(hi)}${hex2(lo)}`;
   }
   const byte = data[fileOffset(at)];
-  if (field === 5) return `tbl:${hex2(byte)}`;
+  if (field === 5) return `rand(${hex2(byte)})`;
   if (field === 6) return `#$${hex2(byte)}`;
   if (field >= 3) return `*$13:${hex2(byte)}`;
   return `$13:${hex2(byte)}`;

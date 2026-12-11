@@ -184,6 +184,14 @@
     "entries": 32,
     "note": "The byte after a store prefix's address is a sub-command: $DDC1 reads it, masks $1F, doubles it and jumps through $E018. Index 31 is $E058, which advances one byte and, with $164D=0, jumps to $E0BB to write 1-3 bytes from $164E to $164B:$1649 and return to $DDA2. So inside a store block $1F is the store, not a script terminator.",
     "width": "One byte per sub-command plus an $E42A operand. $E42A reads one stream byte and two when that byte's length field is 7. A bare $1F is never taken as an operand because it dispatches first.",
+    "operandForms": {
+      "note": "The length field on the operand byte picks the addressing mode, so the operand is not always a literal. Counts across the 13 entries: fields 0-2 = 1368, 3-4 = 615, 5 = 284, 6 = 128, 7 = 106.",
+      "0x00-0x02": "word at $13:<byte>, dereferenced (dump: $13:XX)",
+      "0x03-0x04": "pointer at $13:<byte>, then the value it names (dump: *$13:XX)",
+      "0x05": "random value in 0..<byte>. $E4B8 puts $07=0 and $08=<byte> and calls $801B, slot 9 of the bank-0 vector table (JMP $8888): $10 = 3*$10 + $11 (8-bit), $11 = ($11 + 1) mod 15, then seed mod ($08 - $07 + 1) + $07. Seed lives at DP $10/$11, so the interpreter runs with DP = $1200. Dump: rand(XX).",
+      "0x06": "immediate byte (dump: #$XX)",
+      "0x07": "immediate word, two stream bytes (dump: #$XXXX)"
+    },
     "stack": "A 24-bit accumulator at $164E-$1650 (low word $164E, high byte $1650); the operand of every arithmetic sub-command lands at $1651-$1653. Each handler ends in JMP $DDC1, so sub-commands chain left to right over one accumulator.",
     "handlers": {
       "0x00": "$E17D push: JSR $E42A, stage $1651-$1653 into $164E/$1650, re-dispatch",

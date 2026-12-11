@@ -1642,9 +1642,24 @@ chain left to right:
 | `$1F` | `$E058` | store | write the accumulator to `$164B:$1649` |
 
 `$E42A` does not treat the operand as a literal for every field: fields 0-2 read the word at
-`$13:<byte>`, fields 3-4 read a pointer there and follow it, field 5 goes through `$801B`,
-field 6 is an immediate byte and field 7 an immediate word. The dump spells those out as
-`$13:XX`, `*$13:XX`, `tbl:XX`, `#$XX` and `#$XXXX`.
+`$13:<byte>`, fields 3-4 read a pointer there and follow it, field 6 is an immediate byte and
+field 7 an immediate word. The dump spells those out as `$13:XX`, `*$13:XX`, `#$XX` and
+`#$XXXX`. Over the 13 entries the mix is 1368 / 615 / 128 / 106.
+
+**Field 5 is a random number.** `$E4B8` sets `$07=0`, `$08=<byte>` and calls `$801B`, which is
+slot 9 of the bank-0 vector table (`$8000` holds 17 three-byte `JMP`s, `$8000-$8032`) and jumps
+to `$8888`. That routine steps a seed at direct-page `$10`/`$11`:
+
+- `$10 = (3 * $10 + $11) & $FF`, then `$11 = ($11 + 1) mod 15` (`$8895`-`$889B`).
+- `$08 = $08 - $07 + 1` (the range), then `$88A9` subtracts the range from `$10` while it does
+  not borrow, adds it back once, and adds `$07`.
+
+So the result is `seed mod (hi - lo + 1) + lo`, and with the interpreter's `lo = 0` that is a
+random byte in `0..<operand>`. The seed lives at DP `$10`/`$11`, which is why the API wrapper at
+`$887B` (slot 8) sets `D = $1200` before calling `$8888`; the interpreter already runs with that
+direct page, so `$801B` can jump straight to the body. 284 operands use this form, and they sit
+in variance formulas such as `... mul rand(B6); div *$13:64`, where the random multiplier is a
+percentage. The dump prints them as `rand(XX)`.
 
 Validated on all 13 entries: every body decodes to a terminator or ends exactly on its last
 byte, 1418 commands, no segment that overruns its entry, and no `$02` target that is not a
