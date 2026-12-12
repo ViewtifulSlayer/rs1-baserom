@@ -209,7 +209,7 @@
         "The baseline matched all four values of this half; only Strength was written directly."
       ],
       "notes": [
-        "Confirmed on EN; the JP status screen was not re-run, but the record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime."
+        "Confirmed on EN; the JP status screen was read for record 2 only on 2026-12-12, not for this record, but the record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime."
       ]
     },
     {
@@ -226,7 +226,7 @@
         "The same display match covered the whole eight-value row; only the last byte of this half was written directly."
       ],
       "notes": [
-        "Confirmed on EN; the JP status screen was not re-run, but the record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime."
+        "Confirmed on EN; the JP status screen was read for record 2 only on 2026-12-12, not for this record, but the record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime."
       ]
     },
     {
@@ -288,7 +288,7 @@
       ],
       "verifiedBy": [
         "The JP reader is byte-identical to record 0's (base + $0B, masks at $00:ABCC / $00:ABFF); this byte reads 0xC0 and Diana's screen shows Female / Left-handed (EN screenshot artifacts/status-test-31-status.png).",
-        "No byte was written on this record; the JP status screen was not re-run."
+        "No byte was written on this record; the JP status screen was exercised on record 2 only (2026-12-12), not on this record's byte."
       ],
       "notes": [
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
@@ -455,7 +455,7 @@
         "The two EN states recorded in RUNBOOK 5.13 read the same eight-value block at +$16..+$25, which covers this half."
       ],
       "notes": [
-        "Confirmed on EN; the JP status screen was not re-run, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime.",
+        "Confirmed on EN; the JP status screen was read for record 2 only on 2026-12-12, not for this record, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime.",
         "Record 0 repeats the split (2026-12-12): writing $7E:0016 (saved Strength) 5 -> 9 left Albert's screen at 5, while $7E:001E 5 -> 9 changed it to 9; both bytes were restored."
       ]
     },
@@ -474,7 +474,7 @@
         "The two EN states recorded in RUNBOOK 5.13 read the same eight-value block at +$16..+$25, which covers this half; the recorded battle dump only reaches $009F."
       ],
       "notes": [
-        "Confirmed field by field on EN; the JP status screen was not re-run, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime.",
+        "Confirmed field by field on EN; the JP status screen was read for record 2 only on 2026-12-12, not for this record, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime.",
         "Record 0's upper half ends at $7E:0025 (2026-12-12): writing it 4 -> 9 changed Albert's Charisma to 9 and nothing else; restored afterwards."
       ]
     },
@@ -684,7 +684,7 @@
         "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 2's mirror was written."
       ],
       "notes": [
-        "Observed on EN; the JP status screen was not re-run. Ready to promote to confirmed after an isolated write such as +$21 04 -> 09 changes only the last label."
+        "Observed on EN; the JP status screen was read for this record on 2026-12-12 and displayed 4 for all eight stats, matching the 04 bytes in this row (screenshot artifacts/jp-write-00-status.png), but no JP write test has shown the screen following a changed byte. Ready to promote to confirmed after an isolated write such as +$21 04 -> 09 changes only the last label."
       ]
     },
     {
@@ -701,7 +701,7 @@
         "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 2's mirror was written."
       ],
       "notes": [
-        "Observed on EN; the JP status screen was not re-run. Ready to promote to confirmed after an isolated write such as +$25 04 -> 09 changes only the last label."
+        "Observed on EN; the JP status screen was read for this record on 2026-12-12 and displayed 4 for all eight stats, matching the 04 bytes in this row (screenshot artifacts/jp-write-00-status.png), but no JP write test has shown the screen following a changed byte. Ready to promote to confirmed after an isolated write such as +$25 04 -> 09 changes only the last label."
       ]
     },
     {
@@ -889,7 +889,7 @@
         "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 3's mirror was written."
       ],
       "notes": [
-        "Observed on EN; the JP status screen was not re-run. Ready to promote to confirmed after an isolated write such as +$21 04 -> 09 changes only the last label."
+        "Observed on EN; the JP status screen was read for record 2 only on 2026-12-12, not for this record. Ready to promote to confirmed after an isolated write such as +$21 04 -> 09 changes only the last label."
       ]
     },
     {
@@ -906,7 +906,7 @@
         "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 3's mirror was written."
       ],
       "notes": [
-        "Observed on EN; the JP status screen was not re-run. Ready to promote to confirmed after an isolated write such as +$25 04 -> 09 changes only the last label."
+        "Observed on EN; the JP status screen was read for record 2 only on 2026-12-12, not for this record. Ready to promote to confirmed after an isolated write such as +$25 04 -> 09 changes only the last label."
       ]
     },
     {
