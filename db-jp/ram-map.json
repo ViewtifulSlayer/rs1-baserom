@@ -25,6 +25,169 @@
       ]
     },
     {
+      "id": "party_record0_strength",
+      "cpuAddress": "0x7E0016",
+      "wramOffset": 22,
+      "width": 1,
+      "name": "Party record 0 Strength (saved copy, 腕)",
+      "kind": "stat",
+      "meaning": "Saved copy of the first of the eight base stats in party record 0 at +$16..+$1D. The character table stores the same eight-field row (腕 Strength, 体力 Vitality, きようさ Dexterity, すばやさ Agility, 知力 Intelligence, 精神 Willpower, 愛 Compassion, 魅 Charisma); the live status screen reads the mirror at 0x7E001E. Lands at slot+0x14 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at the start of the 2026-12-12 record-0 test as byte +$00 of the eight-byte saved block; it held 05 and matched the live copy.",
+        "Writing $7E:0016 05 -> 09 did not change Albert's displayed Strength, so this saved byte is not the display source."
+      ],
+      "notes": [
+        "Status stays observed: the status screen reads the mirror at 0x7E001E, and the save packs this block without a screen read. The record layout is the shared $80-stride party record, not a record-1 special case."
+      ]
+    },
+    {
+      "id": "party_record0_vitality",
+      "cpuAddress": "0x7E0017",
+      "wramOffset": 23,
+      "width": 1,
+      "name": "Party record 0 Vitality (saved copy, 体力)",
+      "kind": "stat",
+      "meaning": "Saved copy of the second of the eight base stats in party record 0 at +$17. The live status screen reads the mirror at 0x7E001F. Lands at slot+0x15 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at the start of the 2026-12-12 record-0 test as byte +$01 of the eight-byte saved block; it held 06 and matched the live copy."
+      ],
+      "notes": [
+        "Live status-screen copy at 0x7E001F; this saved byte lands at slot+0x15 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record0_dexterity",
+      "cpuAddress": "0x7E0018",
+      "wramOffset": 24,
+      "width": 1,
+      "name": "Party record 0 Dexterity (saved copy, きようさ)",
+      "kind": "stat",
+      "meaning": "Saved copy of the third of the eight base stats in party record 0 at +$18. The live status screen reads the mirror at 0x7E0020. Lands at slot+0x16 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at the start of the 2026-12-12 record-0 test as byte +$02 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "Live status-screen copy at 0x7E0020; this saved byte lands at slot+0x16 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record0_agility",
+      "cpuAddress": "0x7E0019",
+      "wramOffset": 25,
+      "width": 1,
+      "name": "Party record 0 Agility (saved copy, すばやさ)",
+      "kind": "stat",
+      "meaning": "Saved copy of the fourth of the eight base stats in party record 0 at +$19. The live status screen reads the mirror at 0x7E0021. Lands at slot+0x17 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at the start of the 2026-12-12 record-0 test as byte +$03 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "Live status-screen copy at 0x7E0021; this saved byte lands at slot+0x17 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record0_intelligence",
+      "cpuAddress": "0x7E001A",
+      "wramOffset": 26,
+      "width": 1,
+      "name": "Party record 0 Intelligence (saved copy, 知力)",
+      "kind": "stat",
+      "meaning": "Saved copy of the fifth of the eight base stats in party record 0 at +$1A. The live status screen reads the mirror at 0x7E0022. Lands at slot+0x18 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at the start of the 2026-12-12 record-0 test as byte +$04 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "Live status-screen copy at 0x7E0022; this saved byte lands at slot+0x18 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record0_willpower",
+      "cpuAddress": "0x7E001B",
+      "wramOffset": 27,
+      "width": 1,
+      "name": "Party record 0 Willpower (saved copy, 精神)",
+      "kind": "stat",
+      "meaning": "Saved copy of the sixth of the eight base stats in party record 0 at +$1B. The live status screen reads the mirror at 0x7E0023. Lands at slot+0x19 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at the start of the 2026-12-12 record-0 test as byte +$05 of the eight-byte saved block; it held 05 and matched the live copy."
+      ],
+      "notes": [
+        "Live status-screen copy at 0x7E0023; this saved byte lands at slot+0x19 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record0_compassion",
+      "cpuAddress": "0x7E001C",
+      "wramOffset": 28,
+      "width": 1,
+      "name": "Party record 0 Compassion (saved copy, 愛)",
+      "kind": "stat",
+      "meaning": "Saved copy of the seventh of the eight base stats in party record 0 at +$1C. No indexed stat book trains it. The live status screen reads the mirror at 0x7E0024. Lands at slot+0x1A in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at the start of the 2026-12-12 record-0 test as byte +$06 of the eight-byte saved block; it held 05 and matched the live copy."
+      ],
+      "notes": [
+        "Live status-screen copy at 0x7E0024; this saved byte lands at slot+0x1A and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record0_charisma",
+      "cpuAddress": "0x7E001D",
+      "wramOffset": 29,
+      "width": 1,
+      "name": "Party record 0 Charisma (saved copy, 魅)",
+      "kind": "stat",
+      "meaning": "Saved copy of the eighth of the eight base stats in party record 0 at +$1D. No indexed stat book trains it. The live status screen reads the mirror at 0x7E0025. Lands at slot+0x1B in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at the start of the 2026-12-12 record-0 test as byte +$07 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "Live status-screen copy at 0x7E0025; this saved byte lands at slot+0x1B and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record0_stats_mirror_lo",
+      "cpuAddress": "0x7E001E",
+      "wramOffset": 30,
+      "width": 4,
+      "name": "Party record 0 live stat mirror (Strength-Agility)",
+      "kind": "stat",
+      "meaning": "Live copy the status screen reads for the first four base stats: +$1E Strength (腕), +$1F Vitality (体力), +$20 Dexterity (きようさ), +$21 Agility (すばやさ). The saved copy at +$16..+$19 is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The second half is at 0x7E0022.",
+      "evidenceStatus": "confirmed",
+      "verifiedBy": [
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Albert (record 0) displayed Strength 5, Vitality 6, Dexterity 4 and Agility 4 and every other stat, matching $7E:001E-$25; writing $7E:001E 05 -> 09 changed Strength only, and writing $7E:0016 05 -> 09 changed nothing. Screenshots: artifacts/status-test-43-albert-baseline.png, -44-albert-saved9.png, -45-albert-live9.png, -47-albert-restored.png.",
+        "The baseline matched all four values of this half; only Strength was written directly."
+      ],
+      "notes": [
+        "Confirmed on EN; the JP status screen was not re-run, but the record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime."
+      ]
+    },
+    {
+      "id": "party_record0_stats_mirror_hi",
+      "cpuAddress": "0x7E0022",
+      "wramOffset": 34,
+      "width": 4,
+      "name": "Party record 0 live stat mirror (Intelligence-Charisma)",
+      "kind": "stat",
+      "meaning": "Live copy the status screen reads for the last four base stats: +$22 Intelligence (知力), +$23 Willpower (精神), +$24 Compassion (愛), +$25 Charisma (魅). The saved copy at +$1A..+$1D is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The first half is at 0x7E001E.",
+      "evidenceStatus": "confirmed",
+      "verifiedBy": [
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Albert (record 0) displayed Intelligence 4, Willpower 5, Compassion 5 and Charisma 4 and every other stat, matching $7E:001E-$25; writing $7E:0025 04 -> 09 changed Charisma only, and writing $7E:0016 05 -> 09 changed nothing. Screenshots: artifacts/status-test-43-albert-baseline.png, -44-albert-saved9.png, -45-albert-live9.png, -47-albert-restored.png.",
+        "The same display match covered the whole eight-value row; only the last byte of this half was written directly."
+      ],
+      "notes": [
+        "Confirmed on EN; the JP status screen was not re-run, but the record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime."
+      ]
+    },
+    {
       "id": "party_item_slot_0",
       "cpuAddress": "0x7E0053",
       "wramOffset": 83,
@@ -209,7 +372,7 @@
       ],
       "notes": [
         "Confirmed on EN; the JP status screen was not re-run, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime.",
-      "Record 0 repeats the split (2026-12-12): writing $7E:0016 (saved Strength) 5 -> 9 left Albert's screen at 5, while $7E:001E 5 -> 9 changed it to 9; both bytes were restored."
+        "Record 0 repeats the split (2026-12-12): writing $7E:0016 (saved Strength) 5 -> 9 left Albert's screen at 5, while $7E:001E 5 -> 9 changed it to 9; both bytes were restored."
       ]
     },
     {
@@ -221,14 +384,15 @@
       "kind": "stat",
       "meaning": "Live copy the status screen reads for the last four base stats: +$22 Intelligence, +$23 Willpower, +$24 Compassion and +$25 Charisma. The saved copy at +$1A..+$1D is separately packed to SRAM; no live byte is in the per-record save. The first half is at 0x7E009E.",
       "evidenceStatus": "confirmed",
-  "verifiedBy": [
-    "EN status-screen test 2026-12-12, second pass: each byte of this half was written in isolation with Diana's status screen open, then the screen was closed and reopened. $7E:00A2 06 -> 09 changed Intelligence only, $7E:00A3 07 -> 09 changed Willpower only, $7E:00A4 07 -> 09 changed Compassion only and $7E:00A5 05 -> 09 changed Charisma only; the other seven displayed values stayed put. All four bytes were restored. Screenshots: artifacts/status-test-36-pre-a2.png (before), -37-int9, -38-wil9, -39-comp9, -40-cha9, -41-restored.",
-    "Same EN test, first pass: the displayed row matched the full $7E:009E-$A5 block, including Intelligence 6, Willpower 7, Compassion 7 and Charisma 5; the $7E:009E write changed only Strength.",
-    "The two EN states recorded in RUNBOOK 5.13 read the same eight-value block at +$16..+$25, which covers this half; the recorded battle dump only reaches $009F."
-  ],
-  "notes": [      "Confirmed field by field on EN; the JP status screen was not re-run, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime.",
-      "Record 0's upper half ends at $7E:0025 (2026-12-12): writing it 4 -> 9 changed Albert's Charisma to 9 and nothing else; restored afterwards."
-  ]
+      "verifiedBy": [
+        "EN status-screen test 2026-12-12, second pass: each byte of this half was written in isolation with Diana's status screen open, then the screen was closed and reopened. $7E:00A2 06 -> 09 changed Intelligence only, $7E:00A3 07 -> 09 changed Willpower only, $7E:00A4 07 -> 09 changed Compassion only and $7E:00A5 05 -> 09 changed Charisma only; the other seven displayed values stayed put. All four bytes were restored. Screenshots: artifacts/status-test-36-pre-a2.png (before), -37-int9, -38-wil9, -39-comp9, -40-cha9, -41-restored.",
+        "Same EN test, first pass: the displayed row matched the full $7E:009E-$A5 block, including Intelligence 6, Willpower 7, Compassion 7 and Charisma 5; the $7E:009E write changed only Strength.",
+        "The two EN states recorded in RUNBOOK 5.13 read the same eight-value block at +$16..+$25, which covers this half; the recorded battle dump only reaches $009F."
+      ],
+      "notes": [
+        "Confirmed field by field on EN; the JP status screen was not re-run, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime.",
+        "Record 0's upper half ends at $7E:0025 (2026-12-12): writing it 4 -> 9 changed Albert's Charisma to 9 and nothing else; restored afterwards."
+      ]
     },
     {
       "id": "party_level_water",
