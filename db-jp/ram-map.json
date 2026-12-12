@@ -556,7 +556,8 @@
       ],
       "notes": [
         "The screen reads the mirror at 0x7E011E (record 0/1 differentials); this saved byte lands at slot+0x8E and is not the display source.",
-        "EN status-screen negative test 2026-12-12: writing this saved byte 04 -> 09 left the displayed Strength at 4, both on the first open and after closing and reopening the status screen, while the mirror at 0x7E011E stayed 04. The saved byte read 09 throughout and was restored to 04; the record dump is identical to the pre-test dump. Screenshots: artifacts/en-saved16-01-status.png, artifacts/en-saved16-02-reopen.png."
+        "EN status-screen negative test 2026-12-12: writing this saved byte 04 -> 09 left the displayed Strength at 4, both on the first open and after closing and reopening the status screen, while the mirror at 0x7E011E stayed 04. The saved byte read 09 throughout and was restored to 04; the record dump is identical to the pre-test dump. Screenshots: artifacts/en-saved16-01-status.png, artifacts/en-saved16-02-reopen.png.",
+        "JP status-screen negative test 2026-12-12: with the menu open, writing this saved byte 04 -> 09 left 腕力 at 4 both on the first status open and after closing and reopening, while the mirror at 0x7E011E stayed 04. The saved byte read 09 throughout and was restored to 04; the record dump is identical to the pre-test dump (state artifacts/rs1-field-f0-20261208.mss). Screenshots: artifacts/jp-saved16-01-status.png, artifacts/jp-saved16-02-reopen.png."
       ]
     },
     {
@@ -573,7 +574,7 @@
       ],
       "notes": [
         "The screen reads the mirror at 0x7E011F (record 0/1 differentials); this saved byte lands at slot+0x8F and is not the display source.",
-        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
+        "Covered by the 2026-12-12 EN and JP negative tests recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04 on both ROMs, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -590,7 +591,7 @@
       ],
       "notes": [
         "The screen reads the mirror at 0x7E0120 (record 0/1 differentials); this saved byte lands at slot+0x90 and is not the display source.",
-        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
+        "Covered by the 2026-12-12 EN and JP negative tests recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04 on both ROMs, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -607,7 +608,7 @@
       ],
       "notes": [
         "The screen reads the mirror at 0x7E0121 (record 0/1 differentials); this saved byte lands at slot+0x91 and is not the display source.",
-        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
+        "Covered by the 2026-12-12 EN and JP negative tests recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04 on both ROMs, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -624,7 +625,7 @@
       ],
       "notes": [
         "The screen reads the mirror at 0x7E0122 (record 0/1 differentials); this saved byte lands at slot+0x92 and is not the display source.",
-        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
+        "Covered by the 2026-12-12 EN and JP negative tests recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04 on both ROMs, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -641,7 +642,7 @@
       ],
       "notes": [
         "The screen reads the mirror at 0x7E0123 (record 0/1 differentials); this saved byte lands at slot+0x93 and is not the display source.",
-        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
+        "Covered by the 2026-12-12 EN and JP negative tests recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04 on both ROMs, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -658,7 +659,7 @@
       ],
       "notes": [
         "The screen reads the mirror at 0x7E0124 (record 0/1 differentials); this saved byte lands at slot+0x94 and is not the display source.",
-        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
+        "Covered by the 2026-12-12 EN and JP negative tests recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04 on both ROMs, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -675,7 +676,7 @@
       ],
       "notes": [
         "The screen reads the mirror at 0x7E0125 (record 0/1 differentials); this saved byte lands at slot+0x95 and is not the display source.",
-        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
+        "Covered by the 2026-12-12 EN and JP negative tests recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04 on both ROMs, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
