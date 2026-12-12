@@ -10,11 +10,11 @@ const START = '<!-- progress:start -->';
 const END = '<!-- progress:end -->';
 const BANK_SIZE = 0x8000;
 
-function commas(value) {
+export function commas(value) {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
-function percent(part, total) {
+export function percent(part, total) {
   if (!total) return '0';
   const value = (part / total) * 100;
   const digits = value < 5 ? 2 : 1;

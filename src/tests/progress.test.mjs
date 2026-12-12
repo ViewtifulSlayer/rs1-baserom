@@ -1,10 +1,33 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bodyCoverage, replaceProgressBlock } from '../commands/progress.mjs';
+import {
+  bodyCoverage, commas, percent, replaceProgressBlock, renderProgressTable
+} from '../commands/progress.mjs';
 
 const START = '<!-- progress:start -->';
 const END = '<!-- progress:end -->';
 const TABLE = '| Axis | JP |\n|---|---|\n| Routine bodies | 36 |';
+
+function makeTarget(overrides = {}) {
+  return {
+    size: 0,
+    namedBytes: 0,
+    mappedBytes: 0,
+    banks: 0,
+    totalBanks: 1,
+    bankRows: [],
+    routineBanks: 0,
+    routineBytes: 0,
+    callSites: 0,
+    unresolved: 0,
+    ramEntries: 0,
+    ramConfirmed: 0,
+    tableEntries: 0,
+    families: 0,
+    familiesRoundTrip: 0,
+    ...overrides
+  };
+}
 
 test('bodyCoverage counts overlapping routine bodies once', () => {
   const entries = [
@@ -39,6 +62,71 @@ test('bodyCoverage ignores malformed bodies and other banks', () => {
     { bank: 1, body: ['0x8000', '0x8010'] }
   ];
   assert.equal(bodyCoverage(entries, 0), 0);
+});
+
+test('percent keeps one decimal at five percent and above', () => {
+  assert.equal(percent(135175, 1048576), '12.9');
+  assert.equal(percent(8, 32), '25');
+  assert.equal(percent(1522, 1522), '100');
+  assert.equal(percent(11, 60), '18.3');
+});
+
+test('percent keeps two decimals below five percent', () => {
+  assert.equal(percent(12304, 1048576), '1.17');
+  assert.equal(percent(143, 32768), '0.44');
+  assert.equal(percent(3, 32768), '0.01');
+});
+
+test('percent switches precision at the five percent boundary', () => {
+  assert.equal(percent(1, 20), '5');
+  assert.equal(percent(499, 10000), '4.99');
+});
+
+test('percent keeps a zero denominator at zero', () => {
+  assert.equal(percent(0, 0), '0');
+});
+
+test('commas groups thousands', () => {
+  assert.equal(commas(1048576), '1,048,576');
+  assert.equal(commas(8725), '8,725');
+  assert.equal(commas(0), '0');
+});
+
+test('progress table emits per-bank rows and dashes missing targets', () => {
+  const table = renderProgressTable({
+    jp: makeTarget({
+      bankRows: [
+        { bank: 0, routines: 182, bodyBytes: 8725 },
+        { bank: 1, routines: 213, bodyBytes: 28024 },
+        { bank: 18, routines: 0, bodyBytes: 0 }
+      ],
+      routineBanks: 2,
+      routineBytes: 36749
+    }),
+    en: makeTarget({
+      bankRows: [
+        { bank: 0, routines: 4, bodyBytes: 143 },
+        { bank: 2, routines: 201, bodyBytes: 12851 }
+      ],
+      routineBanks: 2,
+      routineBytes: 12994
+    })
+  });
+  assert.ok(table.includes('Per-bank routine-body coverage'));
+  assert.ok(table.includes('banks 18 and 25 carry no routines'));
+  assert.ok(table.includes('| 0x00 | 182 | 8,725 | 26.6% | 4 | 143 | 0.44% |'));
+  assert.ok(table.includes('| 0x01 | 213 | 28,024 | 85.5% | - | - | - |'));
+  assert.ok(table.includes('| 0x02 | - | - | - | 201 | 12,851 | 39.2% |'));
+  assert.ok(!table.includes('| 0x12 |'));
+  assert.ok(!table.includes('| 0x19 |'));
+
+  const [main, banks] = table.split('Per-bank routine-body coverage');
+  for (const line of main.split('\n').filter((line) => line.startsWith('|'))) {
+    assert.equal(line.split('|').length, 6);
+  }
+  for (const line of banks.split('\n').filter((line) => line.startsWith('|'))) {
+    assert.equal(line.split('|').length, 9);
+  }
 });
 
 test('replaceProgressBlock keeps the surrounding README text', () => {
