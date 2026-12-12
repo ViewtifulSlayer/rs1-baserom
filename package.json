@@ -37,7 +37,7 @@
     "ghidra:bank": "node tools/ghidra/bank.mjs",
     "ghidra:index": "node tools/ghidra/inventory.mjs",
     "ghidra:transfer": "node tools/ghidra/transfer.mjs",
-    "test": "node --test src/tests/pipeline.test.mjs src/tests/en-dump-guard.test.mjs src/tests/progress.test.mjs",
+    "test": "node --test src/tests/pipeline.test.mjs src/tests/en-dump-guard.test.mjs src/tests/progress.test.mjs src/tests/progress-cli.test.mjs",
     "test:en-dump-guard": "node --test src/tests/en-dump-guard.test.mjs"
   }
 }

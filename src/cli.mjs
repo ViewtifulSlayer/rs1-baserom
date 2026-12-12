@@ -57,6 +57,7 @@ Options:
   --hp-offset=<n>      Manual HP field offset within a record
   --write              Record generated proofs in db-<target>/text.json; write the README table for progress
   --check              Verify the README progress table is current
+  --readme=<path>      README to check or rewrite for progress (default: README.md)
   --json               Machine-readable output where supported
 
 ROM placement:
@@ -113,7 +114,7 @@ async function main() {
     return;
   }
   if (command === 'progress') {
-    finish(runProgress(flags));
+    finish(runProgress(flags, flags.readme ? String(flags.readme) : undefined));
     return;
   }
   if (command === 'parity') {
