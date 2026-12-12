@@ -31,11 +31,13 @@
       "width": 1,
       "name": "Party record 0 packed sex/handedness (X0)",
       "kind": "map",
-      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. The 0x30 bits (bits 4-5) disable equipment changes, the guide's table values 0x30 and 0xB0; 0x00 and 0x80 allow them. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0x00 while character-table slot 0x00 holds 0x40, so the screen follows the record, not the table. Lands at slot+0x09 in the packed save.",
+      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. Bits 4-5 are the equipment-change disable the guide documents as 0x30 and 0xB0: 0x10 refuses armor changes and 0x20 refuses weapon changes, so 0x30 and 0xB0 refuse both; 0x00 and 0x80 allow them. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0x00 while character-table slot 0x00 holds 0x40, so the screen follows the record, not the table. Lands at slot+0x09 in the packed save.",
       "evidenceStatus": "confirmed",
       "codeRefs": [
         "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the $1C:F040 / $1C:F048 label pair)",
-        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the $1C:F050 / $1C:F058 label pair)"
+        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the $1C:F050 / $1C:F058 label pair)",
+        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6)",
+        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
       ],
       "verifiedBy": [
         "EN write test 2026-12-12 on state rs1-en-rosalia-20261208.mss with Albert's status screen open: writing 00 -> 40 changed the screen to Male / Left-handed and 40 -> C0 changed it to Female / Left-handed, then 00 was restored. Name, HP, the eight stats, defense and portrait did not move. Screenshots: artifacts/plus0b-albert-status2.png, artifacts/plus0b-albert-40c.png, artifacts/plus0b-albert-c0.png.",
@@ -267,18 +269,20 @@
       "width": 1,
       "name": "Party record 1 packed sex/handedness (X0)",
       "kind": "map",
-      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0xC0 and character-table slot 0x08 holds the same 0xC0, so Diana shows Female / Left-handed. The 0x30 bits (bits 4-5) disable equipment changes, the guide's table values 0x30 and 0xB0; 0x00 and 0x80 allow them. Lands at slot+0x09 in the packed save.",
+      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0xC0 and character-table slot 0x08 holds the same 0xC0, so Diana shows Female / Left-handed. Bits 4-5 are the equipment-change disable the guide documents as 0x30 and 0xB0: 0x10 refuses armor changes and 0x20 refuses weapon changes, so 0x30 and 0xB0 refuse both; 0x00 and 0x80 allow them. Lands at slot+0x09 in the packed save.",
       "evidenceStatus": "confirmed",
       "codeRefs": [
         "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the Sex label)",
-        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)"
+        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)",
+        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6)",
+        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
       ],
       "verifiedBy": [
         "Reads 0xC0 in state rs1-en-rosalia-20261208.mss; Diana's status screen shows Female / Left-handed and every other field matched the record. Screenshot: artifacts/status-test-31-status.png.",
         "No byte was written on this record; the reader and record layout are the same as record 0 (base + $0B, masks at $00:ABCC / $00:ABFF), whose 00 / 40 / C0 differentials confirmed the encoding."
       ],
       "notes": [
-        "Display field confirmed through the shared reader. The equipment-change bits (0x30/0xB0) were exercised on record 2: they refuse changes, while 0x00 and 0x80 allow them.",
+        "Display field confirmed through the shared reader. The equipment-change bits were exercised on record 2: 0x10 refuses armor changes, 0x20 refuses weapon changes, and 0x00 or 0x80 allow both.",
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
       ]
     },
@@ -507,19 +511,22 @@
       "width": 1,
       "name": "Party record 2 packed sex/handedness (X0)",
       "kind": "map",
-      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0x00 and Soldier 1 shows Male / Right-handed. The 0x30 bits (bits 4-5) disable equipment changes, the guide's table values 0x30 and 0xB0; 0x00 and 0x80 allow them. Lands at slot+0x09 in the packed save.",
+      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0x00 and Soldier 1 shows Male / Right-handed. Bits 4-5 are the equipment-change disable the guide documents as 0x30 and 0xB0: 0x10 refuses armor changes and 0x20 refuses weapon changes, so 0x30 and 0xB0 refuse both; 0x00 and 0x80 allow them. Lands at slot+0x09 in the packed save.",
       "evidenceStatus": "confirmed",
       "codeRefs": [
         "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the Sex label)",
-        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)"
+        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)",
+        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6)",
+        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
       ],
       "verifiedBy": [
         "Reads 0x00 in state rs1-en-rosalia-20261208.mss; Soldier 1's status screen shows Male / Right-handed and every other field matched the record. Screenshot: artifacts/status-test-48-soldier1.png.",
         "No byte was written on this record; the reader and record layout are the same as record 0 (base + $0B, masks at $00:ABCC / $00:ABFF), whose 00 / 40 / C0 differentials confirmed the encoding.",
-        "EN equipment write test 2026-12-12 on the live state (Albert, Diana, Soldier 1, Soldier 2; Gold 200): at 0x30, A on the equipped Head slot opened no change panel and showed no Unequip prompt, and $7E:0145 stayed 8E with Defense 6; with the Head slot empty, selecting Chain Helm in the item list and pressing A also did nothing. At 0xB0 the status screen read Female / Right-handed and A on Head still did nothing. At 0x00 the Unequip prompt appeared and A removed the helm ($7E:0145 8E -> FF, $7E:0146 01 -> 00, Defense 6 -> 4); picking Chain Helm in the item list re-equipped it ($7E:0145 FF -> 8E, $7E:0146 00 -> 01, Defense 4 -> 6). At 0x80 the Unequip prompt appeared again. The byte was restored to 0x00. Screenshots: artifacts/plus0b2-84, -85, -86, -87, -89, -102, -105, -109, -110."
+        "EN equipment write test 2026-12-12 on the live state (Albert, Diana, Soldier 1, Soldier 2; Gold 200): at 0x30, A on the equipped Head slot opened no change panel and showed no Unequip prompt, and $7E:0145 stayed 8E with Defense 6; with the Head slot empty, selecting Chain Helm in the item list and pressing A also did nothing. At 0xB0 the status screen read Female / Right-handed and A on Head still did nothing. At 0x00 the Unequip prompt appeared and A removed the helm ($7E:0145 8E -> FF, $7E:0146 01 -> 00, Defense 6 -> 4); picking Chain Helm in the item list re-equipped it ($7E:0145 FF -> 8E, $7E:0146 00 -> 01, Defense 4 -> 6). At 0x80 the Unequip prompt appeared again. The byte was restored to 0x00. Screenshots: artifacts/plus0b2-84, -85, -86, -87, -89, -102, -105, -109, -110.",
+        "Menu-gate trace 2026-12-12: a read breakpoint on $7E:010B logged 0x00B40B for the armor slot press and 0x00B3F5 for the weapons press (the PC after the LDA ($1C)); with 0x20 the armor page still opened its Unequip panel while the weapons page refused, and with 0x10 the armor page refused. The byte was restored to 0x00."
       ],
       "notes": [
-        "Display field confirmed through the shared reader. The equipment-change bits (0x30/0xB0) were exercised on record 2: they refuse changes, while 0x00 and 0x80 allow them.",
+        "Display field confirmed through the shared reader. The equipment-change bits were exercised on record 2: 0x10 refuses armor changes, 0x20 refuses weapon changes, and 0x00 or 0x80 allow both.",
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
       ]
     },
@@ -711,11 +718,13 @@
       "width": 1,
       "name": "Party record 3 packed sex/handedness (X0)",
       "kind": "map",
-      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0x00 and Soldier 2 shows Male / Right-handed. The 0x30 bits (bits 4-5) disable equipment changes, the guide's table values 0x30 and 0xB0; 0x00 and 0x80 allow them. Lands at slot+0x09 in the packed save.",
+      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0x00 and Soldier 2 shows Male / Right-handed. Bits 4-5 are the equipment-change disable the guide documents as 0x30 and 0xB0: 0x10 refuses armor changes and 0x20 refuses weapon changes, so 0x30 and 0xB0 refuse both; 0x00 and 0x80 allow them. Lands at slot+0x09 in the packed save.",
       "evidenceStatus": "confirmed",
       "codeRefs": [
         "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the Sex label)",
-        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)"
+        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)",
+        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6)",
+        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
       ],
       "verifiedBy": [
         "Reads 0x00 in state rs1-en-rosalia-20261208.mss; Soldier 2's status screen shows Male / Right-handed and every other field matched the record. Screenshot: artifacts/status-test-49-soldier2.png.",
@@ -723,7 +732,7 @@
         "EN control for the equipment-change differential 2026-12-12: this record stayed at 0x00 while the same Armor-page sequence removed its Chain Helm ($7E:01C5 8E -> FF, Defense 6 -> 4) and re-equipped it from the item list, which record 2 refused while its byte was 0x30. This byte was never written."
       ],
       "notes": [
-        "Display field confirmed through the shared reader. The equipment-change bits (0x30/0xB0) were exercised on record 2: they refuse changes, while 0x00 and 0x80 allow them.",
+        "Display field confirmed through the shared reader. The equipment-change bits were exercised on record 2: 0x10 refuses armor changes, 0x20 refuses weapon changes, and 0x00 or 0x80 allow both.",
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
       ]
     },
