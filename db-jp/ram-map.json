@@ -36,8 +36,8 @@
       "codeRefs": [
         "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the $1C:F040 / $1C:F048 label pair)",
         "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the $1C:F050 / $1C:F058 label pair)",
-        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6)",
-        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
+        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6; JP ROM byte-identical at 0x33E6-0x33FB)",
+        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC; JP ROM byte-identical at 0x33FC-0x3411)"
       ],
       "verifiedBy": [
         "JP ROM disassembly of the status-screen routine: $00:ABC4 and $00:ABF7 load record base + $0B and the masks at $00:ABCC (0x80) and $00:ABFF (0x40) choose the Sex and Handed label pairs; the EN ROM carries the same bytes.",
@@ -283,8 +283,8 @@
       "codeRefs": [
         "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the Sex label)",
         "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)",
-        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6)",
-        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
+        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6; JP ROM byte-identical at 0x33E6-0x33FB)",
+        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC; JP ROM byte-identical at 0x33FC-0x3411)"
       ],
       "verifiedBy": [
         "The JP reader is byte-identical to record 0's (base + $0B, masks at $00:ABCC / $00:ABFF); this byte reads 0xC0 and Diana's screen shows Female / Left-handed (EN screenshot artifacts/status-test-31-status.png).",
@@ -527,14 +527,15 @@
       "codeRefs": [
         "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the Sex label)",
         "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)",
-        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6)",
-        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
+        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6; JP ROM byte-identical at 0x33E6-0x33FB)",
+        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC; JP ROM byte-identical at 0x33FC-0x3411)"
       ],
       "verifiedBy": [
         "The JP reader is byte-identical to record 0's (base + $0B, masks at $00:ABCC / $00:ABFF); this byte reads 0x00 and Soldier 1's screen shows Male / Right-handed (EN screenshot artifacts/status-test-48-soldier1.png).",
         "No byte was written on this record; the JP status screen was not re-run.",
         "EN equipment write test 2026-12-12 (the JP equipment screen was not re-run) on the live state (Albert, Diana, Soldier 1, Soldier 2; Gold 200): at 0x30, A on the equipped Head slot opened no change panel and showed no Unequip prompt, and $7E:0145 stayed 8E with Defense 6; with the Head slot empty, selecting Chain Helm in the item list and pressing A also did nothing. At 0xB0 the status screen read Female / Right-handed and A on Head still did nothing. At 0x00 the Unequip prompt appeared and A removed the helm ($7E:0145 8E -> FF, $7E:0146 01 -> 00, Defense 6 -> 4); picking Chain Helm in the item list re-equipped it ($7E:0145 FF -> 8E, $7E:0146 00 -> 01, Defense 4 -> 6). At 0x80 the Unequip prompt appeared again. The byte was restored to 0x00. Screenshots: artifacts/plus0b2-84, -85, -86, -87, -89, -102, -105, -109, -110.",
-        "EN menu-gate trace 2026-12-12 (the JP menu was not re-run): a read breakpoint on $7E:010B logged 0x00B40B for the armor slot press and 0x00B3F5 for the weapons press; with 0x20 the armor page still opened its Unequip panel while the weapons page refused, and with 0x10 the armor page refused. The byte was restored to 0x00."
+        "EN menu-gate trace 2026-12-12 (the JP menu was not re-run): a read breakpoint on $7E:010B logged 0x00B40B for the armor slot press and 0x00B3F5 for the weapons press; with 0x20 the armor page still opened its Unequip panel while the weapons page refused, and with 0x10 the armor page refused. The byte was restored to 0x00.",
+        "JP ROM byte comparison 2026-12-12: the weapon handler 0x33E6-0x33FB, the armor handler 0x33FC-0x3411, the surrounding block 0x33C0-0x3411 and the $CCDE helper 0x4CDE-0x4CEF are byte-identical between roms/romancing-saga-jp.sfc and roms/romancing-saga-en.sfc; bank 0 differs in 638 bytes elsewhere, none in this region. The JP menu itself was not re-run."
       ],
       "notes": [
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
@@ -733,8 +734,8 @@
       "codeRefs": [
         "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the Sex label)",
         "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)",
-        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6)",
-        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
+        "0x00B3F3 (LDA ($1C): LDA $F2 with JSR $CCDE sets $1C = menu actor * 0x80, then CLC/ADC #$0B/STA $1C points it at the +$0B byte; AND #$20 at 0x00B3F5 falls through to JMP $A0D2 when set, which refuses the weapon action; handler entry 0x00B3E6; JP ROM byte-identical at 0x33E6-0x33FB)",
+        "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC; JP ROM byte-identical at 0x33FC-0x3411)"
       ],
       "verifiedBy": [
         "The JP reader is byte-identical to record 0's (base + $0B, masks at $00:ABCC / $00:ABFF); this byte reads 0x00 and Soldier 2's screen shows Male / Right-handed (EN screenshot artifacts/status-test-49-soldier2.png).",
