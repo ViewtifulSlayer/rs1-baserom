@@ -16,15 +16,34 @@ The full procedure is in [RUNBOOK.md](RUNBOOK.md).
 
 | Tier | State | What exists |
 |---|---|---|
-| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character dump, decoded monster and 504-slot item/technique/location names, town text family, Tiger manifest, patch inventory |
+| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character table, 5 registered data tables per ROM, 832-entry JP / 354-entry EN routine index, 60-entry RAM map per ROM, 98-page Tiger manifest, 38-entry patch inventory |
 | 2 Bugfix | Contract only | `modules/fixes`, acceptance criteria, no patches |
 | 3 QoL | Contract only | `modules/qol`, optional Fated-parity randomizer contract |
 | 4 SFC Restoration | Contract only | Core, world and magic module contracts |
 | 5 Expansion | Contract only | Systems, protagonists, Minstrel, economy contracts |
 
-Tier 1 passes with both ROMs present. The gate includes a confirmed character table, located text families (monster, item and town) with byte-identical round-trips, the Tiger manifest and the patch inventory.
+Tier 1 passes with both ROMs present. The gate checks preflight, extraction, byte-identical rebuild and verify, the character table at `0x0F2208` (stride 64, confidence 1), three text families per ROM that round-trip byte-identically, the 98-page Tiger manifest, the 38-entry patch inventory and a clean project check.
 
-No B-side protagonist ID has been assigned. The real character table must be dumped first.
+Five tables per ROM are registered in `db-<target>/tables/index.json`, all confirmed: the character table, monster names, the 504-slot item/technique/location table, the 65 town blocks and the country/town symbols. The code and RAM maps are the partial surface: the JP code index covers 8 of 32 banks (6 with routine inventories, 2 classified as non-code), the EN index covers 6 of 48 and is transferred from JP rather than independently decoded, and each 60-entry RAM map still carries five mapping-debt questions (`gold_reader`, `item_slot_durability`, `event_rank_consumer`, `element_level_layout`, `spell_learned_bits`).
+
+No B-side protagonist ID has been assigned. The confirmed 60-slot table has no free populated record for one.
+
+## Progress
+
+Measured 2026-12-12 from `node src/cli.mjs check` and the map files. Tiers 2-5 have contracts but no implementation, so there is no honest single completion percentage. The Tier 1 research surface is tracked as separate axes; each denominator is the full set that axis is drawn from, and a newly discovered bank or address can move a percentage down.
+
+| Axis | JP | EN | Measured against |
+|---|---|---|---|
+| ROM bytes inside a named region | 12.9% (135,175 / 1,048,576) | 8.8% (137,911 / 1,572,864) | every ROM byte; the rest is unmapped bank debt |
+| Bytes fully mapped, not partial | 1.17% (12,304) | 0.96% (15,040) | every ROM byte; code spans are named but partial |
+| Code banks inventoried | 25% (8 / 32) | 12.5% (6 / 48) | LoROM banks; EN banks 0 and 3 are partial transfers |
+| Call sites resolved | 100% (1,522 / 1,522) | 100% (637 / 637) | sites inside inventoried banks only |
+| RAM map entries confirmed | 25% (15 / 60) | 18.3% (11 / 60) | the 60-entry map for that ROM |
+| Registered data tables | 5 / 5 | 5 / 5 | the table registry; the true table count is unknown |
+| Text families round-tripping | 3 / 3 | 3 / 3 | monster, item/technique/location and town-block families |
+| Tier 1 gate | Passing | Passing | `gate tier1`; Tiers 2-5 remain contracts |
+
+Read these as map depth, not progress through the five tiers. The tables are the finished axis; code and RAM are about a quarter mapped on JP and a fifth on EN; ROM byte naming is the laggard, because only six banks per ROM carry a code span and most banks are still unmapped. The EN code index is a transfer from JP and does not represent independent EN analysis.
 
 ## Source rights
 
@@ -84,19 +103,20 @@ npm test
 | `gate tier1` | Run the Tier 1 acceptance gate |
 | `check` | Validate schemas, modules, presets, regions, seed data and inventory |
 
-Add `--json` for machine-readable output where supported.
+Add `--json` for machine-readable output where supported. `npm run ghidra:bank|index|transfer` drive the Ghidra harvest; `ghidra:index` writes `db-<target>/code/index.json`.
 
 ## Layout
 
 ```
 db-common/      tiers, presets, schemas, character seed
-db-jp/          JP config, region map, character locator, text map
-db-en/          EN config, region map, character locator, text map
+db-jp/          JP config, region map, RAM map, tables, code index, character locator, text map
+db-en/          EN config, region map, RAM map, tables, code index, character locator, text map
 modules/        one contract per module; no module is implemented yet
-references/     Tiger manifest, patch inventory, Fated behavior log
+references/     Tiger manifest, patch inventory, Fated behavior log, offset leads
 src/lib/        ROM, region, module, pipeline, character, Tiger logic
 src/commands/   CLI command handlers
 src/tests/      synthetic-ROM tests
+tools/ghidra/   bank slicing, entry-point harvest and JP-to-EN transfer
 ```
 
 Generated output goes to `extracted/`, `rebuilt/`, `build/` and `artifacts/`; all are gitignored.

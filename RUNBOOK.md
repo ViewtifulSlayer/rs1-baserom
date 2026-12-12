@@ -182,20 +182,29 @@ Rules:
 - `check` validates both files: address and offset must agree, spans must not silently
   overlap, and every `dataHome` must exist.
 
-Current state: JP declares 11 regions (5 mapped, 6 partial code) inside a 51-region partition and
-EN declares 11 inside a 64-region partition. Mapped bytes stay at 12,304 (1.17%) for JP and 15,040
-(0.96%) for EN because the code spans are partial; 122,871 further bytes sit inside named code
-regions. JP holds 14 RAM entries of which 6 are confirmed, 5 tables and 832 routines (822
-confirmed). The routine inventory covers banks 0, 1, 2, 3, 4, 9 and 18, plus a data-only bank 25
-row for the town/symbol structures. EN holds the same 14 RAM
-rows (gold confirmed by the EN endgame save, the other 13 observed transfers), 5 located tables
-and a 354-routine code index transferred from JP for the byte-identical banks (2, 4, 9, 18), with
-partial rows for banks 0 and 3 carrying the five byte-identical targets that close the three
-external calls. The
-EN town-block family is located at the JP pointer table and block offsets, and all 65 labels
-decode from the patch's two-line font page; the country/town-symbol family sits at the identical
-16-pointer table, with all 35 symbol records byte-identical and the seven English country labels
-decoded from the live label pages. Both are registered as tables.
+Current state (2026-12-12): JP declares 12 regions (6 mapped, 6 partial code) inside a 51-region
+partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region partition. Mapped bytes are 12,304
+(1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
+sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
+region kind and the rest is unmapped bank debt. JP holds 60 RAM entries of which 15 are confirmed
+and 5 are mapping debt (`gold_reader`, `item_slot_durability`, `event_rank_consumer`,
+`element_level_layout`, `spell_learned_bits`), 5 confirmed tables and 832 routines (822 confirmed,
+1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
+data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 60 RAM entries
+of which 11 are confirmed (gold by the EN endgame save, the rest observed, some as transfers), the same 5 located
+tables and a 354-routine code index (353 confirmed, 637 call sites, 0 unresolved) transferred from
+JP for the byte-identical banks (2, 4, 9, 18), with partial rows for banks 0 and 3 carrying the
+five byte-identical targets that close the three external calls. The EN town-block family is
+located at the JP pointer table and block offsets, and all 65 labels decode from the patch's
+two-line font page; the country/town-symbol family sits at the identical 16-pointer table, with
+all 35 symbol records byte-identical and the seven English country labels decoded from the live
+label pages. Both are registered as tables.
+
+Progress is uneven by design. Five tables per ROM are registered and confirmed, and the three
+text families round-trip byte-identically; code banks and RAM entries are roughly a quarter mapped
+on JP and a fifth on EN; ROM byte naming is the laggard because only six banks per ROM carry a
+code span. Because a newly discovered bank or address moves its denominator, those percentages
+are a map-depth gauge, not a completion estimate.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
 far broader than anything in this repo, but its rows carry no per-fact evidence status and
@@ -228,7 +237,7 @@ Output: `artifacts/preflight-<target>.json`.
 
 ### 5.2 Header, vectors and bank map
 
-Eleven regions are declared per target. Five are mapped: the SNES header (`0x7FC0-0x7FE0`), the vector table (`0x7FE0-0x8000`) and the confirmed data tables listed in 5.4 and 5.5. Six are `partial` code spans over the indexed banks (0, 1, 2, 3, 4 and 9), running from the first routine start to the last routine end; the notes record how much of each span is actually routine bodies (30.9% to 89.5%). JP maps 12,304 bytes (1.17%) inside a 51-region partition and EN maps 15,040 bytes (0.96%) inside a 64-region partition; the 122,871 bytes inside the code spans are named but not counted as mapped. Everything else starts as unmapped bank debt. This is deliberate: the guide's story data and the ROM layout are independent evidence.
+JP declares twelve regions and EN eleven. JP maps six: the SNES header (`0x7FC0-0x7FE0`), the vector table (`0x7FE0-0x8000`) and four data regions (character table, item/technique names, monster names, town blocks). EN maps five of that set, without a separate town-block region. Six per target are `partial` code spans over the indexed banks (0, 1, 2, 3, 4 and 9), running from the first routine start to the last routine end; the notes record how much of each span is actually routine bodies (30.9% to 89.5%). JP maps 12,304 bytes (1.17%) inside a 51-region partition and EN maps 15,040 bytes (0.96%) inside a 64-region partition; the 122,871 bytes inside the code spans are named but not counted as mapped. Everything else starts as unmapped bank debt. This is deliberate: the guide's story data and the ROM layout are independent evidence.
 
 `references/offsets/leads.json` records reported addresses from the romancing @Wiki struct supplement: the event-battle conversation table at `0x4AC00-0x4AEFF`, enemy spell usage at `0xEF550-0xEF64F`, and the chest gold encoding. They are leads, not mapped regions, and must be confirmed on the target ROM before use.
 
@@ -459,7 +468,7 @@ The Tiger's Nest manifest is metadata only. Do not publish its source HTML, text
 3. Rebuild JP and EN; require byte identity.
 4. Verify region hashes and outputs.
 5. Discover and dump the character table for both; require confidence at least 0.9 and a non-empty `confirmedBy` record.
-6. Require a located text family with a byte-identical round-trip for both.
+6. Require three located text families per target, each with a byte-identical round-trip.
 7. Require the 98-page Tiger manifest.
 8. Require a valid inventory and a clean project check.
 
@@ -706,7 +715,8 @@ window. The EN field state the same tests used is `artifacts/rs1-en-field-202612
 ### 5.11 Runtime memory: the record-1 stat block (formerly the battle counter)
 
 This section exists because no other part of the runbook owns a WRAM address. Emulator
-observation against JP v1.1; the eight-stat block is `observed`, and the old rank link is
+observation against JP v1.1; the live eight-stat mirror is confirmed by the 2026-12-12
+differentials on records 0, 1 and 2, record 3 remains `observed`, and the old rank link is
 withdrawn. Re-measure rather than trusting this prose if a later session contradicts it.
 
 **Reclassified (2026-12-11).** The 16-bit-counter reading in this section is superseded.
@@ -2210,6 +2220,74 @@ with no unresolved edge and no anonymous body in either bank.
 One static writer is indexed: the script store at `$00:BE39` writes `pageSel` (`$13:00`, the
 current page selector) to `$1125` before jumping to `$C06A`, in script 8 of the bank-`$1D`
 table, which no map record dispatches.
+
+The running totals above are chronological. The authoritative counts are in
+`db-jp/code/index.json`: 832 routines (822 confirmed), 1,522 call sites and 0 unresolved, with EN
+at 354 routines (353 confirmed) and 637 call sites.
+
+### 5.16 The equipment-change gates at `+$0B`
+
+The packed sex/handedness byte at record `+$0B` is also the equipment-change gate. The low bits
+are the X0 display encoding; bits 4-5 are the two refusal flags the guide documents as `0x30`
+and `0xB0`:
+
+| Value | Status screen | Weapon change | Armor change |
+|---|---|---|---|
+| `0x00` | Male / Right | allowed | allowed |
+| `0x80` | Female / Right | allowed | allowed |
+| `0x10` | Male / Right | allowed | refused |
+| `0x20` | Male / Right | refused | allowed |
+| `0x30` | Male / Right | refused | refused |
+| `0xB0` | Female / Right | refused | refused |
+
+`0x40` (Male / Left) and `0xC0` (Female / Left) were exercised for the display only; no
+equipment sequence was run at those two values. The status screen masks the byte twice:
+`AND #$80` at `$00:ABCC` picks Sex and `AND #$40` at `$00:ABFF` picks Handed, from the
+record byte loaded at `$00:ABC4` / `$00:ABF7`.
+
+**Handlers.** Both sit in bank 0 and both read the menu actor's record:
+
+- Weapons: entry `$00:B3E6`. `JSR $CCDE` turns the actor into `$1C = actor * $80`; `CLC` /
+  `ADC #$0B` / `STA $1C` points at `+$0B`; `LDA ($1C)` at `$00:B3F3` reloads it and
+  `AND #$20` at `$00:B3F5` reaches `JMP $00:A0D2` when the bit is set, refusing the action.
+- Armor: entry `$00:B3FC`. The same byte load at `$00:B409`, `AND #$10` at `$00:B40B`, and
+  the shared `$00:A0D2` refusal path.
+
+The JP handlers are byte-identical: `0x33E6-0x33FB` and `0x33FC-0x3411`, inside a
+byte-identical block `0x33C0-0x3411`, with the `$CCDE` helper identical at `0x4CDE-0x4CEF`.
+Bank 0 differs in 638 bytes elsewhere, none in this region.
+
+**The gate is on the change press, not the page.** Weapons and Armor both open at any value.
+At `0x30` the Armor page opened on the equipped Head slot but two A presses gave no
+Unequip panel, and the Weapons page opened with Equip selected but two A presses gave no item
+list. At `0xB0` the status screen read Sex Female / Handed Right-handed with Defense 6 and the
+eight stats unchanged, and both change presses were refused the same way. At `0x10` the Armor
+page refused while Weapons still opened its list; at `0x20` Weapons refused while Armor still
+showed the Unequip panel.
+
+**The write test.** At `0x00`, A on Head showed Unequip and A on it wrote
+`$7E:0145..$7E:0146` `8E 01 -> FF 00` and Defense `6 -> 4`; picking Chain Helm from the item
+list restored `FF 00 -> 8E 01` and Defense `4 -> 6`. At `0x80` the Unequip prompt appeared
+again. The body slot (`$7E:0147..$7E:0148` `80 01`), HP/MP and the eight stats never moved, and
+the menu rewrote only the cached derived bytes at `+$66/+$67` (`06 26 -> 04 21 -> 06 26`). The
+byte was restored to `0x00` after every run, and the 128-byte record dump was byte-identical to
+the pre-test dump when no equipment changed.
+
+**States and screenshots.** Use `artifacts/rs1-jp-field-quiet-20261212.mss` (frame 25306, map 15,
+record 2 baseline: `+$0B` `0x00`, head `8E 01`, body `80 01`, Defense 6, eight stats `04`) and
+`artifacts/rs1-en-field-20261212.mss`. Do not use `artifacts/rs1-jp-field-20261212.mss`: that
+state resumes onto a pending encounter and the Y press is consumed by a battle command window.
+Decisive frames: `jp-rerun-08-weapon-20-refused` / `-09-weapon-00-list`,
+`-11-armor-10-refused` / `-12-armor-00-panel`, `-13-armor-20-allowed`;
+`jp-combo-04-armor-30-refused`, `-06-weapon-30-refused`, `-07-status-b0`,
+`-09-armor-b0-refused`, `-11-weapon-b0-refused`; `en-combo-05-armor-30-refused`,
+`-07-weapon-30-refused`, `-08-status-b0`, `-10-armor-b0-refused`, `-12-weapon-b0-refused`.
+
+**Scope.** Record 2's own byte was set to `0x10`, `0x20`, `0x30`, `0x80` and `0xB0`; records 0, 1
+and 3 were never set to `0x30` or `0xB0` (record 3 stayed at `0x00` as the EN control and still
+allowed the change). The reader and handlers are shared across records, so the other rows inherit
+the behaviour without their own combined-value run. The map rows are `party_record0_sex_hand`
+through `party_record3_sex_hand`; the `codeRefs` on each name the handler addresses above.
 
 ## 6. Tier 2: Bugfix
 
