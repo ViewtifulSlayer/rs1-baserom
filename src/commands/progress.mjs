@@ -21,6 +21,20 @@ export function percent(part, total) {
   return value.toFixed(digits).replace(/\.?0+$/, '');
 }
 
+const BAR_CELLS = 10;
+const BAR_EIGHTHS = ['', '▏', '▎', '▍', '▌', '▋', '▊', '▉'];
+
+// Any nonzero coverage gets at least one eighth-block so tiny values stay visible.
+export function bar(part, total, cells = BAR_CELLS) {
+  const empty = '░'.repeat(cells);
+  if (!total || part <= 0) return empty;
+  const eighths = Math.min(cells * 8, Math.max(1, Math.round((part / total) * cells * 8)));
+  const full = Math.floor(eighths / 8);
+  const rest = eighths % 8;
+  const used = full + (rest ? 1 : 0);
+  return `${'█'.repeat(full)}${BAR_EIGHTHS[rest]}${'░'.repeat(cells - used)}`;
+}
+
 export function bodyCoverage(entries, bank) {
   const ranges = [];
   for (const entry of entries) {
@@ -129,7 +143,7 @@ function renderBankTable(metrics) {
     if (!row) return '-';
     if (field === 'routines') return String(row.routines);
     if (field === 'body') return commas(row.bodyBytes);
-    return `${percent(row.bodyBytes, BANK_SIZE)}%`;
+    return `${percent(row.bodyBytes, BANK_SIZE)}% ${bar(row.bodyBytes, BANK_SIZE)}`;
   };
 
   const lines = [

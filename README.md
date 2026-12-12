@@ -48,15 +48,15 @@ Per-bank routine-body coverage (denominator: one 32 KiB bank; a dash means no ro
 
 | Bank | JP routines | JP body bytes | JP coverage | EN routines | EN body bytes | EN coverage |
 |---|---|---|---|---|---|---|
-| 0x00 | 182 | 8,725 | 26.6% | 4 | 143 | 0.44% |
-| 0x01 | 213 | 28,024 | 85.5% | - | - | - |
-| 0x02 | 201 | 12,851 | 39.2% | 201 | 12,851 | 39.2% |
-| 0x03 | 88 | 6,956 | 21.2% | 1 | 3 | 0.01% |
-| 0x04 | 4 | 917 | 2.8% | 4 | 917 | 2.8% |
-| 0x09 | 144 | 8,149 | 24.9% | 144 | 8,149 | 24.9% |
+| 0x00 | 182 | 8,725 | 26.6% ██▋░░░░░░░ | 4 | 143 | 0.44% ▏░░░░░░░░░ |
+| 0x01 | 213 | 28,024 | 85.5% ████████▌░ | - | - | - |
+| 0x02 | 201 | 12,851 | 39.2% ███▉░░░░░░ | 201 | 12,851 | 39.2% ███▉░░░░░░ |
+| 0x03 | 88 | 6,956 | 21.2% ██▏░░░░░░░ | 1 | 3 | 0.01% ▏░░░░░░░░░ |
+| 0x04 | 4 | 917 | 2.8% ▎░░░░░░░░░ | 4 | 917 | 2.8% ▎░░░░░░░░░ |
+| 0x09 | 144 | 8,149 | 24.9% ██▌░░░░░░░ | 144 | 8,149 | 24.9% ██▌░░░░░░░ |
 <!-- progress:end -->
 
-The Tier 1 gate passes with both ROMs present; re-check with `node src/cli.mjs gate tier1`. Read the table as map depth, not progress through the five tiers. The tables are the finished axis; code and RAM remain partial, and ROM byte naming is the laggard because only six banks per ROM carry a code span and most banks are still unmapped. The routine-body rows show how much of each inventoried bank is covered by indexed routine bodies, not just how many banks have a row; the EN code index is a transfer from JP and does not represent independent EN analysis.
+The Tier 1 gate passes with both ROMs present; re-check with `node src/cli.mjs gate tier1`. Read the table as map depth, not progress through the five tiers. The tables are the finished axis; code and RAM remain partial, and ROM byte naming is the laggard because only six banks per ROM carry a code span and most banks are still unmapped. The routine-body rows show how much of each inventoried bank is covered by indexed routine bodies, not just how many banks have a row; the EN code index is a transfer from JP and does not represent independent EN analysis. In the per-bank table, each coverage cell also carries a ten-cell bar; a sliver marks nonzero coverage below one bar cell (about 1.3%).
 
 ## Source rights
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
-  bodyCoverage, collectProgress, commas, percent, replaceProgressBlock, renderProgressTable, runProgress
+  bar, bodyCoverage, collectProgress, commas, percent, replaceProgressBlock, renderProgressTable, runProgress
 } from '../commands/progress.mjs';
 
 const START = '<!-- progress:start -->';
@@ -95,6 +95,25 @@ test('commas groups thousands', () => {
   assert.equal(commas(0), '0');
 });
 
+test('bar fills ten cells and floors positive coverage to one sliver', () => {
+  assert.equal(bar(0, 100), '░'.repeat(10));
+  assert.equal(bar(100, 100), '█'.repeat(10));
+  assert.equal(bar(50, 100), `${'█'.repeat(5)}${'░'.repeat(5)}`);
+  assert.equal(bar(1, 10000), `▏${'░'.repeat(9)}`);
+  assert.equal(bar(266, 1000), `██▋${'░'.repeat(7)}`);
+});
+
+test('bar renders the requested number of cells', () => {
+  for (const [part, total] of [[0, 1], [1, 3], [999, 1000], [1, 1000000]]) {
+    assert.equal([...bar(part, total)].length, 10);
+    assert.equal([...bar(part, total, 24)].length, 24);
+  }
+});
+
+test('bar treats a zero denominator as empty', () => {
+  assert.equal(bar(5, 0), '░'.repeat(10));
+});
+
 test('progress table emits per-bank rows and dashes missing targets', () => {
   const table = renderProgressTable({
     jp: makeTarget({
@@ -117,9 +136,9 @@ test('progress table emits per-bank rows and dashes missing targets', () => {
   });
   assert.ok(table.includes('Per-bank routine-body coverage'));
   assert.ok(table.includes('banks 18 and 25 carry no routines'));
-  assert.ok(table.includes('| 0x00 | 182 | 8,725 | 26.6% | 4 | 143 | 0.44% |'));
-  assert.ok(table.includes('| 0x01 | 213 | 28,024 | 85.5% | - | - | - |'));
-  assert.ok(table.includes('| 0x02 | - | - | - | 201 | 12,851 | 39.2% |'));
+  assert.ok(table.includes('| 0x00 | 182 | 8,725 | 26.6% ██▋░░░░░░░ | 4 | 143 | 0.44% ▏░░░░░░░░░ |'));
+  assert.ok(table.includes('| 0x01 | 213 | 28,024 | 85.5% ████████▌░ | - | - | - |'));
+  assert.ok(table.includes('| 0x02 | - | - | - | 201 | 12,851 | 39.2% ███▉░░░░░░ |'));
   assert.ok(!table.includes('| 0x12 |'));
   assert.ok(!table.includes('| 0x19 |'));
 
@@ -129,6 +148,15 @@ test('progress table emits per-bank rows and dashes missing targets', () => {
   }
   for (const line of banks.split('\n').filter((line) => line.startsWith('|'))) {
     assert.equal(line.split('|').length, 9);
+  }
+  const bankRows = banks.split('\n').filter((line) => line.startsWith('|')).slice(2);
+  for (const line of bankRows) {
+    const cells = line.split('|').map((cell) => cell.trim());
+    for (const index of [4, 7]) {
+      if (cells[index] === '-') continue;
+      const [, glyphs] = cells[index].split(' ');
+      assert.equal([...glyphs].length, 10, line);
+    }
   }
 });
 
