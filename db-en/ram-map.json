@@ -543,7 +543,8 @@
         "Read live in the 2026-12-12 record-2 pass as byte +$00 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E011E (record 0/1 differentials); this saved byte lands at slot+0x8E and is not the display source."
+        "The screen reads the mirror at 0x7E011E (record 0/1 differentials); this saved byte lands at slot+0x8E and is not the display source.",
+        "EN status-screen negative test 2026-12-12: writing this saved byte 04 -> 09 left the displayed Strength at 4, both on the first open and after closing and reopening the status screen, while the mirror at 0x7E011E stayed 04. The saved byte read 09 throughout and was restored to 04; the record dump is identical to the pre-test dump. Screenshots: artifacts/en-saved16-01-status.png, artifacts/en-saved16-02-reopen.png."
       ]
     },
     {
@@ -559,7 +560,8 @@
         "Read live in the 2026-12-12 record-2 pass as byte +$01 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E011F (record 0/1 differentials); this saved byte lands at slot+0x8F and is not the display source."
+        "The screen reads the mirror at 0x7E011F (record 0/1 differentials); this saved byte lands at slot+0x8F and is not the display source.",
+        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -575,7 +577,8 @@
         "Read live in the 2026-12-12 record-2 pass as byte +$02 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0120 (record 0/1 differentials); this saved byte lands at slot+0x90 and is not the display source."
+        "The screen reads the mirror at 0x7E0120 (record 0/1 differentials); this saved byte lands at slot+0x90 and is not the display source.",
+        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -591,7 +594,8 @@
         "Read live in the 2026-12-12 record-2 pass as byte +$03 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0121 (record 0/1 differentials); this saved byte lands at slot+0x91 and is not the display source."
+        "The screen reads the mirror at 0x7E0121 (record 0/1 differentials); this saved byte lands at slot+0x91 and is not the display source.",
+        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -607,7 +611,8 @@
         "Read live in the 2026-12-12 record-2 pass as byte +$04 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0122 (record 0/1 differentials); this saved byte lands at slot+0x92 and is not the display source."
+        "The screen reads the mirror at 0x7E0122 (record 0/1 differentials); this saved byte lands at slot+0x92 and is not the display source.",
+        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -623,7 +628,8 @@
         "Read live in the 2026-12-12 record-2 pass as byte +$05 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0123 (record 0/1 differentials); this saved byte lands at slot+0x93 and is not the display source."
+        "The screen reads the mirror at 0x7E0123 (record 0/1 differentials); this saved byte lands at slot+0x93 and is not the display source.",
+        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -639,7 +645,8 @@
         "Read live in the 2026-12-12 record-2 pass as byte +$06 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0124 (record 0/1 differentials); this saved byte lands at slot+0x94 and is not the display source."
+        "The screen reads the mirror at 0x7E0124 (record 0/1 differentials); this saved byte lands at slot+0x94 and is not the display source.",
+        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
@@ -655,7 +662,8 @@
         "Read live in the 2026-12-12 record-2 pass as byte +$07 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0125 (record 0/1 differentials); this saved byte lands at slot+0x95 and is not the display source."
+        "The screen reads the mirror at 0x7E0125 (record 0/1 differentials); this saved byte lands at slot+0x95 and is not the display source.",
+        "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
     {
