@@ -25,6 +25,28 @@
       ]
     },
     {
+      "id": "party_record0_sex_hand",
+      "cpuAddress": "0x7E000B",
+      "wramOffset": 11,
+      "width": 1,
+      "name": "Party record 0 packed sex/handedness (X0)",
+      "kind": "map",
+      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. The high nibble also carries the equipment-change disable the guide documents at table values 0x30 and 0xB0; that bit was not exercised here. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0x00 while character-table slot 0x00 holds 0x40, so the screen follows the record, not the table. Lands at slot+0x09 in the packed save.",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the $1C:F040 / $1C:F048 label pair)",
+        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the $1C:F050 / $1C:F058 label pair)"
+      ],
+      "verifiedBy": [
+        "EN write test 2026-12-12 on state rs1-en-rosalia-20261208.mss with Albert's status screen open: writing 00 -> 40 changed the screen to Male / Left-handed and 40 -> C0 changed it to Female / Left-handed, then 00 was restored. Name, HP, the eight stats, defense and portrait did not move. Screenshots: artifacts/plus0b-albert-status2.png, artifacts/plus0b-albert-40c.png, artifacts/plus0b-albert-c0.png.",
+        "Halting log breakpoint on $7E:000B in the same state stopped twice per status-screen draw, at PC $00:ABC7 and $00:ABFA, on the instructions that follow those two loads."
+      ],
+      "notes": [
+        "Confirmed as a display field: every write changed only the Sex and Handed values; HP, the stats, defense and the portrait stayed put.",
+        "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
+      ]
+    },
+    {
       "id": "party_roster_hp",
       "cpuAddress": "0x7E000E",
       "wramOffset": 14,
@@ -235,6 +257,28 @@
       "notes": [
         "Observed, not confirmed: the match is a static correlation in two states and four records. No write test has shown the game reading this byte, and no code reference was found.",
         "The neighbouring +$0B..+$0D bytes are separate fields: +$0B reads C0 for Diana, and empty records read 0x8000 at +$0C..+$0D."
+      ]
+    },
+    {
+      "id": "party_record1_sex_hand",
+      "cpuAddress": "0x7E008B",
+      "wramOffset": 139,
+      "width": 1,
+      "name": "Party record 1 packed sex/handedness (X0)",
+      "kind": "map",
+      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0xC0 and character-table slot 0x08 holds the same 0xC0, so Diana shows Female / Left-handed. Lands at slot+0x09 in the packed save.",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the Sex label)",
+        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)"
+      ],
+      "verifiedBy": [
+        "Reads 0xC0 in state rs1-en-rosalia-20261208.mss; Diana's status screen shows Female / Left-handed and every other field matched the record. Screenshot: artifacts/status-test-31-status.png.",
+        "No byte was written on this record; the reader and record layout are the same as record 0 (base + $0B, masks at $00:ABCC / $00:ABFF), whose 00 / 40 / C0 differentials confirmed the encoding."
+      ],
+      "notes": [
+        "Display field confirmed through the shared reader; the equipment-change bit was not exercised.",
+        "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
       ]
     },
     {
@@ -456,6 +500,28 @@
       ]
     },
     {
+      "id": "party_record2_sex_hand",
+      "cpuAddress": "0x7E010B",
+      "wramOffset": 267,
+      "width": 1,
+      "name": "Party record 2 packed sex/handedness (X0)",
+      "kind": "map",
+      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0x00 and Soldier 1 shows Male / Right-handed. Lands at slot+0x09 in the packed save.",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the Sex label)",
+        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)"
+      ],
+      "verifiedBy": [
+        "Reads 0x00 in state rs1-en-rosalia-20261208.mss; Soldier 1's status screen shows Male / Right-handed and every other field matched the record. Screenshot: artifacts/status-test-48-soldier1.png.",
+        "No byte was written on this record; the reader and record layout are the same as record 0 (base + $0B, masks at $00:ABCC / $00:ABFF), whose 00 / 40 / C0 differentials confirmed the encoding."
+      ],
+      "notes": [
+        "Display field confirmed through the shared reader; the equipment-change bit was not exercised.",
+        "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
+      ]
+    },
+    {
       "id": "party_record2_strength",
       "cpuAddress": "0x7E0116",
       "wramOffset": 278,
@@ -634,6 +700,28 @@
       "notes": [
         "Observed, not confirmed: the match is a static correlation in two states and four records. No write test has shown the game reading this byte, and no code reference was found.",
         "The neighbouring +$0B..+$0D bytes are separate fields: +$0B reads C0 for Diana, and empty records read 0x8000 at +$0C..+$0D."
+      ]
+    },
+    {
+      "id": "party_record3_sex_hand",
+      "cpuAddress": "0x7E018B",
+      "wramOffset": 395,
+      "width": 1,
+      "name": "Party record 3 packed sex/handedness (X0)",
+      "kind": "map",
+      "meaning": "Packed display byte at record +$0B, the same X0 encoding as the character table's +0 field: 0x00 male/right-handed, 0x40 male/left-handed, 0x80 female/right-handed, 0xC0 female/left-handed. The status screen masks the byte twice, 0x80 for Sex and 0x40 for Handed. Here it reads 0x00 and Soldier 2 shows Male / Right-handed. Lands at slot+0x09 in the packed save.",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00ABC4 (LDA $0000,X with X = record base + $0B; AND #$80 at 0x00ABCC picks the Sex label)",
+        "0x00ABF7 (the same byte read again; AND #$40 at 0x00ABFF picks the Handed label)"
+      ],
+      "verifiedBy": [
+        "Reads 0x00 in state rs1-en-rosalia-20261208.mss; Soldier 2's status screen shows Male / Right-handed and every other field matched the record. Screenshot: artifacts/status-test-49-soldier2.png.",
+        "No byte was written on this record; the reader and record layout are the same as record 0 (base + $0B, masks at $00:ABCC / $00:ABFF), whose 00 / 40 / C0 differentials confirmed the encoding."
+      ],
+      "notes": [
+        "Display field confirmed through the shared reader; the equipment-change bit was not exercised.",
+        "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
       ]
     },
     {
