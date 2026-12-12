@@ -21,6 +21,32 @@ function percent(part, total) {
   return value.toFixed(digits).replace(/\.?0+$/, '');
 }
 
+function bodyCoverage(entries, bank) {
+  const ranges = [];
+  for (const entry of entries) {
+    if (entry.bank !== bank) continue;
+    if (!Array.isArray(entry.body) || entry.body.length !== 2) continue;
+    const start = Math.max(Number.parseInt(entry.body[0], 16), 0x8000);
+    const end = Math.min(Number.parseInt(entry.body[1], 16), 0x10000);
+    if (end > start) ranges.push([start, end]);
+  }
+  ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let total = 0;
+  let current = null;
+  for (const [start, end] of ranges) {
+    if (!current) {
+      current = [start, end];
+    } else if (start <= current[1]) {
+      current[1] = Math.max(current[1], end);
+    } else {
+      total += current[1] - current[0];
+      current = [start, end];
+    }
+  }
+  if (current) total += current[1] - current[0];
+  return total;
+}
+
 function roundTripFamilies(text) {
   return (text.families ?? []).filter((family) => (
     family.roundTrip === true
@@ -44,7 +70,15 @@ function collectTarget(target) {
   const tables = readJson(join(dir, 'tables', 'index.json'));
   const text = readJson(join(dir, 'text.json'));
 
-  const banks = (code.banks ?? []).length;
+  const entries = code.entries ?? [];
+  const bankRows = (code.banks ?? []).map((bank) => ({
+    bank: bank.bank,
+    routines: bank.routines ?? 0,
+    bodyBytes: bodyCoverage(entries, bank.bank)
+  })).sort((a, b) => a.bank - b.bank);
+  const routineRows = bankRows.filter((bank) => bank.routines > 0);
+  const routineBytes = routineRows.reduce((sum, bank) => sum + bank.bodyBytes, 0);
+  const banks = bankRows.length;
   const totalBanks = Math.ceil(size / BANK_SIZE);
   const callSites = code.summary?.callSites ?? 0;
   const unresolved = code.summary?.unresolved ?? 0;
@@ -61,6 +95,9 @@ function collectTarget(target) {
     mappedBytes: region.mappedBytes,
     banks,
     totalBanks,
+    bankRows,
+    routineBanks: routineRows.length,
+    routineBytes,
     callSites,
     unresolved,
     ramEntries,
@@ -79,9 +116,40 @@ function row(axis, jp, en, basis) {
   return `| ${axis} | ${jp} | ${en} | ${basis} |`;
 }
 
+function renderBankTable(metrics) {
+  const { jp, en } = metrics;
+  const lookup = (target) => new Map(target.bankRows.map((row) => [row.bank, row]));
+  const jpBanks = lookup(jp);
+  const enBanks = lookup(en);
+  const banks = [...new Set([...jpBanks.keys(), ...enBanks.keys()])]
+    .filter((bank) => (jpBanks.get(bank)?.routines ?? 0) > 0 || (enBanks.get(bank)?.routines ?? 0) > 0)
+    .sort((a, b) => a - b);
+
+  const cell = (row, field) => {
+    if (!row) return '-';
+    if (field === 'routines') return String(row.routines);
+    if (field === 'body') return commas(row.bodyBytes);
+    return `${percent(row.bodyBytes, BANK_SIZE)}%`;
+  };
+
+  const lines = [
+    'Per-bank routine-body coverage (denominator: one 32 KiB bank; a dash means no row in that target; banks 18 and 25 carry no routines):',
+    '',
+    '| Bank | JP routines | JP body bytes | JP coverage | EN routines | EN body bytes | EN coverage |',
+    '|---|---|---|---|---|---|---|'
+  ];
+  for (const bank of banks) {
+    const label = `0x${bank.toString(16).toUpperCase().padStart(2, '0')}`;
+    const jpRow = jpBanks.get(bank);
+    const enRow = enBanks.get(bank);
+    lines.push(`| ${label} | ${cell(jpRow, 'routines')} | ${cell(jpRow, 'body')} | ${cell(jpRow, 'coverage')} | ${cell(enRow, 'routines')} | ${cell(enRow, 'body')} | ${cell(enRow, 'coverage')} |`);
+  }
+  return lines.join('\n');
+}
+
 export function renderProgressTable(metrics) {
   const { jp, en } = metrics;
-  return [
+  const main = [
     '| Axis | JP | EN | Measured against |',
     '|---|---|---|---|',
     row(
@@ -101,6 +169,12 @@ export function renderProgressTable(metrics) {
       `${percent(jp.banks, jp.totalBanks)}% (${jp.banks} / ${jp.totalBanks})`,
       `${percent(en.banks, en.totalBanks)}% (${en.banks} / ${en.totalBanks})`,
       'LoROM banks of 32 KiB'
+    ),
+    row(
+      'Routine-body coverage, banks with routines',
+      `${percent(jp.routineBytes, jp.routineBanks * BANK_SIZE)}% (${commas(jp.routineBytes)} / ${commas(jp.routineBanks * BANK_SIZE)})`,
+      `${percent(en.routineBytes, en.routineBanks * BANK_SIZE)}% (${commas(en.routineBytes)} / ${commas(en.routineBanks * BANK_SIZE)})`,
+      'union of routine bodies over banks that have routines'
     ),
     row(
       'Call sites resolved',
@@ -127,6 +201,7 @@ export function renderProgressTable(metrics) {
       'families with matching round-trip hashes'
     )
   ].join('\n');
+  return `${main}\n\n${renderBankTable(metrics)}`;
 }
 
 export function replaceProgressBlock(text, table) {
