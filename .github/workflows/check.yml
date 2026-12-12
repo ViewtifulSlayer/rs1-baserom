@@ -24,5 +24,8 @@ jobs:
       - name: Data check
         run: npm run check
 
+      - name: Progress table
+        run: npm run progress:check
+
       - name: Manifest check
         run: node src/cli.mjs index:tigers --check
