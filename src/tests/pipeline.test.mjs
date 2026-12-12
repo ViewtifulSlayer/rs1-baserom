@@ -1170,3 +1170,118 @@ test('every page-$13 operand resolves through the variable table', {
   assert.equal(seen.size, variables.fields.length);
   assert.equal([...seen.values()].reduce((total, count) => total + count, 0), variables.summary.operands);
 });
+
+test('EN code index keeps the three former external calls resolved', () => {
+  const index = readJson(join(ROOT, 'db-en', 'code', 'index.json'));
+  assert.equal(index.target, 'en');
+  assert.equal(index.summary.unresolved, 0);
+
+  const cases = [
+    {
+      id: 'en-b00-88f3',
+      from: '0x02BCB8',
+      target: '0x008003',
+      resolution: 'trampoline',
+      through: 'en-b00-8003'
+    },
+    {
+      id: 'en-b00-9432',
+      from: '0x02C275',
+      target: '0x009827',
+      resolution: 'trampoline',
+      through: 'en-b00-9800'
+    },
+    {
+      id: 'en-b03-b800',
+      from: '0x09F50B',
+      target: '0x03B800',
+      resolution: 'entry',
+      through: null
+    }
+  ];
+
+  for (const expected of cases) {
+    const entry = index.entries.find((candidate) => candidate.id === expected.id);
+    assert.ok(entry, `missing ${expected.id}`);
+    assert.equal(entry.partial, true, `${expected.id} should be a partial transfer`);
+    assert.equal(entry.transferredFrom, expected.id.replace(/^en-/, 'jp-'));
+
+    const call = index.calls.find((candidate) => candidate.from === expected.from && candidate.entryId === expected.id);
+    assert.ok(call, `missing call ${expected.from} -> ${expected.id}`);
+    assert.equal(call.target, expected.target);
+    assert.equal(call.resolution, expected.resolution);
+    if (expected.through) assert.equal(call.through, expected.through);
+  }
+});
+
+test('JP code index records bank 25 as a data-only row', () => {
+  const index = readJson(join(ROOT, 'db-jp', 'code', 'index.json'));
+  assert.equal(index.summary.banks, index.banks.length);
+  assert.deepEqual(index.banks.filter((bank) => bank.dataOnly).map((bank) => bank.bank), [25]);
+
+  const bank = index.banks.find((candidate) => candidate.bank === 25);
+  assert.ok(bank, 'bank 25 row is missing');
+  assert.equal(bank.cpuBank, '0x19');
+  assert.equal(bank.routines, 0);
+  assert.equal(bank.callSites, 0);
+  assert.deepEqual(
+    bank.dataStructures.map((entry) => entry.split(':')[0]),
+    ['0xC8040-0xC805F', '0xC8060-0xC807F', '0xC80D0-0xC85DF']
+  );
+
+  // The row must describe the mapped text families, not a parallel guess.
+  const text = readJson(join(ROOT, 'db-jp', 'text.json'));
+  const town = text.families.find((family) => family.id === 'jp-town-blocks');
+  const symbols = text.countryTownSymbols;
+  assert.ok(town && symbols);
+  assert.equal(town.pointerTable.offsetHex, '0xC8040');
+  assert.equal(town.pointerTable.count, 16);
+  assert.equal(town.blockPool.startHex, '0xC80D0');
+  assert.equal(town.blockPool.endHex, '0xC85E0');
+  assert.equal(town.proof.blocks, 65);
+  assert.equal(town.proof.eob, 16);
+  assert.equal(symbols.pointerTable.offsetHex, '0xC8060');
+  assert.equal(symbols.pointerTable.count, 16);
+  assert.equal(symbols.records.length, 42);
+});
+
+test('party records pin the packed sex/handedness byte at +$0B', () => {
+  const records = [0, 1, 2, 3];
+  const baseOffset = 0x0B;
+  const stride = 0x80;
+
+  for (const target of ['jp', 'en']) {
+    const map = readJson(join(ROOT, `db-${target}`, 'ram-map.json'));
+    assert.equal(map.target, target);
+
+    const rows = map.entries.filter((entry) => entry.id.endsWith('_sex_hand'));
+    assert.deepEqual(
+      rows.map((entry) => entry.id),
+      records.map((record) => `party_record${record}_sex_hand`)
+    );
+
+    for (const record of records) {
+      const index = map.entries.findIndex((entry) => entry.id === `party_record${record}_sex_hand`);
+      assert.ok(index > 0, `${target} record ${record} sex/handedness row is missing`);
+
+      const entry = map.entries[index];
+      const offset = baseOffset + record * stride;
+      assert.equal(entry.wramOffset, offset);
+      assert.equal(entry.cpuAddress, `0x7E${offset.toString(16).toUpperCase().padStart(4, '0')}`);
+      assert.equal(entry.width, 1);
+      assert.equal(entry.kind, 'map');
+      assert.equal(entry.evidenceStatus, 'confirmed');
+      assert.match(entry.name, /packed sex\/handedness/);
+
+      // The row must sit in the same record as its character-id row, one byte later.
+      const neighbour = map.entries[index - 1];
+      assert.equal(neighbour.id, `party_record${record}_character_id`);
+      assert.equal(entry.wramOffset - neighbour.wramOffset, 1);
+
+      // Confirmed status rests on the two status-screen reads, not on the table.
+      assert.ok(Array.isArray(entry.verifiedBy) && entry.verifiedBy.length > 0);
+      assert.ok(entry.codeRefs?.some((ref) => ref.startsWith('0x00ABC4')), `${target} ${entry.id} lost the first reader`);
+      assert.ok(entry.codeRefs?.some((ref) => ref.startsWith('0x00ABF7')), `${target} ${entry.id} lost the second reader`);
+    }
+  }
+});
