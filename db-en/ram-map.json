@@ -196,7 +196,8 @@
         "EN status-screen test 2026-12-12: Diana (record 1) displayed 6/7/5/4/6/7/7/5, matching this block; writing $7E:009E 06 -> 09 changed Strength to 9 while the other seven stayed. Writing $7E:0096 06 -> 09 did not change the display. Screenshots: artifacts/status-test-31-status.png, artifacts/status-test-33-strength9-refresh.png, artifacts/status-test-34-mirror9.png, artifacts/status-test-35-restored.png."
       ],
       "notes": [
-        "Confirmed on EN; the JP status screen was not re-run, but the party-record layout is shared."
+        "Confirmed on EN; the JP status screen was not re-run, but the party-record layout is shared.",
+        "Record 0 repeats the split (2026-12-12): writing $7E:0016 (saved Strength) 5 -> 9 left Albert's screen at 5, while $7E:001E 5 -> 9 changed it to 9; both bytes were restored."
       ]
     },
     {
@@ -215,7 +216,8 @@
         "First pass: the displayed row matched the full eight-byte block, including this half: Intelligence 6, Willpower 7, Compassion 7 and Charisma 5."
       ],
       "notes": [
-        "Confirmed field by field on EN; the JP status screen was not re-run, but the party-record layout is shared."
+        "Confirmed field by field on EN; the JP status screen was not re-run, but the party-record layout is shared.",
+        "Record 0's upper half ends at $7E:0025 (2026-12-12): writing it 4 -> 9 changed Albert's Charisma to 9 and nothing else; restored afterwards."
       ]
     },
     {

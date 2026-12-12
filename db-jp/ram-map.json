@@ -208,7 +208,8 @@
         "The two EN states recorded in RUNBOOK 5.13 read the same eight-value block at +$16..+$25, which covers this half."
       ],
       "notes": [
-        "Confirmed on EN; the JP status screen was not re-run, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime."
+        "Confirmed on EN; the JP status screen was not re-run, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime.",
+      "Record 0 repeats the split (2026-12-12): writing $7E:0016 (saved Strength) 5 -> 9 left Albert's screen at 5, while $7E:001E 5 -> 9 changed it to 9; both bytes were restored."
       ]
     },
     {
@@ -225,8 +226,8 @@
     "Same EN test, first pass: the displayed row matched the full $7E:009E-$A5 block, including Intelligence 6, Willpower 7, Compassion 7 and Charisma 5; the $7E:009E write changed only Strength.",
     "The two EN states recorded in RUNBOOK 5.13 read the same eight-value block at +$16..+$25, which covers this half; the recorded battle dump only reaches $009F."
   ],
-  "notes": [
-    "Confirmed field by field on EN; the JP status screen was not re-run, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime."
+  "notes": [      "Confirmed field by field on EN; the JP status screen was not re-run, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime.",
+      "Record 0's upper half ends at $7E:0025 (2026-12-12): writing it 4 -> 9 changed Albert's Charisma to 9 and nothing else; restored afterwards."
   ]
     },
     {

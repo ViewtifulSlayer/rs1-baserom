@@ -704,7 +704,10 @@ live runtime copy at `+$1E..+$25`. The status screen reads the live copy: an EN 
 2026-12-12 wrote `+$16` 6 -> 9 with no display change, while `+$1E` 6 -> 9 changed Strength
 to 9. A second pass wrote each byte of the live copy's upper half in isolation: `+$22` 6 -> 9
 changed only Intelligence, `+$23` 7 -> 9 only Willpower, `+$24` 7 -> 9 only Compassion and
-`+$25` 5 -> 9 only Charisma, so the four labels map to the four bytes in order. The
+`+$25` 5 -> 9 only Charisma, so the four labels map to the four bytes in order. The split
+repeats on record 0, whose base is `$7E:0000`: `$7E:0016` (saved) 5 -> 9 left Albert's screen
+at Strength 5 while `$7E:001E` (live) 5 -> 9 changed it to 9, and `$7E:0025` 4 -> 9 changed
+only Charisma. Record 0's block is therefore `$7E:0016..$1D` saved and `$7E:001E..$25` live. The
 `+$16..+$1D` block is the saved copy and packs to `slot+0x51..+0x58`. The
 `0x0706 -> 0x0707` change is Strength 6 -> 7; the same
 dump also moved `+$04` (Intelligence) and the mirror at `+$08`, so it is stat growth, not a
