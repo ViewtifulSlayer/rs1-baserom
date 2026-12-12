@@ -1,17 +1,16 @@
 name: en-dump-guard-self-hosted
 
-on: [push, workflow_dispatch]
+on: workflow_dispatch
 
 permissions:
   contents: read
 
 jobs:
   real-rom-guard:
-    # Optional real-ROM counterpart to en-dump-guard.yml. Set the repository
-    # variable ENABLE_SELF_HOSTED_ROM_GUARD=true after registering a runner
-    # labeled rs1-rom with the EN ROM available at RS1_ROM_EN_PATH. Enable it
-    # only while that runner is online; GitHub queues the job otherwise.
-    if: ${{ vars.ENABLE_SELF_HOSTED_ROM_GUARD == 'true' }}
+    # Optional real-ROM counterpart to en-dump-guard.yml. Run it manually from
+    # the Actions tab while a runner labeled rs1-rom is online and the
+    # repository variable RS1_ROM_EN_PATH points at the EN ROM outside the
+    # checkout. Pushes do not trigger it, so an offline runner adds no check.
     runs-on: [self-hosted, rs1-rom]
     timeout-minutes: 15
     steps:

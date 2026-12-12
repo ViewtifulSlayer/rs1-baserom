@@ -1800,10 +1800,11 @@ the guard with `{01}`. When the guard fails, the workflow uploads the generated 
 in `npm test` when the EN ROM is present.
 
 `.github/workflows/en-dump-guard-self-hosted.yml` is the optional real-ROM counterpart. It is
-skipped unless the repository variable `ENABLE_SELF_HOSTED_ROM_GUARD` is `true`. Register a
-self-hosted runner with the `rs1-rom` label, keep the EN ROM outside the checkout, set
-`RS1_ROM_EN_PATH` to that absolute path, then enable the variable. Enable it only while the
-runner is online; otherwise the job stays queued. The job runs
+manual-only (`workflow_dispatch`): register a self-hosted runner with the `rs1-rom` label, keep
+the EN ROM outside the checkout, and set `RS1_ROM_EN_PATH` to that absolute path. Dispatch it
+only while the runner is online; otherwise the job stays queued. Pushes no longer trigger it, so
+an offline runner cannot add a skipped check to ordinary builds. The former
+`ENABLE_SELF_HOSTED_ROM_GUARD` variable is no longer read. The job runs
 `node src/cli.mjs dump --target=en --rom="$RS1_ROM_EN_PATH"` and fails on placeholders; it
 does not delete the ROM. On failure it uploads `artifacts/dump` as the
 `en-dump-guard-failure-self-hosted` artifact.
