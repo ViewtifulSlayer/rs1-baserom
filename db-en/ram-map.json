@@ -904,11 +904,6 @@
       "id": "spell_learned_bits",
       "question": "Where are the learned-spell bits that hide an elemental level until the spell is known?",
       "evidence": "Inherited from the JP map. Writing $63 to $7E:00B1 displays 99 only after a water spell is learned, so a separate flag gates the display."
-    },
-    {
-      "id": "party_record2_hp_display",
-      "question": "Why do records 2 and 3 display 40/40 in the party grid and status screen when +$0E holds 29 and 30?",
-      "evidence": "EN state rs1-en-rosalia-20261208.mss, 2026-12-12: $7E:010E = 1D and $7E:018E = 1E, max $28 at +$10, yet the party grid and both status screens showed 40/40. Either guest HP is clamped to max on display, or soldiers keep current HP in another field."
     }
   ]
 }
