@@ -204,7 +204,8 @@ Progress is uneven by design. Five tables per ROM are registered and confirmed, 
 text families round-trip byte-identically; code banks and RAM entries are roughly a quarter mapped
 on JP and a fifth on EN; ROM byte naming is the laggard because only six banks per ROM carry a
 code span. Because a newly discovered bank or address moves its denominator, those percentages
-are a map-depth gauge, not a completion estimate.
+are a map-depth gauge, not a completion estimate. Regenerate the README table with
+`npm run progress`; `npm run progress:check` fails when the block is stale.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
 far broader than anything in this repo, but its rows carry no per-fact evidence status and
@@ -2604,6 +2605,7 @@ Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, 
 | `dump` | Yes | `artifacts/dump/` (JP and EN) |
 | `index:tigers` | No | `references/tigers/index.json` |
 | `inventory` | No | Nothing |
+| `progress` | No | `README.md` (with `--write`) |
 | `gate tier1` | Yes | `artifacts/gate-tier1.json` |
 | `check` | No | `artifacts/check.json` |
 | `ghidra:bank` | Yes | `artifacts/ghidra/` |

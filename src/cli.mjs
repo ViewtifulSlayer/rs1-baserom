@@ -12,6 +12,7 @@ import { runDump } from './commands/dump.mjs';
 import { runText } from './commands/text.mjs';
 import { runTigers } from './commands/tigers.mjs';
 import { runInventory } from './commands/inventory.mjs';
+import { runProgress } from './commands/progress.mjs';
 import { runGate } from './commands/gate.mjs';
 import { runCheck } from './commands/check.mjs';
 import { fail, heading } from './lib/report.mjs';
@@ -36,6 +37,7 @@ Commands:
   text verify          Prove fixed-width text families round-trip byte-identically
   index:tigers         Index all 98 Tiger's Nest pages
   inventory            Summarize the patch/claim inventory
+  progress             Print the README progress table; --write updates README.md
   gate tier1           Run the Tier 1 acceptance gate
   check                Validate all project data without a ROM
   help                 Show this text
@@ -53,7 +55,8 @@ Options:
   --offset=<hex>       Manual character-table offset
   --stride=<n>         Manual character-record stride
   --hp-offset=<n>      Manual HP field offset within a record
-  --write              Record generated proofs in db-<target>/text.json
+  --write              Record generated proofs in db-<target>/text.json; write the README table for progress
+  --check              Verify the README progress table is current
   --json               Machine-readable output where supported
 
 ROM placement:
@@ -107,6 +110,10 @@ async function main() {
   }
   if (command === 'inventory') {
     finish(runInventory(flags));
+    return;
+  }
+  if (command === 'progress') {
+    finish(runProgress(flags));
     return;
   }
   if (command === 'parity') {

@@ -30,20 +30,21 @@ No B-side protagonist ID has been assigned. The confirmed 60-slot table has no f
 
 ## Progress
 
-Measured 2026-12-12 from `node src/cli.mjs check` and the map files. Tiers 2-5 have contracts but no implementation, so there is no honest single completion percentage. The Tier 1 research surface is tracked as separate axes; each denominator is the full set that axis is drawn from, and a newly discovered bank or address can move a percentage down.
+Tiers 2-5 have contracts but no implementation, so there is no honest single completion percentage. The Tier 1 research surface is tracked as separate axes; each denominator is the full set that axis is drawn from, and a newly discovered bank or address can move a percentage down. The table is generated from the map files by `npm run progress`; `npm run progress:check` fails when it is stale.
 
+<!-- progress:start -->
 | Axis | JP | EN | Measured against |
 |---|---|---|---|
 | ROM bytes inside a named region | 12.9% (135,175 / 1,048,576) | 8.8% (137,911 / 1,572,864) | every ROM byte; the rest is unmapped bank debt |
 | Bytes fully mapped, not partial | 1.17% (12,304) | 0.96% (15,040) | every ROM byte; code spans are named but partial |
-| Code banks inventoried | 25% (8 / 32) | 12.5% (6 / 48) | LoROM banks; EN banks 0 and 3 are partial transfers |
+| Code banks inventoried | 25% (8 / 32) | 12.5% (6 / 48) | LoROM banks of 32 KiB |
 | Call sites resolved | 100% (1,522 / 1,522) | 100% (637 / 637) | sites inside inventoried banks only |
-| RAM map entries confirmed | 25% (15 / 60) | 18.3% (11 / 60) | the 60-entry map for that ROM |
-| Registered data tables | 5 / 5 | 5 / 5 | the table registry; the true table count is unknown |
-| Text families round-tripping | 3 / 3 | 3 / 3 | monster, item/technique/location and town-block families |
-| Tier 1 gate | Passing | Passing | `gate tier1`; Tiers 2-5 remain contracts |
+| RAM map entries confirmed | 25% (15 / 60) | 18.3% (11 / 60) | entries in that ROM's RAM map |
+| Registered data tables | 5 | 5 | the table registry; the true table count is unknown |
+| Text families round-tripping | 3 / 3 | 3 / 3 | families with matching round-trip hashes |
+<!-- progress:end -->
 
-Read these as map depth, not progress through the five tiers. The tables are the finished axis; code and RAM are about a quarter mapped on JP and a fifth on EN; ROM byte naming is the laggard, because only six banks per ROM carry a code span and most banks are still unmapped. The EN code index is a transfer from JP and does not represent independent EN analysis.
+The Tier 1 gate passes with both ROMs present; re-check with `node src/cli.mjs gate tier1`. Read the table as map depth, not progress through the five tiers. The tables are the finished axis; code and RAM are about a quarter mapped on JP and a fifth on EN; ROM byte naming is the laggard, because only six banks per ROM carry a code span and most banks are still unmapped. The EN code index is a transfer from JP and does not represent independent EN analysis.
 
 ## Source rights
 
@@ -51,7 +52,7 @@ The Tiger's Nest manifest records only page identity, provenance, hashes and der
 
 ## Continuous integration
 
-`.github/workflows/check.yml` runs the test suite, the data check and the Tiger manifest check on pushes to `main` and on pull requests. `.github/workflows/en-dump-guard.yml` runs the EN content dump guard on every push against a synthetic EN ROM fixture, so CI needs no copyrighted ROM; when the guard fails, it uploads the generated dump as the `en-dump-guard-failure` artifact. The same guard also runs against the real EN ROM in `npm test` when `roms/romancing-saga-en.sfc` is present. `.github/workflows/en-dump-guard-self-hosted.yml` is the optional real-ROM counterpart: it is skipped unless the repository variable `ENABLE_SELF_HOSTED_ROM_GUARD` is `true`, then runs on a runner labeled `rs1-rom` and reads the ROM from `RS1_ROM_EN_PATH`; on failure it uploads `artifacts/dump` as `en-dump-guard-failure-self-hosted`. Keep that path outside the checkout so `actions/checkout` cannot delete it. Enable the variable only while that runner is online; a missing runner leaves the job queued.
+`.github/workflows/check.yml` runs the test suite, the data check and the Tiger manifest check on pushes to `main` and on pull requests. `.github/workflows/en-dump-guard.yml` runs the EN content dump guard on every push against a synthetic EN ROM fixture, so CI needs no copyrighted ROM; when the guard fails, it uploads the generated dump as the `en-dump-guard-failure` artifact. The same guard also runs against the real EN ROM in `npm test` when `roms/romancing-saga-en.sfc` is present. `.github/workflows/en-dump-guard-self-hosted.yml` is the optional real-ROM counterpart: it is skipped unless the repository variable `ENABLE_SELF_HOSTED_ROM_GUARD` is `true`, then runs on a runner labeled `rs1-rom` and reads the ROM from `RS1_ROM_EN_PATH`; on failure it uploads `artifacts/dump` as `en-dump-guard-failure-self-hosted`. Keep that path outside the checkout so `actions/checkout` cannot delete it. Enable the variable only while that runner is online; a missing runner leaves the job queued. A `Skipped` conclusion on this job while the variable is false or unset is the expected state, not a failed build.
 
 ## Quick start
 
@@ -60,6 +61,9 @@ cd projects/current/rs1-baserom
 
 # Validate all project data without a ROM
 node src/cli.mjs check
+
+# Refresh the README progress table after map changes
+npm run progress
 
 # Build the 98-page Tiger's Nest factual manifest
 node src/cli.mjs index:tigers
@@ -100,6 +104,7 @@ npm test
 | `text verify` | Decode, re-encode and prove fixed-width name tables and 16-byte town blocks byte-identically; `--write` records the proofs |
 | `index:tigers` | Build the 98-page factual manifest (no article text, headings or local paths) |
 | `inventory` | Summarize the patch and claim inventory |
+| `progress` | Regenerate the progress table in `README.md`; `--check` verifies it is current |
 | `gate tier1` | Run the Tier 1 acceptance gate |
 | `check` | Validate schemas, modules, presets, regions, seed data and inventory |
 

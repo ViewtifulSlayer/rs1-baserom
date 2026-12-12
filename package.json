@@ -31,6 +31,8 @@
     "index:tigers": "node src/cli.mjs index:tigers",
     "inventory": "node src/cli.mjs inventory",
     "gate:tier1": "node src/cli.mjs gate tier1",
+    "progress": "node src/cli.mjs progress --write",
+    "progress:check": "node src/cli.mjs progress --check",
     "check": "node src/cli.mjs check",
     "ghidra:bank": "node tools/ghidra/bank.mjs",
     "ghidra:index": "node tools/ghidra/inventory.mjs",
