@@ -707,7 +707,9 @@ changed only Intelligence, `+$23` 7 -> 9 only Willpower, `+$24` 7 -> 9 only Comp
 `+$25` 5 -> 9 only Charisma, so the four labels map to the four bytes in order. The split
 repeats on record 0, whose base is `$7E:0000`: `$7E:0016` (saved) 5 -> 9 left Albert's screen
 at Strength 5 while `$7E:001E` (live) 5 -> 9 changed it to 9, and `$7E:0025` 4 -> 9 changed
-only Charisma. Record 0's block is therefore `$7E:0016..$1D` saved and `$7E:001E..$25` live. The
+only Charisma. Record 0's block is therefore `$7E:0016..$1D` saved and `$7E:001E..$25` live.
+Records 2 and 3 read the same layout in the same state: saved and live copies both hold `04`
+across the eight stats, and the Soldier 1 and Soldier 2 status screens show all 4s. The
 `+$16..+$1D` block is the saved copy and packs to `slot+0x51..+0x58`. The
 `0x0706 -> 0x0707` change is Strength 6 -> 7; the same
 dump also moved `+$04` (Intelligence) and the mirror at `+$08`, so it is stat growth, not a
@@ -986,7 +988,8 @@ and `slot+0x09FE`. `slot+0x06A3..0x07FF` stays zero.
 **The record-1 stat block is inside a saved span.** `$7E:0096` is record 1 (`$80` base) at
 `+0x16`, the first of the eight stats `+0x16..+0x1D`, inside span 2 (`+0x0A..+0x1D`), which
 packs to `slot+0x51..+0x58`. Record 0's block at `$7E:0016..$1D` is the same span 2 at the
-start of the slot, so it lands at `slot+0x14..0x1B`. The status screen reads the live copy at `+$1E..+$25`; this
+start of the slot, so it lands at `slot+0x14..0x1B`. Records 2 and 3 follow at
+`slot+0x8E..0x95` and `slot+0xCB..0xD2`. The status screen reads the live copy at `+$1E..+$25`; this
 saved block is what the save packs. The same arithmetic maps roster HP `$7E:008E` (`+0x0E`)
 to `slot+0x0C` and max HP (`+0x10`) to `slot+0x0E`; an independent JP save dump reads
 `32 00` at both of those offsets, which is what validates the packing model.

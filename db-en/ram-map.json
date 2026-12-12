@@ -399,6 +399,330 @@
       ]
     },
     {
+      "id": "party_record2_strength",
+      "cpuAddress": "0x7E0116",
+      "wramOffset": 278,
+      "width": 1,
+      "name": "Party record 2 Strength (saved copy, 腕)",
+      "kind": "stat",
+      "meaning": "Saved copy of the first of the eight base stats in party record 2 at +$16..+$1D; Strength (腕). The live status screen reads the mirror at 0x7E011E. Lands at slot+0x8E in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-2 pass as byte +$00 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E011E (record 0/1 differentials); this saved byte lands at slot+0x8E and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record2_vitality",
+      "cpuAddress": "0x7E0117",
+      "wramOffset": 279,
+      "width": 1,
+      "name": "Party record 2 Vitality (saved copy, 体力)",
+      "kind": "stat",
+      "meaning": "Saved copy of the second of the eight base stats in party record 2 at +$17; Vitality (体力). The live status screen reads the mirror at 0x7E011F. Lands at slot+0x8F in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-2 pass as byte +$01 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E011F (record 0/1 differentials); this saved byte lands at slot+0x8F and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record2_dexterity",
+      "cpuAddress": "0x7E0118",
+      "wramOffset": 280,
+      "width": 1,
+      "name": "Party record 2 Dexterity (saved copy, きようさ)",
+      "kind": "stat",
+      "meaning": "Saved copy of the third of the eight base stats in party record 2 at +$18; Dexterity (きようさ). The live status screen reads the mirror at 0x7E0120. Lands at slot+0x90 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-2 pass as byte +$02 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E0120 (record 0/1 differentials); this saved byte lands at slot+0x90 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record2_agility",
+      "cpuAddress": "0x7E0119",
+      "wramOffset": 281,
+      "width": 1,
+      "name": "Party record 2 Agility (saved copy, すばやさ)",
+      "kind": "stat",
+      "meaning": "Saved copy of the fourth of the eight base stats in party record 2 at +$19; Agility (すばやさ). The live status screen reads the mirror at 0x7E0121. Lands at slot+0x91 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-2 pass as byte +$03 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E0121 (record 0/1 differentials); this saved byte lands at slot+0x91 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record2_intelligence",
+      "cpuAddress": "0x7E011A",
+      "wramOffset": 282,
+      "width": 1,
+      "name": "Party record 2 Intelligence (saved copy, 知力)",
+      "kind": "stat",
+      "meaning": "Saved copy of the fifth of the eight base stats in party record 2 at +$1A; Intelligence (知力). The live status screen reads the mirror at 0x7E0122. Lands at slot+0x92 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-2 pass as byte +$04 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E0122 (record 0/1 differentials); this saved byte lands at slot+0x92 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record2_willpower",
+      "cpuAddress": "0x7E011B",
+      "wramOffset": 283,
+      "width": 1,
+      "name": "Party record 2 Willpower (saved copy, 精神)",
+      "kind": "stat",
+      "meaning": "Saved copy of the sixth of the eight base stats in party record 2 at +$1B; Willpower (精神). The live status screen reads the mirror at 0x7E0123. Lands at slot+0x93 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-2 pass as byte +$05 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E0123 (record 0/1 differentials); this saved byte lands at slot+0x93 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record2_compassion",
+      "cpuAddress": "0x7E011C",
+      "wramOffset": 284,
+      "width": 1,
+      "name": "Party record 2 Compassion (saved copy, 愛)",
+      "kind": "stat",
+      "meaning": "Saved copy of the seventh of the eight base stats in party record 2 at +$1C; Compassion (愛). No indexed stat book trains it. The live status screen reads the mirror at 0x7E0124. Lands at slot+0x94 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-2 pass as byte +$06 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E0124 (record 0/1 differentials); this saved byte lands at slot+0x94 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record2_charisma",
+      "cpuAddress": "0x7E011D",
+      "wramOffset": 285,
+      "width": 1,
+      "name": "Party record 2 Charisma (saved copy, 魅)",
+      "kind": "stat",
+      "meaning": "Saved copy of the eighth of the eight base stats in party record 2 at +$1D; Charisma (魅). No indexed stat book trains it. The live status screen reads the mirror at 0x7E0125. Lands at slot+0x95 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-2 pass as byte +$07 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E0125 (record 0/1 differentials); this saved byte lands at slot+0x95 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record2_stats_mirror_lo",
+      "cpuAddress": "0x7E011E",
+      "wramOffset": 286,
+      "width": 4,
+      "name": "Party record 2 live stat mirror (Strength-Agility)",
+      "kind": "stat",
+      "meaning": "Live copy the status screen reads for the first four base stats: +$1E Strength, +$1F Vitality, +$20 Dexterity, +$21 Agility. The saved copy at +$16..+$19 is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The second half is at 0x7E0122.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 1 (record 2) displayed Strength, Vitality, Dexterity, Agility and every other stat, matching 0x7E011E-0x7E0125; screenshot artifacts/status-test-48-soldier1.png.",
+        "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 2's mirror was written."
+      ],
+      "notes": [
+        "Observed on EN; the JP status screen was not re-run. Ready to promote to confirmed after an isolated write such as +$21 04 -> 09 changes only the last label."
+      ]
+    },
+    {
+      "id": "party_record2_stats_mirror_hi",
+      "cpuAddress": "0x7E0122",
+      "wramOffset": 290,
+      "width": 4,
+      "name": "Party record 2 live stat mirror (Intelligence-Charisma)",
+      "kind": "stat",
+      "meaning": "Live copy the status screen reads for the last four base stats: +$22 Intelligence, +$23 Willpower, +$24 Compassion, +$25 Charisma. The saved copy at +$1A..+$1D is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The first half is at 0x7E011E.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 1 (record 2) displayed Intelligence, Willpower, Compassion, Charisma and every other stat, matching 0x7E011E-0x7E0125; screenshot artifacts/status-test-48-soldier1.png.",
+        "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 2's mirror was written."
+      ],
+      "notes": [
+        "Observed on EN; the JP status screen was not re-run. Ready to promote to confirmed after an isolated write such as +$25 04 -> 09 changes only the last label."
+      ]
+    },
+    {
+      "id": "party_record3_strength",
+      "cpuAddress": "0x7E0196",
+      "wramOffset": 406,
+      "width": 1,
+      "name": "Party record 3 Strength (saved copy, 腕)",
+      "kind": "stat",
+      "meaning": "Saved copy of the first of the eight base stats in party record 3 at +$16..+$1D; Strength (腕). The live status screen reads the mirror at 0x7E019E. Lands at slot+0xCB in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-3 pass as byte +$00 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E019E (record 0/1 differentials); this saved byte lands at slot+0xCB and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record3_vitality",
+      "cpuAddress": "0x7E0197",
+      "wramOffset": 407,
+      "width": 1,
+      "name": "Party record 3 Vitality (saved copy, 体力)",
+      "kind": "stat",
+      "meaning": "Saved copy of the second of the eight base stats in party record 3 at +$17; Vitality (体力). The live status screen reads the mirror at 0x7E019F. Lands at slot+0xCC in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-3 pass as byte +$01 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E019F (record 0/1 differentials); this saved byte lands at slot+0xCC and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record3_dexterity",
+      "cpuAddress": "0x7E0198",
+      "wramOffset": 408,
+      "width": 1,
+      "name": "Party record 3 Dexterity (saved copy, きようさ)",
+      "kind": "stat",
+      "meaning": "Saved copy of the third of the eight base stats in party record 3 at +$18; Dexterity (きようさ). The live status screen reads the mirror at 0x7E01A0. Lands at slot+0xCD in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-3 pass as byte +$02 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E01A0 (record 0/1 differentials); this saved byte lands at slot+0xCD and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record3_agility",
+      "cpuAddress": "0x7E0199",
+      "wramOffset": 409,
+      "width": 1,
+      "name": "Party record 3 Agility (saved copy, すばやさ)",
+      "kind": "stat",
+      "meaning": "Saved copy of the fourth of the eight base stats in party record 3 at +$19; Agility (すばやさ). The live status screen reads the mirror at 0x7E01A1. Lands at slot+0xCE in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-3 pass as byte +$03 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E01A1 (record 0/1 differentials); this saved byte lands at slot+0xCE and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record3_intelligence",
+      "cpuAddress": "0x7E019A",
+      "wramOffset": 410,
+      "width": 1,
+      "name": "Party record 3 Intelligence (saved copy, 知力)",
+      "kind": "stat",
+      "meaning": "Saved copy of the fifth of the eight base stats in party record 3 at +$1A; Intelligence (知力). The live status screen reads the mirror at 0x7E01A2. Lands at slot+0xCF in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-3 pass as byte +$04 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E01A2 (record 0/1 differentials); this saved byte lands at slot+0xCF and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record3_willpower",
+      "cpuAddress": "0x7E019B",
+      "wramOffset": 411,
+      "width": 1,
+      "name": "Party record 3 Willpower (saved copy, 精神)",
+      "kind": "stat",
+      "meaning": "Saved copy of the sixth of the eight base stats in party record 3 at +$1B; Willpower (精神). The live status screen reads the mirror at 0x7E01A3. Lands at slot+0xD0 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-3 pass as byte +$05 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E01A3 (record 0/1 differentials); this saved byte lands at slot+0xD0 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record3_compassion",
+      "cpuAddress": "0x7E019C",
+      "wramOffset": 412,
+      "width": 1,
+      "name": "Party record 3 Compassion (saved copy, 愛)",
+      "kind": "stat",
+      "meaning": "Saved copy of the seventh of the eight base stats in party record 3 at +$1C; Compassion (愛). No indexed stat book trains it. The live status screen reads the mirror at 0x7E01A4. Lands at slot+0xD1 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-3 pass as byte +$06 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E01A4 (record 0/1 differentials); this saved byte lands at slot+0xD1 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record3_charisma",
+      "cpuAddress": "0x7E019D",
+      "wramOffset": 413,
+      "width": 1,
+      "name": "Party record 3 Charisma (saved copy, 魅)",
+      "kind": "stat",
+      "meaning": "Saved copy of the eighth of the eight base stats in party record 3 at +$1D; Charisma (魅). No indexed stat book trains it. The live status screen reads the mirror at 0x7E01A5. Lands at slot+0xD2 in the packed save.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live in the 2026-12-12 record-3 pass as byte +$07 of the eight-byte saved block; it held 04 and matched the live copy."
+      ],
+      "notes": [
+        "The screen reads the mirror at 0x7E01A5 (record 0/1 differentials); this saved byte lands at slot+0xD2 and is not the display source."
+      ]
+    },
+    {
+      "id": "party_record3_stats_mirror_lo",
+      "cpuAddress": "0x7E019E",
+      "wramOffset": 414,
+      "width": 4,
+      "name": "Party record 3 live stat mirror (Strength-Agility)",
+      "kind": "stat",
+      "meaning": "Live copy the status screen reads for the first four base stats: +$1E Strength, +$1F Vitality, +$20 Dexterity, +$21 Agility. The saved copy at +$16..+$19 is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The second half is at 0x7E01A2.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 2 (record 3) displayed Strength, Vitality, Dexterity, Agility and every other stat, matching 0x7E019E-0x7E01A5; screenshot artifacts/status-test-49-soldier2.png.",
+        "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 3's mirror was written."
+      ],
+      "notes": [
+        "Observed on EN; the JP status screen was not re-run. Ready to promote to confirmed after an isolated write such as +$21 04 -> 09 changes only the last label."
+      ]
+    },
+    {
+      "id": "party_record3_stats_mirror_hi",
+      "cpuAddress": "0x7E01A2",
+      "wramOffset": 418,
+      "width": 4,
+      "name": "Party record 3 live stat mirror (Intelligence-Charisma)",
+      "kind": "stat",
+      "meaning": "Live copy the status screen reads for the last four base stats: +$22 Intelligence, +$23 Willpower, +$24 Compassion, +$25 Charisma. The saved copy at +$1A..+$1D is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The first half is at 0x7E019E.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 2 (record 3) displayed Intelligence, Willpower, Compassion, Charisma and every other stat, matching 0x7E019E-0x7E01A5; screenshot artifacts/status-test-49-soldier2.png.",
+        "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 3's mirror was written."
+      ],
+      "notes": [
+        "Observed on EN; the JP status screen was not re-run. Ready to promote to confirmed after an isolated write such as +$25 04 -> 09 changes only the last label."
+      ]
+    },
+    {
       "id": "gold",
       "cpuAddress": "0x7E1006",
       "wramOffset": 4102,
@@ -580,6 +904,11 @@
       "id": "spell_learned_bits",
       "question": "Where are the learned-spell bits that hide an elemental level until the spell is known?",
       "evidence": "Inherited from the JP map. Writing $63 to $7E:00B1 displays 99 only after a water spell is learned, so a separate flag gates the display."
+    },
+    {
+      "id": "party_record2_hp_display",
+      "question": "Why do records 2 and 3 display 40/40 in the party grid and status screen when +$0E holds 29 and 30?",
+      "evidence": "EN state rs1-en-rosalia-20261208.mss, 2026-12-12: $7E:010E = 1D and $7E:018E = 1E, max $28 at +$10, yet the party grid and both status screens showed 40/40. Either guest HP is clamped to max on display, or soldiers keep current HP in another field."
     }
   ]
 }
