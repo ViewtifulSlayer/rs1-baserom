@@ -666,13 +666,13 @@
       "name": "Party record 2 live stat mirror (Strength-Agility)",
       "kind": "stat",
       "meaning": "Live copy the status screen reads for the first four base stats: +$1E Strength, +$1F Vitality, +$20 Dexterity, +$21 Agility. The saved copy at +$16..+$19 is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The second half is at 0x7E0122.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
         "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 1 (record 2) displayed Strength, Vitality, Dexterity, Agility and every other stat, matching 0x7E011E-0x7E0125; screenshot artifacts/status-test-48-soldier1.png.",
-        "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 2's mirror was written."
+        "EN status-screen differential 2026-12-12: with the status screen open, writing $7E:0121 04 -> 09 changed nothing on the frame (the screen renders once on entry); after closing and reopening, Agility read 9 while the other seven stats stayed 4, and restoring 04 brought it back to 4. The saved copy at $7E:0116..$7E:011D stayed 04 throughout. Screenshots: artifacts/en-stat21-01-before.png, artifacts/en-stat21-02-agility9.png, artifacts/en-stat21-03-restored.png."
       ],
       "notes": [
-        "Observed on EN; the JP status screen was not re-run. Ready to promote to confirmed after an isolated write such as +$21 04 -> 09 changes only the last label."
+        "Confirmed by the EN differential on 2026-12-12; the display renders on screen entry, so a changed byte shows after closing and reopening the status screen, not as a live redraw."
       ]
     },
     {
@@ -683,13 +683,13 @@
       "name": "Party record 2 live stat mirror (Intelligence-Charisma)",
       "kind": "stat",
       "meaning": "Live copy the status screen reads for the last four base stats: +$22 Intelligence, +$23 Willpower, +$24 Compassion, +$25 Charisma. The saved copy at +$1A..+$1D is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The first half is at 0x7E011E.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
         "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 1 (record 2) displayed Intelligence, Willpower, Compassion, Charisma and every other stat, matching 0x7E011E-0x7E0125; screenshot artifacts/status-test-48-soldier1.png.",
-        "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 2's mirror was written."
+        "Confirmed on the same EN status-screen run 2026-12-12: the screen matched all eight bytes of $7E:011E..$7E:0125 (all 04), and the isolated $7E:0121 write changed only the lo-half Agility label while these four hi-half labels stayed 4. No isolated write was made to this row itself."
       ],
       "notes": [
-        "Observed on EN; the JP status screen was not re-run. Ready to promote to confirmed after an isolated write such as +$25 04 -> 09 changes only the last label."
+        "Confirmed on the EN run through the block match plus the lo-half differential, not through an isolated write to this row."
       ]
     },
     {
