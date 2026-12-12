@@ -211,10 +211,11 @@
       "transferOf": "db-jp/ram-map.json#party_record1_stats_mirror_hi",
       "jpEvidenceStatus": "confirmed",
       "verifiedBy": [
-        "Same EN test: the displayed row matched the full eight-byte block, including this half: Intelligence 6, Willpower 7, Compassion 7 and Charisma 5."
+        "EN status-screen test 2026-12-12, second pass: each byte of this half was written in isolation with Diana's status screen open, then the screen was closed and reopened. $7E:00A2 06 -> 09 changed Intelligence only, $7E:00A3 07 -> 09 changed Willpower only, $7E:00A4 07 -> 09 changed Compassion only and $7E:00A5 05 -> 09 changed Charisma only; the other seven displayed values stayed put. All four bytes were restored. Screenshots: artifacts/status-test-36-pre-a2.png (before), -37-int9, -38-wil9, -39-comp9, -40-cha9, -41-restored.",
+        "First pass: the displayed row matched the full eight-byte block, including this half: Intelligence 6, Willpower 7, Compassion 7 and Charisma 5."
       ],
       "notes": [
-        "Confirmed on EN; the JP status screen was not re-run, but the party-record layout is shared."
+        "Confirmed field by field on EN; the JP status screen was not re-run, but the party-record layout is shared."
       ]
     },
     {

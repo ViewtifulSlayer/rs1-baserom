@@ -702,7 +702,10 @@ withdrawn. Re-measure rather than trusting this prose if a later session contrad
 Vitality, Dexterity, Agility, Intelligence, Willpower, Compassion, Charisma), with the
 live runtime copy at `+$1E..+$25`. The status screen reads the live copy: an EN test on
 2026-12-12 wrote `+$16` 6 -> 9 with no display change, while `+$1E` 6 -> 9 changed Strength
-to 9. The `+$16..+$1D` block is the saved copy and packs to `slot+0x51..+0x58`. The
+to 9. A second pass wrote each byte of the live copy's upper half in isolation: `+$22` 6 -> 9
+changed only Intelligence, `+$23` 7 -> 9 only Willpower, `+$24` 7 -> 9 only Compassion and
+`+$25` 5 -> 9 only Charisma, so the four labels map to the four bytes in order. The
+`+$16..+$1D` block is the saved copy and packs to `slot+0x51..+0x58`. The
 `0x0706 -> 0x0707` change is Strength 6 -> 7; the same
 dump also moved `+$04` (Intelligence) and the mirror at `+$08`, so it is stat growth, not a
 counter increment. The write trace below still proves the byte is written at battle end; it
@@ -2098,7 +2101,8 @@ Where the other elemental levels sit is not settled. Two EN states read zero acr
 moves the pair together. A state with trained levels is the missing input. The two states do
 carry an eight-value base-stat block at `+$16..+$1D` and its runtime mirror at `+$1E..+$25`
 (both read `06 07 04 04 04 06 05 06` for the same character). It is mapped as
-`party_record1_strength` through `party_record1_charisma`; it is not the water byte's array.
+`party_record1_strength` through `party_record1_charisma`, with the mirror at
+`party_record1_stats_mirror_lo`/`_hi`; it is not the water byte's array.
 
 #### The event rank at `$7E:1125`
 

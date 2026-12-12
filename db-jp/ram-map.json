@@ -220,13 +220,14 @@
       "kind": "stat",
       "meaning": "Live copy the status screen reads for the last four base stats: +$22 Intelligence, +$23 Willpower, +$24 Compassion and +$25 Charisma. The saved copy at +$1A..+$1D is separately packed to SRAM; no live byte is in the per-record save. The first half is at 0x7E009E.",
       "evidenceStatus": "confirmed",
-      "verifiedBy": [
-        "Same EN status-screen test: the displayed row matched the full $7E:009E-$A5 block, including Intelligence 6, Willpower 7, Compassion 7 and Charisma 5; the $7E:009E write changed only Strength.",
-        "The two EN states recorded in RUNBOOK 5.13 read the same eight-value block at +$16..+$25, which covers this half; the recorded battle dump only reaches $009F."
-      ],
-      "notes": [
-        "Confirmed on EN; the JP status screen was not re-run, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime."
-      ]
+  "verifiedBy": [
+    "EN status-screen test 2026-12-12, second pass: each byte of this half was written in isolation with Diana's status screen open, then the screen was closed and reopened. $7E:00A2 06 -> 09 changed Intelligence only, $7E:00A3 07 -> 09 changed Willpower only, $7E:00A4 07 -> 09 changed Compassion only and $7E:00A5 05 -> 09 changed Charisma only; the other seven displayed values stayed put. All four bytes were restored. Screenshots: artifacts/status-test-36-pre-a2.png (before), -37-int9, -38-wil9, -39-comp9, -40-cha9, -41-restored.",
+    "Same EN test, first pass: the displayed row matched the full $7E:009E-$A5 block, including Intelligence 6, Willpower 7, Compassion 7 and Charisma 5; the $7E:009E write changed only Strength.",
+    "The two EN states recorded in RUNBOOK 5.13 read the same eight-value block at +$16..+$25, which covers this half; the recorded battle dump only reaches $009F."
+  ],
+  "notes": [
+    "Confirmed field by field on EN; the JP status screen was not re-run, but the party-record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime."
+  ]
     },
     {
       "id": "party_level_water",
