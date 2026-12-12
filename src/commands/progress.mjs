@@ -21,7 +21,7 @@ function percent(part, total) {
   return value.toFixed(digits).replace(/\.?0+$/, '');
 }
 
-function bodyCoverage(entries, bank) {
+export function bodyCoverage(entries, bank) {
   const ranges = [];
   for (const entry of entries) {
     if (entry.bank !== bank) continue;
