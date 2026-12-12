@@ -215,12 +215,15 @@ export function replaceProgressBlock(text, table) {
   return `${text.slice(0, start + START.length)}${eol}${body}${eol}${text.slice(end)}`;
 }
 
-export function runProgress(flags = {}) {
+export function runProgress(flags = {}, readmePath = README) {
   const json = boolFlag(flags, 'json');
   const write = boolFlag(flags, 'write');
   const check = boolFlag(flags, 'check');
+  const silent = boolFlag(flags, 'silent');
+  const announceOk = (text) => { if (!silent) ok(text); };
+  const announceFail = (text) => { if (!silent) fail(text); };
   if (write && check) {
-    fail('Use either --write or --check, not both.');
+    announceFail('Use either --write or --check, not both.');
     return { ok: false, errors: ['--write and --check are mutually exclusive'] };
   }
 
@@ -228,33 +231,35 @@ export function runProgress(flags = {}) {
   try {
     metrics = collectProgress();
   } catch (error) {
-    fail(error.message);
+    announceFail(error.message);
     return { ok: false, errors: [error.message] };
   }
   const table = renderProgressTable(metrics);
 
   if (json) {
-    printJson({ table, metrics });
+    if (!silent) printJson({ table, metrics });
     return { ok: true, table, metrics };
   }
 
   if (write || check) {
-    const text = readText(README);
+    const text = readText(readmePath);
     const next = replaceProgressBlock(text, table);
     if (check) {
       if (text === next) {
-        ok('README progress table is current.');
+        announceOk('README progress table is current.');
         return { ok: true, current: true, table, metrics };
       }
-      fail('README progress table is stale. Run npm run progress.');
+      announceFail('README progress table is stale. Run npm run progress.');
       return { ok: false, current: false, table, metrics };
     }
-    writeText(README, next);
-    ok('README progress table updated.');
+    writeText(readmePath, next);
+    announceOk('README progress table updated.');
     return { ok: true, written: true, table, metrics };
   }
 
-  heading('Progress');
-  console.log(table);
+  if (!silent) {
+    heading('Progress');
+    console.log(table);
+  }
   return { ok: true, table, metrics };
 }

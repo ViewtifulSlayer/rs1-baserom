@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import {
-  bodyCoverage, commas, percent, replaceProgressBlock, renderProgressTable
+  bodyCoverage, collectProgress, commas, percent, replaceProgressBlock, renderProgressTable, runProgress
 } from '../commands/progress.mjs';
 
 const START = '<!-- progress:start -->';
@@ -126,6 +129,36 @@ test('progress table emits per-bank rows and dashes missing targets', () => {
   }
   for (const line of banks.split('\n').filter((line) => line.startsWith('|'))) {
     assert.equal(line.split('|').length, 9);
+  }
+});
+
+test('runProgress --check rejects a stale temporary README and --write repairs it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rs1-progress-'));
+  try {
+    const file = join(dir, 'README.md');
+    // The real README is CRLF; the check must not report it stale on line endings alone.
+    const eol = '\r\n';
+    const table = renderProgressTable(collectProgress()).split('\n').join(eol);
+    const current = ['# Title', '', START, table, END, '', 'After', ''].join(eol);
+    const stale = ['# Title', '', START, '| Axis | JP |', '|---|---|', '| stale | 0 |', END, '', 'After', ''].join(eol);
+
+    writeFileSync(file, stale);
+    const staleResult = runProgress({ check: true, silent: true }, file);
+    assert.equal(staleResult.ok, false);
+    assert.equal(staleResult.current, false);
+
+    writeFileSync(file, current);
+    const currentResult = runProgress({ check: true, silent: true }, file);
+    assert.equal(currentResult.ok, true);
+    assert.equal(currentResult.current, true);
+
+    writeFileSync(file, stale);
+    const writeResult = runProgress({ write: true, silent: true }, file);
+    assert.equal(writeResult.ok, true);
+    assert.equal(writeResult.written, true);
+    assert.equal(readFileSync(file, 'utf8'), current);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
