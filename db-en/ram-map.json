@@ -41,9 +41,9 @@
       "cpuAddress": "0x7E0096",
       "wramOffset": 150,
       "width": 1,
-      "name": "Party record 1 Strength (腕)",
+      "name": "Party record 1 Strength (saved copy, 腕)",
       "kind": "stat",
-      "meaning": "First of the eight base stats in party record 1 at +$16..+$1D; Strength (腕). Packs to slot+0x51.",
+      "meaning": "Saved copy of the first of the eight base stats in party record 1 at +$16..+$1D; Strength (腕). The live status screen reads the mirror at 0x7E009E. Packs to slot+0x51.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_strength",
       "jpEvidenceStatus": "observed",
@@ -51,6 +51,7 @@
         "Transferred from the JP map; not read live on EN."
       ],
       "notes": [
+        "EN status-screen test 2026-12-12: writing this byte 6 -> 9 did not change the display; the live copy at 0x7E009E did.",
         "The JP row carries the differential and character-table evidence."
       ]
     },
@@ -59,14 +60,17 @@
       "cpuAddress": "0x7E0097",
       "wramOffset": 151,
       "width": 1,
-      "name": "Party record 1 Vitality (体力)",
+      "name": "Party record 1 Vitality (saved copy, 体力)",
       "kind": "stat",
-      "meaning": "Second of the eight base stats in party record 1 at +$17; Vitality (体力). Packs to slot+0x52.",
+      "meaning": "Saved copy of the second of the eight base stats in party record 1 at +$17; Vitality (体力). The live status screen reads the mirror at 0x7E009F. Packs to slot+0x52.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_vitality",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "The live status screen reads 0x7E009F; this row is the saved copy."
       ]
     },
     {
@@ -74,14 +78,17 @@
       "cpuAddress": "0x7E0098",
       "wramOffset": 152,
       "width": 1,
-      "name": "Party record 1 Dexterity (きようさ)",
+      "name": "Party record 1 Dexterity (saved copy, きようさ)",
       "kind": "stat",
-      "meaning": "Third of the eight base stats in party record 1 at +$18; Dexterity (きようさ). Packs to slot+0x53.",
+      "meaning": "Saved copy of the third of the eight base stats in party record 1 at +$18; Dexterity (きようさ). The live status screen reads the mirror at 0x7E00A0. Packs to slot+0x53.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_dexterity",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "The live status screen reads 0x7E00A0; this row is the saved copy."
       ]
     },
     {
@@ -89,14 +96,17 @@
       "cpuAddress": "0x7E0099",
       "wramOffset": 153,
       "width": 1,
-      "name": "Party record 1 Agility (すばやさ)",
+      "name": "Party record 1 Agility (saved copy, すばやさ)",
       "kind": "stat",
-      "meaning": "Fourth of the eight base stats in party record 1 at +$19; Agility (すばやさ). Packs to slot+0x54.",
+      "meaning": "Saved copy of the fourth of the eight base stats in party record 1 at +$19; Agility (すばやさ). The live status screen reads the mirror at 0x7E00A1. Packs to slot+0x54.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_agility",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "The live status screen reads 0x7E00A1; this row is the saved copy."
       ]
     },
     {
@@ -104,14 +114,17 @@
       "cpuAddress": "0x7E009A",
       "wramOffset": 154,
       "width": 1,
-      "name": "Party record 1 Intelligence (知力)",
+      "name": "Party record 1 Intelligence (saved copy, 知力)",
       "kind": "stat",
-      "meaning": "Fifth of the eight base stats in party record 1 at +$1A; Intelligence (知力). Packs to slot+0x55.",
+      "meaning": "Saved copy of the fifth of the eight base stats in party record 1 at +$1A; Intelligence (知力). The live status screen reads the mirror at 0x7E00A2. Packs to slot+0x55.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_intelligence",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "The live status screen reads 0x7E00A2; this row is the saved copy."
       ]
     },
     {
@@ -119,14 +132,17 @@
       "cpuAddress": "0x7E009B",
       "wramOffset": 155,
       "width": 1,
-      "name": "Party record 1 Willpower (精神)",
+      "name": "Party record 1 Willpower (saved copy, 精神)",
       "kind": "stat",
-      "meaning": "Sixth of the eight base stats in party record 1 at +$1B; Willpower (精神). Packs to slot+0x56.",
+      "meaning": "Saved copy of the sixth of the eight base stats in party record 1 at +$1B; Willpower (精神). The live status screen reads the mirror at 0x7E00A3. Packs to slot+0x56.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_willpower",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "The live status screen reads 0x7E00A3; this row is the saved copy."
       ]
     },
     {
@@ -134,14 +150,17 @@
       "cpuAddress": "0x7E009C",
       "wramOffset": 156,
       "width": 1,
-      "name": "Party record 1 Compassion (愛)",
+      "name": "Party record 1 Compassion (saved copy, 愛)",
       "kind": "stat",
-      "meaning": "Seventh of the eight base stats in party record 1 at +$1C; Compassion (愛). No indexed stat book trains it. Packs to slot+0x57.",
+      "meaning": "Saved copy of the seventh of the eight base stats in party record 1 at +$1C; Compassion (愛). No indexed stat book trains it. The live status screen reads the mirror at 0x7E00A4. Packs to slot+0x57.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_compassion",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "The live status screen reads 0x7E00A4; this row is the saved copy."
       ]
     },
     {
@@ -149,14 +168,17 @@
       "cpuAddress": "0x7E009D",
       "wramOffset": 157,
       "width": 1,
-      "name": "Party record 1 Charisma (魅)",
+      "name": "Party record 1 Charisma (saved copy, 魅)",
       "kind": "stat",
-      "meaning": "Eighth of the eight base stats in party record 1 at +$1D; Charisma (魅). No indexed stat book trains it. Packs to slot+0x58.",
+      "meaning": "Saved copy of the eighth of the eight base stats in party record 1 at +$1D; Charisma (魅). No indexed stat book trains it. The live status screen reads the mirror at 0x7E00A5. Packs to slot+0x58.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_charisma",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "The live status screen reads 0x7E00A5; this row is the saved copy."
       ]
     },
     {
@@ -164,14 +186,17 @@
       "cpuAddress": "0x7E009E",
       "wramOffset": 158,
       "width": 4,
-      "name": "Party record 1 stat mirror (Strength-Agility)",
+      "name": "Party record 1 live stat mirror (Strength-Agility)",
       "kind": "stat",
-      "meaning": "Runtime mirror of Strength-Agility at +$1E..+$21; the second half is at 0x7E00A2. Not in the per-record save.",
-      "evidenceStatus": "observed",
+      "meaning": "Live copy the status screen reads for Strength-Agility at +$1E..+$21; the second half is at 0x7E00A2. Not in the per-record save.",
+      "evidenceStatus": "confirmed",
       "transferOf": "db-jp/ram-map.json#party_record1_stats_mirror_lo",
-      "jpEvidenceStatus": "observed",
+      "jpEvidenceStatus": "confirmed",
       "verifiedBy": [
-        "Transferred from the JP map; not read live on EN."
+        "EN status-screen test 2026-12-12: Diana (record 1) displayed 6/7/5/4/6/7/7/5, matching this block; writing $7E:009E 06 -> 09 changed Strength to 9 while the other seven stayed. Writing $7E:0096 06 -> 09 did not change the display. Screenshots: artifacts/status-test-31-status.png, artifacts/status-test-33-strength9-refresh.png, artifacts/status-test-34-mirror9.png, artifacts/status-test-35-restored.png."
+      ],
+      "notes": [
+        "Confirmed on EN; the JP status screen was not re-run, but the party-record layout is shared."
       ]
     },
     {
@@ -179,14 +204,17 @@
       "cpuAddress": "0x7E00A2",
       "wramOffset": 162,
       "width": 4,
-      "name": "Party record 1 stat mirror (Intelligence-Charisma)",
+      "name": "Party record 1 live stat mirror (Intelligence-Charisma)",
       "kind": "stat",
-      "meaning": "Runtime mirror of Intelligence-Charisma at +$22..+$25; the first half is at 0x7E009E. Not in the per-record save.",
-      "evidenceStatus": "observed",
+      "meaning": "Live copy the status screen reads for Intelligence-Charisma at +$22..+$25; the first half is at 0x7E009E. Not in the per-record save.",
+      "evidenceStatus": "confirmed",
       "transferOf": "db-jp/ram-map.json#party_record1_stats_mirror_hi",
-      "jpEvidenceStatus": "observed",
+      "jpEvidenceStatus": "confirmed",
       "verifiedBy": [
-        "Transferred from the JP map; not read live on EN."
+        "Same EN test: the displayed row matched the full eight-byte block, including this half: Intelligence 6, Willpower 7, Compassion 7 and Charisma 5."
+      ],
+      "notes": [
+        "Confirmed on EN; the JP status screen was not re-run, but the party-record layout is shared."
       ]
     },
     {

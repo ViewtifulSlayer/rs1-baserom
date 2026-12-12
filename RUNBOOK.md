@@ -700,7 +700,10 @@ withdrawn. Re-measure rather than trusting this prose if a later session contrad
 **Reclassified (2026-12-11).** The 16-bit-counter reading in this section is superseded.
 `$7E:0096` is the first byte of the record-1 eight-stat block at `+$16..+$1D` (Strength,
 Vitality, Dexterity, Agility, Intelligence, Willpower, Compassion, Charisma), with the
-runtime mirror at `+$1E..+$25`. The `0x0706 -> 0x0707` change is Strength 6 -> 7; the same
+live runtime copy at `+$1E..+$25`. The status screen reads the live copy: an EN test on
+2026-12-12 wrote `+$16` 6 -> 9 with no display change, while `+$1E` 6 -> 9 changed Strength
+to 9. The `+$16..+$1D` block is the saved copy and packs to `slot+0x51..+0x58`. The
+`0x0706 -> 0x0707` change is Strength 6 -> 7; the same
 dump also moved `+$04` (Intelligence) and the mirror at `+$08`, so it is stat growth, not a
 counter increment. The write trace below still proves the byte is written at battle end; it
 no longer supports a battle tally. The rest of this section is retained as the evidence
@@ -976,8 +979,9 @@ and `slot+0x09FE`. `slot+0x06A3..0x07FF` stays zero.
 
 **The record-1 stat block is inside a saved span.** `$7E:0096` is record 1 (`$80` base) at
 `+0x16`, the first of the eight stats `+0x16..+0x1D`, inside span 2 (`+0x0A..+0x1D`), which
-packs to `slot+0x51..+0x58`. The same arithmetic maps roster HP `$7E:008E` (`+0x0E`) to
-`slot+0x0C` and max HP (`+0x10`) to `slot+0x0E`; an independent JP save dump reads
+packs to `slot+0x51..+0x58`. The status screen reads the live copy at `+$1E..+$25`; this
+saved block is what the save packs. The same arithmetic maps roster HP `$7E:008E` (`+0x0E`)
+to `slot+0x0C` and max HP (`+0x10`) to `slot+0x0E`; an independent JP save dump reads
 `32 00` at both of those offsets, which is what validates the packing model.
 
 Consequence for 5.11: stat growth is durable, but only through an explicit save. Nothing
