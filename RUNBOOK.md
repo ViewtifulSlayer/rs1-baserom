@@ -691,6 +691,18 @@ The full town atlas is deferred until there is one save state per map, the rende
 moved out of gitignored `artifacts/`, and the 64x64 BG3 layout and window overlay are
 implemented.
 
+**Menu-test field states.** JP menu and WRAM tests on record 2 start from
+`artifacts/rs1-jp-field-quiet-20261212.mss` (frame 25306, `$1681 = 0x0F`, party Albert
+60/60, Diana 70/70, Soldier 1 40/40, Soldier 2 40/40, Gold 200). It saves the map-15
+field with the menu closed and no enemy on screen; loading it and pressing Y opens the
+menu, checked on two consecutive reloads, one of them after 120 idle frames with no
+battle. Record 2 inside the state reads `$7E:010A = 0x1D`, `+$0B = 0x00`, saved stats
+`$7E:0116..$011D` all 04, mirror `$7E:011E..$0125` all 04 and HP 40/40, the baseline the
+2026-12-12 gate and saved-copy tests used. Screenshots: `artifacts/jp-quiet-field-01-menu.png`
+through `-04-reload-menu.png`. Do not use `artifacts/rs1-jp-field-20261212.mss` as a menu
+base: it resumes onto a pending encounter and the Y press is consumed by a battle command
+window. The EN field state the same tests used is `artifacts/rs1-en-field-20261212.mss`.
+
 ### 5.11 Runtime memory: the record-1 stat block (formerly the battle counter)
 
 This section exists because no other part of the runbook owns a WRAM address. Emulator
