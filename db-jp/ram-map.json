@@ -6,6 +6,25 @@
   "description": "Seeded from dynamic proof only. Every confirmed row was observed in a running emulator with a stated method; nothing here is copied from a guide or another hack. Rows marked observed were read live but their meaning is not yet proven, and rows are kept in address order so gaps are visible.",
   "entries": [
     {
+      "id": "party_record0_character_id",
+      "cpuAddress": "0x7E000A",
+      "wramOffset": 10,
+      "width": 1,
+      "name": "Party record 0 character id (character table slot)",
+      "kind": "map",
+      "meaning": "Index into the 60-record character table at ROM file offset 0x0F2208 (stride 64; HP at +1, defense at +58 and base stats at +7..+14). The JP and EN tables are byte-identical in this span. Here it reads 0x00 and table slot 0x00 is Albert (HP 50, def 6, stats 04 05 04 04 05 05 05 04). The id matches, but his current row reads 60 HP and 05 06 04 04 04 05 05 04 at +$16..+$1D, so the protagonist start is not identical to the sub-character entry.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read as 0x00 in EN state rs1-en-rosalia-20261208.mss while Albert occupied this record.",
+        "Cross-checked against the local guide page projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html, whose character order matches the ROM table rows.",
+        "Cross-check for the slot interpretation: in rs1-en-map15-aisha-20261208.mss, Aisha occupies record 0 and this byte reads 0x04; table slot 0x04 is Aisha."
+      ],
+      "notes": [
+        "Observed, not confirmed: the match is a static correlation in two states and four records. No write test has shown the game reading this byte, and no code reference was found.",
+        "The neighbouring +$0B..+$0D bytes are separate fields: +$0B reads C0 for Diana, and empty records read 0x8000 at +$0C..+$0D."
+      ]
+    },
+    {
       "id": "party_roster_hp",
       "cpuAddress": "0x7E000E",
       "wramOffset": 14,
@@ -211,6 +230,25 @@
       ]
     },
     {
+      "id": "party_record1_character_id",
+      "cpuAddress": "0x7E008A",
+      "wramOffset": 138,
+      "width": 1,
+      "name": "Party record 1 character id (character table slot)",
+      "kind": "map",
+      "meaning": "Index into the 60-record character table at ROM file offset 0x0F2208 (stride 64; HP at +1, defense at +58 and base stats at +7..+14). The JP and EN tables are byte-identical in this span. Here it reads 0x08 and table slot 0x08 is Diana (HP 70, def 6, stats 06 07 05 04 06 07 07 05). Slot HP, defense and all eight stats match the record at +$0E/+$10 and +$16..+$1D exactly.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read as 0x08 in EN state rs1-en-rosalia-20261208.mss while Diana occupied this record.",
+        "Cross-checked against the local guide page projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html, whose character order matches the ROM table rows.",
+        "Cross-check for the slot interpretation: in rs1-en-map15-aisha-20261208.mss, Aisha occupies record 0 and this byte reads 0x04; table slot 0x04 is Aisha."
+      ],
+      "notes": [
+        "Observed, not confirmed: the match is a static correlation in two states and four records. No write test has shown the game reading this byte, and no code reference was found.",
+        "The neighbouring +$0B..+$0D bytes are separate fields: +$0B reads C0 for Diana, and empty records read 0x8000 at +$0C..+$0D."
+      ]
+    },
+    {
       "id": "party_record1_strength",
       "cpuAddress": "0x7E0096",
       "wramOffset": 150,
@@ -413,6 +451,25 @@
       ]
     },
     {
+      "id": "party_record2_character_id",
+      "cpuAddress": "0x7E010A",
+      "wramOffset": 266,
+      "width": 1,
+      "name": "Party record 2 character id (character table slot)",
+      "kind": "map",
+      "meaning": "Index into the 60-record character table at ROM file offset 0x0F2208 (stride 64; HP at +1, defense at +58 and base stats at +7..+14). The JP and EN tables are byte-identical in this span. Here it reads 0x1D and table slot 0x1D is a generic soldier (HP 40, def 6, stats 04 04 04 04 04 04 04 04). Slot HP, defense and all eight stats match the record and the status screen exactly.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read as 0x1D in EN state rs1-en-rosalia-20261208.mss while Soldier 1 occupied this record.",
+        "Cross-checked against the local guide page projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html, whose character order matches the ROM table rows.",
+        "Cross-check for the slot interpretation: in rs1-en-map15-aisha-20261208.mss, Aisha occupies record 0 and this byte reads 0x04; table slot 0x04 is Aisha."
+      ],
+      "notes": [
+        "Observed, not confirmed: the match is a static correlation in two states and four records. No write test has shown the game reading this byte, and no code reference was found.",
+        "The neighbouring +$0B..+$0D bytes are separate fields: +$0B reads C0 for Diana, and empty records read 0x8000 at +$0C..+$0D."
+      ]
+    },
+    {
       "id": "party_record2_strength",
       "cpuAddress": "0x7E0116",
       "wramOffset": 278,
@@ -572,6 +629,25 @@
       ],
       "notes": [
         "Observed on EN; the JP status screen was not re-run. Ready to promote to confirmed after an isolated write such as +$25 04 -> 09 changes only the last label."
+      ]
+    },
+    {
+      "id": "party_record3_character_id",
+      "cpuAddress": "0x7E018A",
+      "wramOffset": 394,
+      "width": 1,
+      "name": "Party record 3 character id (character table slot)",
+      "kind": "map",
+      "meaning": "Index into the 60-record character table at ROM file offset 0x0F2208 (stride 64; HP at +1, defense at +58 and base stats at +7..+14). The JP and EN tables are byte-identical in this span. Here it reads 0x1E and table slot 0x1E is a generic soldier (HP 40, def 6, stats 04 04 04 04 04 04 04 04). Slot HP, defense and all eight stats match the record and the status screen exactly.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read as 0x1E in EN state rs1-en-rosalia-20261208.mss while Soldier 2 occupied this record.",
+        "Cross-checked against the local guide page projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html, whose character order matches the ROM table rows.",
+        "Cross-check for the slot interpretation: in rs1-en-map15-aisha-20261208.mss, Aisha occupies record 0 and this byte reads 0x04; table slot 0x04 is Aisha."
+      ],
+      "notes": [
+        "Observed, not confirmed: the match is a static correlation in two states and four records. No write test has shown the game reading this byte, and no code reference was found.",
+        "The neighbouring +$0B..+$0D bytes are separate fields: +$0B reads C0 for Diana, and empty records read 0x8000 at +$0C..+$0D."
       ]
     },
     {
