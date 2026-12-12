@@ -691,14 +691,23 @@ The full town atlas is deferred until there is one save state per map, the rende
 moved out of gitignored `artifacts/`, and the 64x64 BG3 layout and window overlay are
 implemented.
 
-### 5.11 Runtime memory: the battle counter (non-gating)
+### 5.11 Runtime memory: the record-1 stat block (formerly the battle counter)
 
 This section exists because no other part of the runbook owns a WRAM address. Emulator
-observation against JP v1.1; the behaviour is `confirmed`, the rank link is `reported`.
-Re-measure rather than trusting this prose if a later session contradicts it.
+observation against JP v1.1; the eight-stat block is `observed`, and the old rank link is
+withdrawn. Re-measure rather than trusting this prose if a later session contradicts it.
 
-**`$7E:0096`** (16-bit little-endian, mirrored at `$7E:009E`) advances when the result
-screen clears and the field returns, not when the encounter begins.
+**Reclassified (2026-12-11).** The 16-bit-counter reading in this section is superseded.
+`$7E:0096` is the first byte of the record-1 eight-stat block at `+$16..+$1D` (Strength,
+Vitality, Dexterity, Agility, Intelligence, Willpower, Compassion, Charisma), with the
+runtime mirror at `+$1E..+$25`. The `0x0706 -> 0x0707` change is Strength 6 -> 7; the same
+dump also moved `+$04` (Intelligence) and the mirror at `+$08`, so it is stat growth, not a
+counter increment. The write trace below still proves the byte is written at battle end; it
+no longer supports a battle tally. The rest of this section is retained as the evidence
+record; the map rows are `party_record1_strength` through `party_record1_charisma`.
+
+**`$7E:0096`** (first byte of the eight-byte block, mirrored at `$7E:009E`) advances when
+the result screen clears and the field returns, not when the encounter begins.
 
 | Moment | `$7E:0096` | `$1712` mode |
 |---|---|---|
@@ -882,9 +891,9 @@ assisted, and the HP write is the only non-game input.
 
 **What is not established.**
 
-- Whether `$7E:0096` drives formation rank or is a parallel "battles resolved" tally.
-  Page 74's stage 62 at 32,639 battles is not reachable inside a test session, so the
-  threshold link stays `reported`.
+- The old formation-rank/"battles resolved" reading of `$7E:0096` is withdrawn; the byte
+  is Strength. Page 74's stage 62 at 32,639 battles is not reachable inside a test session,
+  so any threshold link stays `reported`.
 - Defeat. Measured, but with an assisted setup: see the method caveat above. The party HP
   fields were found afterwards at `$7F:600E` (four units, `0x100` stride) and set to 1 to
   force the game-over path, so an unassisted wipe is still untested. The earlier failure to
@@ -965,19 +974,19 @@ So each record occupies 61 packed bytes (`8 + 20 + 33`). Total written: `7*61 + 
 `$1000..$11FB` to `slot+0x0800`, and the checksum plus `$CDCD` marker go to `slot+0x09FC`
 and `slot+0x09FE`. `slot+0x06A3..0x07FF` stays zero.
 
-**The battle counter is inside a saved span.** `$7E:0096` is record 1 (`$80` base) at
-`+0x16`, inside span 2 (`+0x0A..+0x1D`), which packs to `slot+0x51` (low byte) and
-`slot+0x52` (high byte). The same arithmetic maps roster HP `$7E:008E` (`+0x0E`) to
+**The record-1 stat block is inside a saved span.** `$7E:0096` is record 1 (`$80` base) at
+`+0x16`, the first of the eight stats `+0x16..+0x1D`, inside span 2 (`+0x0A..+0x1D`), which
+packs to `slot+0x51..+0x58`. The same arithmetic maps roster HP `$7E:008E` (`+0x0E`) to
 `slot+0x0C` and max HP (`+0x10`) to `slot+0x0E`; an independent JP save dump reads
 `32 00` at both of those offsets, which is what validates the packing model.
 
-Consequence for 5.11: the counter is durable, but only through an explicit save. Nothing
-writes SRAM at battle end, so the increment stays in WRAM until the player saves, and a
+Consequence for 5.11: stat growth is durable, but only through an explicit save. Nothing
+writes SRAM at battle end, so the gain stays in WRAM until the player saves, and a
 game-over clears WRAM before any save can run.
 
 ### 5.14 Party battle HP: what writes damage
 
-`$7F:600E` is written by the same interpreter copy opcode that writes the battle counter.
+`$7F:600E` is written by the same interpreter copy opcode that writes the record-1 stat block.
 A halting write breakpoint on `$7F:600E` stops at `$00:E0E2` (`STA [$69]`) with `A=$3B`
 (59), `X=$164F`, and this parameter block:
 
@@ -1993,7 +2002,7 @@ the engine writes the two bytes separately, and the streams read the result with
 | `$13:7F` | `mask` | read-only | every use is `x and *$13:7F` |
 | `$13:80` | `range` | read-only | `rand(B7) mul *$13:80` and `var *$13:80 mul ...` |
 | `$13:85` | `scale` | read-only | `$1990 = var *$13:85 mul` |
-| `$13:96` | `copyDest` | script | the RAM map row `battle_counter` (holds `$0096` at battle end) |
+| `$13:96` | `copyDest` | script | the record-1 Strength byte at `$7E:0096` (`$1396` holds `$0096` at battle end) |
 | `$13:98` | `workPtr` | script | loaded from `$13:1D`, stepped, read back |
 | `$13:9A` | `workIndex` | script | `rand(B7) mul *$13:80 add rand(B6)` |
 | `$13:9C` | `workPtr2` | script | `#$D2 mul $13:02 add *$13:91`, then dereferenced |
@@ -2070,7 +2079,7 @@ and 5 would put it at `$0253` and `$02D3`, which follows from the stride and has
 
 The split between saved and unsaved fields is the useful part. `+$31` sits inside span 3
 (`+$26..+$46`) and is packed with the record - `slot+0x27` for record 0 and `slot+0x64` for
-record 1, on the same arithmetic that puts the battle counter at `slot+0x51`. `+$53` sits past
+record 1, on the same arithmetic that puts the record-1 stat block at `slot+0x51`. `+$53` sits past
 the end of every span, so the item block is not in the per-record save at all. Either it is
 rebuilt at load or the items live in the `$1000-$11FB` block; reading `$7E:0053` after a save
 and a reload separates those two, and that is the open `item_slot_durability` question.
@@ -2083,9 +2092,9 @@ Where the other elemental levels sit is not settled. Two EN states read zero acr
 `+$26..+$38` for every record, so a live read gives no ordering, and the only static access to
 `+$30`/`+$31` with a constant offset is the record shuffle at `$B1:F4D9`/`$B1:F5AF`, which
 moves the pair together. A state with trained levels is the missing input. The two states do
-carry an eight-value block at `+$16..+$25`, stored twice (both read
-`06 07 04 04 04 06 05 06` for the same character), which is recorded here as a lead only: it is
-not the water byte's array.
+carry an eight-value base-stat block at `+$16..+$1D` and its runtime mirror at `+$1E..+$25`
+(both read `06 07 04 04 04 06 05 06` for the same character). It is mapped as
+`party_record1_strength` through `party_record1_charisma`; it is not the water byte's array.
 
 #### The event rank at `$7E:1125`
 

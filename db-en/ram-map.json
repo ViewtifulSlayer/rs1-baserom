@@ -37,35 +37,153 @@
       ]
     },
     {
-      "id": "battle_counter",
+      "id": "party_record1_strength",
       "cpuAddress": "0x7E0096",
       "wramOffset": 150,
-      "width": 2,
-      "endian": "le",
-      "name": "Battle counter",
-      "kind": "counter",
-      "meaning": "Advances once per battle that ends in victory; not written on encounter start, escape or defeat. Packs to slot+0x51.",
+      "width": 1,
+      "name": "Party record 1 Strength (腕)",
+      "kind": "stat",
+      "meaning": "First of the eight base stats in party record 1 at +$16..+$1D; Strength (腕). Packs to slot+0x51.",
       "evidenceStatus": "observed",
-      "transferOf": "db-jp/ram-map.json#battle_counter",
-      "jpEvidenceStatus": "confirmed",
+      "transferOf": "db-jp/ram-map.json#party_record1_strength",
+      "jpEvidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; not read live on EN."
       ],
       "notes": [
-        "The JP row is confirmed by a halting breakpoint on $7E:0096 during a won battle."
+        "The JP row carries the differential and character-table evidence."
       ]
     },
     {
-      "id": "battle_counter_mirror",
+      "id": "party_record1_vitality",
+      "cpuAddress": "0x7E0097",
+      "wramOffset": 151,
+      "width": 1,
+      "name": "Party record 1 Vitality (体力)",
+      "kind": "stat",
+      "meaning": "Second of the eight base stats in party record 1 at +$17; Vitality (体力). Packs to slot+0x52.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record1_vitality",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_record1_dexterity",
+      "cpuAddress": "0x7E0098",
+      "wramOffset": 152,
+      "width": 1,
+      "name": "Party record 1 Dexterity (きようさ)",
+      "kind": "stat",
+      "meaning": "Third of the eight base stats in party record 1 at +$18; Dexterity (きようさ). Packs to slot+0x53.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record1_dexterity",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_record1_agility",
+      "cpuAddress": "0x7E0099",
+      "wramOffset": 153,
+      "width": 1,
+      "name": "Party record 1 Agility (すばやさ)",
+      "kind": "stat",
+      "meaning": "Fourth of the eight base stats in party record 1 at +$19; Agility (すばやさ). Packs to slot+0x54.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record1_agility",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_record1_intelligence",
+      "cpuAddress": "0x7E009A",
+      "wramOffset": 154,
+      "width": 1,
+      "name": "Party record 1 Intelligence (知力)",
+      "kind": "stat",
+      "meaning": "Fifth of the eight base stats in party record 1 at +$1A; Intelligence (知力). Packs to slot+0x55.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record1_intelligence",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_record1_willpower",
+      "cpuAddress": "0x7E009B",
+      "wramOffset": 155,
+      "width": 1,
+      "name": "Party record 1 Willpower (精神)",
+      "kind": "stat",
+      "meaning": "Sixth of the eight base stats in party record 1 at +$1B; Willpower (精神). Packs to slot+0x56.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record1_willpower",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_record1_compassion",
+      "cpuAddress": "0x7E009C",
+      "wramOffset": 156,
+      "width": 1,
+      "name": "Party record 1 Compassion (愛)",
+      "kind": "stat",
+      "meaning": "Seventh of the eight base stats in party record 1 at +$1C; Compassion (愛). No indexed stat book trains it. Packs to slot+0x57.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record1_compassion",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_record1_charisma",
+      "cpuAddress": "0x7E009D",
+      "wramOffset": 157,
+      "width": 1,
+      "name": "Party record 1 Charisma (魅)",
+      "kind": "stat",
+      "meaning": "Eighth of the eight base stats in party record 1 at +$1D; Charisma (魅). No indexed stat book trains it. Packs to slot+0x58.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record1_charisma",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_record1_stats_mirror_lo",
       "cpuAddress": "0x7E009E",
       "wramOffset": 158,
-      "width": 2,
-      "endian": "le",
-      "name": "Battle counter mirror",
-      "kind": "counter",
-      "meaning": "Second copy of the 16-bit battle count, eight bytes after the first; which copy the block copy treats as source is unresolved.",
+      "width": 4,
+      "name": "Party record 1 stat mirror (Strength-Agility)",
+      "kind": "stat",
+      "meaning": "Runtime mirror of Strength-Agility at +$1E..+$21; the second half is at 0x7E00A2. Not in the per-record save.",
       "evidenceStatus": "observed",
-      "transferOf": "db-jp/ram-map.json#battle_counter_mirror",
+      "transferOf": "db-jp/ram-map.json#party_record1_stats_mirror_lo",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_record1_stats_mirror_hi",
+      "cpuAddress": "0x7E00A2",
+      "wramOffset": 162,
+      "width": 4,
+      "name": "Party record 1 stat mirror (Intelligence-Charisma)",
+      "kind": "stat",
+      "meaning": "Runtime mirror of Intelligence-Charisma at +$22..+$25; the first half is at 0x7E009E. Not in the per-record save.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record1_stats_mirror_hi",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; not read live on EN."

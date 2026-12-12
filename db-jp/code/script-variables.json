@@ -12,7 +12,7 @@
       "A scan of all 1 MiB for `13 7E` long-addressing found three hits, all coincidental operand bytes.",
       "2973 operands over 93 offsets across the 13 streams; counts in each field below.",
       "Bank 0 $AE50-$AF56 publishes $13:00, $13:73, $13:74, $13:75 and $13:76 from $41, $51, $20 and the per-entity tables at $1615-$161F, gated on flags read from bank $1D at $1DE180,X and $1DD900,X.",
-      "$13:96 is confirmed live: the RAM map row battle_counter records it holding $0096 at battle end."
+      "$13:96 is confirmed live: the record-1 Strength row party_record1_strength records the target $0096 at battle end."
     ]
   },
   "summary": {
@@ -872,7 +872,7 @@
       "wordReads": 250,
       "writes": 305,
       "overlays": 5,
-      "meaning": "Target address the interpreter copies into. The RAM map row battle_counter proves it live: $1396 held $0096 at battle end for the STA [$69] at $00:E0E2. The streams load it, walk it with `var *$13:96 add ...` and store through it, so it is the copy pointer."
+      "meaning": "Target address the interpreter copies into. The record-1 Strength row party_record1_strength records the target: $1396 held $0096 at battle end for the STA [$69] at $00:E0E2. The streams load it, walk it with `var *$13:96 add ...` and store through it, so it is the copy pointer."
     },
     {
       "offset": "0x98",
