@@ -114,7 +114,13 @@ async function main() {
     return;
   }
   if (command === 'progress') {
-    finish(runProgress(flags, flags.readme ? String(flags.readme) : undefined));
+    const readme = flags.readme;
+    if (readme === true || (readme !== undefined && String(readme).trim() === '')) {
+      fail('--readme needs a path: --readme=<path>.');
+      finish({ ok: false });
+      return;
+    }
+    finish(runProgress(flags, readme === undefined ? undefined : String(readme)));
     return;
   }
   if (command === 'parity') {

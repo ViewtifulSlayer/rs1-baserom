@@ -66,6 +66,15 @@ test('progress --write repairs a stale README and exits 0', () => {
   });
 });
 
+test('progress rejects a --readme flag with no path', () => {
+  for (const flag of ['--readme', '--readme=']) {
+    const result = runCli(['--check', flag]);
+    assert.equal(result.status, 1, flag);
+    assert.match(result.stdout, /FAIL\s+--readme needs a path: --readme=<path>\./, flag);
+    assert.doesNotMatch(result.stdout, /Unhandled error/, flag);
+  }
+});
+
 test('progress --check --write exits 1 and leaves the README untouched', () => {
   withTempReadme(STALE, (file) => {
     const result = runCli(['--check', '--write', `--readme=${file}`]);
