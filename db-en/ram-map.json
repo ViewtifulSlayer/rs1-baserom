@@ -391,18 +391,27 @@
       ]
     },
     {
-      "id": "party_item_slot_0",
+      "id": "party_weapon_slot_1",
       "cpuAddress": "0x7E0053",
       "wramOffset": 83,
       "width": 2,
       "name": "Party record 0 weapon slot 1 (item id, uses/level)",
       "kind": "buffer",
-      "meaning": "Head of the eight two-byte weapon slots at record +$53/+$54: weapon id then uses/level. Ids index the 504-slot shared name table directly. This is not the party item inventory: the 62-slot consumable inventory is at $7E:101D-$7E:1098. The record repack stops at +$46, so this block is outside every saved span.",
-      "evidenceStatus": "observed",
-      "transferOf": "db-jp/ram-map.json#party_item_slot_0",
-      "jpEvidenceStatus": "observed",
+      "meaning": "Head of the eight two-byte weapon slots at record +$53/+$54: weapon id then uses/level. Ids index the 504-slot shared name table directly. This is not the party item inventory: the 62-slot consumable inventory is at $7E:101D-$7E:1098. The block is packed in the per-record save image at slot+0x3A..0x49 and is restored to +$53 on load.",
+      "evidenceStatus": "confirmed",
+      "transferOf": "db-jp/ram-map.json#party_weapon_slot_1",
+      "jpEvidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x008654 (SaveSlot_Write: the 33-byte tail copied at $86A5 starts at +$44, so +$53..+$62 lands at slot+0x3A..0x49)",
+        "0x008797 (slot load/validate routine reached through the $8987 thunk; the save/reload differential reads +$53..+$62 back after load)"
+      ],
       "verifiedBy": [
-        "Transferred from the JP map; not read live on EN."
+        "2026-12-13 EN save/reload differential in Crystal City: wrote 2A 09 2B 07 plus twelve FF bytes to $7E:0053-$7E:0062, saved to Save 2, read the identical bytes at SRAM slot+0x0A3A..0x0A49, power-cycled, loaded Save 2, and read 2A 09 2B 07 again at $7E:0053."
+      ],
+      "notes": [
+        "The packed record stride is 0x4C: record 1's name begins at slot+0x0A4C and its weapon block begins at slot+0x0A86 with 04 02, matching live +$D3/+$D4.",
+        "The earlier `weapon_slot_persistence` debt is closed. The 16-byte block is distinct from the 62-slot consumable inventory at $101D.",
+        "The load codeRef is the routine entry at $00:8797; the earlier `0x008804` reference was the PLB after the tail MVN, not a copy instruction. The save routine's 33-byte tail at $86A5 starts at +$44, so +$53..+$62 lands at slot+0x3A..0x49."
       ]
     },
     {
@@ -536,7 +545,7 @@
       "width": 1,
       "name": "Party record 1 Strength (saved copy, 腕)",
       "kind": "stat",
-      "meaning": "Saved copy of the first of the eight base stats in party record 1 at +$16..+$1D; Strength (腕). The live status screen reads the mirror at 0x7E009E. Packs to slot+0x51.",
+      "meaning": "Saved copy of the first of the eight base stats in party record 1 at +$16..+$1D; Strength (腕). The live status screen reads the mirror at 0x7E009E. Packs to slot+0x60.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_strength",
       "jpEvidenceStatus": "observed",
@@ -555,7 +564,7 @@
       "width": 1,
       "name": "Party record 1 Vitality (saved copy, 体力)",
       "kind": "stat",
-      "meaning": "Saved copy of the second of the eight base stats in party record 1 at +$17; Vitality (体力). The live status screen reads the mirror at 0x7E009F. Packs to slot+0x52.",
+      "meaning": "Saved copy of the second of the eight base stats in party record 1 at +$17; Vitality (体力). The live status screen reads the mirror at 0x7E009F. Packs to slot+0x61.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_vitality",
       "jpEvidenceStatus": "observed",
@@ -573,7 +582,7 @@
       "width": 1,
       "name": "Party record 1 Dexterity (saved copy, きようさ)",
       "kind": "stat",
-      "meaning": "Saved copy of the third of the eight base stats in party record 1 at +$18; Dexterity (きようさ). The live status screen reads the mirror at 0x7E00A0. Packs to slot+0x53.",
+      "meaning": "Saved copy of the third of the eight base stats in party record 1 at +$18; Dexterity (きようさ). The live status screen reads the mirror at 0x7E00A0. Packs to slot+0x62.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_dexterity",
       "jpEvidenceStatus": "observed",
@@ -591,7 +600,7 @@
       "width": 1,
       "name": "Party record 1 Agility (saved copy, すばやさ)",
       "kind": "stat",
-      "meaning": "Saved copy of the fourth of the eight base stats in party record 1 at +$19; Agility (すばやさ). The live status screen reads the mirror at 0x7E00A1. Packs to slot+0x54.",
+      "meaning": "Saved copy of the fourth of the eight base stats in party record 1 at +$19; Agility (すばやさ). The live status screen reads the mirror at 0x7E00A1. Packs to slot+0x63.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_agility",
       "jpEvidenceStatus": "observed",
@@ -609,7 +618,7 @@
       "width": 1,
       "name": "Party record 1 Intelligence (saved copy, 知力)",
       "kind": "stat",
-      "meaning": "Saved copy of the fifth of the eight base stats in party record 1 at +$1A; Intelligence (知力). The live status screen reads the mirror at 0x7E00A2. Packs to slot+0x55.",
+      "meaning": "Saved copy of the fifth of the eight base stats in party record 1 at +$1A; Intelligence (知力). The live status screen reads the mirror at 0x7E00A2. Packs to slot+0x64.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_intelligence",
       "jpEvidenceStatus": "observed",
@@ -627,7 +636,7 @@
       "width": 1,
       "name": "Party record 1 Willpower (saved copy, 精神)",
       "kind": "stat",
-      "meaning": "Saved copy of the sixth of the eight base stats in party record 1 at +$1B; Willpower (精神). The live status screen reads the mirror at 0x7E00A3. Packs to slot+0x56.",
+      "meaning": "Saved copy of the sixth of the eight base stats in party record 1 at +$1B; Willpower (精神). The live status screen reads the mirror at 0x7E00A3. Packs to slot+0x65.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_willpower",
       "jpEvidenceStatus": "observed",
@@ -645,7 +654,7 @@
       "width": 1,
       "name": "Party record 1 Compassion (saved copy, 愛)",
       "kind": "stat",
-      "meaning": "Saved copy of the seventh of the eight base stats in party record 1 at +$1C; Compassion (愛). No indexed stat book trains it. The live status screen reads the mirror at 0x7E00A4. Packs to slot+0x57.",
+      "meaning": "Saved copy of the seventh of the eight base stats in party record 1 at +$1C; Compassion (愛). No indexed stat book trains it. The live status screen reads the mirror at 0x7E00A4. Packs to slot+0x66.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_compassion",
       "jpEvidenceStatus": "observed",
@@ -663,7 +672,7 @@
       "width": 1,
       "name": "Party record 1 Charisma (saved copy, 魅)",
       "kind": "stat",
-      "meaning": "Saved copy of the eighth of the eight base stats in party record 1 at +$1D; Charisma (魅). No indexed stat book trains it. The live status screen reads the mirror at 0x7E00A5. Packs to slot+0x58.",
+      "meaning": "Saved copy of the eighth of the eight base stats in party record 1 at +$1D; Charisma (魅). No indexed stat book trains it. The live status screen reads the mirror at 0x7E00A5. Packs to slot+0x67.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_charisma",
       "jpEvidenceStatus": "observed",
@@ -726,6 +735,9 @@
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "Transferred from JP. The old slot+0x27 claim is withdrawn: $8702 transposes only even offsets from +$26..+$42, so +$31 is not written by the party-record save path. Persistence is untested and part of `element_level_layout`."
       ]
     },
     {
@@ -916,13 +928,13 @@
       "width": 1,
       "name": "Party record 2 Strength (saved copy, 腕)",
       "kind": "stat",
-      "meaning": "Saved copy of the first of the eight base stats in party record 2 at +$16..+$1D; Strength (腕). The live status screen reads the mirror at 0x7E011E. Lands at slot+0x8E in the packed save.",
+      "meaning": "Saved copy of the first of the eight base stats in party record 2 at +$16..+$1D; Strength (腕). The live status screen reads the mirror at 0x7E011E. Lands at slot+0xAC in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-2 pass as byte +$00 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E011E (record 0/1 differentials); this saved byte lands at slot+0x8E and is not the display source.",
+        "The screen reads the mirror at 0x7E011E (record 0/1 differentials); this saved byte lands at slot+0xAC and is not the display source.",
         "EN status-screen negative test 2026-12-12: writing this saved byte 04 -> 09 left the displayed Strength at 4, both on the first open and after closing and reopening the status screen, while the mirror at 0x7E011E stayed 04. The saved byte read 09 throughout and was restored to 04; the record dump is identical to the pre-test dump. Screenshots: artifacts/en-saved16-01-status.png, artifacts/en-saved16-02-reopen.png."
       ]
     },
@@ -933,13 +945,13 @@
       "width": 1,
       "name": "Party record 2 Vitality (saved copy, 体力)",
       "kind": "stat",
-      "meaning": "Saved copy of the second of the eight base stats in party record 2 at +$17; Vitality (体力). The live status screen reads the mirror at 0x7E011F. Lands at slot+0x8F in the packed save.",
+      "meaning": "Saved copy of the second of the eight base stats in party record 2 at +$17; Vitality (体力). The live status screen reads the mirror at 0x7E011F. Lands at slot+0xAD in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-2 pass as byte +$01 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E011F (record 0/1 differentials); this saved byte lands at slot+0x8F and is not the display source.",
+        "The screen reads the mirror at 0x7E011F (record 0/1 differentials); this saved byte lands at slot+0xAD and is not the display source.",
         "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
@@ -950,13 +962,13 @@
       "width": 1,
       "name": "Party record 2 Dexterity (saved copy, きようさ)",
       "kind": "stat",
-      "meaning": "Saved copy of the third of the eight base stats in party record 2 at +$18; Dexterity (きようさ). The live status screen reads the mirror at 0x7E0120. Lands at slot+0x90 in the packed save.",
+      "meaning": "Saved copy of the third of the eight base stats in party record 2 at +$18; Dexterity (きようさ). The live status screen reads the mirror at 0x7E0120. Lands at slot+0xAE in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-2 pass as byte +$02 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0120 (record 0/1 differentials); this saved byte lands at slot+0x90 and is not the display source.",
+        "The screen reads the mirror at 0x7E0120 (record 0/1 differentials); this saved byte lands at slot+0xAE and is not the display source.",
         "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
@@ -967,13 +979,13 @@
       "width": 1,
       "name": "Party record 2 Agility (saved copy, すばやさ)",
       "kind": "stat",
-      "meaning": "Saved copy of the fourth of the eight base stats in party record 2 at +$19; Agility (すばやさ). The live status screen reads the mirror at 0x7E0121. Lands at slot+0x91 in the packed save.",
+      "meaning": "Saved copy of the fourth of the eight base stats in party record 2 at +$19; Agility (すばやさ). The live status screen reads the mirror at 0x7E0121. Lands at slot+0xAF in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-2 pass as byte +$03 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0121 (record 0/1 differentials); this saved byte lands at slot+0x91 and is not the display source.",
+        "The screen reads the mirror at 0x7E0121 (record 0/1 differentials); this saved byte lands at slot+0xAF and is not the display source.",
         "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
@@ -984,13 +996,13 @@
       "width": 1,
       "name": "Party record 2 Intelligence (saved copy, 知力)",
       "kind": "stat",
-      "meaning": "Saved copy of the fifth of the eight base stats in party record 2 at +$1A; Intelligence (知力). The live status screen reads the mirror at 0x7E0122. Lands at slot+0x92 in the packed save.",
+      "meaning": "Saved copy of the fifth of the eight base stats in party record 2 at +$1A; Intelligence (知力). The live status screen reads the mirror at 0x7E0122. Lands at slot+0xB0 in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-2 pass as byte +$04 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0122 (record 0/1 differentials); this saved byte lands at slot+0x92 and is not the display source.",
+        "The screen reads the mirror at 0x7E0122 (record 0/1 differentials); this saved byte lands at slot+0xB0 and is not the display source.",
         "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
@@ -1001,13 +1013,13 @@
       "width": 1,
       "name": "Party record 2 Willpower (saved copy, 精神)",
       "kind": "stat",
-      "meaning": "Saved copy of the sixth of the eight base stats in party record 2 at +$1B; Willpower (精神). The live status screen reads the mirror at 0x7E0123. Lands at slot+0x93 in the packed save.",
+      "meaning": "Saved copy of the sixth of the eight base stats in party record 2 at +$1B; Willpower (精神). The live status screen reads the mirror at 0x7E0123. Lands at slot+0xB1 in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-2 pass as byte +$05 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0123 (record 0/1 differentials); this saved byte lands at slot+0x93 and is not the display source.",
+        "The screen reads the mirror at 0x7E0123 (record 0/1 differentials); this saved byte lands at slot+0xB1 and is not the display source.",
         "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
@@ -1018,13 +1030,13 @@
       "width": 1,
       "name": "Party record 2 Compassion (saved copy, 愛)",
       "kind": "stat",
-      "meaning": "Saved copy of the seventh of the eight base stats in party record 2 at +$1C; Compassion (愛). No indexed stat book trains it. The live status screen reads the mirror at 0x7E0124. Lands at slot+0x94 in the packed save.",
+      "meaning": "Saved copy of the seventh of the eight base stats in party record 2 at +$1C; Compassion (愛). No indexed stat book trains it. The live status screen reads the mirror at 0x7E0124. Lands at slot+0xB2 in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-2 pass as byte +$06 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0124 (record 0/1 differentials); this saved byte lands at slot+0x94 and is not the display source.",
+        "The screen reads the mirror at 0x7E0124 (record 0/1 differentials); this saved byte lands at slot+0xB2 and is not the display source.",
         "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
@@ -1035,13 +1047,13 @@
       "width": 1,
       "name": "Party record 2 Charisma (saved copy, 魅)",
       "kind": "stat",
-      "meaning": "Saved copy of the eighth of the eight base stats in party record 2 at +$1D; Charisma (魅). No indexed stat book trains it. The live status screen reads the mirror at 0x7E0125. Lands at slot+0x95 in the packed save.",
+      "meaning": "Saved copy of the eighth of the eight base stats in party record 2 at +$1D; Charisma (魅). No indexed stat book trains it. The live status screen reads the mirror at 0x7E0125. Lands at slot+0xB3 in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-2 pass as byte +$07 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E0125 (record 0/1 differentials); this saved byte lands at slot+0x95 and is not the display source.",
+        "The screen reads the mirror at 0x7E0125 (record 0/1 differentials); this saved byte lands at slot+0xB3 and is not the display source.",
         "Covered by the 2026-12-12 EN negative test recorded on party_record2_strength: writing the saved Strength 04 -> 09 left the status screen at 4 and the mirror at 04, so the saved block at +$16..+$1D does not drive the display and this byte remains a saved copy only."
       ]
     },
@@ -1211,13 +1223,13 @@
       "width": 1,
       "name": "Party record 3 Strength (saved copy, 腕)",
       "kind": "stat",
-      "meaning": "Saved copy of the first of the eight base stats in party record 3 at +$16..+$1D; Strength (腕). The live status screen reads the mirror at 0x7E019E. Lands at slot+0xCB in the packed save.",
+      "meaning": "Saved copy of the first of the eight base stats in party record 3 at +$16..+$1D; Strength (腕). The live status screen reads the mirror at 0x7E019E. Lands at slot+0xF8 in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-3 pass as byte +$00 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E019E (record 0/1 differentials); this saved byte lands at slot+0xCB and is not the display source."
+        "The screen reads the mirror at 0x7E019E (record 0/1 differentials); this saved byte lands at slot+0xF8 and is not the display source."
       ]
     },
     {
@@ -1227,13 +1239,13 @@
       "width": 1,
       "name": "Party record 3 Vitality (saved copy, 体力)",
       "kind": "stat",
-      "meaning": "Saved copy of the second of the eight base stats in party record 3 at +$17; Vitality (体力). The live status screen reads the mirror at 0x7E019F. Lands at slot+0xCC in the packed save.",
+      "meaning": "Saved copy of the second of the eight base stats in party record 3 at +$17; Vitality (体力). The live status screen reads the mirror at 0x7E019F. Lands at slot+0xF9 in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-3 pass as byte +$01 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E019F (record 0/1 differentials); this saved byte lands at slot+0xCC and is not the display source."
+        "The screen reads the mirror at 0x7E019F (record 0/1 differentials); this saved byte lands at slot+0xF9 and is not the display source."
       ]
     },
     {
@@ -1243,13 +1255,13 @@
       "width": 1,
       "name": "Party record 3 Dexterity (saved copy, きようさ)",
       "kind": "stat",
-      "meaning": "Saved copy of the third of the eight base stats in party record 3 at +$18; Dexterity (きようさ). The live status screen reads the mirror at 0x7E01A0. Lands at slot+0xCD in the packed save.",
+      "meaning": "Saved copy of the third of the eight base stats in party record 3 at +$18; Dexterity (きようさ). The live status screen reads the mirror at 0x7E01A0. Lands at slot+0xFA in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-3 pass as byte +$02 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E01A0 (record 0/1 differentials); this saved byte lands at slot+0xCD and is not the display source."
+        "The screen reads the mirror at 0x7E01A0 (record 0/1 differentials); this saved byte lands at slot+0xFA and is not the display source."
       ]
     },
     {
@@ -1259,13 +1271,13 @@
       "width": 1,
       "name": "Party record 3 Agility (saved copy, すばやさ)",
       "kind": "stat",
-      "meaning": "Saved copy of the fourth of the eight base stats in party record 3 at +$19; Agility (すばやさ). The live status screen reads the mirror at 0x7E01A1. Lands at slot+0xCE in the packed save.",
+      "meaning": "Saved copy of the fourth of the eight base stats in party record 3 at +$19; Agility (すばやさ). The live status screen reads the mirror at 0x7E01A1. Lands at slot+0xFB in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-3 pass as byte +$03 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E01A1 (record 0/1 differentials); this saved byte lands at slot+0xCE and is not the display source."
+        "The screen reads the mirror at 0x7E01A1 (record 0/1 differentials); this saved byte lands at slot+0xFB and is not the display source."
       ]
     },
     {
@@ -1275,13 +1287,13 @@
       "width": 1,
       "name": "Party record 3 Intelligence (saved copy, 知力)",
       "kind": "stat",
-      "meaning": "Saved copy of the fifth of the eight base stats in party record 3 at +$1A; Intelligence (知力). The live status screen reads the mirror at 0x7E01A2. Lands at slot+0xCF in the packed save.",
+      "meaning": "Saved copy of the fifth of the eight base stats in party record 3 at +$1A; Intelligence (知力). The live status screen reads the mirror at 0x7E01A2. Lands at slot+0xFC in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-3 pass as byte +$04 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E01A2 (record 0/1 differentials); this saved byte lands at slot+0xCF and is not the display source."
+        "The screen reads the mirror at 0x7E01A2 (record 0/1 differentials); this saved byte lands at slot+0xFC and is not the display source."
       ]
     },
     {
@@ -1291,13 +1303,13 @@
       "width": 1,
       "name": "Party record 3 Willpower (saved copy, 精神)",
       "kind": "stat",
-      "meaning": "Saved copy of the sixth of the eight base stats in party record 3 at +$1B; Willpower (精神). The live status screen reads the mirror at 0x7E01A3. Lands at slot+0xD0 in the packed save.",
+      "meaning": "Saved copy of the sixth of the eight base stats in party record 3 at +$1B; Willpower (精神). The live status screen reads the mirror at 0x7E01A3. Lands at slot+0xFD in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-3 pass as byte +$05 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E01A3 (record 0/1 differentials); this saved byte lands at slot+0xD0 and is not the display source."
+        "The screen reads the mirror at 0x7E01A3 (record 0/1 differentials); this saved byte lands at slot+0xFD and is not the display source."
       ]
     },
     {
@@ -1307,13 +1319,13 @@
       "width": 1,
       "name": "Party record 3 Compassion (saved copy, 愛)",
       "kind": "stat",
-      "meaning": "Saved copy of the seventh of the eight base stats in party record 3 at +$1C; Compassion (愛). No indexed stat book trains it. The live status screen reads the mirror at 0x7E01A4. Lands at slot+0xD1 in the packed save.",
+      "meaning": "Saved copy of the seventh of the eight base stats in party record 3 at +$1C; Compassion (愛). No indexed stat book trains it. The live status screen reads the mirror at 0x7E01A4. Lands at slot+0xFE in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-3 pass as byte +$06 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E01A4 (record 0/1 differentials); this saved byte lands at slot+0xD1 and is not the display source."
+        "The screen reads the mirror at 0x7E01A4 (record 0/1 differentials); this saved byte lands at slot+0xFE and is not the display source."
       ]
     },
     {
@@ -1323,13 +1335,13 @@
       "width": 1,
       "name": "Party record 3 Charisma (saved copy, 魅)",
       "kind": "stat",
-      "meaning": "Saved copy of the eighth of the eight base stats in party record 3 at +$1D; Charisma (魅). No indexed stat book trains it. The live status screen reads the mirror at 0x7E01A5. Lands at slot+0xD2 in the packed save.",
+      "meaning": "Saved copy of the eighth of the eight base stats in party record 3 at +$1D; Charisma (魅). No indexed stat book trains it. The live status screen reads the mirror at 0x7E01A5. Lands at slot+0xFF in the packed save.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Read live in the 2026-12-12 record-3 pass as byte +$07 of the eight-byte saved block; it held 04 and matched the live copy."
       ],
       "notes": [
-        "The screen reads the mirror at 0x7E01A5 (record 0/1 differentials); this saved byte lands at slot+0xD2 and is not the display source."
+        "The screen reads the mirror at 0x7E01A5 (record 0/1 differentials); this saved byte lands at slot+0xFF and is not the display source."
       ]
     },
     {
@@ -1388,6 +1400,114 @@
       ],
       "notes": [
         "Promoted to confirmed on EN-specific evidence; the JP row keeps its own observed status because no reader was located there."
+      ]
+    },
+    {
+      "id": "jewels",
+      "cpuAddress": "0x7E1008",
+      "wramOffset": 4104,
+      "width": 1,
+      "name": "Jewels",
+      "kind": "counter",
+      "transferOf": "db-jp/ram-map.json#jewels",
+      "jpEvidenceStatus": "observed",
+      "meaning": "Jewel count in the global block at $7E:1000-$7E:11FB. The menu displayed Jewels 0 while this byte read 0x00 at Crystal City.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 0x00 at $7E:1008 in EN Crystal City field state with the menu open (frame 17868); the menu showed Jewels 0."
+      ],
+      "notes": [
+        "The save path's final MVN copies the block to slot+0x0800, so this byte is saved at slot+0x0808."
+      ]
+    },
+    {
+      "id": "global_map_id",
+      "cpuAddress": "0x7E1009",
+      "wramOffset": 4105,
+      "width": 1,
+      "name": "Global map id",
+      "kind": "map",
+      "transferOf": "db-jp/ram-map.json#global_map_id",
+      "jpEvidenceStatus": "observed",
+      "meaning": "Map id in the global block. It read 0x12 at Crystal City while $7E:1681 read 0x0F, so it is not the same field as the current map number; the exact semantics are user-reported and not yet differential-tested.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 0x12 at $7E:1009 in EN Crystal City field state with the menu open (frame 17868); $7E:1681 read 0x0F in the same state."
+      ],
+      "notes": [
+        "Reported by the user as Map ID. Distinguish it from map_number at $7E:1681 until a map transition differential is run."
+      ]
+    },
+    {
+      "id": "global_unknown_100a",
+      "cpuAddress": "0x7E100A",
+      "wramOffset": 4106,
+      "width": 1,
+      "name": "Unassigned global byte at $7E:100A",
+      "kind": "unknown",
+      "transferOf": "db-jp/ram-map.json#global_unknown_100a",
+      "jpEvidenceStatus": "observed",
+      "meaning": "Unassigned byte in the global block. It read 0x06 at Crystal City; no meaning is assigned.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 0x06 at $7E:100A in EN Crystal City field state with the menu open (frame 17868)."
+      ],
+      "notes": [
+        "Explicitly open; a value change across maps or a read breakpoint is needed."
+      ]
+    },
+    {
+      "id": "global_coord_y",
+      "cpuAddress": "0x7E100B",
+      "wramOffset": 4107,
+      "width": 1,
+      "name": "Global map coordinate Y (up/down)",
+      "kind": "map",
+      "transferOf": "db-jp/ram-map.json#global_coord_y",
+      "jpEvidenceStatus": "observed",
+      "meaning": "Up/down map coordinate in the global block. It read 0x40 at Crystal City; the interpretation is user-reported and has not been correlated with the visible position.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 0x40 at $7E:100B in EN Crystal City field state with the menu open (frame 17868)."
+      ],
+      "notes": [
+        "Needs a position differential before promotion to confirmed."
+      ]
+    },
+    {
+      "id": "global_coord_x",
+      "cpuAddress": "0x7E100C",
+      "wramOffset": 4108,
+      "width": 1,
+      "name": "Global map coordinate X (left/right)",
+      "kind": "map",
+      "transferOf": "db-jp/ram-map.json#global_coord_x",
+      "jpEvidenceStatus": "observed",
+      "meaning": "Left/right map coordinate in the global block. It read 0x34 at Crystal City; the interpretation is user-reported and has not been correlated with the visible position.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 0x34 at $7E:100C in EN Crystal City field state with the menu open (frame 17868)."
+      ],
+      "notes": [
+        "Needs a position differential before promotion to confirmed."
+      ]
+    },
+    {
+      "id": "global_unknown_100d",
+      "cpuAddress": "0x7E100D",
+      "wramOffset": 4109,
+      "width": 1,
+      "name": "Unassigned global byte at $7E:100D",
+      "kind": "unknown",
+      "transferOf": "db-jp/ram-map.json#global_unknown_100d",
+      "jpEvidenceStatus": "observed",
+      "meaning": "Unassigned byte in the global block. It read 0x00 at Crystal City; no meaning is assigned.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 0x00 at $7E:100D in EN Crystal City field state with the menu open (frame 17868)."
+      ],
+      "notes": [
+        "Explicitly open; a value change across maps or a read breakpoint is needed."
       ]
     },
     {
@@ -1719,11 +1839,6 @@
       "evidence": "Inherited from the JP map. No absolute or long reference to $1006 exists in either target; the only JP hits are SPC700 data in bank 4. A runtime read breakpoint is required."
     },
     {
-      "id": "weapon_slot_persistence",
-      "question": "Where do the eight +$53 weapon slots persist, given that the per-record save repack stops at +$46?",
-      "evidence": "Inherited from the JP map. The +$53 block holds weapon ids (04 00 Iron Sword, 08 00 Axe in the live EN state), not the item inventory, which is at $101D-$1098 and is saved whole at slot+0x081D. The per-record spans stop at +$46, and a search of the $1000-$11FB block does not find 04 00 08 00."
-    },
-    {
       "id": "event_rank_consumer",
       "question": "What does $B88E do with X = the event rank, and what does the second copy reach through $B8C0?",
       "evidence": "Inherited from the JP map. Both readers load the rank word into X immediately before the call; the callee has not been analysed."
@@ -1731,7 +1846,7 @@
     {
       "id": "element_level_layout",
       "question": "Which offsets hold the seven elemental levels that sit around the water byte at record +$31?",
-      "evidence": "Inherited from the JP map. Two EN states read zero across +$26..+$38 for every record; the only static access to +$30/+$31 with a constant offset is the record shuffle at $B1:F4D9 and $B1:F5AF."
+      "evidence": "Inherited from the JP map. Two EN states read zero across +$26..+$38 for every record; the only static access to +$30/+$31 with a constant offset is the record shuffle at $B1:F4D9 and $B1:F5AF. The party-record save helper at $00:8702 transposes only even offsets from +$26..+$42, so +$31 is not written by that path; its persistence is untested."
     },
     {
       "id": "spell_learned_bits",

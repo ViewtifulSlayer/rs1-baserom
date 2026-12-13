@@ -186,12 +186,12 @@ Current state (2026-12-13): JP declares 12 regions (6 mapped, 6 partial code) in
 partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region partition. Mapped bytes are 12,304
 (1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
 sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
-region kind and the rest is unmapped bank debt. JP holds 93 RAM entries of which 15 are confirmed
-and 5 are mapping debt (`gold_reader`, `weapon_slot_persistence`, `event_rank_consumer`,
+region kind and the rest is unmapped bank debt. JP holds 99 RAM entries of which 16 are confirmed
+and 4 are mapping debt (`gold_reader`, `event_rank_consumer`,
 `element_level_layout`, `spell_learned_bits`), 5 confirmed tables and 832 routines (822 confirmed,
 1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
-data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 93 RAM entries
-of which 11 are confirmed (gold by the EN endgame save, the rest observed or reported, some as transfers), the same 5 located
+data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 99 RAM entries
+of which 12 are confirmed (gold by the EN endgame save, the rest observed or reported, some as transfers), the same 5 located
 tables and a 354-routine code index (353 confirmed, 637 call sites, 0 unresolved) transferred from
 JP for the byte-identical banks (2, 4, 9, 18), with partial rows for banks 0 and 3 carrying the
 five byte-identical targets that close the three external calls. The EN town-block family is
@@ -733,7 +733,7 @@ at Strength 5 while `$7E:001E` (live) 5 -> 9 changed it to 9, and `$7E:0025` 4 -
 only Charisma. Record 0's block is therefore `$7E:0016..$1D` saved and `$7E:001E..$25` live.
 Records 2 and 3 read the same layout in the same state: saved and live copies both hold `04`
 across the eight stats, and the Soldier 1 and Soldier 2 status screens show all 4s. The
-`+$16..+$1D` block is the saved copy and packs to `slot+0x51..+0x58`. The
+`+$16..+$1D` block is the saved copy and packs to `slot+0x60..0x67` on the 0x4C stride. The
 `0x0706 -> 0x0707` change is Strength 6 -> 7; the same
 dump also moved `+$04` (Intelligence) and the mirror at `+$08`, so it is stat growth, not a
 counter increment. The write trace below still proves the byte is written at battle end; it
@@ -985,7 +985,7 @@ source second, so `54 70 00` is `MVN $70,$00` (work RAM into SRAM). The mirror r
 `$70:09FC,X` with the checksum from `$00:8866` and `$70:09FE,X` with `$CDCD`, which fixes
 the direction beyond doubt.
 
-Per record, three spans are copied out of a `0x80`-stride source record:
+Per record, the save routine packs the following ranges out of a `0x80`-stride source record:
 
 | Span | Source | Bytes | Packed destination |
 |---|---|---|---|
@@ -993,29 +993,42 @@ Per record, three spans are copied out of a `0x80`-stride source record:
 | gap | `+0x08..+0x09` | 2 | zero-filled, never saved |
 | 2 | `+0x0A..+0x1D` | 20 | `+0x08..+0x1B` |
 | gap | `+0x1E..+0x25` | 8 | zero-filled, never saved |
-| 3 | `+0x26..+0x46` | 33 | `+0x1C..+0x3C` |
+| 3 (transposed) | `+0x26..+0x42`, even offsets in three 5-byte groups | 15 | `+0x1C..+0x2A` |
+| 4 (tail) | `+0x44..+0x64` | 33 | `+0x2B..+0x4B` |
+
+Span 4 is a 33-byte tail, and the eight weapon slots at `+$53..+$62` are inside it at
+`slot+0x3A..0x49`. The earlier 61-byte model stopped at `slot+0x3C` and missed the tail; the
+2026-12-13 save/reload differential wrote `2A 09 2B 07` to `$7E:0053`, saved, and read it
+at `slot+0x3A`, which proves the tail and the 0x4C-byte packed record.
 
 Loop 1 runs 7 records from `$0000` (`LDX #$0000`, counter `#$0006`). Loop 2 runs 24 records
-from `$030A` at the same stride, copying only spans 2 and 3. Both loops call `$8702`
-between spans; that address is a bare `RTS`, so it copies nothing.
+from `$030A` at the same source stride, copying span 2, the `$8702` transpose and the
+33-byte tail, but not the name span. Both loops call `$8702` between spans. It is not a
+no-op: the routine transposes three 5-byte groups at `+$26`/`+$30`/`+$3A` into 15 packed
+bytes, and `$874D` reverses that on load. Those 15 bytes land at `+0x1C..+0x2A`; the 33-byte
+tail copy begins at `+$44` and lands at `+0x2B..+0x4B`. Both destination ranges are literal.
+A dedicated audit of the odd bytes (`+$31`, the mask high bytes) is still owed.
 
-Loop 1's seventh record (`$0300`) and loop 2's first (`$030A`) overlap, so the 20- and
-33-byte spans of `$030A` are packed twice. That is what the code does, not a transcription
-slip.
+Loop 1's seventh record (`$0300`) and loop 2's first (`$030A`) overlap across the whole
+packed body: loop 2 starts at the span-2 boundary and packs the same span 2, transpose and
+tail again. That is what the code does, not a transcription slip.
 
-So each record occupies 61 packed bytes (`8 + 20 + 33`). Total written: `7*61 + 24*53` =
-1699 bytes, covering `slot+0x0000..0x06A2`. A final `MVN` copies 508 bytes from
+The seven party records occupy 0x4C packed bytes each (`8 + 20 + 15 + 33`), which the saved
+slot confirms: record 0's weapon block sits at `slot+0x3A..0x49` and record 1's name begins
+at `slot+0x0A4C`. A final `MVN` copies 508 bytes from
 `$1000..$11FB` to `slot+0x0800`, and the checksum plus `$CDCD` marker go to `slot+0x09FC`
-and `slot+0x09FE`. `slot+0x06A3..0x07FF` stays zero.
+and `slot+0x09FE`.
 
 **The record-1 stat block is inside a saved span.** `$7E:0096` is record 1 (`$80` base) at
-`+0x16`, the first of the eight stats `+0x16..+0x1D`, inside span 2 (`+0x0A..+0x1D`), which
-packs to `slot+0x51..+0x58`. Record 0's block at `$7E:0016..$1D` is the same span 2 at the
+`+0x16`, the first of the eight stats `+0x16..+0x1D`, inside span 2 (`+0x0A..+0x1D`). With
+the corrected 0x4C packed stride, record 1's block packs to `slot+0x60..0x67`. Record 0's
+block at `$7E:0016..$1D` is the same span 2 at the
 start of the slot, so it lands at `slot+0x14..0x1B`. Records 2 and 3 follow at
-`slot+0x8E..0x95` and `slot+0xCB..0xD2`. The status screen reads the live copy at `+$1E..+$25`; this
-saved block is what the save packs. The same arithmetic maps roster HP `$7E:008E` (`+0x0E`)
-to `slot+0x0C` and max HP (`+0x10`) to `slot+0x0E`; an independent JP save dump reads
-`32 00` at both of those offsets, which is what validates the packing model.
+`slot+0xAC..0xB3` and `slot+0xF8..0xFF`. The status screen reads the live copy at `+$1E..+$25`; this
+saved block is what the save packs. The same arithmetic maps record 0's HP `$7E:000E`
+(`+0x0E`) to `slot+0x0C` and max HP `$7E:0010` (`+0x10`) to `slot+0x0E`; an independent JP
+save dump reads `32 00` at both of those offsets. Record 1's HP `$7E:008E` maps to
+`slot+0x58` and its max HP to `slot+0x5A`.
 
 Consequence for 5.11: stat growth is durable, but only through an explicit save. Nothing
 writes SRAM at battle end, so the gain stays in WRAM until the player saves, and a
@@ -2094,9 +2107,10 @@ looks compacted because it skips empty slots when drawing. The final `MVN` at `$
 copies `$1000-$11FB` whole, so the block is saved at slot+0x081D. The EN state
 `artifacts/rs1-en-saved-slot2-20261208.mss` read `40 03` (Balm x3) at slot 1 and `FF` through
 slot 62, and SRAM slots 0 and 1 hold `40 03` at slot+0x081D. The `+$53` pairs are weapon slots,
-not the inventory: the same state read `04 00` (Iron Sword) and `08 00` (Axe) there. Because
-the record repack stops at `+$46`, where those weapon slots persist is still open
-(`weapon_slot_persistence`); the item inventory question is closed.
+not the inventory: the same state read `04 00` (Iron Sword) and `08 00` (Axe) there. The
+2026-12-13 save/reload differential packs them at slot+0x3A..0x49 inside the 33-byte tail
+and restores them on load, so `weapon_slot_persistence` is closed; the item inventory question
+is also closed.
 
 Bank 4 is not part of the money path. Its 32 KiB is byte-identical in JP and EN, and only
 `$8000-$8602` is 65816 code (the field CDL marks executed code only in `$800D-$857B`): the
@@ -2127,14 +2141,15 @@ in four consecutive records, so the block belongs to the record and not to the g
 Records 4 and 5 would put it at `$0253` and `$02D3`, which follows from the stride and has not
 been read.
 
-The split between saved and unsaved fields is the useful part. `+$31` sits inside span 3
-(`+$26..+$46`) and is packed with the record - `slot+0x27` for record 0 and `slot+0x64` for
-record 1, on the same arithmetic that puts the record-1 stat block at `slot+0x51`. `+$53` sits
-past the end of every span, so the weapon slots are not in the per-record save at all. The
-62-slot inventory is separate and is saved whole. Whether the eight weapon slots are rebuilt
-at load or stored elsewhere is the `weapon_slot_persistence` question; the old
-`item_slot_durability` question was based on treating `+$53` as the item inventory and is
-closed.
+The split between saved and unsaved fields is the useful part. The stat block at `+$16..+$1D`
+is in span 2 and packs to `slot+0x14..0x1B` for record 0 and `slot+0x60..0x67` for record 1.
+`+$53..+$62` is restored on load and is empirically confirmed at `slot+0x3A..0x49`; the save
+routine copies a 33-byte tail from `+$44`, so the weapon block is inside that tail. The 62-slot
+inventory is separate and is saved whole. `weapon_slot_persistence` is closed by the
+differential in 5.21; the old `item_slot_durability` question was based on treating `+$53` as
+the item inventory and is closed. The earlier claim that `+$31` packs to `slot+0x27` is
+withdrawn: `$8702` transposes only even offsets from `+$26..+$42`, so `+$31` is not in that
+block. Whether the water level persists by another path is now part of `element_level_layout`.
 
 The water byte's gate is separate from the byte. `$00B1` keeps its value while the spell is
 unknown and the menu simply does not draw it. The mask block is observed live at record
@@ -2398,8 +2413,8 @@ descriptor buffer read back as blank OAM entries (`00 F0 00 00`). The row is
 reported from Tiger's Nest page 28. The earlier direct write to `$7E:000C` was the
 party-record copy and did not reach this one, so it was not a test of the HUD path.
 
-Both maps now hold 93 RAM entries: JP 15 confirmed and EN 11 confirmed, with the same
-five mapping-debt questions. The new rows add no debt; the open work is the `+$15` role
+Both maps now hold 99 RAM entries: JP 16 confirmed and EN 12 confirmed, with the same
+four mapping-debt questions. The new rows add no debt; the open work is the `+$15` role
 and a visible one-bit icon test, not a missing reader.
 
 ### 5.20 The 62-slot party inventory and the corrected formation bytes
@@ -2418,10 +2433,10 @@ the live block read `40 03` at slot 1 and `FF` through slot 62; SRAM slots 0 and
 durable and read by the menu, which closes `item_slot_durability`.
 
 **What `+$53` is.** The eight pairs at record `+$53..+$62` are weapon slots, not the item
-inventory: the same state read `04 00` (Iron Sword) and `08 00` (Axe) there. The record
-repack stops at `+$46`, so those slots are outside every saved span; where they persist is
-the narrower `weapon_slot_persistence` question. The earlier debt treated `+$53` as the item
-block, which is why the inventory looked unsaved.
+inventory: the same state read `04 00` (Iron Sword) and `08 00` (Axe) there. They are a
+fourth per-record save span: `+$53..+$62` packs to `slot+0x3A..0x49` and is restored on load.
+The earlier debt treated `+$53` as the item block, which is why the inventory looked unsaved;
+`weapon_slot_persistence` is now closed by the save/reload differential in 5.21.
 
 **Formation bytes.** `$7E:1687-$7E:168C` are the six party members' pending 3x3 formation
 cells: `0x50-0x58` (80-88 decimal) select cells 1-9. The range is 80-88, not 80-85, and the
@@ -2429,6 +2444,27 @@ byte holds the new placement rather than the current position. The EN save state
 `00 00 00 00 00 00` (no pending move); the user's differential tests produced the full
 0x50-0x58 range. Both maps record the six bytes as `party_placement_member_1` through
 `party_placement_member_6`.
+
+### 5.21 Weapon-slot persistence and the global byte block
+
+**Weapon slots.** The eight two-byte weapon slots at party-record `+$53..+$62` are saved in the
+per-record save image at `slot+0x3A..0x49`. The test wrote `2A 09 2B 07` plus twelve `FF`
+bytes into `$7E:0053..$7E:0062` in the EN Crystal City state (Albert/Diana/Soldiers), saved
+to Save 2, and read the identical 16 bytes at `$70:0A3A..$70:0A49`. A power cycle and Load
+restored `2A 09 2B 07 FF x12` at `$7E:0053`. The save path is `SaveSlot_Write` at `$00:8654`:
+its 33-byte tail copy at `$86A5` starts at `+$44`, so the weapon block at `+$53..+$62` lands
+at `slot+0x3A..0x49`. The load path is the checksum/validate routine at `$00:8797`, reached
+through the `$8987` thunk. `$00:8804` is the `PLB` after the tail `MVN`, not a copy entry.
+The packed record is `0x4C` bytes; record 1's name begins at `slot+0x0A4C` and its weapon
+block at `slot+0x0A86` begins `04 02`, matching live `+$D3/+$D4`. This closes
+`weapon_slot_persistence` and corrects 5.13's earlier 61-byte model.
+
+**Global block.** `$7E:1006-$7E:100D` read `C8 00 00 12 06 40 34 00` at Crystal City with
+the menu open (gold 200, jewels 0). The maps record `$1006-$1007` as the existing little-endian
+gold word, `$1008` as jewels, `$1009` as a map id (0x12 here, distinct from `$1681` = 0x0F),
+`$100A` as an unassigned byte, `$100B/$100C` as the up/down and left/right coordinates
+(0x40/0x34), and `$100D` as a second unassigned byte. The coordinate and map-id meanings are
+user-reported and need a position or map-transition differential before promotion.
 
 ## 6. Tier 2: Bugfix
 
