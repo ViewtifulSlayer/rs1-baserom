@@ -10,7 +10,7 @@ Romancing SaGa (Super Famicom) base-ROM workspace: a five-tier extraction, rebui
 - No runtime dependencies. Node 20 or newer.
 - ROM images are never committed, downloaded or redistributed.
 
-The full procedure is in [RUNBOOK.md](RUNBOOK.md).
+The full procedure is in [RUNBOOK.md](RUNBOOK.md). A human-readable overview, generated from the same maps, lives in [`docs/`](docs/); enable GitHub Pages from `/docs` on `main` to publish it at [viewtifulslayer.github.io/rs1-baserom](https://viewtifulslayer.github.io/rs1-baserom/).
 
 ## Status
 
@@ -30,7 +30,7 @@ No B-side protagonist ID has been assigned. The confirmed 60-slot table has no f
 
 ## Progress
 
-Tiers 2-5 have contracts but no implementation, so there is no honest single completion percentage. The Tier 1 research surface is tracked as separate axes; each denominator is the full set that axis is drawn from, and a newly discovered bank or address can move a percentage down. The table is generated from the map files by `npm run progress`; `npm run progress:check` fails when it is stale.
+Tiers 2-5 have contracts but no implementation, so there is no honest single completion percentage. The Tier 1 research surface is tracked as separate axes; each denominator is the full set that axis is drawn from, and a newly discovered bank or address can move a percentage down. The table is generated from the map files by `npm run progress`; `npm run progress:check` fails when it is stale. The landing page metrics use the same data (`npm run site`); `npm run site:check` fails when its block is stale.
 
 <!-- progress:start -->
 | Axis | JP | EN | Measured against |
@@ -64,7 +64,7 @@ The Tiger's Nest manifest records only page identity, provenance, hashes and der
 
 ## Continuous integration
 
-`.github/workflows/check.yml` runs the test suite, the data check, the README progress-table check and the Tiger manifest check on pushes to `main` and on pull requests. `.github/workflows/en-dump-guard.yml` runs the EN content dump guard on every push against a synthetic EN ROM fixture, so CI needs no copyrighted ROM; when the guard fails, it uploads the generated dump as the `en-dump-guard-failure` artifact. The same guard also runs against the real EN ROM in `npm test` when `roms/romancing-saga-en.sfc` is present. `.github/workflows/en-dump-guard-self-hosted.yml` is the optional real-ROM counterpart. It runs only on manual dispatch (`workflow_dispatch`), on a runner labeled `rs1-rom`, and reads the ROM from `RS1_ROM_EN_PATH`; on failure it uploads `artifacts/dump` as `en-dump-guard-failure-self-hosted`. Keep that path outside the checkout so `actions/checkout` cannot delete it. Dispatch it only while that runner is online; a missing runner leaves the job queued. It is not triggered by pushes, so an offline runner cannot add a skipped check to ordinary builds. The former `ENABLE_SELF_HOSTED_ROM_GUARD` variable is no longer read.
+`.github/workflows/check.yml` runs the test suite, the data check, the README progress-table check, the landing-page metrics check and the Tiger manifest check on pushes to `main` and on pull requests. `.github/workflows/en-dump-guard.yml` runs the EN content dump guard on every push against a synthetic EN ROM fixture, so CI needs no copyrighted ROM; when the guard fails, it uploads the generated dump as the `en-dump-guard-failure` artifact. The same guard also runs against the real EN ROM in `npm test` when `roms/romancing-saga-en.sfc` is present. `.github/workflows/en-dump-guard-self-hosted.yml` is the optional real-ROM counterpart. It runs only on manual dispatch (`workflow_dispatch`), on a runner labeled `rs1-rom`, and reads the ROM from `RS1_ROM_EN_PATH`; on failure it uploads `artifacts/dump` as `en-dump-guard-failure-self-hosted`. Keep that path outside the checkout so `actions/checkout` cannot delete it. Dispatch it only while that runner is online; a missing runner leaves the job queued. It is not triggered by pushes, so an offline runner cannot add a skipped check to ordinary builds. The former `ENABLE_SELF_HOSTED_ROM_GUARD` variable is no longer read.
 
 ## Quick start
 
@@ -117,6 +117,7 @@ npm test
 | `index:tigers` | Build the 98-page factual manifest (no article text, headings or local paths) |
 | `inventory` | Summarize the patch and claim inventory |
 | `progress` | Regenerate the progress table in `README.md`; `--check` verifies it is current |
+| `site` | Regenerate the landing page metrics in `docs/index.html`; `--check` verifies it is current |
 | `gate tier1` | Run the Tier 1 acceptance gate |
 | `check` | Validate schemas, modules, presets, regions, seed data and inventory |
 
@@ -130,6 +131,7 @@ db-jp/          JP config, region map, RAM map, tables, code index, character lo
 db-en/          EN config, region map, RAM map, tables, code index, character locator, text map
 modules/        one contract per module; no module is implemented yet
 references/     Tiger manifest, patch inventory, Fated behavior log, offset leads
+docs/           static GitHub Pages landing page with a generated metrics block
 src/lib/        ROM, region, module, pipeline, character, Tiger logic
 src/commands/   CLI command handlers
 src/tests/      synthetic-ROM tests

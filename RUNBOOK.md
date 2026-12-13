@@ -2291,6 +2291,35 @@ allowed the change). The reader and handlers are shared across records, so the o
 the behaviour without their own combined-value run. The map rows are `party_record0_sex_hand`
 through `party_record3_sex_hand`; the `codeRefs` on each name the handler addresses above.
 
+### 5.17 Landing page and generated metrics (non-gating)
+
+`docs/index.html` is the GitHub Pages landing page. It is a static, self-contained file:
+inline CSS and one small copy-to-clipboard script, no external fonts, CDNs or analytics.
+It is not part of the Tier 1 gate and does not read a ROM.
+
+The metrics block between `<!-- site-metrics:start -->` and
+`<!-- site-metrics:end -->` is generated, not hand-written:
+
+```bash
+npm run site          # rewrite the block from db-jp/ and db-en/
+npm run site:check    # fail when the block is stale
+```
+
+`site` reuses `collectProgress()` from `src/commands/progress.mjs`, so the page and the
+README table are driven by one data source. `.github/workflows/check.yml` runs
+`npm run site:check`. The block has no timestamp; a change to any input produces a
+deterministic diff.
+
+The page is served from a project subpath (`/rs1-baserom/`), so internal links are
+relative and README, RUNBOOK and NOTICE links use absolute GitHub blob URLs.
+`docs/sitemap.xml` records the canonical URL; update it if the Pages URL changes.
+`docs/.nojekyll` disables Jekyll processing.
+
+Publishing: repository Settings -> Pages -> Deploy from a branch -> `main` / `/docs`.
+The page must not host ROM images, extracted graphics, scripts, third-party patches or
+Tiger's Nest article text, tables, images or Japanese page titles. Its footer mirrors
+`NOTICE.md` and points removal requests at the issue tracker.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition
@@ -2607,6 +2636,7 @@ Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, 
 | `index:tigers` | No | `references/tigers/index.json` |
 | `inventory` | No | Nothing |
 | `progress` | No | `README.md` (with `--write`) |
+| `site` | No | `docs/index.html` (with `--write`) |
 | `gate tier1` | Yes | `artifacts/gate-tier1.json` |
 | `check` | No | `artifacts/check.json` |
 | `ghidra:bank` | Yes | `artifacts/ghidra/` |

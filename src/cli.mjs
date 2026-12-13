@@ -13,6 +13,7 @@ import { runText } from './commands/text.mjs';
 import { runTigers } from './commands/tigers.mjs';
 import { runInventory } from './commands/inventory.mjs';
 import { runProgress } from './commands/progress.mjs';
+import { runSite } from './commands/site.mjs';
 import { runGate } from './commands/gate.mjs';
 import { runCheck } from './commands/check.mjs';
 import { fail, heading } from './lib/report.mjs';
@@ -38,6 +39,7 @@ Commands:
   index:tigers         Index all 98 Tiger's Nest pages
   inventory            Summarize the patch/claim inventory
   progress             Print the README progress table; --write updates README.md
+  site                 Print the docs/index.html metrics block; --write updates it
   gate tier1           Run the Tier 1 acceptance gate
   check                Validate all project data without a ROM
   help                 Show this text
@@ -47,7 +49,7 @@ Targets:
 
 Options:
   --rom=<path>         Override the ROM path for any ROM-reading command
-  --out=<path>         Output path for extract/rebuild/build/verify
+  --out=<path>         Output path for extract/rebuild/build/verify/site
   --in=<path>          Extraction directory for rebuild/verify
   --preset=<name>      vanilla, fixes, qol, restoration, fated-parity, expansion, mastered
   --dry-run            Plan a build without reading or writing a ROM
@@ -121,6 +123,16 @@ async function main() {
       return;
     }
     finish(runProgress(flags, readme === undefined ? undefined : String(readme)));
+    return;
+  }
+  if (command === 'site') {
+    const out = flags.out;
+    if (out === true || (out !== undefined && String(out).trim() === '')) {
+      fail('--out needs a path: --out=<path>.');
+      finish({ ok: false });
+      return;
+    }
+    finish(runSite(flags, out === undefined ? undefined : String(out)));
     return;
   }
   if (command === 'parity') {

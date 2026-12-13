@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Romancing SaGa (SFC) Baserom &mdash; Extraction, Rebuild &amp; Restoration Toolchain</title>
+<meta name="description" content="A reproducible Romancing SaGa (SFC) baserom: byte-identical extraction and rebuild, confirmed data tables, and a five-tier restoration plan. No ROMs included.">
+<link rel="canonical" href="https://viewtifulslayer.github.io/rs1-baserom/">
+<meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f2e8" media="(prefers-color-scheme: light)">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://viewtifulslayer.github.io/rs1-baserom/">
+<meta property="og:title" content="Romancing SaGa (SFC) Baserom">
+<meta property="og:description" content="Byte-identical extraction and rebuild, a confirmed data map, and a five-tier restoration plan. No ROMs included.">
+<meta property="og:site_name" content="RS1 Baserom">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Romancing SaGa (SFC) Baserom">
+<meta name="twitter:description" content="Byte-identical extraction and rebuild, a confirmed data map, and a five-tier restoration plan. No ROMs included.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0f14'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='22' fill='%23d9b45f' text-anchor='middle'%3ERS1%3C/text%3E%3C/svg%3E">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "RS1 Baserom",
+  "description": "A reproducible Romancing SaGa (SFC) baserom: byte-identical extraction and rebuild, confirmed data tables, and a five-tier restoration plan.",
+  "codeRepository": "https://github.com/ViewtifulSlayer/rs1-baserom",
+  "programmingLanguage": "JavaScript",
+  "runtimePlatform": "Node.js 20+"
+}
+</script>
+<style>
+:root {
+  --bg: #0b0f14;
+  --surface: #101821;
+  --surface-2: #15212c;
+  --border: #243444;
+  --text: #e9eff5;
+  --muted: #9fb2c2;
+  --faint: #6f8494;
+  --gold: #d9b45f;
+  --gold-soft: rgba(217, 180, 95, 0.12);
+  --teal: #7fd1c4;
+  --teal-soft: rgba(127, 209, 196, 0.12);
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+  --radius: 0.6rem;
+  --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --serif: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f2e8;
+    --surface: #fffdf7;
+    --surface-2: #f0e9db;
+    --border: #d9d0bd;
+    --text: #1b2430;
+    --muted: #586879;
+    --faint: #7b8793;
+    --gold: #8a5a12;
+    --gold-soft: rgba(138, 90, 18, 0.10);
+    --teal: #0f6b63;
+    --teal-soft: rgba(15, 107, 99, 0.09);
+    --shadow: 0 18px 50px rgba(58, 45, 20, 0.10);
+    color-scheme: light;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1100px 560px at 82% -8%, var(--gold-soft), transparent 62%),
+    radial-gradient(900px 520px at -5% 8%, var(--teal-soft), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--gold); color: var(--bg); }
+a { color: var(--gold); text-underline-offset: 0.18em; }
+a:hover { color: var(--teal); }
+:not(pre) > code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 0.25em;
+  padding: 0.08em 0.3em;
+}
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--gold);
+  color: var(--bg);
+  padding: 0.6rem 0.8rem;
+  font-weight: 700;
+}
+.skip:focus { left: 1rem; top: 1rem; }
+.wrap { width: min(1120px, calc(100% - 2.5rem)); margin-inline: auto; }
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--text);
+  white-space: nowrap;
+}
+.brand:hover { color: var(--text); }
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: var(--surface);
+  color: var(--gold);
+  font-size: 0.62rem;
+}
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.site-nav a { color: var(--muted); text-decoration: none; }
+.site-nav a:hover { color: var(--text); }
+.site-nav .nav-github {
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.32rem 0.62rem;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+}
+.site-nav .nav-github:hover { border-color: var(--gold); color: var(--gold); }
+.hero { padding: clamp(3rem, 8vw, 6rem) 0 clamp(2.4rem, 6vw, 4.2rem); }
+.eyebrow {
+  margin: 0 0 1.1rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.hero h1 {
+  margin: 0;
+  max-width: 16ch;
+  font-family: var(--serif);
+  font-size: clamp(2.4rem, 6.6vw, 4.8rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.hero h1 em { font-style: italic; color: var(--gold); }
+.lede {
+  max-width: 64ch;
+  margin: 1.4rem 0 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.6vw, 1.12rem);
+  line-height: 1.65;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.8rem; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.72rem 1.05rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  font-size: 0.92rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--gold); border-color: var(--gold); color: var(--bg); }
+.btn-primary:hover { background: var(--teal); border-color: var(--teal); color: var(--bg); }
+.btn-secondary { background: var(--surface); color: var(--text); }
+.btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 1.6rem 0 0; padding: 0; list-style: none; }
+.chip {
+  padding: 0.34rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+.chip strong { color: var(--text); font-weight: 600; }
+.hero-note { max-width: 64ch; margin: 1.2rem 0 0; color: var(--faint); font-size: 0.82rem; }
+.section { padding: clamp(2.6rem, 6vw, 4.2rem) 0; border-top: 1px solid var(--border); }
+.section-head { display: grid; gap: 0.5rem; margin-bottom: 1.6rem; }
+.section-head .eyebrow { margin: 0; }
+.section h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.section-intro { max-width: 72ch; margin: 0; color: var(--muted); line-height: 1.65; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.card {
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: border-color 0.15s ease;
+}
+.card:hover { border-color: var(--gold); }
+.card-kicker {
+  margin: 0 0 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.63rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.card h3 { margin: 0 0 0.5rem; font-size: 1rem; line-height: 1.3; }
+.card p { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.6; }
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.8rem; }
+.metric {
+  padding: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.metric h3 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.metric-values { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 0.7rem 0 0.55rem; }
+.metric-values div { display: grid; gap: 0.05rem; }
+.metric-values dt {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  color: var(--faint);
+}
+.metric-values dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--text);
+}
+.metric-note { margin: 0; color: var(--faint); font-size: 0.76rem; line-height: 1.5; }
+.bank-chart {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.bank-row {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.35rem 0;
+  border-top: 1px dashed var(--border);
+}
+.bank-row:first-child { border-top: 0; }
+.bank-name { font-family: var(--mono); font-size: 0.74rem; color: var(--gold); }
+.bank-lines { display: grid; gap: 0.2rem; }
+.bank-line {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) 4.2rem;
+  gap: 0.5rem;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+}
+.bank-tag { color: var(--faint); font-size: 0.6rem; letter-spacing: 0.1em; }
+.bar { color: var(--teal); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; }
+.bank-pct { text-align: right; color: var(--muted); }
+.bank-empty .bank-pct { color: var(--faint); }
+.fineprint { max-width: 82ch; margin: 0.9rem 0 0; color: var(--faint); font-size: 0.75rem; line-height: 1.6; }
+.tiers { display: grid; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+.tier {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: start;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.tier.is-passing {
+  border-color: var(--gold);
+  background: linear-gradient(90deg, var(--gold-soft), var(--surface) 55%);
+}
+.tier-num { padding-top: 0.15rem; font-family: var(--mono); font-size: 0.8rem; color: var(--faint); }
+.tier-body h3 { margin: 0 0 0.3rem; font-size: 1rem; }
+.tier-body p { max-width: 78ch; margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.55; }
+.badge {
+  padding: 0.28rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.badge-pass { background: var(--gold); border-color: var(--gold); color: var(--bg); font-weight: 700; }
+.badge-contract { color: var(--faint); }
+.tier-note { margin: 1rem 0 0; color: var(--faint); font-size: 0.78rem; line-height: 1.6; }
+.terminal {
+  position: relative;
+  margin-top: 1.2rem;
+  overflow: hidden;
+  border: 1px solid #1d2b38;
+  border-radius: var(--radius);
+  background: #070b10;
+  box-shadow: var(--shadow);
+}
+.terminal-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  background: #0c131a;
+  border-bottom: 1px solid #1d2b38;
+}
+.terminal-dots { display: flex; gap: 0.3rem; }
+.terminal-dots span { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #314456; }
+.terminal-title { margin-left: 0.3rem; font-family: var(--mono); font-size: 0.64rem; color: #7f95a8; }
+.copy {
+  margin-left: auto;
+  padding: 0.22rem 0.5rem;
+  border: 1px solid #2a3b4b;
+  border-radius: 0.3rem;
+  background: #101a23;
+  color: #b9c9d7;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  cursor: pointer;
+}
+.copy:hover { border-color: var(--gold); color: #fff; }
+.terminal pre {
+  margin: 0;
+  padding: 1rem 1.1rem 1.15rem;
+  overflow-x: auto;
+  color: #d8e4ee;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  line-height: 1.75;
+}
+.terminal code { font: inherit; }
+.prompt { color: var(--teal); }
+.comment { color: #6f8494; }
+.cmd { color: #f0f5f9; }
+.targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.targets li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: var(--surface);
+}
+.targets code { font-family: var(--mono); font-size: 0.72rem; color: var(--gold); }
+.targets span { color: var(--muted); font-size: 0.82rem; line-height: 1.5; }
+.links { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.8rem; }
+.link-card {
+  display: grid;
+  gap: 0.3rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.link-card:hover { border-color: var(--gold); transform: translateY(-1px); color: var(--text); }
+.link-card h3 { margin: 0; font-size: 0.95rem; }
+.link-card p { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+.link-card .arrow { color: var(--gold); font-family: var(--mono); font-size: 0.72rem; }
+.site-footer { padding: 2rem 0 3rem; border-top: 1px solid var(--border); }
+.footer-inner { display: grid; gap: 1rem; }
+.footer-text { max-width: 88ch; margin: 0; color: var(--faint); font-size: 0.75rem; line-height: 1.65; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.8rem; }
+.footer-meta { display: flex; flex-wrap: wrap; gap: 0.8rem; font-family: var(--mono); font-size: 0.64rem; color: var(--faint); }
+@media (max-width: 760px) {
+  .wrap { width: calc(100% - 1.5rem); }
+  .site-header { position: static; }
+  .header-inner { align-items: flex-start; flex-direction: column; }
+  .site-nav { width: 100%; flex-wrap: wrap; row-gap: 0.45rem; }
+  .hero h1 { max-width: none; }
+  .actions .btn { flex: 1 1 auto; justify-content: center; }
+  .tier { grid-template-columns: 2.2rem minmax(0, 1fr); }
+  .tier .badge { grid-column: 2; justify-self: start; }
+  .bank-line { grid-template-columns: 2rem minmax(0, 1fr) 3.6rem; font-size: 0.62rem; }
+  .bank-chart { padding: 0.8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@media print {
+  .site-header, .copy, .skip, .actions { display: none; }
+  body { background: #fff; color: #000; }
+  .card, .metric, .tier, .terminal, .link-card, .targets li { break-inside: avoid; }
+}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top"><span class="brand-mark">RS1</span><span>Baserom</span></a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#status">Status</a>
+      <a href="#map-depth">Map depth</a>
+      <a href="#tiers">Tiers</a>
+      <a href="#verify">Verify</a>
+      <a href="#targets">Open targets</a>
+      <a class="nav-github" href="https://github.com/ViewtifulSlayer/rs1-baserom">GitHub &nearr;</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Super Famicom &middot; 1992 &middot; Research workspace</p>
+      <h1>A reproducible baserom for <em>Romancing SaGa</em></h1>
+      <p class="lede">Byte-identical extraction and rebuild, a confirmed data map, and a five-tier path from foundation to restoration. Japanese v1.1 and the English DDSTranslation v1.2 are extracted independently; neither is a byte source for the other.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/ViewtifulSlayer/rs1-baserom">View on GitHub &nearr;</a>
+        <a class="btn btn-secondary" href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/RUNBOOK.md">Read the runbook</a>
+        <a class="btn btn-secondary" href="#verify">Verify it yourself</a>
+      </div>
+      <ul class="chips">
+        <li class="chip">Node 20+</li>
+        <li class="chip">Zero runtime dependencies</li>
+        <li class="chip">No ROMs included</li>
+        <li class="chip"><strong>Tier 1</strong> gate passes locally</li>
+      </ul>
+      <p class="hero-note">Tier 1 is the only implemented tier. Tiers 2&ndash;5 are module contracts, not releases; no gameplay patch ships before the rebuild is byte-perfect and the character table is dumped.</p>
+    </div>
+  </section>
+
+  <section class="section" id="status">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Status</p>
+        <h2>What works today</h2>
+        <p class="section-intro">The foundation is a working toolchain, not a mockup. Each claim below is backed by a command and a generated artifact in the repository.</p>
+      </div>
+      <div class="card-grid">
+        <article class="card">
+          <p class="card-kicker">Rebuild</p>
+          <h3>Byte-identical, or it refuses</h3>
+          <p><code>extract</code> partitions the ROM exactly once. <code>rebuild</code> concatenates the regions and compares the SHA-256; a changed region is a hard failure, not a warning.</p>
+        </article>
+        <article class="card">
+          <p class="card-kicker">Character table</p>
+          <h3>60 slots, confirmed</h3>
+          <p>At <code>0x0F2208</code>, stride 64, <code>layout-v1</code>, HP at <code>+1</code> and confidence 1. Both targets dump all 60 slots, including blank records.</p>
+        </article>
+        <article class="card">
+          <p class="card-kicker">Tables</p>
+          <h3>Five registered per ROM</h3>
+          <p>Character, 192 monster names, a 504-slot item/technique/location table, 65 town blocks and the 42-record country/town-symbol family.</p>
+        </article>
+        <article class="card">
+          <p class="card-kicker">Text</p>
+          <h3>Three families, byte for byte</h3>
+          <p>Monster, item and town families decode, re-encode and round-trip against the source. All six proofs match.</p>
+        </article>
+        <article class="card">
+          <p class="card-kicker">Code index</p>
+          <h3>Closed inside the indexed banks</h3>
+          <p>Every indexed call site resolves inside the inventoried banks. The EN index is a transfer where the banks are byte-identical, not an independent decode.</p>
+        </article>
+        <article class="card">
+          <p class="card-kicker">Gate</p>
+          <h3>Tier 1 is the gate</h3>
+          <p>Preflight, extract, rebuild, verify, character dump, text proofs, Tiger manifest, inventory and check. Passing locally with both ROMs; a missing ROM blocks the gate rather than failing it.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="map-depth">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Map depth</p>
+        <h2>Progress, without the percentage theatre</h2>
+        <p class="section-intro">Spatial coverage is the lagging axis. These numbers are a map-depth gauge, not a completion estimate: a newly discovered bank or address can move its denominator down. The block below is generated from <code>db-jp/</code> and <code>db-en/</code>; the README carries the same table.</p>
+      </div>
+<!-- site-metrics:start -->
+  <div class="metric-grid">
+    <article class="metric">
+      <h3>Indexed routines</h3>
+      <dl class="metric-values">
+        <div><dt>JP</dt><dd>832</dd></div>
+        <div><dt>EN</dt><dd>354</dd></div>
+      </dl>
+      <p class="metric-note">822 JP / 353 EN confirmed; EN banks are transferred where byte-identical.</p>
+    </article>
+    <article class="metric">
+      <h3>Call sites resolved</h3>
+      <dl class="metric-values">
+        <div><dt>JP</dt><dd>100%</dd></div>
+        <div><dt>EN</dt><dd>100%</dd></div>
+      </dl>
+      <p class="metric-note">1,522 JP / 637 EN sites; unresolved: 0 JP / 0 EN.</p>
+    </article>
+    <article class="metric">
+      <h3>RAM map confirmed</h3>
+      <dl class="metric-values">
+        <div><dt>JP</dt><dd>15 / 60</dd></div>
+        <div><dt>EN</dt><dd>11 / 60</dd></div>
+      </dl>
+      <p class="metric-note">5 JP / 5 EN mapping-debt rows remain.</p>
+    </article>
+    <article class="metric">
+      <h3>Registered tables</h3>
+      <dl class="metric-values">
+        <div><dt>JP</dt><dd>5</dd></div>
+        <div><dt>EN</dt><dd>5</dd></div>
+      </dl>
+      <p class="metric-note">Character (60 slots), monster names, item/technique/location, town blocks, country/town symbols.</p>
+    </article>
+    <article class="metric">
+      <h3>Text families round-tripping</h3>
+      <dl class="metric-values">
+        <div><dt>JP</dt><dd>3 / 3</dd></div>
+        <div><dt>EN</dt><dd>3 / 3</dd></div>
+      </dl>
+      <p class="metric-note">Monster, item and town; each proof compares source and encoded hashes.</p>
+    </article>
+    <article class="metric">
+      <h3>ROM bytes named</h3>
+      <dl class="metric-values">
+        <div><dt>JP</dt><dd>12.9%</dd></div>
+        <div><dt>EN</dt><dd>8.8%</dd></div>
+      </dl>
+      <p class="metric-note">Fully mapped: 1.17% JP / 0.96% EN. The rest is bank debt, not a completion estimate.</p>
+    </article>
+  </div>
+  <div class="bank-chart" role="group" aria-label="Per-bank routine-body coverage">
+    <div class="bank-row">
+      <span class="bank-name">0x00</span>
+      <div class="bank-lines">
+        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">██▋░░░░░░░</span><span class="bank-pct">26.6%</span></div>
+        <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">▏░░░░░░░░░</span><span class="bank-pct">0.44%</span></div>
+      </div>
+    </div>
+    <div class="bank-row">
+      <span class="bank-name">0x01</span>
+      <div class="bank-lines">
+        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">████████▌░</span><span class="bank-pct">85.5%</span></div>
+        <div class="bank-line bank-empty"><span class="bank-tag">EN</span><span class="bank-pct">—</span></div>
+      </div>
+    </div>
+    <div class="bank-row">
+      <span class="bank-name">0x02</span>
+      <div class="bank-lines">
+        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">███▉░░░░░░</span><span class="bank-pct">39.2%</span></div>
+        <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">███▉░░░░░░</span><span class="bank-pct">39.2%</span></div>
+      </div>
+    </div>
+    <div class="bank-row">
+      <span class="bank-name">0x03</span>
+      <div class="bank-lines">
+        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">██▏░░░░░░░</span><span class="bank-pct">21.2%</span></div>
+        <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">▏░░░░░░░░░</span><span class="bank-pct">0.01%</span></div>
+      </div>
+    </div>
+    <div class="bank-row">
+      <span class="bank-name">0x04</span>
+      <div class="bank-lines">
+        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">▎░░░░░░░░░</span><span class="bank-pct">2.8%</span></div>
+        <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">▎░░░░░░░░░</span><span class="bank-pct">2.8%</span></div>
+      </div>
+    </div>
+    <div class="bank-row">
+      <span class="bank-name">0x09</span>
+      <div class="bank-lines">
+        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">██▌░░░░░░░</span><span class="bank-pct">24.9%</span></div>
+        <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">██▌░░░░░░░</span><span class="bank-pct">24.9%</span></div>
+      </div>
+    </div>
+  </div>
+<!-- site-metrics:end -->
+      <p class="fineprint">Generated by <code>npm run site</code>; <code>npm run site:check</code> runs in CI. A dash means no row for that target. EN rows for banks 0, 1 and 3 are partial or transferred, and bank <code>0x01</code> has no EN inventory. Routine-body coverage is the union of indexed routine bodies, not mapped bytes.</p>
+    </div>
+  </section>
+
+  <section class="section" id="tiers">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Architecture</p>
+        <h2>Five tiers, one baseline</h2>
+        <p class="section-intro">Tiers are cumulative only through explicit presets. A Tier 5 build does not silently include QoL, and a restoration build does not silently include expansion.</p>
+      </div>
+      <ol class="tiers">
+        <li class="tier is-passing">
+          <span class="tier-num">01</span>
+          <div class="tier-body">
+            <h3>Foundation</h3>
+            <p>Preflight, region partition, byte-identical rebuild, character dump, tables, text proofs, Tiger manifest and inventory. This is the only passing gate.</p>
+          </div>
+          <span class="badge badge-pass">Passing</span>
+        </li>
+        <li class="tier">
+          <span class="tier-num">02</span>
+          <div class="tier-body">
+            <h3>Bugfix</h3>
+            <p>Objective defects only: crashes, softlocks, corrupted saves, impossible progression and display faults that misrepresent state. No balance changes.</p>
+          </div>
+          <span class="badge badge-contract">Contract only</span>
+        </li>
+        <li class="tier">
+          <span class="tier-num">03</span>
+          <div class="tier-body">
+            <h3>QoL</h3>
+            <p>Optional convenience at vanilla balance, plus the separate Fated-parity randomizer contract. Every toggle is independent and off by default in later tiers.</p>
+          </div>
+          <span class="badge badge-contract">Contract only</span>
+        </li>
+        <li class="tier">
+          <span class="tier-num">04</span>
+          <div class="tier-body">
+            <h3>SFC Restoration</h3>
+            <p>Cut content with SFC evidence: core, world and magic modules. Each restoration needs an event-rank integration, a balance target and a regression pass.</p>
+          </div>
+          <span class="badge badge-contract">Contract only</span>
+        </li>
+        <li class="tier">
+          <span class="tier-num">05</span>
+          <div class="tier-body">
+            <h3>Expansion</h3>
+            <p>New systems, protagonists, Minstrel material and economy modules, each independently selectable and labelled <em>New</em> or <em>Reimagined</em>.</p>
+          </div>
+          <span class="badge badge-contract">Contract only</span>
+        </li>
+      </ol>
+      <p class="tier-note">The contracts live in <code>modules/</code>. No module has patches; the Tier 1 gate is the prerequisite for all of them.</p>
+    </div>
+  </section>
+
+  <section class="section" id="verify">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Quick start</p>
+        <h2>Verify it yourself</h2>
+        <p class="section-intro">The toolchain has no runtime dependencies. <code>check</code> runs without a ROM; the Tier 1 gate needs both canonical targets.</p>
+      </div>
+      <div class="terminal">
+        <div class="terminal-bar">
+          <span class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="terminal-title">rs1-baserom</span>
+          <button class="copy" type="button" data-copy="quickstart">Copy</button>
+        </div>
+        <pre id="quickstart"><code><span class="prompt">$</span> <span class="cmd">git clone https://github.com/ViewtifulSlayer/rs1-baserom.git</span>
+<span class="prompt">$</span> <span class="cmd">cd rs1-baserom</span>
+
+<span class="comment"># No ROM needed:</span>
+<span class="prompt">$</span> <span class="cmd">node src/cli.mjs check</span>
+
+<span class="comment"># With JP v1.1 and EN DDSTranslation v1.2 in roms/:</span>
+<span class="prompt">$</span> <span class="cmd">node src/cli.mjs gate tier1</span></code></pre>
+      </div>
+      <p class="fineprint">ROM images are gitignored and never downloaded. Put your own copies in <code>roms/</code>, pass <code>--rom=&lt;path&gt;</code>, or set <code>RS1_ROM_JP</code> and <code>RS1_ROM_EN</code>. A missing ROM exits 2 (blocked), not 1 (failed). The full command list is in the README and the runbook.</p>
+    </div>
+  </section>
+
+  <section class="section" id="targets">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Open research</p>
+        <h2>Targets, not a wish list</h2>
+        <p class="section-intro">The runbook records what is known, what is missing, and the failed search that closed each path. These are the current bottlenecks for collaborators you point at them, not a general call for drive-by pull requests.</p>
+      </div>
+      <ul class="targets">
+        <li><code>gold_reader</code><span>Which routine reads <code>$7E:1006</code> when gold is displayed or spent? No absolute or long reference exists in either target.</span></li>
+        <li><code>item_slot_durability</code><span>Does the <code>+$53</code> item block survive a save, or is it rebuilt from the <code>$1000-$11FB</code> copy?</span></li>
+        <li><code>event_rank_consumer</code><span>Which map-entry path reads <code>$7E:1125</code>, and how does a script write it?</span></li>
+        <li><code>element_level_layout</code><span>Where do the other elemental levels sit around the water byte at <code>+$31</code>?</span></li>
+        <li><code>spell_learned_bits</code><span>Where is the learned-spell bitfield that gates the menu entry independently of the level byte?</span></li>
+        <li><code>banks 12, 21</code><span>Heavily JP/EN-divergent payloads with no table or CDL evidence yet.</span></li>
+        <li><code>codeRefs</code><span>Code/data separation is pending, so most RAM rows do not yet name the code that touches them.</span></li>
+      </ul>
+      <p class="fineprint">The full open-decision list is RUNBOOK section 12; the first work sessions are section 13. Each claim in the patch inventory carries an evidence status and a decision.</p>
+    </div>
+  </section>
+
+  <section class="section" id="read">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Read more</p>
+        <h2>The long version</h2>
+        <p class="section-intro">The repository is the record. Start with the README for status, the runbook for procedure and evidence, and NOTICE for rights and removal.</p>
+      </div>
+      <div class="links">
+        <a class="link-card" href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/README.md">
+          <h3>README</h3>
+          <p>Status, commands, the generated progress table and the current map state.</p>
+          <span class="arrow">GitHub &nearr;</span>
+        </a>
+        <a class="link-card" href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/RUNBOOK.md">
+          <h3>RUNBOOK</h3>
+          <p>The authoritative procedure: evidence rules, Tier 1 steps, data-map findings and open decisions.</p>
+          <span class="arrow">GitHub &nearr;</span>
+        </a>
+        <a class="link-card" href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/NOTICE.md">
+          <h3>NOTICE</h3>
+          <p>Source rights, the ROM-derived data policy, and the removal process.</p>
+          <span class="arrow">GitHub &nearr;</span>
+        </a>
+        <a class="link-card" href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/references/patches/inventory.json">
+          <h3>Patch inventory</h3>
+          <p>38 entries with source type, evidence status and the decision recorded for each.</p>
+          <span class="arrow">GitHub &nearr;</span>
+        </a>
+        <a class="link-card" href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/references/tigers/index.json">
+          <h3>Tiger manifest</h3>
+          <p>A factual 98-page manifest: page identity, hashes and derived metrics, no article text.</p>
+          <span class="arrow">GitHub &nearr;</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p class="footer-text">Romancing SaGa is &copy; SQUARE ENIX. This is an unofficial, non-commercial research workspace, not affiliated with Square Enix. No ROM images, extracted graphics, scripts or third-party patches are distributed. Tiger's Nest pages are used as a research index only; the published manifest contains metadata, not article text, tables, images or Japanese page titles. See <a href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/NOTICE.md">NOTICE.md</a> for the full rights statement and removal process.</p>
+    <div class="footer-links">
+      <a href="https://github.com/ViewtifulSlayer/rs1-baserom">Repository</a>
+      <a href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/README.md">README</a>
+      <a href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/RUNBOOK.md">RUNBOOK</a>
+      <a href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/NOTICE.md">NOTICE</a>
+      <a href="https://github.com/ViewtifulSlayer/rs1-baserom/issues">Issues &amp; removal requests</a>
+    </div>
+    <div class="footer-meta">
+      <span>Node 20+</span>
+      <span>Zero runtime dependencies</span>
+      <span>No ROMs included</span>
+      <span>Metrics generated from db-jp/ and db-en/</span>
+    </div>
+  </div>
+</footer>
+<script>
+  document.querySelectorAll('[data-copy]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const target = document.getElementById(button.dataset.copy);
+      if (!target) return;
+      try {
+        await navigator.clipboard.writeText(target.innerText);
+        const original = button.textContent;
+        button.textContent = 'Copied';
+        button.setAttribute('aria-live', 'polite');
+        setTimeout(() => { button.textContent = original; }, 1600);
+      } catch {
+        button.textContent = 'Select and copy';
+      }
+    });
+  });
+</script>
+</body>
+</html>

@@ -85,6 +85,9 @@ function collectTarget(target) {
   const text = readJson(join(dir, 'text.json'));
 
   const entries = code.entries ?? [];
+  const routines = code.summary?.routines ?? entries.length;
+  const routinesConfirmed = code.summary?.confirmed
+    ?? entries.filter((entry) => entry.evidenceStatus === 'confirmed').length;
   const bankRows = (code.banks ?? []).map((bank) => ({
     bank: bank.bank,
     routines: bank.routines ?? 0,
@@ -98,7 +101,10 @@ function collectTarget(target) {
   const unresolved = code.summary?.unresolved ?? 0;
   const ramEntries = (ram.entries ?? []).length;
   const ramConfirmed = (ram.entries ?? []).filter((entry) => entry.evidenceStatus === 'confirmed').length;
+  const ramDebt = (ram.mappingDebt ?? []).length;
   const tableEntries = (tables.entries ?? []).length;
+  const characterEntry = (tables.entries ?? []).find((entry) => entry.id === 'character-table');
+  const characterSlots = characterEntry?.record?.count ?? null;
   const families = (text.families ?? []).length;
   const familiesRoundTrip = roundTripFamilies(text).length;
 
@@ -112,11 +118,15 @@ function collectTarget(target) {
     bankRows,
     routineBanks: routineRows.length,
     routineBytes,
+    routines,
+    routinesConfirmed,
     callSites,
     unresolved,
     ramEntries,
     ramConfirmed,
+    ramDebt,
     tableEntries,
+    characterSlots,
     families,
     familiesRoundTrip
   };
