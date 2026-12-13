@@ -187,7 +187,7 @@ partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region parti
 (1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
 sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
 region kind and the rest is unmapped bank debt. JP holds 105 RAM entries of which 22 are confirmed
-and 3 are mapping debt (`gold_reader`, `event_rank_consumer`, `spell_learned_bits`), 5 confirmed
+and 2 are mapping debt (`gold_reader`, `event_rank_consumer`), 5 confirmed
 tables and 832 routines (822 confirmed,
 1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
 data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 105 RAM entries
@@ -2210,9 +2210,18 @@ Wind 8 and Light 1, and Guella Ha's showed Water 3 and Wind 1. Those page counts
 selects that element's i-th spell in ascending table order, which is how the page lists them.
 The 2026-12-13 single-bit pass on Barbara's record read `01` Hellfire through `80` Incinerate
 for Fire, `01` Poison Gas and `80` Death Hand for Evil, and `07` Healing Water, Strength Water
-and Rain Call for Water. The page list is rebuilt from the live mask while the menu is open,
-and a page also needs the element's max level to be nonzero; the routine that reads the mask
-is still unidentified. The save path treats the five odd mask bytes as secondary and preserves
+and Rain Call for Water. The page list is rebuilt from the live mask while the menu is open, and a page also needs
+the element's max level to be nonzero. The readers are now identified on the EN image; JP
+bank 0 differs and was not re-run, so the addresses are EN CPU addresses. `$00:D7E3` builds the page,
+entered once per page from `$00:D6D8`: it reads the element byte once at `$00:D7FF` with
+`LDA [$41],Y` (`Y=$14`), stores it in `$53`, then loops `$00:D804..$00:D83B` eight times with
+`LSR $53; BCC`, drawing one entry per set bit through `$00:D854` from the `$0C`-byte table at
+`$1D:E180`. `$41` holds record `+$26` + element, so `[$41]+$14` is `+$3A` + element.
+`$00:BFB8` scans all ten bytes through `$1C` and takes the `$DD34` path only when every byte is
+zero, and the pager at `$00:D5BE` calls `$00:D7A3` (nonzero test at `$14,X`) to skip an empty
+element page. On Aisha's `FF` Earth page the counts were one `$D7E3` entry, eight `$D804`
+passes and eight `$D854` draws; the save screen's record copy reads the same ten bytes from
+`$00:A71D`. The save path treats the five odd mask bytes as secondary and preserves
 them only in an empty column (5.13).
 
 Where the other elemental levels sit is now measured. The 2026-12-13 late-game pass opened
