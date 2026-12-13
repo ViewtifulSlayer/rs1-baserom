@@ -1752,7 +1752,7 @@
         "Transferred from the JP map; no EN-specific read of this byte has been recorded."
       ],
       "notes": [
-        "Doradol's $40 bit is the broken one; its script writes $10BC, which has no reader (RUNBOOK 5.23)."
+        "Doradol's $40 bit is the broken one; its script writes $10BC, which has no reader (RUNBOOK 5.23). The record parameter $80 is $13:01, not pageSel, and script 6 never reads it; the destination comes from the engine-published pageSel and the map-cell table."
       ]
     },
     {
@@ -2247,8 +2247,8 @@
     },
     {
       "id": "doradol_page_entry",
-      "question": "What does the script-6 page table at $13:0E/$13:10 hold for page $80, and why does Doradol select it?",
-      "evidence": "Inherited from the JP map. Script 6 multiplies pageSel by a record stride and adds $13:0E/$13:10; $10BC is write-only, so the page entry is the remaining selector."
+      "question": "Why does Doradol's map cell publish a zero script-6 page table when the other script-6 towns resolve a destination?",
+      "evidence": "Inherited from the JP map. The record parameter $80 is $13:01, not pageSel; script 6 copies $13:01 to $10BC and never reads it. In the JP field state $13:0E/$13:10/$13:80 are zero, so the page arithmetic resolves no entry; the map-cell data for map 9 block 2 is the remaining question."
     }
   ]
 }

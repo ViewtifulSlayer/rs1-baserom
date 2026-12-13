@@ -2968,16 +2968,34 @@ named safe towns are `$37`. `$10A2=$7F` and `$10A3=$1F` match their seven and fi
 
 **The broken bits.** The three broken locations are area bits that dispatch to scripts with no
 valid destination, not missing region bits. Doradol is `$10A0` bit `$40` (country 6, map 9 block 2,
-script 6, page `$80`). Its overlay writes `$10BC = var $13:01` at the shared exit `$BD60`, after
-the table arithmetic at `$BD31-$BD4A`; the only `$10BC` references in the ROM are five script store
-instructions (the `A0 BC 10` store-address form), with no CPU load, indirect jump, immediate
-pointer or DMA setup. `$10BC` is write-only, so it cannot select the destination. The selector is
-the script-6 page parameter `$80`, which indexes the `$13:0E/$13:10` table; resolving that entry is
-the remaining Doradol question. Kant Isle is `$10A7` bit `$10` and dispatches to script 7, whose
-whole body is `$2100 = $13:07` (INIDISP) and a terminator: a literal screen-off, not a map load.
-Iron Rock is `$10A6` bit `$20` and dispatches to script 2 with parameter `$77`; it has no
-destination at all. Clearing the bit is the correct fix for Kant Isle and Iron Rock; Doradol needs
-the page table resolved before its bit can be cleared or its record corrected.
+script 6). Its overlay writes `$10BC = var $13:01` at the shared exit `$BD60`, after the table
+arithmetic at `$BD31-$BD4A`; the `$D719` call at the start is a two-instruction segment that copies
+`$13:00` (pageSel) to `$10BC` and returns. The only `$10BC` references in the ROM are five script
+store instructions (the `A0 BC 10` store-address form), with no CPU load, indirect jump, immediate
+pointer or DMA setup. `$10BC` is write-only, so it cannot select the destination.
+
+The record parameter is not `pageSel`. The script-variable dump names `$13:00` as the
+engine-published page selector and leaves `$13:01` as the read-only per-overlay parameter (the
+only unnamed read-only byte with 114 reads across nine overlays); script 6 copies `$13:01` to
+`$10BC` once and never reads it. Doradol's `$80` is therefore `$13:01`, not a page-table index. The
+destination is selected by `pageSel` and the `$13:0E/$13:10` table. In the JP Crystal City field
+state `$13:00 = 2`, `$13:01 = 0`, and `$13:0E/$13:10/$13:80` are all zero, so the page arithmetic
+resolves no entry; the remaining Doradol question is the map-cell data for map 9 block 2, not the
+parameter byte. Kant Isle is `$10A7` bit `$10` and dispatches to script 7, whose whole body is
+`$2100 = $13:07` (INIDISP) and a terminator: a literal screen-off, not a map load. Iron Rock is
+`$10A6` bit `$20` and dispatches to script 2 with parameter `$77`; it has no destination at all.
+Clearing the bit is the correct fix for Kant Isle and Iron Rock; Doradol needs the map-cell data
+resolved before its bit can be cleared or its record corrected.
+
+**Live area-bit check.** The JP Kjaraht map state reads `$10A0 = 0x31` and draws exactly the three
+labels whose bits are set: Tarmitta (`0x01`), To Frontier (`0x10`) and Estamir (`0x20`); the five
+clear bits have no label. The JP Frontier state reads `$109F = 0x0A` and draws Westend (`0x02`,
+the source table's Weston) and New Road (`0x08`); the region label is a separate layer. Writing a
+single bit (`$109F = 0x02`) left the baked label strip unchanged because `ProcessMapText` runs at
+map open and the captured states do not poll input in this environment (the MCP input flag is
+false). The name-to-bit mapping is confirmed live in the set-bit direction and by the
+`$00:C7A4`/record-mask path; a full single-bit sweep still needs a map reopen or a forced
+`ProcessMapText` call.
 
 Both maps now hold 117 entries: JP 22 confirmed / 91 observed / 4 reported; EN 18 confirmed / 95
 observed / 4 reported. The block replaces the two unknown `condition_byte_109d` and

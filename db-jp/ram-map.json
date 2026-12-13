@@ -1734,7 +1734,7 @@
         "Static: the map-9 town records use country ids 6 and 7 with +$01 masks 01/02/04/08, matching the nibble split."
       ],
       "notes": [
-        "Doradol is the 0x40 bit. Its overlay script writes $10BC after the page arithmetic, but no reader of $10BC exists (RUNBOOK 5.23); the selector is the script-6 page parameter $80.",
+        "Doradol is the 0x40 bit. Its overlay script writes $10BC after the page arithmetic, but no reader of $10BC exists (RUNBOOK 5.23). The record parameter $80 is $13:01, not pageSel: script 6 only copies $13:01 to $10BC and never reads it, so $80 is not the destination selector. The destination comes from the engine-published pageSel ($13:00) and the map-cell table at $13:0E/$13:10.",
         "references/rs1-map-tables.md repeats the Knights Dominion header under $7E10A0; that table's own PAR code is 7E10A1EF, so it belongs to $10A1."
       ]
     },
@@ -2285,8 +2285,8 @@
     },
     {
       "id": "doradol_page_entry",
-      "question": "What does the script-6 page table at $13:0E/$13:10 hold for page $80, and why does Doradol select it?",
-      "evidence": "Script 6 multiplies pageSel by a record stride and adds $13:0E/$13:10. $10BC is write-only (no CPU or script reader), so the page entry is the remaining selector. Doradol is country 6, condition 04, page $80; the other twelve script-6 towns use $2C-$C2, so $80 is not an obvious out-of-range value."
+      "question": "Why does Doradol's map cell publish a zero script-6 page table when the other script-6 towns resolve a destination?",
+      "evidence": "The record parameter $80 is $13:01, not pageSel; script 6 copies $13:01 to $10BC and never reads it, and $10BC has no reader. In the JP Crystal City field state, $13:00 pageSel=2, $13:01=0, and $13:0E/$13:10/$13:80 are zero, so the page arithmetic resolves no entry. The remaining question is the map-cell data for map 9 block 2, not the parameter byte."
     }
   ]
 }
