@@ -2594,7 +2594,7 @@ is the 64-slot count. The allocator walks the slots, returns the first with `+$0
 sets `+$00 = 1` on it. The adjacent `$7F` globals are the descriptor base at `$7F:8216`, the
 descriptor free-list head at `$7F:821A` and a `$40`-byte scratch block at `$7F:821C` that
 `$02:E895` clears. The handler table is not in `$7F`: `JSR (abs,X)` reads its pointer from
-the program bank, so the 64-entry table is `$02:821E` in bank 2 ROM, and `$7F:821E` is four
+the program bank, so the 256-entry table is `$02:821E-$02:841D` in bank 2 ROM, and `$7F:821E` is four
 bytes into the scratch.
 
 Each node is `$40` bytes:
@@ -2627,8 +2627,8 @@ and `parent+$14 = node`. A top-level node skips the copy and takes `$02:8650`, w
 Per-frame work goes through `$02:8443`: it reads the first byte of `[node+$0A]`, doubles it
 and executes `JSR ($821E,X)`. The handler's returned X is the next data pointer, which
 `$02:8476` writes back to `+$0A`; a handler that returns 0 makes `$02:8443` free the node. Most
-opcodes are two bytes, `$8B94` advances one byte and `$8BA9` two. The 64 entries are named in
-5.22.1.
+opcodes are two bytes, `$8B94` advances one byte and `$8BA9` two. The first 64 entries are named
+in 5.22.1; the slot-script control entries are named in 5.22.2.
 
 `$02:8492` counts live nodes by walking 0x40 slots and skipping `+$03 != 0` or `+$01` bit 3,
 and the `$02:8840` caller polls that count. `$02:84E2` frees recursively: it takes children
@@ -2651,15 +2651,17 @@ returned X was written back to `+$0A`, proving the dispatch is a bytecode loop. 
 with `A = $1E`, `Y = $F9DC` built node `$7F:9E00` with `+$0C = $1E`; the data block was all
 zero, so that run took the empty-data path. The `$1E` id is the script display-object class,
 not a per-object type. Both maps record the pointer as `display_object_array_ptr` and the pool
-as `display_object_pool`, both at `observed`.
+as `display_object_pool`, both at `observed`; the request array is `display_object_request_array`.
 
 ### 5.22.1 The `$02:821E` opcode table and the `$1E` object class
 
-The dispatcher's table has 64 words. The handler receives the node in the direct-page `$06`
-slot, the data pointer in `$08`, and the node's `+$0A` data block; the aux record at
-`node+$10` carries the render class at `+$00`: `2` is the sprite path, `4` the battle-actor
-path and `7` the direct-position path. The handler returns the next data pointer in X. `$8B94`
-returns `+$0A + 1`, `$8BA9` returns `+$0A + 2`, and a return of 0 frees the node.
+The dispatcher's table has 256 words, `$02:821E-$02:841D`. This section names the first 64,
+`$00-$3F`; the upper-half control entries used by the slot scripts are named in 5.22.2. The
+handler receives the node in the direct-page `$06` slot, the data pointer in `$08`, and the
+node's `+$0A` data block; the aux record at `node+$10` carries the render class at `+$00`:
+`2` is the sprite path, `4` the battle-actor path and `7` the direct-position path. The handler
+returns the next data pointer in X. `$8B94` returns `+$0A + 1`, `$8BA9` returns `+$0A + 2`, and
+a return of 0 frees the node.
 
 | Op | Handler | Name | Effect |
 | --- | --- | --- | --- |
@@ -2724,8 +2726,19 @@ id may double as the table-bank selector; only `$1E` has been observed. `$02:871
 call the create wrapper `$02:86DF`; the data pointer comes from the ROM word table at
 `$1E:D0F8` (slots 0-255, `$02:874A`) or `$1E:D2F8` (`$02:8712`, which adds `$0100` to the slot
 before doubling, so it indexes the second 256-word table). `$02:8776` reads the 32 request
-bytes at `$7F:8000` and calls `$02:874A` for each nonzero byte with slot 0 up to 31, so
-`$7F:8000` is a 32-slot spawn bitmap.
+bytes at `$7F:8000` and calls `$02:874A` for each nonzero byte with slot 0 up to 31. Each byte
+belongs to one slot: the value is only a nonzero flag and `$02:874A` takes the slot from its
+own X, so the array is a 32-slot request list, not a bitmask.
+
+The writer is the event interpreter, not the screen builder. The copy opcode `$00:DF02` stages
+the destination in `$1649`/`$164B`, the length code in `$164C` and the source bytes at `$164E`;
+the `$1F` sub-command then runs the copy handler `$00:E0BB`, which copies up to three bytes per
+invocation through `STA [$69]` at `$00:E0E2`. A live JP write breakpoint on `$7F:8000-$7F:801F`
+in `rs1-battle-live-20261208` caught that store with destination `$7F:8000`, staged source
+`00 00 00` and the event pointer `$6F/$70/$71 = $1D:D2C6` (D = `$1200`); the next caught copy to
+the same destination staged `12 00 00`. The state was saved after the initial fill, so the run
+proves the producer path and a later slot-0 update, not the first fill. `$02:88C4` and
+`$02:891B` only consume the array through `$02:8776`; neither writes it.
 
 The screen setup is `$02:88C4` and `$02:891B`. `$02:88C4` sets `$7F:8020` bit 1 on entry and
 clears it on exit; `$02:891B` leaves that bit alone. Both call `$02:E895`, which allocates the
@@ -2740,6 +2753,59 @@ The handler bodies gate on the aux record at `node+$10`: `aux+$00 = 2` is the sp
 `aux+$14` the second record used by the type-4 handlers, `aux+$18` a byte cleared by `$0E`,
 and `aux+$1A` a word passed to the animation tick. The opcode names come from the static
 disassembly; the dispatch and the `$1E` spawn are live-confirmed.
+
+### 5.22.2 The 32 `$1E:D0F8` slot scripts
+
+`$02:8776` maps request byte X to slot X, and `$02:874A` indexes the word table at `$1E:D0F8`
+with X = 2*slot. The live request array uses slots 0-31, so the 32 slot scripts are the first
+32 words of a 256-word table that runs `$1E:D0F8-$1E:D2F7`; the second table at `$1E:D2F8` is
+the `$0100+` half used by `$02:8712`. The table is in ROM, not work RAM, but each word is the
+data pointer that the `$7F:8000` request array turns into a node.
+
+The pointers and the first five bytes of each stream are:
+
+```text
+00 FB9A  3E F0 27 D4 F4     08 D322  F0 A1 EA 3C FF     16 D373  F0 2B E7 1F 07     24 D3D5  F0 ED D3 40 D1
+01 D2FF  F0 5D E9 3C FF     09 D327  F0 CF EA 3C FF     17 D395  F0 BA E7 F0 36     25 D3E4  F0 ED D3 40 53
+02 D304  F0 8B E9 3C FF     0A D32C  F0 2B E7 F0 36     18 D39F  22 89 7E 08 73     26 D486  F0 2F E9 F0 40
+03 D309  F0 BC E9 3C FF     0B D33C  F0 3E E7 F0 36     19 D3A8  F0 ED D3 40 5F     27 D492  F0 5D E9 F0 40
+04 D30E  F0 E1 E9 3C FF     0C D346  F0 5E E7 F0 36     20 D3B1  F0 ED D3 40 85     28 D49E  F0 8B E9 F0 40
+05 D313  F0 0F EA 3C FF     0D D350  F0 71 E7 F0 36     21 D3BA  F0 ED D3 40 98     29 D4AA  F0 BC E9 F0 40
+06 D318  F0 3C EA 3C FF     0E D35A  F0 81 E7 F0 36     22 D3C3  F0 ED D3 40 AB     30 D4B6  F0 A8 F3 F0 19
+07 D31D  F0 6D EA 3C FF     0F D364  F0 A1 E7 F0 F6     23 D3CC  F0 ED D3 40 BE     31 FD87  F0 5E E7 40 87
+```
+
+Slot 0 starts with `$3E` (hide unless sole node) and slot 18 with `$22` (bank-4 command); every
+other slot starts with `$F0`. `$F0` is the call opcode: its handler `$8C07` adds 3 to the data
+pointer, pushes that address on the node's `+$1C` stack (the byte offset is at `+$1D`) and
+returns the 16-bit word at data+1 as X. `$02:8476` writes X back to `+$0A`, so the word is the
+selector and the next data pointer; the return address is data+3, which makes `$F0` plus its
+two-byte selector a three-byte call. The selectors are `$E95D`, `$E98B`, `$E9BC`, `$E9E1`,
+`$EA0F`, `$EA3C`, `$EA6D`, `$EAA1`, `$EACF` for slots 1-9, `$E72B`, `$E73E`, `$E75E`, `$E771`,
+`$E781`, `$E7A1`, `$E7BA` for slots 10-15 and 17 (slot 16 reuses `$E72B`), `$D3ED` for slots
+19-25, `$E92F` for slot 26, `$E95D`, `$E98B`, `$E9BC` for slots 27-29, `$F3A8` for slot 30,
+`$E75E` for slot 31 and `$D427` for slot 0.
+
+`$F1` (`$8C39`) is the matching return: it pops the saved address and returns it. The selector
+scripts end in `$F1` where checked (`$D3ED`, `$D427` and `$F3A8` all contain it), which proves
+the call/return pair. `$FF` (`$8E40`) returns 0, so `$02:8443` frees the node. `$40` (`$8E15`)
+is a child spawn: it calls `$8552` with Y = data+1 and A = the parent's `+$0C` id, refreshes the
+descriptor and returns data+3.
+
+Slots 1-9 put `$3C` (show all nodes) and `$FF` (end) at the return address, so each finishes
+with a free once its selector returns. The other slots continue past the first five bytes:
+slots 10-14 and 17 make a second `$F0` call whose selector starts with `$36`; slot 15 makes a
+`$F0` call whose selector starts with `$F6`; slot 16 continues with `$1F` (VRAM tilemap upload);
+slot 18 runs the `$22 $89` bank-4 command and then `$7E`; slots 19-25 spawn a child with `$40`
+after the selector returns; slots 26-29 make a second `$F0` call whose selector starts with
+`$40`; slot 30 makes a second `$F0` call whose selector starts with `$19`; slot 31 spawns a child
+with `$40 $87`; slot 0 starts with `$3E` and then calls `$D427`. The second selector words are
+beyond the five-byte window, and the upper-half handlers behind `$7E`, `$44` and `$F4` plus the
+selector bodies are not fully decoded, so these are call chains, not confirmed on-screen
+behaviours.
+
+The 32 words and the five-byte heads are byte-identical between the JP and EN images (checked
+2026-12-13); no EN request array or node has been read live.
 
 ## 6. Tier 2: Bugfix
 
