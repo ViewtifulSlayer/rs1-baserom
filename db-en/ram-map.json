@@ -736,9 +736,9 @@
       "cpuAddress": "0x7E00B1",
       "wramOffset": 177,
       "width": 1,
-      "name": "Party water level (record 1)",
+      "name": "Party water level (record 1, max column)",
       "kind": "stat",
-      "meaning": "Elemental water level for record 1 at +$31, one binary byte counting to 99; the menu hides it until a water spell is learned.",
+      "meaning": "Elemental water level for record 1 at +$31, one binary byte counting to 99; this is the max (right) member of the Water pair, whose current level is +$27. The Magic page prints the pair as current/max and hides the page until a water spell is learned.",
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_level_water",
       "jpEvidenceStatus": "observed",
@@ -748,13 +748,118 @@
       ],
       "verifiedBy": [
         "Transferred from the JP map for the level meaning.",
+        "2026-12-13 EN display match: Guella Ha's Magic page printed Water 51/51 and Claudia's printed 99/99, matching +$27/+$31 = 33/33 and 63/63. A write test with +$26/+$30 = 2A/07 printed 'Fire 42/ 7', so the +$26 row is current and the +$30 row is max. Screenshots: artifacts/element-levels-guella-water-20261213.png, -claudia-water-, -barbara-fire42-7-.",
         "2026-12-13 EN save/reload audit on record 0 ($7E:0031) in Crystal City (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): +$31 = 54 survived a save and cold reload when +$26/+$30/+$3A = 00/00/00; +$31 = 39 was dropped and reloaded 00 when the triple was 2E/38/42. The per-record rule applies to $7E:00B1, which was not read before and after the save. Artifacts: oddbyte-audit-00-current-20261213.mss through oddbyte-audit-02-after-load-20261213.mss; oddbyte-audit-03-spellstate-live-20261213.mss."
       ],
       "notes": [
         "Transferred from JP for the water-level meaning. +$31 is not an outside odd byte: it is the second secondary byte of packer column 0 (+$27 + 0x0A). For each column i = 0..4, the packer at $00:8702 takes from the source record the primary triple a = +$26+2i, b = +$30+2i, c = +$3A+2i and the secondary triple a' = +$27+2i, b' = +$31+2i, c' = +$3B+2i. If a|b|c != 0 it stores a, b, c; if all three are zero it stores 0x80|a', b', c' at image +0x1C+i, +0x21+i and +0x26+i. +$31 is b' for i=0 and lands at image +0x21 only when +$26/+$30/+$3A are all 00. The old slot+0x27 destination stays withdrawn.",
-        "2026-12-13 EN save/reload audit on record 0 ($7E:0031): with +$26/+$30/+$3A = 00/00/00, +$31 = 54 survived a save and a cold reload; with 2E/38/42, +$31 = 39 was dropped and reloaded 00. The byte is conditionally durable, not outside the save path; the per-record rule applies to $7E:00B1, which was not read before and after the save, and the persistence half of `element_level_layout` is measured.",
-        "The character-block note labels +$26..+$43 as three five-pair rows (Fire/Water, Earth/Wind, Light/Dark, Evil/Spirit, Sorcery/Mirage). Whether the other six elemental levels follow that pairing is still untested."
+        "2026-12-13 EN save/reload audit on record 0 ($7E:0031): with +$26/+$30/+$3A = 00/00/00, +$31 = 54 survived a save and a cold reload; with 2E/38/42, +$31 = 39 was dropped and reloaded 00. The byte is conditionally durable, not outside the save path; the per-record rule applies to $7E:00B1, which was not read before and after the save, and the persistence half of `element_level_layout` is measured; the offset half is recorded in `party_record0_levels_fire_wind`.",
+        "The character-block note labels +$26..+$43 as three five-pair rows (Fire/Water, Earth/Wind, Light/Dark, Evil/Spirit, Sorcery/Mirage). `party_record0_levels_fire_wind` and its max twin now display-confirm eight of the ten level positions; only Dark (+$2B) and Evil (+$2C) remain deduction-only."
       ]
+    },
+    {
+      "id": "party_record0_levels_fire_wind",
+      "cpuAddress": "0x7E0026",
+      "wramOffset": 38,
+      "width": 4,
+      "name": "Party record 0 magic levels, current (Fire-Wind)",
+      "kind": "stat",
+      "meaning": "Current elemental magic level for record 0 at +$26..+$29, one byte per element in the order Fire, Water, Earth, Wind. Each value counts to 99 (0x63) and is the left number of the character Magic page's current/max pair; the max is the same element's byte in the parallel +$30..+$33 row. A page opens only when the element's +$3A..+$3D learned-spell mask is nonzero. Every 0x80-stride record repeats the block, so record n starts at 0x7E0026 + 0x80*n.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record0_levels_fire_wind",
+      "jpEvidenceStatus": "observed",
+      "codeRefs": [
+        "0x008702 (party-record packer: column i takes the current level +$26+2i and the max +$30+2i as its primary pair)",
+        "0x00874D (party-record unpacker: reverses the column branch on load)"
+      ],
+      "verifiedBy": [
+        "2026-12-13 EN late-game state (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b; artifacts/element-levels-00-roster-20261213.mss): each party member's Magic page was opened and the header value matched the record bytes. Fire: Barbara (record 5) +$26/+$30 = 64/64 printed 99/99 because the display caps at 99. Water: Guella Ha (record 1) 33/33 printed 51/51; Claudia (record 3) 63/63 printed 99/99. Earth: Aisha (record 4) 63/63 printed 99/99. Wind: Guella Ha 32/32 printed 50/50. Screenshots: artifacts/element-levels-barbara-fire99-20261213.png, -guella-water-, -claudia-water-, -aisha-earth-, -guella-wind-.",
+        "2026-12-13 EN write test on the same state (artifacts/element-levels-01-barbara-fire-20261213.mss): setting record 5 +$26/+$30 to 2A/2A and reopening the Magic page printed Fire 42/42; setting +$30 to 07 printed Fire 42/ 7. The +$26 row is the left number and the +$30 row is the right number. The state was restored from the save afterwards. Screenshots: artifacts/element-levels-barbara-fire42-20261213.png and -fire42-7-."
+      ],
+      "notes": [
+        "The element order is Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage, the same order established for the +$3A..+$43 spell masks.",
+        "The display caps a stored 0x64 at 99, so a printed 99 fits either 0x63 or 0x64 in the record; only the write test separates them.",
+        "Save persistence follows the packer rule in party_level_water. Column i's primary triple is (+$26+2i current, +$30+2i max, +$3A+2i mask) and its secondary triple is (+$27+2i, +$31+2i, +$3B+2i). A nonzero primary triple is saved in full; an all-zero one falls back to the secondary bytes, which is why +$27 and +$31 are conditional together."
+      ]
+    },
+    {
+      "id": "party_record0_levels_light_spirit",
+      "cpuAddress": "0x7E002A",
+      "wramOffset": 42,
+      "width": 4,
+      "name": "Party record 0 magic levels, current (Light-Spirit)",
+      "kind": "stat",
+      "meaning": "Current elemental magic level for record 0 at +$2A..+$2D, one byte per element in the order Light, Dark, Evil, Spirit. The max values are +$34..+$37 and the matching masks are +$3E..+$41.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record0_levels_light_spirit",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "2026-12-13 EN late-game state: Light printed 15/15 (Guella Ha, 0F/0F), 10/10 (Sif, 0A/0A), 25/25 (Claudia, 19/19) and 66/66 (Aisha, 42/42); Spirit printed 30/30 (Guella Ha and Claudia, 1E/1E), 15/15 (Sif, 0F/0F) and 37/37 (Aisha, 25/25). Screenshots: artifacts/element-levels-guella-light-20261213.png, -sif-light-, -claudia-light-, -aisha-light-, -guella-spirit-, -sif-spirit-, -claudia-spirit-, -aisha-spirit-."
+      ],
+      "notes": [
+        "Dark (+$2B/+$35) and Evil (+$2C/+$36) are the two positions no party member displays: every record reads 00 in both rows and 00 in the +$3F/+$40 masks, so no page opens. Their assignment is by elimination inside the five-pair layout, not by a display match; that gap is the open part of element_level_layout."
+      ]
+    },
+    {
+      "id": "party_record0_levels_sorcery_mirage",
+      "cpuAddress": "0x7E002E",
+      "wramOffset": 46,
+      "width": 2,
+      "name": "Party record 0 magic levels, current (Sorcery-Mirage)",
+      "kind": "stat",
+      "meaning": "Current Sorcery (+$2E) and Mirage (+$2F) magic levels for record 0. Their max values are +$38 and +$39.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record0_levels_sorcery_mirage",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "2026-12-13 EN late-game state: Sif's Magic page printed Sorcery 99/99 and Claudia's printed Mirage 99/99, matching +$2E/+$38 = 63/63 and +$2F/+$39 = 63/63. Screenshots: artifacts/element-levels-sif-sorcery-20261213.png and -claudia-mirage-."
+      ]
+    },
+    {
+      "id": "party_record0_levels_max_fire_wind",
+      "cpuAddress": "0x7E0030",
+      "wramOffset": 48,
+      "width": 4,
+      "name": "Party record 0 magic levels, max (Fire-Wind)",
+      "kind": "stat",
+      "meaning": "Max elemental magic level for record 0 at +$30..+$33, the right number of the character Magic page's current/max pair, in the order Fire, Water, Earth, Wind. The paired current values are +$26..+$29.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record0_levels_max_fire_wind",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "2026-12-13 EN write test (artifacts/element-levels-01-barbara-fire-20261213.mss): with +$26 = 2A and +$30 = 07 the Magic page printed Fire 42/ 7; with +$30 back at 2A it printed 42/42. Screenshots: artifacts/element-levels-barbara-fire42-7-20261213.png and -fire42-."
+      ],
+      "notes": [
+        "Every party record reads the same value in the current and max rows, so the pair only separates under a write; the Magic page is what exposes the two roles.",
+        "The max row's even bytes (+$30/+$32/+$34/+$36/+$38) are the b member of each column's primary triple; its odd bytes (+$31/+$33/+$35/+$37/+$39) are secondary and survive only in an empty column."
+      ]
+    },
+    {
+      "id": "party_record0_levels_max_light_spirit",
+      "cpuAddress": "0x7E0034",
+      "wramOffset": 52,
+      "width": 4,
+      "name": "Party record 0 magic levels, max (Light-Spirit)",
+      "kind": "stat",
+      "meaning": "Continuation of party_record0_levels_max_fire_wind: the max Light, Dark, Evil and Spirit magic levels at +$34..+$37, paired with the current values at +$2A..+$2D.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record0_levels_max_light_spirit",
+      "jpEvidenceStatus": "observed",
+      "notes": [
+        "Dark (+$35) and Evil (+$36) remain deduction-only; see party_record0_levels_light_spirit."
+      ]
+    },
+    {
+      "id": "party_record0_levels_max_sorcery_mirage",
+      "cpuAddress": "0x7E0038",
+      "wramOffset": 56,
+      "width": 2,
+      "name": "Party record 0 magic levels, max (Sorcery-Mirage)",
+      "kind": "stat",
+      "meaning": "The max Sorcery (+$38) and Mirage (+$39) magic levels for record 0, paired with the current values at +$2E and +$2F.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record0_levels_max_sorcery_mirage",
+      "jpEvidenceStatus": "observed"
     },
     {
       "id": "party_record1_spell_masks_fire_wind",
@@ -1869,8 +1974,8 @@
     },
     {
       "id": "element_level_layout",
-      "question": "Which offsets hold the seven elemental levels that sit around the water byte at record +$31, and which of them survive a save?",
-      "evidence": "Inherited from the JP map. Two EN states read zero across +$26..+$38 for every record; the only static access to +$30/+$31 with a constant offset is the record shuffle at $B1:F4D9 and $B1:F5AF. The packer at $00:8702 is now known to walk five 3-byte columns, and +$31 is the second secondary byte of column 0 (+$27 + 0x0A). It is written to image +0x21 only when +$26/+$30/+$3A are all zero; the 2026-12-13 audit saved +$31 = 54 in that branch and dropped +$31 = 39 when the triple was 2E/38/42. The note's remaining rows pair the bytes as Fire/Water, Earth/Wind, Light/Dark, Evil/Spirit and Sorcery/Mirage, but the other six levels have not been tested. A state with trained levels is still needed."
+      "question": "Do +$2B and +$2C hold Dark and Evil, the two level positions the current party never displays?",
+      "evidence": "The offset half is closed by the 2026-12-13 EN late-game state (party_record0_levels_fire_wind). Each Magic page header matched its record pair: Fire 99/99 on Barbara (+$26/+$30 = 64/64, display capped), Water 51/51 and 99/99 on Guella Ha and Claudia, Earth 99/99 on Aisha, Wind 50/50 on Guella Ha, Light 15/15, 10/10, 25/25 and 66/66 across four members, Spirit 30/30, 15/15, 30/30 and 37/37, Sorcery 99/99 on Sif and Mirage 99/99 on Claudia. A write test set +$26/+$30 = 2A/07 and the page printed 'Fire 42/ 7', which fixes the +$26 row as current and the +$30 row as max. What remains is Dark (+$2B) and Evil (+$2C): all six records read 00 in both rows and 00 in the +$3F/+$40 masks, so neither page can open. The five-pair layout forces the assignment, but a display match needs a written mask plus a spell entry. Save persistence is measured separately in party_level_water."
     },
     {
       "id": "spell_learned_bits",

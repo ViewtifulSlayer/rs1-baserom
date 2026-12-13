@@ -186,11 +186,11 @@ Current state (2026-12-13): JP declares 12 regions (6 mapped, 6 partial code) in
 partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region partition. Mapped bytes are 12,304
 (1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
 sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
-region kind and the rest is unmapped bank debt. JP holds 99 RAM entries of which 16 are confirmed
+region kind and the rest is unmapped bank debt. JP holds 105 RAM entries of which 16 are confirmed
 and 4 are mapping debt (`gold_reader`, `event_rank_consumer`,
 `element_level_layout`, `spell_learned_bits`), 5 confirmed tables and 832 routines (822 confirmed,
 1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
-data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 99 RAM entries
+data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 105 RAM entries
 of which 12 are confirmed (gold by the EN endgame save, the rest observed or reported, some as transfers), the same 5 located
 tables and a 354-routine code index (353 confirmed, 637 call sites, 0 unresolved) transferred from
 JP for the byte-identical banks (2, 4, 9, 18), with partial rows for banks 0 and 3 carrying the
@@ -1038,9 +1038,14 @@ enforce it.
 
 `+$08/+$09` are not in any span and reload as zero; `+$1E..+$25` are not saved and are
 recomputed effective stats (the late-game `+$21` reloaded as `55` while base `+$19` was
-`4B`). The character-block note's `+$26..+$43` rows pair the bytes as Fire/Water,
-Earth/Wind, Light/Dark, Evil/Spirit and Sorcery/Mirage; whether the other six elemental
-levels follow that pairing is still untested, so `element_level_layout` stays open.
+`4B`). The `+$26..+$39` rows are the ten elemental magic levels, current at `+$26..+$2F` and
+max at `+$30..+$39`, in the order Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit,
+Sorcery, Mirage. The character Magic page prints them as `current/max` and opens a page only
+when that element's `+$3A..+$43` mask is nonzero. The 2026-12-13 late-game pass matched eight
+of the ten positions by display, and a write test (`2A/07`) printed `Fire 42/ 7`, which fixes
+the `+$26` row as current and the `+$30` row as max. Dark (`+$2B`) and Evil (`+$2C`) are the two
+positions no party member displays, so `element_level_layout` is narrowed to those two rather
+than closed.
 
 Loop 1's seventh record (`$0300`) and loop 2's first (`$030A`) overlap across the whole
 packed body: loop 2 starts at the span-2 boundary and packs the same span 2, five-column
@@ -2184,8 +2189,9 @@ the item inventory and is closed. The earlier claim that `+$31` packs to `slot+0
 withdrawn, but `+$31` is not outside the block: it is the second secondary byte of packer
 column 0 and lands at image `+0x21` only when `+$26/+$30/+$3A` are all zero. The conditional
 save rule is in 5.13 and was measured on record 0; the packer applies the same per-record
-rule to this record's `+$B1`. The persistence half of `element_level_layout` is measured;
-only the other six elemental-level offsets remain open.
+rule to this record's `+$B1`. The persistence half of `element_level_layout` is measured and
+the offset half is recorded in `party_record0_levels_current_lo`; only the Dark/Evil display match
+remains open.
 
 The water byte's gate is separate from the byte. `$00B1` keeps its value while the spell is
 unknown and the menu simply does not draw it. The mask block is observed live at record
@@ -2199,13 +2205,16 @@ Wind 8 and Light 1, and Guella Ha's showed Water 3 and Wind 1. Those page counts
 the mask to gate the menu are still open. The save path also treats the five odd mask bytes as
 secondary and preserves them only in an empty column (5.13).
 
-Where the other elemental levels sit is not settled. Two EN states read zero across
-`+$26..+$38` for every record, so a live read gives no ordering, and the only static access to
-`+$30`/`+$31` with a constant offset is the record shuffle at `$B1:F4D9`/`$B1:F5AF`, which
-moves the pair together. The packer's column 0 now explains `+$31`'s conditional save (5.13);
-the other six levels still need a state with trained values. The two states do
-carry an eight-value base-stat block at `+$16..+$1D` and its runtime mirror at `+$1E..+$25`
-(both read `06 07 04 04 04 06 05 06` for the same character). It is mapped as
+Where the other elemental levels sit is now measured. The 2026-12-13 late-game pass opened
+each party member's Magic page and matched its header against the record pair: Fire 99/99
+(Barbara, `64/64` with the display capped), Water 51/51 and 99/99 (Guella Ha, Claudia),
+Earth 99/99 (Aisha), Wind 50/50 (Guella Ha), Light 15/15, 10/10, 25/25 and 66/66 (Guella Ha,
+Sif, Claudia, Aisha), Spirit 30/30, 15/15, 30/30 and 37/37, Sorcery 99/99 (Sif) and Mirage
+99/99 (Claudia). A write test printed `Fire 42/ 7` from `+$26/+$30 = 2A/07`, so the `+$26` row
+is current and the `+$30` row is max. Dark (`+$2B`) and Evil (`+$2C`) stay deduction-only
+because every record reads `00` in both rows and in the `+$3F`/`+$40` masks. The two states
+also carry an eight-value base-stat block at `+$16..+$1D` and its runtime mirror at
+`+$1E..+$25` (both read `06 07 04 04 04 06 05 06` for the same character). It is mapped as
 `party_record1_strength` through `party_record1_charisma`, with the mirror at
 `party_record1_stats_mirror_lo`/`_hi`; it is not the water byte's array.
 
