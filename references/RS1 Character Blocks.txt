@@ -50,8 +50,8 @@ CHARACTER SLOT 1
 7E0028 = Earth magic level (current)
 7E0029 = Wind magic level (current)
 7E002A = Light magic level (current)
-7E002B = Dark magic level (current)  ; inferred from the pair layout, never displayed by the party
-7E002C = Evil magic level (current)  ; inferred from the pair layout, never displayed by the party
+7E002B = Dark magic level (current)  ; display-confirmed by a forced page (see below)
+7E002C = Evil magic level (current)  ; display-confirmed by a forced page (see below)
 7E002D = Spirit magic level (current)
 7E002E = Sorcery magic level (current)
 7E002F = Mirage magic level (current)
@@ -61,8 +61,8 @@ CHARACTER SLOT 1
 7E0032 = Earth magic level (max)
 7E0033 = Wind magic level (max)
 7E0034 = Light magic level (max)
-7E0035 = Dark magic level (max)  ; inferred from the pair layout
-7E0036 = Evil magic level (max)  ; inferred from the pair layout
+7E0035 = Dark magic level (max)
+7E0036 = Evil magic level (max)
 7E0037 = Spirit magic level (max)
 7E0038 = Sorcery magic level (max)
 7E0039 = Mirage magic level (max)
@@ -73,8 +73,12 @@ CHARACTER SLOT 1
 ; 50/50), Light (Guella Ha 15/15, Sif 10/10, Claudia 25/25, Aisha 66/66),
 ; Spirit (Guella Ha 30/30, Sif 15/15, Claudia 30/30, Aisha 37/37), Sorcery
 ; (Sif 99/99) and Mirage (Claudia 99/99).
-; Dark and Evil are the two unfilled pair slots: no party member has a nonzero
-; mask there, so those pages never open.
+; Dark and Evil never open in a normal save because every party member reads 00
+; in the +$3F/+$40 masks. Writing the mask and the pair on Barbara's record 5
+; forced both pages: +$2B/+$35 = 0B/0B printed "Dark 11/11", +$2B = 2A printed
+; "Dark 42/11", +$2C/+$36 = 16/16 printed "Evil 22/22" and 0B/16 printed
+; "Evil 11/22". Each page listed its school's eight spells, and the spell
+; numbers scaled with the current level, so that column is computed.
 ; The left number is the +$26 row and the right number is the +$30 row: with
 ; +$26/+$30 = 2A/07, Barbara's page printed "Fire 42/ 7" after a reopen.
 ; The display caps a stored 64 (100) and printed 99/99.

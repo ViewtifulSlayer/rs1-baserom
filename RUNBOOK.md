@@ -187,8 +187,8 @@ partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region parti
 (1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
 sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
 region kind and the rest is unmapped bank debt. JP holds 105 RAM entries of which 16 are confirmed
-and 4 are mapping debt (`gold_reader`, `event_rank_consumer`,
-`element_level_layout`, `spell_learned_bits`), 5 confirmed tables and 832 routines (822 confirmed,
+and 3 are mapping debt (`gold_reader`, `event_rank_consumer`, `spell_learned_bits`), 5 confirmed
+tables and 832 routines (822 confirmed,
 1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
 data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 105 RAM entries
 of which 12 are confirmed (gold by the EN endgame save, the rest observed or reported, some as transfers), the same 5 located
@@ -1043,9 +1043,12 @@ max at `+$30..+$39`, in the order Fire, Water, Earth, Wind, Light, Dark, Evil, S
 Sorcery, Mirage. The character Magic page prints them as `current/max` and opens a page only
 when that element's `+$3A..+$43` mask is nonzero. The 2026-12-13 late-game pass matched eight
 of the ten positions by display, and a write test (`2A/07`) printed `Fire 42/ 7`, which fixes
-the `+$26` row as current and the `+$30` row as max. Dark (`+$2B`) and Evil (`+$2C`) are the two
-positions no party member displays, so `element_level_layout` is narrowed to those two rather
-than closed.
+the `+$26` row as current and the `+$30` row as max. The last two positions were forced open
+later the same day on Barbara's record: `+$2B/+$35 = 0B/0B` with the `+$3F` mask at `FF`
+printed `Dark 11/11`, `+$2B = 2A` printed `Dark 42/11`, and `+$2C/+$36 = 16/16` with the
+`+$40` mask at `FF` printed `Evil 22/22` (then `11/22` with `+$2C = 0B`). All ten positions are
+display-confirmed and `element_level_layout` is closed. The spell values on those pages scaled
+with the current level, so that column is computed, not stored.
 
 Loop 1's seventh record (`$0300`) and loop 2's first (`$030A`) overlap across the whole
 packed body: loop 2 starts at the span-2 boundary and packs the same span 2, five-column
@@ -2189,9 +2192,9 @@ the item inventory and is closed. The earlier claim that `+$31` packs to `slot+0
 withdrawn, but `+$31` is not outside the block: it is the second secondary byte of packer
 column 0 and lands at image `+0x21` only when `+$26/+$30/+$3A` are all zero. The conditional
 save rule is in 5.13 and was measured on record 0; the packer applies the same per-record
-rule to this record's `+$B1`. The persistence half of `element_level_layout` is measured and
-the offset half is recorded in `party_record0_levels_current_lo`; only the Dark/Evil display match
-remains open.
+rule to this record's `+$B1`. Both halves of `element_level_layout` are now measured: the ten
+level offsets are display-confirmed, including the forced Dark and Evil pages, and the odd
+max-row bytes follow the packer rule. The level-layout question is closed.
 
 The water byte's gate is separate from the byte. `$00B1` keeps its value while the spell is
 unknown and the menu simply does not draw it. The mask block is observed live at record
@@ -2211,8 +2214,11 @@ each party member's Magic page and matched its header against the record pair: F
 Earth 99/99 (Aisha), Wind 50/50 (Guella Ha), Light 15/15, 10/10, 25/25 and 66/66 (Guella Ha,
 Sif, Claudia, Aisha), Spirit 30/30, 15/15, 30/30 and 37/37, Sorcery 99/99 (Sif) and Mirage
 99/99 (Claudia). A write test printed `Fire 42/ 7` from `+$26/+$30 = 2A/07`, so the `+$26` row
-is current and the `+$30` row is max. Dark (`+$2B`) and Evil (`+$2C`) stay deduction-only
-because every record reads `00` in both rows and in the `+$3F`/`+$40` masks. The two states
+is current and the `+$30` row is max. Dark (`+$2B`) and Evil (`+$2C`) were forced open the same
+day: writing the mask and the pair on Barbara's record printed `Dark 11/11` and `Dark 42/11`,
+then `Evil 22/22` and `Evil 11/22`, so those pages read the same pairs as the rest. The spell
+numbers under each page scaled with the level, which makes them a computed power column rather
+than fixed costs. The two states
 also carry an eight-value base-stat block at `+$16..+$1D` and its runtime mirror at
 `+$1E..+$25` (both read `06 07 04 04 04 06 05 06` for the same character). It is mapped as
 `party_record1_strength` through `party_record1_charisma`, with the mirror at
@@ -2460,8 +2466,8 @@ descriptor buffer read back as blank OAM entries (`00 F0 00 00`). The row is
 reported from Tiger's Nest page 28. The earlier direct write to `$7E:000C` was the
 party-record copy and did not reach this one, so it was not a test of the HUD path.
 
-Both maps now hold 99 RAM entries: JP 16 confirmed and EN 12 confirmed, with the same
-four mapping-debt questions. The new rows add no debt; the open work is the `+$15` role
+Both maps now hold 105 RAM entries: JP 16 confirmed and EN 12 confirmed, with the same
+three mapping-debt questions. The new rows add no debt; the open work is the `+$15` role
 and a visible one-bit icon test, not a missing reader.
 
 ### 5.20 The 62-slot party inventory and the corrected formation bytes
