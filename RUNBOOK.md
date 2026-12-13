@@ -2206,9 +2206,14 @@ element in the order Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcer
 `artifacts/rs1-en-spell-masks-20261213.mss`, record 0 read `00 07 00 FF 01 00 00 0F 00 00`
 and record 1 read `00 07 00 01 01 00 00 0F 00 00`; Lexyk's Magic pages showed Water 3,
 Wind 8 and Light 1, and Guella Ha's showed Water 3 and Wind 1. Those page counts match the
-`0x07`, `0xFF` and `0x01` bytes. The bit order within each byte and the routine that consumes
-the mask to gate the menu are still open. The save path also treats the five odd mask bytes as
-secondary and preserves them only in an empty column (5.13).
+`0x07`, `0xFF` and `0x01` bytes. The bit-to-spell order is mapped: bit i (`0x01` = bit 0)
+selects that element's i-th spell in ascending table order, which is how the page lists them.
+The 2026-12-13 single-bit pass on Barbara's record read `01` Hellfire through `80` Incinerate
+for Fire, `01` Poison Gas and `80` Death Hand for Evil, and `07` Healing Water, Strength Water
+and Rain Call for Water. The page list is rebuilt from the live mask while the menu is open,
+and a page also needs the element's max level to be nonzero; the routine that reads the mask
+is still unidentified. The save path treats the five odd mask bytes as secondary and preserves
+them only in an empty column (5.13).
 
 Where the other elemental levels sit is now measured. The 2026-12-13 late-game pass opened
 each party member's Magic page and matched its header against the record pair: Fire 99/99

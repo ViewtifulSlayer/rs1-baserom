@@ -198,7 +198,10 @@ CHARACTER SLOT 2
 
 ; $7E:00A0-$7E:00B9: not yet mapped.
 
-; Learned-spell masks (record +$3A..+$43; 00 = none, FF = all; individual bits not yet mapped).
+; Learned-spell masks (record +$3A..+$43; 00 = none, FF = all). Bit i (01 = bit 0) is the
+; element's i-th spell in ascending list order, so 01 = first spell and 80 = eighth; tested
+; on Fire (Hellfire through Incinerate), Evil (Poison Gas / Death Hand) and Water (07 =
+; Healing Water, Strength Water, Rain Call). A page also needs a nonzero max level at +$30..+$39.
 7E00BA = Fire Spells Learned (00 = None / FF = All)
 7E00BB = Water Spells Learned (00 = None / FF = All)
 7E00BC = Earth Spells Learned (00 = None / FF = All)

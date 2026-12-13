@@ -725,7 +725,7 @@ a:hover { color: var(--teal); }
       <ul class="targets">
         <li><code>gold_reader</code><span>Which routine reads <code>$7E:1006</code> when gold is displayed or spent? No absolute or long reference exists in either target.</span></li>
         <li><code>event_rank_consumer</code><span>Which map-entry path reads <code>$7E:1125</code>, and how does a script write it?</span></li>
-        <li><code>spell_learned_bits</code><span>Which bit in the learned-spell masks at <code>+$3A..+$43</code> maps to which spell, and which routine reads the mask to gate the menu?</span></li>
+        <li><code>spell_learned_bits</code><span>Which routine reads the learned-spell masks at <code>+$3A..+$43</code> to gate the menu? The bit order is mapped: bit i is the element's i-th listed spell.</span></li>
         <li><code>banks 12, 21</code><span>Heavily JP/EN-divergent payloads with no table or CDL evidence yet.</span></li>
         <li><code>codeRefs</code><span>Code/data separation is pending, so most RAM rows do not yet name the code that touches them.</span></li>
       </ul>
