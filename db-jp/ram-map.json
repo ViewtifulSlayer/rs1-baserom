@@ -767,7 +767,7 @@
       "name": "Party record 0 magic levels, current (Fire-Wind)",
       "kind": "stat",
       "meaning": "Current elemental magic level for record 0 at +$26..+$29, one byte per element in the order Fire, Water, Earth, Wind. Each value counts to 99 (0x63) and is the left number of the character Magic page's current/max pair; the max is the same element's byte in the parallel +$30..+$33 row. A page opens only when the element's +$3A..+$3D learned-spell mask is nonzero. Every 0x80-stride record repeats the block, so record n starts at 0x7E0026 + 0x80*n.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "codeRefs": [
         "0x008702 (party-record packer: column i takes the current level +$26+2i and the max +$30+2i as its primary pair)",
         "0x00874D (party-record unpacker: reverses the column branch on load)"
@@ -791,7 +791,7 @@
       "name": "Party record 0 magic levels, current (Light-Spirit)",
       "kind": "stat",
       "meaning": "Current elemental magic level for record 0 at +$2A..+$2D, one byte per element in the order Light, Dark, Evil, Spirit. The max values are +$34..+$37 and the matching masks are +$3E..+$41.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
         "2026-12-13 EN late-game state: Light printed 15/15 (Guella Ha, 0F/0F), 10/10 (Sif, 0A/0A), 25/25 (Claudia, 19/19) and 66/66 (Aisha, 42/42); Spirit printed 30/30 (Guella Ha and Claudia, 1E/1E), 15/15 (Sif, 0F/0F) and 37/37 (Aisha, 25/25). Screenshots: artifacts/element-levels-guella-light-20261213.png, -sif-light-, -claudia-light-, -aisha-light-, -guella-spirit-, -sif-spirit-, -claudia-spirit-, -aisha-spirit-.",
         "2026-12-13 EN write test on record 5 (Barbara; artifacts/element-levels-02-dark-evil-written-20261213.mss and element-levels-03-dark-evil-split-20261213.mss): with the +$3F mask at FF and +$2B/+$35 = 0B/0B the Magic page read 'Dark 11/11'; setting +$2B to 2A printed 'Dark 42/11'. With the +$40 mask at FF and +$2C/+$36 = 16/16 the page read 'Evil 22/22'; setting +$2C to 0B printed 'Evil 11/22'. Screenshots: artifacts/element-levels-dark-written-20261213.png, -dark-42-11-, -evil-written-, -evil-11-22-. The state was reloaded from element-levels-01 afterwards and record 5 read 00 in both rows and both masks."
@@ -808,9 +808,10 @@
       "name": "Party record 0 magic levels, current (Sorcery-Mirage)",
       "kind": "stat",
       "meaning": "Current Sorcery (+$2E) and Mirage (+$2F) magic levels for record 0. Their max values are +$38 and +$39.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "2026-12-13 EN late-game state: Sif's Magic page printed Sorcery 99/99 and Claudia's printed Mirage 99/99, matching +$2E/+$38 = 63/63 and +$2F/+$39 = 63/63. Screenshots: artifacts/element-levels-sif-sorcery-20261213.png and -claudia-mirage-."
+        "2026-12-13 EN late-game state: Sif's Magic page printed Sorcery 99/99 and Claudia's printed Mirage 99/99, matching +$2E/+$38 = 63/63 and +$2F/+$39 = 63/63. Screenshots: artifacts/element-levels-sif-sorcery-20261213.png and -claudia-mirage-.",
+        "2026-12-13 EN write test on record 5 (artifacts/element-levels-04-sorcery-mirage-split-20261213.mss): with the +$42/+$43 masks at FF, +$2E = 2A against +$38 = 0A printed 'Sorcery 42/10', and +$2F = 11 against +$39 = 0B printed 'Mirage 17/11'. Screenshots: artifacts/element-levels-sorcery-42-10-20261213.png and -mirage-17-11-."
       ]
     },
     {
@@ -821,7 +822,7 @@
       "name": "Party record 0 magic levels, max (Fire-Wind)",
       "kind": "stat",
       "meaning": "Max elemental magic level for record 0 at +$30..+$33, the right number of the character Magic page's current/max pair, in the order Fire, Water, Earth, Wind. The paired current values are +$26..+$29.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
         "2026-12-13 EN write test (artifacts/element-levels-01-barbara-fire-20261213.mss): with +$26 = 2A and +$30 = 07 the Magic page printed Fire 42/ 7; with +$30 back at 2A it printed 42/42. Screenshots: artifacts/element-levels-barbara-fire42-7-20261213.png and -fire42-."
       ],
@@ -838,7 +839,10 @@
       "name": "Party record 0 magic levels, max (Light-Spirit)",
       "kind": "stat",
       "meaning": "Continuation of party_record0_levels_max_fire_wind: the max Light, Dark, Evil and Spirit magic levels at +$34..+$37, paired with the current values at +$2A..+$2D.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
+      "verifiedBy": [
+        "2026-12-13 EN forced pages on record 5 (artifacts/element-levels-03-dark-evil-split-20261213.mss): with +$2B = 2A against +$35 = 0B the Dark page read 'Dark 42/11', and with +$2C = 0B against +$36 = 16 the Evil page read 'Evil 11/22'. Screenshots: artifacts/element-levels-dark-42-11-20261213.png and -evil-11-22-."
+      ],
       "notes": [
         "Dark (+$35) and Evil (+$36) are display-confirmed by the 2026-12-13 forced pages: with +$2B/+$35 = 2A/0B the Dark page read 42/11, and with +$2C/+$36 = 0B/16 the Evil page read 11/22. See party_record0_levels_light_spirit."
       ]
@@ -851,7 +855,10 @@
       "name": "Party record 0 magic levels, max (Sorcery-Mirage)",
       "kind": "stat",
       "meaning": "The max Sorcery (+$38) and Mirage (+$39) magic levels for record 0, paired with the current values at +$2E and +$2F.",
-      "evidenceStatus": "observed"
+      "evidenceStatus": "confirmed",
+      "verifiedBy": [
+        "2026-12-13 EN write test on record 5 (artifacts/element-levels-04-sorcery-mirage-split-20261213.mss): +$38 = 0A printed the right number of 'Sorcery 42/10' against +$2E = 2A, and +$39 = 0B printed 'Mirage 17/11' against +$2F = 11. Screenshots: artifacts/element-levels-sorcery-42-10-20261213.png and -mirage-17-11-."
+      ]
     },
     {
       "id": "party_record1_spell_masks_fire_wind",

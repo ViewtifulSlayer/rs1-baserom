@@ -186,12 +186,13 @@ Current state (2026-12-13): JP declares 12 regions (6 mapped, 6 partial code) in
 partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region partition. Mapped bytes are 12,304
 (1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
 sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
-region kind and the rest is unmapped bank debt. JP holds 105 RAM entries of which 16 are confirmed
+region kind and the rest is unmapped bank debt. JP holds 105 RAM entries of which 22 are confirmed
 and 3 are mapping debt (`gold_reader`, `event_rank_consumer`, `spell_learned_bits`), 5 confirmed
 tables and 832 routines (822 confirmed,
 1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
 data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 105 RAM entries
-of which 12 are confirmed (gold by the EN endgame save, the rest observed or reported, some as transfers), the same 5 located
+of which 18 are confirmed (gold by the EN endgame save, the six magic-level rows by display and
+write tests, the rest observed or reported, some as transfers), the same 5 located
 tables and a 354-routine code index (353 confirmed, 637 call sites, 0 unresolved) transferred from
 JP for the byte-identical banks (2, 4, 9, 18), with partial rows for banks 0 and 3 carrying the
 five byte-identical targets that close the three external calls. The EN town-block family is
@@ -1047,8 +1048,9 @@ the `+$26` row as current and the `+$30` row as max. The last two positions were
 later the same day on Barbara's record: `+$2B/+$35 = 0B/0B` with the `+$3F` mask at `FF`
 printed `Dark 11/11`, `+$2B = 2A` printed `Dark 42/11`, and `+$2C/+$36 = 16/16` with the
 `+$40` mask at `FF` printed `Evil 22/22` (then `11/22` with `+$2C = 0B`). All ten positions are
-display-confirmed and `element_level_layout` is closed. The spell values on those pages scaled
-with the current level, so that column is computed, not stored.
+display-confirmed, the six level rows are `confirmed` in both maps, and `element_level_layout`
+is closed. The spell values on those pages scaled with the current level, so that column is
+computed, not stored.
 
 Loop 1's seventh record (`$0300`) and loop 2's first (`$030A`) overlap across the whole
 packed body: loop 2 starts at the span-2 boundary and packs the same span 2, five-column
@@ -2466,7 +2468,7 @@ descriptor buffer read back as blank OAM entries (`00 F0 00 00`). The row is
 reported from Tiger's Nest page 28. The earlier direct write to `$7E:000C` was the
 party-record copy and did not reach this one, so it was not a test of the HUD path.
 
-Both maps now hold 105 RAM entries: JP 16 confirmed and EN 12 confirmed, with the same
+Both maps now hold 105 RAM entries: JP 22 confirmed and EN 18 confirmed, with the same
 three mapping-debt questions. The new rows add no debt; the open work is the `+$15` role
 and a visible one-bit icon test, not a missing reader.
 
