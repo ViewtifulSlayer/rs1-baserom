@@ -16,7 +16,7 @@ The full procedure is in [RUNBOOK.md](RUNBOOK.md). A human-readable overview, ge
 
 | Tier | State | What exists |
 |---|---|---|
-| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character table, 5 registered data tables per ROM, 832-entry JP / 354-entry EN routine index, 66-entry RAM map per ROM, 98-page Tiger manifest, 38-entry patch inventory |
+| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character table, 5 registered data tables per ROM, 832-entry JP / 354-entry EN routine index, 83-entry RAM map per ROM, 98-page Tiger manifest, 38-entry patch inventory |
 | 2 Bugfix | Contract only | `modules/fixes`, acceptance criteria, no patches |
 | 3 QoL | Contract only | `modules/qol`, optional Fated-parity randomizer contract |
 | 4 SFC Restoration | Contract only | Core, world and magic module contracts |
@@ -24,7 +24,7 @@ The full procedure is in [RUNBOOK.md](RUNBOOK.md). A human-readable overview, ge
 
 Tier 1 passes with both ROMs present. The gate checks preflight, extraction, byte-identical rebuild and verify, the character table at `0x0F2208` (stride 64, confidence 1), three text families per ROM that round-trip byte-identically, the 98-page Tiger manifest, the 38-entry patch inventory and a clean project check.
 
-Five tables per ROM are registered in `db-<target>/tables/index.json`, all confirmed: the character table, monster names, the 504-slot item/technique/location table, the 65 town blocks and the country/town symbols. The code and RAM maps are the partial surface: the JP code index covers 8 of 32 banks (6 with routine inventories, 2 classified as non-code), the EN index covers 6 of 48 and is transferred from JP rather than independently decoded, and each 66-entry RAM map still carries five mapping-debt questions (`gold_reader`, `item_slot_durability`, `event_rank_consumer`, `element_level_layout`, `spell_learned_bits`).
+Five tables per ROM are registered in `db-<target>/tables/index.json`, all confirmed: the character table, monster names, the 504-slot item/technique/location table, the 65 town blocks and the country/town symbols. The code and RAM maps are the partial surface: the JP code index covers 8 of 32 banks (6 with routine inventories, 2 classified as non-code), the EN index covers 6 of 48 and is transferred from JP rather than independently decoded, and each 83-entry RAM map still carries six mapping-debt questions (`gold_reader`, `item_slot_durability`, `event_rank_consumer`, `element_level_layout`, `spell_learned_bits`, `scenario_leader_reader`).
 
 No B-side protagonist ID has been assigned. The confirmed 60-slot table has no free populated record for one.
 
@@ -40,7 +40,7 @@ Tiers 2-5 have contracts but no implementation, so there is no honest single com
 | Code banks inventoried | 25% (8 / 32) | 12.5% (6 / 48) | LoROM banks of 32 KiB |
 | Routine-body coverage, banks with routines | 33.4% (65,622 / 196,608) | 13.5% (22,063 / 163,840) | union of routine bodies over banks that have routines |
 | Call sites resolved | 100% (1,522 / 1,522) | 100% (637 / 637) | sites inside inventoried banks only |
-| RAM map entries confirmed | 22.7% (15 / 66) | 16.7% (11 / 66) | entries in that ROM's RAM map |
+| RAM map entries confirmed | 18.1% (15 / 83) | 13.3% (11 / 83) | entries in that ROM's RAM map |
 | Registered data tables | 5 | 5 | the table registry; the true table count is unknown |
 | Text families round-tripping | 3 / 3 | 3 / 3 | families with matching round-trip hashes |
 

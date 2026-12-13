@@ -5,20 +5,20 @@
 
 CHARACTER SLOT 1
 7E00__
-7E0000 = ??
-7E0001 = ??
-7E0002 = ??
-7E0003 = ??
-7E0004 = ??
-7E0005 = ??
-7E0006 = ??
-7E0007 = 
-7E0008 = 
-7E0009 = 
-7E000A = 
-7E000B = ??
-7E000C = ??
-7E000D = 
+7E0000 = Name Glyph 1
+7E0001 = Name Glyph 2
+7E0002 = Name Glyph 3
+7E0003 = Name Glyph 4
+7E0004 = Name Glyph 5
+7E0005 = Name Glyph 6
+7E0006 = Name Glyph 7
+7E0007 = Name Glyph 8
+7E0008 = Open (runtime gap; not copied by the save repack)
+7E0009 = Open (runtime gap; not copied by the save repack)
+7E000A = Character Selection (party record character ID; the scenario leader is separate at $7E:10FA)
+7E000B = Gender/Dominant Hand (00 = Male, Right / 40 = Male, Left / 80 = Female, Right / C0 = Female, Left)
+7E000C = Normal status flags (reported; see db-jp/ram-map.json party_record0_status_flags)
+7E000D = Status Ailment (reported; 80 = death observed on empty records)
 7E000E = Current HP (2nd Bit)
 7E000F = Current HP (1st Bit)
 
@@ -191,3 +191,21 @@ CHARACTER SLOT 2
 7E00C1 = Spirit Spells Learned (00 = None / FF = All)
 7E00C2 = Sorcery Spells Learned (00 = None / FF = All)
 7E00C3 = Mirage Spells Learned (00 = None / FF = All)
+
+
+; Scenario leader (global; the party record +$0A is a different byte).
+; 00 = Albert / 03 = Hawk / 04 = Aisha. Packs to slot+0x08FA.
+7E10FA = Character Selection for the active protagonist
+
+7E1122 = Message Speed (00 = Slowest / 0F = Fastest)
+
+7E1614 = Character Selection (Works on Different Menus?)
+         Sound (00 = Stereo / 01 = Mono)
+	(Definitely seems variable)
+
+7E1687 = Character 1 Position (80-85 for grid squares)
+7E1688 = Character 2 Position (80-85 for grid squares)
+7E1689 = Character 3 Position (80-85 for grid squares)
+7E168A = Character 4 Position (80-85 for grid squares)
+7E168B = Character 5 Position (80-85 for grid squares)
+7E168C = Character 6 Position (80-85 for grid squares)

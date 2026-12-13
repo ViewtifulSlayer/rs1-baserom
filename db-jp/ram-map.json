@@ -6,6 +6,62 @@
   "description": "Seeded from dynamic proof only. Every confirmed row was observed in a running emulator with a stated method; nothing here is copied from a guide or another hack. Rows marked observed were read live but their meaning is not yet proven, and rows are kept in address order so gaps are visible.",
   "entries": [
     {
+      "id": "party_record0_name_lo",
+      "cpuAddress": "0x7E0000",
+      "wramOffset": 0,
+      "width": 4,
+      "name": "Party record 0 name glyphs 1-4",
+      "kind": "text",
+      "meaning": "First four bytes of the eight-byte name field at record +$00..+$07 in party record 0. The name is a font-coded string, not ASCII; 0x00 terminates and 0xFF pads. The save repack copies all eight name bytes as span 1. Changing them changes only the displayed label; the character identity is +$0A.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at $7E:0000-$7E:0003 in EN state rs1-en-spell-masks-20261213.mss; the four active records held the names Lexyk, Guella Ha, Sif and Claudia with 0x00/0xFF padding.",
+        "The save repack at $00:8654 copies +$00..+$07 as span 1 (RUNBOOK 5.13), so the name is saved."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Split into two four-byte rows because a RAM entry is capped at one 65816 word.",
+        "The local character-block note lists +$00..+$07 as Name Glyph 1-8."
+      ]
+    },
+    {
+      "id": "party_record0_name_hi",
+      "cpuAddress": "0x7E0004",
+      "wramOffset": 4,
+      "width": 4,
+      "name": "Party record 0 name glyphs 5-8",
+      "kind": "text",
+      "meaning": "Second four bytes of the eight-byte name field at record +$00..+$07 in party record 0; continuation of the name row. 0x00 terminates and 0xFF pads. The save repack copies all eight bytes as span 1; changing them changes only the displayed label, not the character identity at +$0A.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at $7E:0004-$7E:0007 in EN state rs1-en-spell-masks-20261213.mss; the same four records cover the second half of each name.",
+        "The save repack at $00:8654 copies +$00..+$07 as span 1 (RUNBOOK 5.13)."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Continuation of the name field; the eight-byte string is one field."
+      ]
+    },
+    {
+      "id": "party_record0_header_08_09",
+      "cpuAddress": "0x7E0008",
+      "wramOffset": 8,
+      "width": 2,
+      "name": "Party record 0 unassigned two-byte gap (+$08..+$09)",
+      "kind": "unknown",
+      "meaning": "Unassigned two-byte gap at record +$08..+$09 in party record 0. The save repack skips it (span 1 ends at +$07 and span 2 starts at +$0A), so it is not persistent character data. It read 00 00 in every active and empty record checked. Explicitly open: no meaning is assigned.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 00 00 at $7E:0008-$7E:0009 in EN records 0-3 and in JP battle records 0-3 (state rs1-battle-live-20261208.mss).",
+        "The save repack at $00:8654 skips +$08..+$09 (RUNBOOK 5.13)."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Explicitly open; a read/write breakpoint or a scene with a nonzero value is needed.",
+        "The local character-block note leaves +$08 and +$09 blank."
+      ]
+    },
+    {
       "id": "party_record0_character_id",
       "cpuAddress": "0x7E000A",
       "wramOffset": 10,
@@ -46,6 +102,27 @@
       "notes": [
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09.",
         "The 0x30 and 0xB0 combinations were exercised directly on record 2's byte on the JP ROM on 2026-12-12 (party_record2_sex_hand): both the weapon change and the armor change were refused while 0x80 still drove the Sex label. The +$0B reader is shared across records, so this record's byte should behave the same, but its own byte was never set to 0x30 or 0xB0."
+      ]
+    },
+    {
+      "id": "party_record0_status_flags",
+      "cpuAddress": "0x7E000C",
+      "wramOffset": 12,
+      "width": 2,
+      "endian": "le",
+      "name": "Party record 0 status flags (normal and persistent)",
+      "kind": "bitfield",
+      "meaning": "16-bit little-endian status word at record +$0C..+$0D in party record 0. Low byte +$0C is the normal-ailment mask; high byte +$0D is the persistent/mental mask. Tiger's Nest page 28 lists +$0C 01 phantom, 02 meditation, 04 poison, 08 transform, 10 sleep, 20 paralysis, 40 curse, 80 blind, and +$0D 01 panic, 02 charm, 04 possession, 08 fled, 10 marionette, 20 knockout, 40 petrify, 80 death. Active records read 0x0000 and empty records 0x8000 (the +$0D death bit). The lower-bit labels are reported, not yet confirmed live.",
+      "evidenceStatus": "reported",
+      "verifiedBy": [
+        "Read active 00 00 and empty 00 80 at $7E:000C-$7E:000D in EN state rs1-en-saved-slot2-20261208.mss and JP battle state rs1-battle-live-20261208.mss; the empty value is 0x8000.",
+        "Tiger's Nest page 28 (Status Ailments) lists the two eight-bit masks, including +$0D 0x80 = death.",
+        "The local character-block note labels +$0D as Status Ailment."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "The +$0D 0x80 bit is observed on empty records; the other bits are reported from the page and are not yet confirmed live.",
+        "The 2026-12-13 JP battle direct-write test wrote 0x04 to +$0C and +$0D but did not produce a reproducible HUD icon; the battle RAM matched the pretest. This is a negative result, not a confirmation."
       ]
     },
     {
@@ -302,6 +379,62 @@
       ]
     },
     {
+      "id": "party_record1_name_lo",
+      "cpuAddress": "0x7E0080",
+      "wramOffset": 128,
+      "width": 4,
+      "name": "Party record 1 name glyphs 1-4",
+      "kind": "text",
+      "meaning": "First four bytes of the eight-byte name field at record +$00..+$07 in party record 1. The name is a font-coded string, not ASCII; 0x00 terminates and 0xFF pads. The save repack copies all eight name bytes as span 1. Changing them changes only the displayed label; the character identity is +$0A.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at $7E:0080-$7E:0083 in EN state rs1-en-spell-masks-20261213.mss; the four active records held the names Lexyk, Guella Ha, Sif and Claudia with 0x00/0xFF padding.",
+        "The save repack at $00:8654 copies +$00..+$07 as span 1 (RUNBOOK 5.13), so the name is saved."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Split into two four-byte rows because a RAM entry is capped at one 65816 word.",
+        "The local character-block note lists +$00..+$07 as Name Glyph 1-8."
+      ]
+    },
+    {
+      "id": "party_record1_name_hi",
+      "cpuAddress": "0x7E0084",
+      "wramOffset": 132,
+      "width": 4,
+      "name": "Party record 1 name glyphs 5-8",
+      "kind": "text",
+      "meaning": "Second four bytes of the eight-byte name field at record +$00..+$07 in party record 1; continuation of the name row. 0x00 terminates and 0xFF pads. The save repack copies all eight bytes as span 1; changing them changes only the displayed label, not the character identity at +$0A.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at $7E:0084-$7E:0087 in EN state rs1-en-spell-masks-20261213.mss; the same four records cover the second half of each name.",
+        "The save repack at $00:8654 copies +$00..+$07 as span 1 (RUNBOOK 5.13)."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Continuation of the name field; the eight-byte string is one field."
+      ]
+    },
+    {
+      "id": "party_record1_header_08_09",
+      "cpuAddress": "0x7E0088",
+      "wramOffset": 136,
+      "width": 2,
+      "name": "Party record 1 unassigned two-byte gap (+$08..+$09)",
+      "kind": "unknown",
+      "meaning": "Unassigned two-byte gap at record +$08..+$09 in party record 1. The save repack skips it (span 1 ends at +$07 and span 2 starts at +$0A), so it is not persistent character data. It read 00 00 in every active and empty record checked. Explicitly open: no meaning is assigned.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 00 00 at $7E:0088-$7E:0089 in EN records 0-3 and in JP battle records 0-3 (state rs1-battle-live-20261208.mss).",
+        "The save repack at $00:8654 skips +$08..+$09 (RUNBOOK 5.13)."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Explicitly open; a read/write breakpoint or a scene with a nonzero value is needed.",
+        "The local character-block note leaves +$08 and +$09 blank."
+      ]
+    },
+    {
       "id": "party_record1_character_id",
       "cpuAddress": "0x7E008A",
       "wramOffset": 138,
@@ -342,6 +475,27 @@
       "notes": [
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09.",
         "The 0x30 and 0xB0 combinations were exercised directly on record 2's byte on the JP ROM on 2026-12-12 (party_record2_sex_hand): both the weapon change and the armor change were refused while 0x80 still drove the Sex label. The +$0B reader is shared across records, so this record's byte should behave the same, but its own byte was never set to 0x30 or 0xB0."
+      ]
+    },
+    {
+      "id": "party_record1_status_flags",
+      "cpuAddress": "0x7E008C",
+      "wramOffset": 140,
+      "width": 2,
+      "endian": "le",
+      "name": "Party record 1 status flags (normal and persistent)",
+      "kind": "bitfield",
+      "meaning": "Same 16-bit status word at +$0C..+$0D as party record 0; this record reads active 0x0000 and empty 0x8000. See party_record0_status_flags for the Tiger's Nest page-28 bit map; the lower-bit labels remain reported.",
+      "evidenceStatus": "reported",
+      "verifiedBy": [
+        "Read active 00 00 and empty 00 80 at $7E:008C-$7E:008D in EN state rs1-en-saved-slot2-20261208.mss and JP battle state rs1-battle-live-20261208.mss; the empty value is 0x8000.",
+        "Tiger's Nest page 28 (Status Ailments) lists the two eight-bit masks, including +$0D 0x80 = death.",
+        "The local character-block note labels +$0D as Status Ailment."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "The +$0D 0x80 bit is observed on empty records; the other bits are reported from the page and are not yet confirmed live.",
+        "The 2026-12-13 JP battle direct-write test wrote 0x04 to +$0C and +$0D but did not produce a reproducible HUD icon; the battle RAM matched the pretest. This is a negative result, not a confirmation."
       ]
     },
     {
@@ -595,6 +749,62 @@
       ]
     },
     {
+      "id": "party_record2_name_lo",
+      "cpuAddress": "0x7E0100",
+      "wramOffset": 256,
+      "width": 4,
+      "name": "Party record 2 name glyphs 1-4",
+      "kind": "text",
+      "meaning": "First four bytes of the eight-byte name field at record +$00..+$07 in party record 2. The name is a font-coded string, not ASCII; 0x00 terminates and 0xFF pads. The save repack copies all eight name bytes as span 1. Changing them changes only the displayed label; the character identity is +$0A.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at $7E:0100-$7E:0103 in EN state rs1-en-spell-masks-20261213.mss; the four active records held the names Lexyk, Guella Ha, Sif and Claudia with 0x00/0xFF padding.",
+        "The save repack at $00:8654 copies +$00..+$07 as span 1 (RUNBOOK 5.13), so the name is saved."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Split into two four-byte rows because a RAM entry is capped at one 65816 word.",
+        "The local character-block note lists +$00..+$07 as Name Glyph 1-8."
+      ]
+    },
+    {
+      "id": "party_record2_name_hi",
+      "cpuAddress": "0x7E0104",
+      "wramOffset": 260,
+      "width": 4,
+      "name": "Party record 2 name glyphs 5-8",
+      "kind": "text",
+      "meaning": "Second four bytes of the eight-byte name field at record +$00..+$07 in party record 2; continuation of the name row. 0x00 terminates and 0xFF pads. The save repack copies all eight bytes as span 1; changing them changes only the displayed label, not the character identity at +$0A.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at $7E:0104-$7E:0107 in EN state rs1-en-spell-masks-20261213.mss; the same four records cover the second half of each name.",
+        "The save repack at $00:8654 copies +$00..+$07 as span 1 (RUNBOOK 5.13)."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Continuation of the name field; the eight-byte string is one field."
+      ]
+    },
+    {
+      "id": "party_record2_header_08_09",
+      "cpuAddress": "0x7E0108",
+      "wramOffset": 264,
+      "width": 2,
+      "name": "Party record 2 unassigned two-byte gap (+$08..+$09)",
+      "kind": "unknown",
+      "meaning": "Unassigned two-byte gap at record +$08..+$09 in party record 2. The save repack skips it (span 1 ends at +$07 and span 2 starts at +$0A), so it is not persistent character data. It read 00 00 in every active and empty record checked. Explicitly open: no meaning is assigned.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 00 00 at $7E:0108-$7E:0109 in EN records 0-3 and in JP battle records 0-3 (state rs1-battle-live-20261208.mss).",
+        "The save repack at $00:8654 skips +$08..+$09 (RUNBOOK 5.13)."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Explicitly open; a read/write breakpoint or a scene with a nonzero value is needed.",
+        "The local character-block note leaves +$08 and +$09 blank."
+      ]
+    },
+    {
       "id": "party_record2_character_id",
       "cpuAddress": "0x7E010A",
       "wramOffset": 266,
@@ -640,6 +850,27 @@
       ],
       "notes": [
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
+      ]
+    },
+    {
+      "id": "party_record2_status_flags",
+      "cpuAddress": "0x7E010C",
+      "wramOffset": 268,
+      "width": 2,
+      "endian": "le",
+      "name": "Party record 2 status flags (normal and persistent)",
+      "kind": "bitfield",
+      "meaning": "Same 16-bit status word at +$0C..+$0D as party record 0; this record reads active 0x0000 and empty 0x8000. See party_record0_status_flags for the Tiger's Nest page-28 bit map; the lower-bit labels remain reported.",
+      "evidenceStatus": "reported",
+      "verifiedBy": [
+        "Read active 00 00 and empty 00 80 at $7E:010C-$7E:010D in EN state rs1-en-saved-slot2-20261208.mss and JP battle state rs1-battle-live-20261208.mss; the empty value is 0x8000.",
+        "Tiger's Nest page 28 (Status Ailments) lists the two eight-bit masks, including +$0D 0x80 = death.",
+        "The local character-block note labels +$0D as Status Ailment."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "The +$0D 0x80 bit is observed on empty records; the other bits are reported from the page and are not yet confirmed live.",
+        "The 2026-12-13 JP battle direct-write test wrote 0x04 to +$0C and +$0D but did not produce a reproducible HUD icon; the battle RAM matched the pretest. This is a negative result, not a confirmation."
       ]
     },
     {
@@ -816,6 +1047,62 @@
       ]
     },
     {
+      "id": "party_record3_name_lo",
+      "cpuAddress": "0x7E0180",
+      "wramOffset": 384,
+      "width": 4,
+      "name": "Party record 3 name glyphs 1-4",
+      "kind": "text",
+      "meaning": "First four bytes of the eight-byte name field at record +$00..+$07 in party record 3. The name is a font-coded string, not ASCII; 0x00 terminates and 0xFF pads. The save repack copies all eight name bytes as span 1. Changing them changes only the displayed label; the character identity is +$0A.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at $7E:0180-$7E:0183 in EN state rs1-en-spell-masks-20261213.mss; the four active records held the names Lexyk, Guella Ha, Sif and Claudia with 0x00/0xFF padding.",
+        "The save repack at $00:8654 copies +$00..+$07 as span 1 (RUNBOOK 5.13), so the name is saved."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Split into two four-byte rows because a RAM entry is capped at one 65816 word.",
+        "The local character-block note lists +$00..+$07 as Name Glyph 1-8."
+      ]
+    },
+    {
+      "id": "party_record3_name_hi",
+      "cpuAddress": "0x7E0184",
+      "wramOffset": 388,
+      "width": 4,
+      "name": "Party record 3 name glyphs 5-8",
+      "kind": "text",
+      "meaning": "Second four bytes of the eight-byte name field at record +$00..+$07 in party record 3; continuation of the name row. 0x00 terminates and 0xFF pads. The save repack copies all eight bytes as span 1; changing them changes only the displayed label, not the character identity at +$0A.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read live at $7E:0184-$7E:0187 in EN state rs1-en-spell-masks-20261213.mss; the same four records cover the second half of each name.",
+        "The save repack at $00:8654 copies +$00..+$07 as span 1 (RUNBOOK 5.13)."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Continuation of the name field; the eight-byte string is one field."
+      ]
+    },
+    {
+      "id": "party_record3_header_08_09",
+      "cpuAddress": "0x7E0188",
+      "wramOffset": 392,
+      "width": 2,
+      "name": "Party record 3 unassigned two-byte gap (+$08..+$09)",
+      "kind": "unknown",
+      "meaning": "Unassigned two-byte gap at record +$08..+$09 in party record 3. The save repack skips it (span 1 ends at +$07 and span 2 starts at +$0A), so it is not persistent character data. It read 00 00 in every active and empty record checked. Explicitly open: no meaning is assigned.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 00 00 at $7E:0188-$7E:0189 in EN records 0-3 and in JP battle records 0-3 (state rs1-battle-live-20261208.mss).",
+        "The save repack at $00:8654 skips +$08..+$09 (RUNBOOK 5.13)."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "Explicitly open; a read/write breakpoint or a scene with a nonzero value is needed.",
+        "The local character-block note leaves +$08 and +$09 blank."
+      ]
+    },
+    {
       "id": "party_record3_character_id",
       "cpuAddress": "0x7E018A",
       "wramOffset": 394,
@@ -857,6 +1144,27 @@
       "notes": [
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09.",
         "The 0x30 and 0xB0 combinations were exercised directly on record 2's byte on the JP ROM on 2026-12-12 (party_record2_sex_hand): both the weapon change and the armor change were refused while 0x80 still drove the Sex label. The +$0B reader is shared across records, so this record's byte should behave the same, but its own byte was never set to 0x30 or 0xB0."
+      ]
+    },
+    {
+      "id": "party_record3_status_flags",
+      "cpuAddress": "0x7E018C",
+      "wramOffset": 396,
+      "width": 2,
+      "endian": "le",
+      "name": "Party record 3 status flags (normal and persistent)",
+      "kind": "bitfield",
+      "meaning": "Same 16-bit status word at +$0C..+$0D as party record 0; this record reads active 0x0000 and empty 0x8000. See party_record0_status_flags for the Tiger's Nest page-28 bit map; the lower-bit labels remain reported.",
+      "evidenceStatus": "reported",
+      "verifiedBy": [
+        "Read active 00 00 and empty 00 80 at $7E:018C-$7E:018D in EN state rs1-en-saved-slot2-20261208.mss and JP battle state rs1-battle-live-20261208.mss; the empty value is 0x8000.",
+        "Tiger's Nest page 28 (Status Ailments) lists the two eight-bit masks, including +$0D 0x80 = death.",
+        "The local character-block note labels +$0D as Status Ailment."
+      ],
+      "notes": [
+        "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
+        "The +$0D 0x80 bit is observed on empty records; the other bits are reported from the page and are not yet confirmed live.",
+        "The 2026-12-13 JP battle direct-write test wrote 0x04 to +$0C and +$0D but did not produce a reproducible HUD icon; the battle RAM matched the pretest. This is a negative result, not a confirmation."
       ]
     },
     {
@@ -1065,6 +1373,27 @@
       "evidenceStatus": "observed"
     },
     {
+      "id": "scenario_leader_character_id",
+      "cpuAddress": "0x7E10FA",
+      "wramOffset": 4346,
+      "width": 1,
+      "name": "Scenario leader character id (protagonist slot)",
+      "kind": "map",
+      "meaning": "Character-table slot of the protagonist whose scenario is active, stored separately from the party record at $7E:0000 + n*$80. The saves and field states checked agree with the protagonist graphic id: 0x03 Hawk and 0x04 Aisha in four saves, and 0x00 Albert in the JP field state. The party record +$0A holds the same value when the protagonist is in slot 0, but it is a different byte; editing that record name or +$0A leaves this global field at the original protagonist, which matches the reported \"still Hawke\" behavior. Sits in the saved global block $7E:1000-$7E:11FB and packs to slot+0x08FA.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "EN endgame save artifacts/en-saves/hawk-complete.srm: slot+0x08FA reads 0x03 while record 0 +$0A reads 0x03 and the name is Hawk.",
+        "EN saves artifacts/rs1-en-save-restored-20261208.srm and rs1-en-saved-slot2-20261208.srm: slot+0x08FA reads 0x04 while record 0 +$0A reads 0x04 and the name is Aisha.",
+        "JP save artifacts/rs1-jp-save-20261208.srm slot 0 reads 0x04 at slot+0x08FA, matching the JP Aisha field state live $7E:10FA = 0x04.",
+        "JP state rs1-jp-field-quiet-20261212.mss reads 0x00 at $7E:10FA while record 0 is Albert (0x00)."
+      ],
+      "notes": [
+        "Observed, not confirmed: the four saves are static correlations plus two live field reads. No read of $7E:10FA was seen in a 600-frame idle field trace, the Y menu, or entries into a map and a battle, and no absolute or long reference to $10FA exists in either ROM, so the consumer is indirect or event-only.",
+        "External JP code lists put $7E:10F8 (good-deed progress) and $7E:10FC (vehicle) in the same progress block but do not name $10FA; the identification is from the save correlation.",
+        "Next test: a read breakpoint while a protagonist-gated event script runs, then a write to see whether the active scenario switches."
+      ]
+    },
+    {
       "id": "event_rank",
       "cpuAddress": "0x7E1125",
       "wramOffset": 4389,
@@ -1214,6 +1543,11 @@
       "id": "spell_learned_bits",
       "question": "Which bit in the learned-spell mask bytes at record +$3A..+$43 maps to which spell, and which routine reads the mask to hide the menu level?",
       "evidence": "The ten mask bytes are observed live at +$3A..+$43 (record 0: $7E:003A-$7E:0043; record 1: $7E:00BA-$7E:00C3), one byte per element in the order Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage. The live EN state read record 0 as 00 07 00 FF 01 00 00 0F 00 00 and record 1 as 00 07 00 01 01 00 00 0F 00 00; the menu showed Water 3, Wind 8 and Light 1 for record 0, and Water 3 and Wind 1 for record 1. The bit order within each byte and the consumer that gates the menu entry remain unmapped. The menu evidence remains: writing $63 to $7E:00B1 displays 99 only after a water spell is learned, while the byte keeps its value when the level is hidden."
+    },
+    {
+      "id": "scenario_leader_reader",
+      "question": "Which routine reads $7E:10FA to select the protagonist's scenario, and does writing it switch the active scenario?",
+      "evidence": "The byte tracks the protagonist slot in four saves (0x03 Hawk, 0x04 Aisha) and the JP Albert field state (0x00), and packs to slot+0x08FA, but a 600-frame idle field trace, the Y menu and entries into a map and a battle did not read it. No absolute or long reference to $10FA exists in either ROM, so the consumer is indirect or event-only. A read breakpoint during a protagonist-gated event script is the next test."
     }
   ]
 }
