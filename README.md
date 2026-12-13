@@ -40,7 +40,7 @@ Tiers 2-5 have contracts but no implementation, so there is no honest single com
 | Code banks inventoried | 25% (8 / 32) | 12.5% (6 / 48) | LoROM banks of 32 KiB |
 | Routine-body coverage, banks with routines | 33.4% (65,622 / 196,608) | 13.5% (22,063 / 163,840) | union of routine bodies over banks that have routines |
 | Call sites resolved | 100% (1,522 / 1,522) | 100% (637 / 637) | sites inside inventoried banks only |
-| RAM map entries confirmed | 20.4% (22 / 108) | 16.7% (18 / 108) | entries in that ROM's RAM map |
+| RAM map entries confirmed | 18.8% (22 / 117) | 15.4% (18 / 117) | entries in that ROM's RAM map |
 | Registered data tables | 5 | 5 | the table registry; the true table count is unknown |
 | Text families round-tripping | 3 / 3 | 3 / 3 | families with matching round-trip hashes |
 

@@ -2520,9 +2520,10 @@ descriptor buffer read back as blank OAM entries (`00 F0 00 00`). The row is
 reported from Tiger's Nest page 28. The earlier direct write to `$7E:000C` was the
 party-record copy and did not reach this one, so it was not a test of the HUD path.
 
-Both maps now hold 107 RAM entries: JP 22 confirmed and EN 18 confirmed, with the same
-two mapping-debt questions. The new rows add no debt; the open work is the `+$15` role,
-a visible one-bit icon test, and any consumer on the reorder or scenario paths.
+Both maps now hold 117 RAM entries: JP 22 confirmed and EN 18 confirmed, with the same
+three mapping-debt questions. The 5.23 block adds no debt beyond the Doradol page-table
+question recorded there; the open work is the `+$15` role, a visible one-bit icon test, and
+any consumer on the reorder or scenario paths.
 
 ### 5.20 The 62-slot party inventory and the corrected formation bytes
 
@@ -2902,6 +2903,86 @@ id evidence. The one captured setup is the battle screen, where request byte 0 h
 entry to `$02:88C4`. Id `$18` is `$D3D5`, whose chain calls the shared row selector `$D3ED`;
 live node 0's data pointer is `$D3EE`, that selector after its `$3E`, so the byte and the node
 agree.
+
+### 5.23 The `$7E:109D-$10A8` region and area bitfields
+
+The twelve bytes at `$7E:109D-$7E:10A8` are two tables read by three routines, not one flat
+byte map. `$109D/$109E` are a 16-bit region-unlock word, one bit per world-map number.
+`$109F-$10A8` are ten area-condition bytes, one per pair of country ids. A town record's first
+byte is the country id; its `+$01` byte is the four-bit condition mask. The record's map number
+at `$1681` does not index this block.
+
+**Region word.** `$00:E7DB` does `REP #$20`, masks A to the map number, builds `1 << map_number`,
+then `AND $109D`; the word is read from `$109D/$109E`. `$00:93C9` reads both bytes, ORs them, and
+skips the world-map setup call when both are zero. The bits are:
+
+| Map | Bit | Mask | Region |
+|---:|---:|---:|---|
+| 0 | 0 | `0001` | East Bafal |
+| 1 | 1 | `0002` | West Bafal |
+| 2 | 2 | `0004` | Coral Sea |
+| 3 | 3 | `0008` | Walon Isle |
+| 4 | 4 | `0010` | Ligau Isle [real] |
+| 8 | 8 | `0100` | Frontier |
+| 9 | 9 | `0200` | Kjaraht |
+| 10 | 10 | `0400` | Ligau Isle [fake] |
+| 11 | 11 | `0800` | Knights Dominion |
+| 12 | 12 | `1000` | Valhalland |
+| 13 | 13 | `2000` | Northpoint |
+| 14 | 14 | `4000` | North Rosalia |
+| 15 | 15 | `8000` | South Rosalia |
+
+Bits 5-7 are unused. The safe-only PAR is `$109D=$1F`, `$109E=$FB` (excludes the fake-Ligau bit
+`$04`); the all-maps form is `$109D=$1F`, `$109E=$FF`.
+
+**Area bytes.** `$00:C7A4` takes the country id in A, sets `X = A >> 1`, loads `$109D,X`, and
+returns the high nibble for an even id or the low nibble for an odd id. `$00:ECE2` (map text) and
+`$00:EC27` (country labels) pass the town record's first byte and AND the returned nibble with
+record `+$01`; the label is drawn only when that bit is set. The ten bytes cover country ids
+4-23:
+
+| Byte | Ids | High nibble (even id) | Low nibble (odd id) | Masks |
+|---|---|---|---|---|
+| `$109F` | 4/5 | `10` Jewel Beast, `20` Cave, `40` Dungeon, `80` Village East | `01` Village North, `02` Weston, `04` Vampire, `08` New Road | `0x0A` seen; `0xFF` all |
+| `$10A0` | 6/7 | `10` To Frontier, `20` Estamir South, `40` Doradol, `80` Copper Pass | `01` Tarmitta, `02` Assassins' Guild, `04` Lake Malar, `08` empty | `0x3F` safe; `0xF7` all |
+| `$10A1` | 8/9 | `10` Copper Pass, `20` Mirsaburg, `40` Monsters, `80` Weiserheim | `01` Constance, `02` Eugenstadt, `04` Theodore, `08` To Valhalland | `0xEF` safe; `0xFF` all |
+| `$10A2` | 10/11 | `10` Northpoint, `20` Kaklim North, `40` To Rosalia | `01` To Northpoint, `02` Kaklim South, `04` Old Castle, `08` Uro | `0x7F` all seven |
+| `$10A3` | 12/13 | `10` Steppes North | `01` Steppes South, `02` Mt. Scurve, `04` Crystal City, `08` Crystal Lake | `0x1F` all five |
+| `$10A4` | 14/15 | `10` Altours, `20` Isthmus, `40` Yeoville, `80` Estamir North | `01` Melvir, `02` To Loban, `04` Mazewood, `08` Aurefont | none given; `0xFF` all |
+| `$10A5` | 16/17 | `10` Bayre East | `01` To Isthmus, `02` To Melvir, `04` Loban, `08` Bayre West | `0x1F` all five |
+| `$10A6` | 18/19 | `10` Bruelle, `20` Iron Rock | `01` Walon Isle, `02` Pirate Coast, `04` Coral Sea, `08` Mask Isle | `0x1F` safe; `0x3F` adds Iron Rock |
+| `$10A7` | 20/21 | `10` Kant Isle, `20` To Melvir, `40` To Ligau Isle | `01` Godongo, `02` Jungle, `04` Oapu, `08` To Coral Sea | `0x6F` safe; `0x7F` adds Kant Isle |
+| `$10A8` | 22/23 | `10` To Coral Sea, `20` Jelton, `40` Mt. Tomae, `80` Plains | `01`-`08` empty | `0xF0` all four |
+
+The record ids confirm the split: map 8 uses 4 and 5, map 9 uses 6 and 7, map 11 uses 8 and 9,
+maps 13 and 14 use 10 and 11, maps 14 and 15 use 12 and 13, map 15 and map 0 use 14 and 15, map 1
+uses 16 and 17 for the Bayre pair, map 1 uses 18 for Bruelle and Iron Rock, map 3 uses 21 for the
+Walon towns, and map 4 uses 22 for Jelton, Mt. Tomae and Plains. The source tables list the eight
+bits in this order, so a byte's low four names belong to the odd id and its high four to the even
+id.
+
+Three corrections to `references/rs1-map-tables.md`: the second `$7E10A0__` header (Knights
+Dominion) is `$10A1`, as its own PAR code `7E10A1EF` shows; `$10A7=$7F` includes the Kant Isle bit
+`$10`, so the six safe maps are `$6F`; and `$10A0=$3F` includes the empty `$08` slot, so the five
+named safe towns are `$37`. `$10A2=$7F` and `$10A3=$1F` match their seven and five named bits.
+
+**The broken bits.** The three broken locations are area bits that dispatch to scripts with no
+valid destination, not missing region bits. Doradol is `$10A0` bit `$40` (country 6, map 9 block 2,
+script 6, page `$80`). Its overlay writes `$10BC = var $13:01` at the shared exit `$BD60`, after
+the table arithmetic at `$BD31-$BD4A`; the only `$10BC` references in the ROM are five script store
+instructions (the `A0 BC 10` store-address form), with no CPU load, indirect jump, immediate
+pointer or DMA setup. `$10BC` is write-only, so it cannot select the destination. The selector is
+the script-6 page parameter `$80`, which indexes the `$13:0E/$13:10` table; resolving that entry is
+the remaining Doradol question. Kant Isle is `$10A7` bit `$10` and dispatches to script 7, whose
+whole body is `$2100 = $13:07` (INIDISP) and a terminator: a literal screen-off, not a map load.
+Iron Rock is `$10A6` bit `$20` and dispatches to script 2 with parameter `$77`; it has no
+destination at all. Clearing the bit is the correct fix for Kant Isle and Iron Rock; Doradol needs
+the page table resolved before its bit can be cleared or its record corrected.
+
+Both maps now hold 117 entries: JP 22 confirmed / 91 observed / 4 reported; EN 18 confirmed / 95
+observed / 4 reported. The block replaces the two unknown `condition_byte_109d` and
+`condition_byte_109f` rows with the two-byte region word and ten area rows. The Doradol page-table
+question is the third mapping-debt item.
 
 ## 6. Tier 2: Bugfix
 

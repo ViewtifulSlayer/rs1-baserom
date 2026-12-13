@@ -1703,33 +1703,182 @@
       ]
     },
     {
-      "id": "condition_byte_109d",
+      "id": "region_unlock_word",
       "cpuAddress": "0x7E109D",
       "wramOffset": 4253,
-      "width": 1,
-      "name": "Map condition byte (lower)",
-      "kind": "unknown",
-      "meaning": "Read as an identical value by the two map-15 states; role unknown, recorded because it was tested as a display or travel discriminator and was not one.",
-      "evidenceStatus": "observed",
-      "transferOf": "db-jp/ram-map.json#condition_byte_109d",
+      "width": 2,
+      "endian": "le",
+      "name": "Region unlock bitfield (13 world maps)",
+      "kind": "flag",
+      "transferOf": "db-jp/ram-map.json#region_unlock_word",
       "jpEvidenceStatus": "observed",
+      "meaning": "EN transfer of the JP region-unlock word: one bit per map number in $109D/$109E, read by $00:E7DB and gating the world-map setup at $00:93C9. The same two bytes are the area-condition bytes for country ids 0-3, which no town record uses.",
+      "evidenceStatus": "observed",
       "verifiedBy": [
-        "Transferred from the JP map; not read live on EN."
+        "Transferred from the JP map; the EN patch keeps the JP engine and no EN-specific read of the word has been recorded."
+      ],
+      "notes": [
+        "The JP map owns the reader sites and the PAR table."
       ]
     },
     {
-      "id": "condition_byte_109f",
+      "id": "area_condition_109f",
       "cpuAddress": "0x7E109F",
       "wramOffset": 4255,
       "width": 1,
-      "name": "Map condition byte (display gate)",
-      "kind": "unknown",
-      "meaning": "High nibble gates whether the 8:3 town-symbol strip is drawn; both clean Frontier states read 0x0A.",
-      "evidenceStatus": "observed",
-      "transferOf": "db-jp/ram-map.json#condition_byte_109f",
+      "name": "Frontier area-condition byte (country ids 4/5)",
+      "kind": "flag",
+      "transferOf": "db-jp/ram-map.json#area_condition_109f",
       "jpEvidenceStatus": "observed",
+      "meaning": "EN transfer of the Frontier area-condition byte. High nibble, id 4: Jewel Beast $10, Cave $20, Dungeon $40, Village East $80. Low nibble, id 5: Village North $01, Weston $02, Vampire $04, New Road $08. $00:C7A4 returns the nibble for a record's country id and the label paths AND it with record +$01.",
+      "evidenceStatus": "observed",
       "verifiedBy": [
-        "Transferred from the JP map; not read live on EN."
+        "EN Frontier state rs1-en-map-frontier-20261208.mss reads $7E:109F = 0x0A, the same Weston + New Road value as JP, and the 8:3 Cave strip is absent.",
+        "Transferred from the JP map for the reader sites and the remaining names."
+      ]
+    },
+    {
+      "id": "area_condition_10a0",
+      "cpuAddress": "0x7E10A0",
+      "wramOffset": 4256,
+      "width": 1,
+      "name": "Kjaraht area-condition byte (country ids 6/7)",
+      "kind": "flag",
+      "transferOf": "db-jp/ram-map.json#area_condition_10a0",
+      "jpEvidenceStatus": "observed",
+      "meaning": "EN transfer of the Kjaraht area-condition byte. High nibble, id 6: To Frontier $10, Estamir South $20, Doradol $40, Copper Pass $80. Low nibble, id 7: Tarmitta $01, Assassins' Guild $02, Lake Malar $04, empty $08. Safe 0x3F (adds the empty bit); all seven 0xF7.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+      ],
+      "notes": [
+        "Doradol's $40 bit is the broken one; its script writes $10BC, which has no reader (RUNBOOK 5.23)."
+      ]
+    },
+    {
+      "id": "area_condition_10a1",
+      "cpuAddress": "0x7E10A1",
+      "wramOffset": 4257,
+      "width": 1,
+      "name": "Knights Dominion area-condition byte (country ids 8/9)",
+      "kind": "flag",
+      "transferOf": "db-jp/ram-map.json#area_condition_10a1",
+      "jpEvidenceStatus": "observed",
+      "meaning": "EN transfer of the Knights Dominion area-condition byte. High nibble, id 8: Copper Pass $10, Mirsaburg $20, Monsters $40, Weiserheim $80. Low nibble, id 9: Constance $01, Eugenstadt $02, Theodore $04, To Valhalland $08. Safe 0xEF; all eight 0xFF.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+      ]
+    },
+    {
+      "id": "area_condition_10a2",
+      "cpuAddress": "0x7E10A2",
+      "wramOffset": 4258,
+      "width": 1,
+      "name": "North Rosalia / Northpoint area-condition byte (country ids 10/11)",
+      "kind": "flag",
+      "transferOf": "db-jp/ram-map.json#area_condition_10a2",
+      "jpEvidenceStatus": "observed",
+      "meaning": "EN transfer of the North Rosalia and Northpoint area-condition byte. High nibble, id 10: Northpoint $10, Kaklim Desert North $20, To Rosalia $40, unused $80. Low nibble, id 11: To Northpoint $01, Kaklim Desert South $02, Old Castle $04, Uro $08. All seven named maps 0x7F.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+      ]
+    },
+    {
+      "id": "area_condition_10a3",
+      "cpuAddress": "0x7E10A3",
+      "wramOffset": 4259,
+      "width": 1,
+      "name": "South Rosalia (Crystal) area-condition byte (country ids 12/13)",
+      "kind": "flag",
+      "transferOf": "db-jp/ram-map.json#area_condition_10a3",
+      "jpEvidenceStatus": "observed",
+      "meaning": "EN transfer of the South Rosalia area-condition byte. High nibble, id 12: Steppes of Galessa North $10; $20-$80 unused. Low nibble, id 13: Steppes of Galessa South $01, Mt. Scurve $02, Crystal City $04, Crystal Lake $08. All five named maps 0x1F.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+      ]
+    },
+    {
+      "id": "area_condition_10a4",
+      "cpuAddress": "0x7E10A4",
+      "wramOffset": 4260,
+      "width": 1,
+      "name": "East Bafal / South Rosalia area-condition byte (country ids 14/15)",
+      "kind": "flag",
+      "transferOf": "db-jp/ram-map.json#area_condition_10a4",
+      "jpEvidenceStatus": "observed",
+      "meaning": "EN transfer of the East Bafal and South Rosalia area-condition byte. High nibble, id 14: Altours $10, Isthmus $20, Yeoville $40, Estamir North $80. Low nibble, id 15: Melvir $01, To Loban $02, Mazewood $04, Aurefont $08. All eight maps 0xFF.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+      ]
+    },
+    {
+      "id": "area_condition_10a5",
+      "cpuAddress": "0x7E10A5",
+      "wramOffset": 4261,
+      "width": 1,
+      "name": "West Bafal area-condition byte (country ids 16/17)",
+      "kind": "flag",
+      "transferOf": "db-jp/ram-map.json#area_condition_10a5",
+      "jpEvidenceStatus": "observed",
+      "meaning": "EN transfer of the West Bafal area-condition byte. High nibble, id 16: Bayre Plateau East $10; $20-$80 unused. Low nibble, id 17: To Isthmus $01, To Melvir $02, Loban $04, Bayre Plateau West $08. All five named maps 0x1F.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+      ]
+    },
+    {
+      "id": "area_condition_10a6",
+      "cpuAddress": "0x7E10A6",
+      "wramOffset": 4262,
+      "width": 1,
+      "name": "Coral Sea / West Bafal area-condition byte (country ids 18/19)",
+      "kind": "flag",
+      "transferOf": "db-jp/ram-map.json#area_condition_10a6",
+      "jpEvidenceStatus": "observed",
+      "meaning": "EN transfer of the Coral Sea and West Bafal area-condition byte. High nibble, id 18: Bruelle $10, Iron Rock $20; $40-$80 unused. Low nibble, id 19: Walon Isle $01, Pirate Coast $02, Coral Sea $04, Mask Isle $08. Safe five 0x1F; 0x20 adds Iron Rock.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+      ],
+      "notes": [
+        "Iron Rock (0x20) is the broken bit: its dispatch has no destination (RUNBOOK 5.23)."
+      ]
+    },
+    {
+      "id": "area_condition_10a7",
+      "cpuAddress": "0x7E10A7",
+      "wramOffset": 4263,
+      "width": 1,
+      "name": "Walon Isle / Coral Sea area-condition byte (country ids 20/21)",
+      "kind": "flag",
+      "transferOf": "db-jp/ram-map.json#area_condition_10a7",
+      "jpEvidenceStatus": "observed",
+      "meaning": "EN transfer of the Walon Isle and Coral Sea area-condition byte. High nibble, id 20: Kant Isle $10, To Melvir $20, To Ligau Isle $40; $80 unused. Low nibble, id 21: Godongo $01, Jungle $02, Oapu $04, To Coral Sea $08. The file's 0x7F includes Kant Isle; six safe maps are 0x6F.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+      ],
+      "notes": [
+        "Kant Isle (0x10) is the script-7 INIDISP stub; six safe maps are 0x6F."
+      ]
+    },
+    {
+      "id": "area_condition_10a8",
+      "cpuAddress": "0x7E10A8",
+      "wramOffset": 4264,
+      "width": 1,
+      "name": "Ligau Isle area-condition byte (country ids 22/23)",
+      "kind": "flag",
+      "transferOf": "db-jp/ram-map.json#area_condition_10a8",
+      "jpEvidenceStatus": "observed",
+      "meaning": "EN transfer of the Ligau Isle area-condition byte. High nibble, id 22: To Coral Sea $10, Jelton $20, Mt. Tomae $40, Plains $80. Low nibble, id 23: $01-$08 empty slots. The four real maps are 0xF0.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
       ]
     },
     {
@@ -2095,6 +2244,11 @@
       "id": "event_rank_consumer",
       "question": "What does $B88E do with X = the event rank, and what does the second copy reach through $B8C0?",
       "evidence": "Inherited from the JP map. Both readers load the rank word into X immediately before the call; the callee has not been analysed."
+    },
+    {
+      "id": "doradol_page_entry",
+      "question": "What does the script-6 page table at $13:0E/$13:10 hold for page $80, and why does Doradol select it?",
+      "evidence": "Inherited from the JP map. Script 6 multiplies pageSel by a record stride and adds $13:0E/$13:10; $10BC is write-only, so the page entry is the remaining selector."
     }
   ]
 }

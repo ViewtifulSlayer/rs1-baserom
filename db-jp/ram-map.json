@@ -1671,24 +1671,240 @@
       ]
     },
     {
-      "id": "condition_byte_109d",
+      "id": "region_unlock_word",
       "cpuAddress": "0x7E109D",
       "wramOffset": 4253,
-      "width": 1,
-      "name": "Map condition byte (lower)",
-      "kind": "unknown",
-      "meaning": "Read as an identical value by the two map-15 states. Role unknown; recorded because it was tested as a possible display/travel discriminator and was not one.",
-      "evidenceStatus": "observed"
+      "width": 2,
+      "endian": "le",
+      "name": "Region unlock bitfield (13 world maps)",
+      "kind": "flag",
+      "meaning": "16-bit little-endian bitfield of unlocked world-map regions, one bit per map number. Bits 0-4 (0x0001-0x0010): East Bafal, West Bafal, Coral Sea, Walon Isle, Ligau Isle [real]. Bits 8-15 (0x0100-0x8000): Frontier, Kjaraht, Ligau Isle [fake], Knights Dominion, Valhalland, Northpoint, North Rosalia, South Rosalia. Bits 5-7 are unused. $00:E7DB builds 1 << map_number and returns it ANDed with this word; $00:93C9 skips the world-map setup when $109D|$109E is zero.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00:E7DB (REP #$20; AND #$00FF; 1 << map_number; AND $109D; SEP #$20; RTS)",
+        "0x00:93C9 (LDA $109D; ORA $109E; BEQ skip; JSR $E5EE and $9A5E for the world-map setup)"
+      ],
+      "verifiedBy": [
+        "User-reported PAR values: $109D/$109E are the two 'Maps Obtained' bytes and writing them unlocks the named regions in-game.",
+        "Static: $00:E7DB consumes the two bytes as one word, one bit per map number, and $00:93C9 gates the world-map setup on their OR."
+      ],
+      "notes": [
+        "references/rs1-map-tables.md gives the safe-only form $109D=$1F and $109E=$FB (all real maps, excludes fake Ligau) and the all-maps form $109D=$1F, $109E=$FF.",
+        "The same two bytes are the first two area-condition bytes for country ids 0-3, but no town record uses ids 0-3; the area tables start at id 4 ($109F)."
+      ]
     },
     {
-      "id": "condition_byte_109f",
+      "id": "area_condition_109f",
       "cpuAddress": "0x7E109F",
       "wramOffset": 4255,
       "width": 1,
-      "name": "Map condition byte (display gate)",
-      "kind": "unknown",
-      "meaning": "High nibble gates whether the 8:3 town-symbol strip is drawn. Both clean Frontier states read 0x0A (high nibble 0), so the 8:3 strip was absent.",
-      "evidenceStatus": "observed"
+      "name": "Frontier area-condition byte (country ids 4/5)",
+      "kind": "flag",
+      "meaning": "Area-visibility bits for the two Frontier country ids. High nibble, id 4 (even): 0x10 Jewel Beast, 0x20 Cave, 0x40 Dungeon, 0x80 Village East. Low nibble, id 5 (odd): 0x01 Village North, 0x02 Weston, 0x04 Vampire, 0x08 New Road. $00:C7A4 returns the nibble for a town record's first byte, and the label paths AND it with record +$01. Clean states read 0x0A (Weston + New Road); 0x2A adds Cave (the 8:3 strip); 0xFF is all eight.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00:C7A4 (X = country_id >> 1; LDA $109D,X; high nibble for even ids, low for odd)",
+        "0x00:ECE2 (map text: country id from $190000,X; AND $C7A4 with record +$01)",
+        "0x00:EC27 (country labels, same mask test)"
+      ],
+      "verifiedBy": [
+        "The 5.10 forced render set the high nibble to 0x2 and the 8:3 Cave strip (どうくつ) appeared; both clean Frontier states read 0x0A and the strip was absent.",
+        "Static: the map-8 town records use country ids 4 and 5 with +$01 masks 01/02/04/08, matching the high/low nibble split."
+      ],
+      "notes": [
+        "User-reported table: 01 Village (North), 02 Weston, 04 Vampire, 08 New Road, 10 Jewel Beast, 20 Cave, 40 Dungeon, 80 Village (East).",
+        "Only the high-nibble Cave gate is dynamic; the other seven names are user-reported and match the record masks."
+      ]
+    },
+    {
+      "id": "area_condition_10a0",
+      "cpuAddress": "0x7E10A0",
+      "wramOffset": 4256,
+      "width": 1,
+      "name": "Kjaraht area-condition byte (country ids 6/7)",
+      "kind": "flag",
+      "meaning": "Area-visibility bits for the two Kjaraht country ids. High nibble, id 6 (even): 0x10 To Frontier, 0x20 Estamir (South), 0x40 Doradol [broken], 0x80 Copper Pass. Low nibble, id 7 (odd): 0x01 Tarmitta, 0x02 Assassins' Guild, 0x04 Lake Malar, 0x08 empty slot. Safe mask 0x3F also sets the empty 0x08; the five named safe towns are 0x37; all seven 0xF7.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00:C7A4 (nibble lookup for a country id)",
+        "0x00:ECE2 and 0x00:EC27 (AND the nibble with record +$01)"
+      ],
+      "verifiedBy": [
+        "User-reported PAR values for the byte: 0x3F safe, 0xF7 all seven, with the 0x40 Doradol and 0x80 Copper Pass bits.",
+        "Static: the map-9 town records use country ids 6 and 7 with +$01 masks 01/02/04/08, matching the nibble split."
+      ],
+      "notes": [
+        "Doradol is the 0x40 bit. Its overlay script writes $10BC after the page arithmetic, but no reader of $10BC exists (RUNBOOK 5.23); the selector is the script-6 page parameter $80.",
+        "references/rs1-map-tables.md repeats the Knights Dominion header under $7E10A0; that table's own PAR code is 7E10A1EF, so it belongs to $10A1."
+      ]
+    },
+    {
+      "id": "area_condition_10a1",
+      "cpuAddress": "0x7E10A1",
+      "wramOffset": 4257,
+      "width": 1,
+      "name": "Knights Dominion area-condition byte (country ids 8/9)",
+      "kind": "flag",
+      "meaning": "Area-visibility bits for the two Knights Dominion country ids. High nibble, id 8 (even): 0x10 Copper Pass (dead-end), 0x20 Mirsaburg, 0x40 Monsters, 0x80 Weiserheim. Low nibble, id 9 (odd): 0x01 Constance, 0x02 Eugenstadt, 0x04 Theodore, 0x08 To Valhalland. Safe mask 0xEF hides Copper Pass (0x10); all eight 0xFF.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00:C7A4 (nibble lookup for a country id)",
+        "0x00:ECE2 and 0x00:EC27 (AND the nibble with record +$01)"
+      ],
+      "verifiedBy": [
+        "User-reported PAR values: 0xEF seven safe maps, 0xFF all eight.",
+        "Static: the map-11 town records use country ids 8 and 9 with +$01 masks 01/02/04/08, matching the nibble split."
+      ],
+      "notes": [
+        "The Knights Dominion header in references/rs1-map-tables.md is mislabelled $7E10A0__; its PAR code 7E10A1EF places it at $10A1."
+      ]
+    },
+    {
+      "id": "area_condition_10a2",
+      "cpuAddress": "0x7E10A2",
+      "wramOffset": 4258,
+      "width": 1,
+      "name": "North Rosalia / Northpoint area-condition byte (country ids 10/11)",
+      "kind": "flag",
+      "meaning": "Area-visibility bits for country ids 10 and 11. High nibble, id 10 (even): 0x10 Northpoint, 0x20 Kaklim Desert (North), 0x40 To Rosalia; 0x80 unused. Low nibble, id 11 (odd): 0x01 To Northpoint, 0x02 Kaklim Desert (South), 0x04 Old Castle, 0x08 Uro. All seven named maps 0x7F.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00:C7A4 (nibble lookup for a country id)",
+        "0x00:ECE2 and 0x00:EC27 (AND the nibble with record +$01)"
+      ],
+      "verifiedBy": [
+        "User-reported PAR value 0x7F for the seven North Rosalia and Northpoint maps.",
+        "Static: the map-13 and map-14 town records use country ids 10 and 11 with +$01 masks 01/02/04/08, matching the nibble split."
+      ],
+      "notes": [
+        "0x7F covers bits 0-6; the 0x80 bit is unused."
+      ]
+    },
+    {
+      "id": "area_condition_10a3",
+      "cpuAddress": "0x7E10A3",
+      "wramOffset": 4259,
+      "width": 1,
+      "name": "South Rosalia (Crystal) area-condition byte (country ids 12/13)",
+      "kind": "flag",
+      "meaning": "Area-visibility bits for country ids 12 and 13. High nibble, id 12 (even): 0x10 Steppes of Galessa (North); 0x20-0x80 unused. Low nibble, id 13 (odd): 0x01 Steppes of Galessa (South), 0x02 Mt. Scurve, 0x04 Crystal City, 0x08 Crystal Lake. All five named maps 0x1F.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00:C7A4 (nibble lookup for a country id)",
+        "0x00:ECE2 and 0x00:EC27 (AND the nibble with record +$01)"
+      ],
+      "verifiedBy": [
+        "User-reported PAR value 0x1F for the five Crystal-region maps.",
+        "Static: the map-14 and map-15 town records use country ids 12 and 13 with +$01 masks 01/02/04/08, matching the nibble split."
+      ],
+      "notes": [
+        "0x1F covers the five named bits; 0x20-0x80 are unused in this byte."
+      ]
+    },
+    {
+      "id": "area_condition_10a4",
+      "cpuAddress": "0x7E10A4",
+      "wramOffset": 4260,
+      "width": 1,
+      "name": "East Bafal / South Rosalia area-condition byte (country ids 14/15)",
+      "kind": "flag",
+      "meaning": "Area-visibility bits for country ids 14 and 15. High nibble, id 14 (even): 0x10 Altours, 0x20 Isthmus, 0x40 Yeoville, 0x80 Estamir (North). Low nibble, id 15 (odd): 0x01 Melvir, 0x02 To Loban, 0x04 Mazewood, 0x08 Aurefont. All eight maps 0xFF.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00:C7A4 (nibble lookup for a country id)",
+        "0x00:ECE2 and 0x00:EC27 (AND the nibble with record +$01)"
+      ],
+      "verifiedBy": [
+        "User-reported PAR value 0xFF for the eight East Bafal and South Rosalia maps.",
+        "Static: map 0 uses country id 15 and map 15 uses country id 14 with +$01 masks 01/02/04/08, matching the low/high nibble split."
+      ],
+      "notes": [
+        "The low nibble is East Bafal (map 0); the high nibble is South Rosalia (map 15)."
+      ]
+    },
+    {
+      "id": "area_condition_10a5",
+      "cpuAddress": "0x7E10A5",
+      "wramOffset": 4261,
+      "width": 1,
+      "name": "West Bafal area-condition byte (country ids 16/17)",
+      "kind": "flag",
+      "meaning": "Area-visibility bits for country ids 16 and 17. High nibble, id 16 (even): 0x10 Bayre Plateau (East); 0x20-0x80 unused. Low nibble, id 17 (odd): 0x01 To Isthmus, 0x02 To Melvir, 0x04 Loban, 0x08 Bayre Plateau (West). All five named maps 0x1F.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00:C7A4 (nibble lookup for a country id)",
+        "0x00:ECE2 and 0x00:EC27 (AND the nibble with record +$01)"
+      ],
+      "verifiedBy": [
+        "User-reported PAR value 0x1F for the five West Bafal maps.",
+        "Static: the map-1 town records use country id 17 and the Bayre record uses 16, matching the nibble split."
+      ],
+      "notes": [
+        "The 0x10 bit is Bayre Plateau East, which references/rs1-map-tables.md assigns to East Bafal."
+      ]
+    },
+    {
+      "id": "area_condition_10a6",
+      "cpuAddress": "0x7E10A6",
+      "wramOffset": 4262,
+      "width": 1,
+      "name": "Coral Sea / West Bafal area-condition byte (country ids 18/19)",
+      "kind": "flag",
+      "meaning": "Area-visibility bits for country ids 18 and 19. High nibble, id 18 (even): 0x10 Bruelle, 0x20 Iron Rock [broken]; 0x40-0x80 unused. Low nibble, id 19 (odd): 0x01 Walon Isle, 0x02 Pirate Coast, 0x04 Coral Sea, 0x08 Mask Isle. Safe five 0x1F; 0x20 adds Iron Rock.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00:C7A4 (nibble lookup for a country id)",
+        "0x00:ECE2 and 0x00:EC27 (AND the nibble with record +$01)"
+      ],
+      "verifiedBy": [
+        "User-reported PAR value 0x1F for the five safe Coral Sea maps and the separate 0x20 Iron Rock bit.",
+        "Static: the map-1 Bruelle and Iron Rock records use country id 18 with +$01 masks 01 and 02."
+      ],
+      "notes": [
+        "Iron Rock (0x20) is the broken bit: its dispatch has no destination (RUNBOOK 5.23)."
+      ]
+    },
+    {
+      "id": "area_condition_10a7",
+      "cpuAddress": "0x7E10A7",
+      "wramOffset": 4263,
+      "width": 1,
+      "name": "Walon Isle / Coral Sea area-condition byte (country ids 20/21)",
+      "kind": "flag",
+      "meaning": "Area-visibility bits for country ids 20 and 21. High nibble, id 20 (even): 0x10 Kant Isle [broken], 0x20 To Melvir, 0x40 To Ligau Isle; 0x80 unused. Low nibble, id 21 (odd): 0x01 Godongo, 0x02 Jungle, 0x04 Oapu, 0x08 To Coral Sea. The file's 0x7F includes Kant Isle; the six safe bits are 0x6F.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00:C7A4 (nibble lookup for a country id)",
+        "0x00:ECE2 and 0x00:EC27 (AND the nibble with record +$01)"
+      ],
+      "verifiedBy": [
+        "User-reported PAR value 0x7F for the seven Walon Isle and Coral Sea maps.",
+        "Static: the map-3 town records use country id 21 with +$01 masks 01/02/04/08, matching the low nibble."
+      ],
+      "notes": [
+        "0x7F sets the 0x10 Kant Isle bit; if Kant Isle is excluded, the six safe maps are 0x6F. The Kant Isle dispatch is script 7's INIDISP stub (RUNBOOK 5.23)."
+      ]
+    },
+    {
+      "id": "area_condition_10a8",
+      "cpuAddress": "0x7E10A8",
+      "wramOffset": 4264,
+      "width": 1,
+      "name": "Ligau Isle area-condition byte (country ids 22/23)",
+      "kind": "flag",
+      "meaning": "Area-visibility bits for country ids 22 and 23. High nibble, id 22 (even): 0x10 To Coral Sea, 0x20 Jelton, 0x40 Mt. Tomae, 0x80 Plains. Low nibble, id 23 (odd): 0x01-0x08 empty slots, not used. The four real maps are 0xF0.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00:C7A4 (nibble lookup for a country id)",
+        "0x00:ECE2 and 0x00:EC27 (AND the nibble with record +$01)"
+      ],
+      "verifiedBy": [
+        "User-reported PAR value 0xF0 for the four Ligau Isle maps.",
+        "Static: the map-4 Jelton, Mt. Tomae and Plains records use country id 22 with +$01 masks 02/04/08."
+      ],
+      "notes": [
+        "0xF0 selects the high nibble and excludes the four empty low-nibble slots."
+      ]
     },
     {
       "id": "saved_scenario_mirror",
@@ -2066,6 +2282,11 @@
       "id": "event_rank_consumer",
       "question": "What does $B88E do with X = the event rank, and what does the second copy reach through $B8C0?",
       "evidence": "Both readers load the rank word into X immediately before the call, so X is an index into whatever the callee walks; the callee itself has not been analysed, and the two copies differ only in that target."
+    },
+    {
+      "id": "doradol_page_entry",
+      "question": "What does the script-6 page table at $13:0E/$13:10 hold for page $80, and why does Doradol select it?",
+      "evidence": "Script 6 multiplies pageSel by a record stride and adds $13:0E/$13:10. $10BC is write-only (no CPU or script reader), so the page entry is the remaining selector. Doradol is country 6, condition 04, page $80; the other twelve script-6 towns use $2C-$C2, so $80 is not an obvious out-of-range value."
     }
   ]
 }
