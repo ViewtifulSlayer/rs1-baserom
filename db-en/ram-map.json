@@ -347,11 +347,17 @@
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record0_spell_masks_fire_wind",
       "jpEvidenceStatus": "observed",
+      "codeRefs": [
+        "0x008702 (party-record packer: +$3A/+$3C/+$3E/+$40/+$42 are primary third-row bytes; +$3B/+$3D/+$3F/+$41/+$43 are secondary bytes)",
+        "0x00874D (party-record unpacker: does not restore the secondary third-row bytes when the column is unflagged)"
+      ],
       "verifiedBy": [
-        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png.",
+        "2026-12-13 EN save/reload audit: +$3A/+$3C/+$3E/+$40/+$42 (Fire, Earth, Light, Evil, Sorcery) are primary bytes and are restored in every column. +$3B/+$3D/+$3F/+$41/+$43 (Water, Wind, Dark, Spirit, Mirage) are secondary bytes and are restored only when that column's +$26/+$30/+$3A triple is all zero. The pattern pass on record 0 lost 43/45/47/49/4B in active columns; the late-game pass preserved 07/FF/0F in empty columns. The audit covered all six 0x80-stride records; none of the late-game records has a nonzero odd mask in an active column."
       ],
       "notes": [
-        "The mask location is observed; the bit-to-spell order and the menu-gate consumer remain open."
+        "The mask location is observed; the bit-to-spell order and the menu-gate consumer remain open.",
+        "Conditional persistence: +$3B (Water), +$3D (Wind), +$3F (Dark), +$41 (Spirit) and +$43 (Mirage) survive only when their column's +$26/+$30/+$3A triple is all 00. +$3A (Fire), +$3C (Earth), +$3E (Light), +$40 (Evil) and +$42 (Sorcery) are restored in every column. The full five-column formula is in party_level_water. The observed party satisfies the pairing invariant, but the packer does not enforce it."
       ]
     },
     {
@@ -369,7 +375,8 @@
         "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
       ],
       "notes": [
-        "Continuation of party_record0_spell_masks_fire_wind."
+        "Continuation of party_record0_spell_masks_fire_wind.",
+        "Save persistence: +$3E (Light) and +$40 (Evil) are primary bytes and are restored in every column; +$3F (Dark) and +$41 (Spirit) are secondary bytes and are restored only when the column's +$26/+$30/+$3A triple is all 00."
       ]
     },
     {
@@ -387,7 +394,8 @@
         "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
       ],
       "notes": [
-        "Continuation of party_record0_spell_masks_fire_wind."
+        "Continuation of party_record0_spell_masks_fire_wind.",
+        "Save persistence: +$42 (Sorcery) is primary and is restored in every column; +$43 (Mirage) is secondary and is restored only when the column's +$26/+$30/+$3A triple is all 00."
       ]
     },
     {
@@ -411,7 +419,8 @@
       "notes": [
         "The packed record stride is 0x4C: record 1's name begins at slot+0x0A4C and its weapon block begins at slot+0x0A86 with 04 02, matching live +$D3/+$D4.",
         "The earlier `weapon_slot_persistence` debt is closed. The 16-byte block is distinct from the 62-slot consumable inventory at $101D.",
-        "The load codeRef is the routine entry at $00:8797; the earlier `0x008804` reference was the PLB after the tail MVN, not a copy instruction. The save routine's 33-byte tail at $86A5 starts at +$44, so +$53..+$62 lands at slot+0x3A..0x49."
+        "The load codeRef is the routine entry at $00:8797; the earlier `0x008804` reference was the PLB after the tail MVN, not a copy instruction. The save routine's 33-byte tail at $86A5 starts at +$44, so +$53..+$62 lands at slot+0x3A..0x49.",
+        "The 0x4C image's 15-byte block at image +0x1C is the five-column packer, not an even-offset transpose; the tail begins at image +0x2B. The packer's conditional bytes are +$31 and the five odd spell masks (see party_level_water and party_record0_spell_masks_fire_wind)."
       ]
     },
     {
@@ -733,11 +742,18 @@
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_level_water",
       "jpEvidenceStatus": "observed",
+      "codeRefs": [
+        "0x008702 (party-record packer: five 3-byte columns from +$26/+$30/+$3A and +$27/+$31/+$3B)",
+        "0x00874D (party-record unpacker: reverses the column branch and does not restore an unflagged column's secondary bytes)"
+      ],
       "verifiedBy": [
-        "Transferred from the JP map; not read live on EN."
+        "Transferred from the JP map for the level meaning.",
+        "2026-12-13 EN save/reload audit on record 0 ($7E:0031) in Crystal City (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): +$31 = 54 survived a save and cold reload when +$26/+$30/+$3A = 00/00/00; +$31 = 39 was dropped and reloaded 00 when the triple was 2E/38/42. The per-record rule applies to $7E:00B1, which was not read before and after the save. Artifacts: oddbyte-audit-00-current-20261213.mss through oddbyte-audit-02-after-load-20261213.mss; oddbyte-audit-03-spellstate-live-20261213.mss."
       ],
       "notes": [
-        "Transferred from JP. The old slot+0x27 claim is withdrawn: $8702 transposes only even offsets from +$26..+$42, so +$31 is not written by the party-record save path. Persistence is untested and part of `element_level_layout`."
+        "Transferred from JP for the water-level meaning. +$31 is not an outside odd byte: it is the second secondary byte of packer column 0 (+$27 + 0x0A). For each column i = 0..4, the packer at $00:8702 takes from the source record the primary triple a = +$26+2i, b = +$30+2i, c = +$3A+2i and the secondary triple a' = +$27+2i, b' = +$31+2i, c' = +$3B+2i. If a|b|c != 0 it stores a, b, c; if all three are zero it stores 0x80|a', b', c' at image +0x1C+i, +0x21+i and +0x26+i. +$31 is b' for i=0 and lands at image +0x21 only when +$26/+$30/+$3A are all 00. The old slot+0x27 destination stays withdrawn.",
+        "2026-12-13 EN save/reload audit on record 0 ($7E:0031): with +$26/+$30/+$3A = 00/00/00, +$31 = 54 survived a save and a cold reload; with 2E/38/42, +$31 = 39 was dropped and reloaded 00. The byte is conditionally durable, not outside the save path; the per-record rule applies to $7E:00B1, which was not read before and after the save, and the persistence half of `element_level_layout` is measured.",
+        "The character-block note labels +$26..+$43 as three five-pair rows (Fire/Water, Earth/Wind, Light/Dark, Evil/Spirit, Sorcery/Mirage). Whether the other six elemental levels follow that pairing is still untested."
       ]
     },
     {
@@ -751,11 +767,17 @@
       "evidenceStatus": "observed",
       "transferOf": "db-jp/ram-map.json#party_record1_spell_masks_fire_wind",
       "jpEvidenceStatus": "observed",
+      "codeRefs": [
+        "0x008702 (party-record packer: +$3A/+$3C/+$3E/+$40/+$42 are primary third-row bytes; +$3B/+$3D/+$3F/+$41/+$43 are secondary bytes)",
+        "0x00874D (party-record unpacker: does not restore the secondary third-row bytes when the column is unflagged)"
+      ],
       "verifiedBy": [
-        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png.",
+        "2026-12-13 EN save/reload audit: +$3A/+$3C/+$3E/+$40/+$42 (Fire, Earth, Light, Evil, Sorcery) are primary bytes and are restored in every column. +$3B/+$3D/+$3F/+$41/+$43 (Water, Wind, Dark, Spirit, Mirage) are secondary bytes and are restored only when that column's +$26/+$30/+$3A triple is all zero. The pattern pass on record 0 lost 43/45/47/49/4B in active columns; the late-game pass preserved 07/FF/0F in empty columns. The audit covered all six 0x80-stride records; none of the late-game records has a nonzero odd mask in an active column."
       ],
       "notes": [
-        "The mask location is observed; the bit-to-spell order and the menu-gate consumer remain open."
+        "The mask location is observed; the bit-to-spell order and the menu-gate consumer remain open.",
+        "Conditional persistence: +$3B (Water), +$3D (Wind), +$3F (Dark), +$41 (Spirit) and +$43 (Mirage) survive only when their column's +$26/+$30/+$3A triple is all 00. +$3A (Fire), +$3C (Earth), +$3E (Light), +$40 (Evil) and +$42 (Sorcery) are restored in every column. The full five-column formula is in party_level_water. The observed party satisfies the pairing invariant, but the packer does not enforce it."
       ]
     },
     {
@@ -773,7 +795,8 @@
         "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
       ],
       "notes": [
-        "Continuation of party_record1_spell_masks_fire_wind."
+        "Continuation of party_record1_spell_masks_fire_wind.",
+        "Save persistence: +$3E (Light) and +$40 (Evil) are primary bytes and are restored in every column; +$3F (Dark) and +$41 (Spirit) are secondary bytes and are restored only when the column's +$26/+$30/+$3A triple is all 00."
       ]
     },
     {
@@ -791,7 +814,8 @@
         "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
       ],
       "notes": [
-        "Continuation of party_record1_spell_masks_fire_wind."
+        "Continuation of party_record1_spell_masks_fire_wind.",
+        "Save persistence: +$42 (Sorcery) is primary and is restored in every column; +$43 (Mirage) is secondary and is restored only when the column's +$26/+$30/+$3A triple is all 00."
       ]
     },
     {
@@ -1845,13 +1869,13 @@
     },
     {
       "id": "element_level_layout",
-      "question": "Which offsets hold the seven elemental levels that sit around the water byte at record +$31?",
-      "evidence": "Inherited from the JP map. Two EN states read zero across +$26..+$38 for every record; the only static access to +$30/+$31 with a constant offset is the record shuffle at $B1:F4D9 and $B1:F5AF. The party-record save helper at $00:8702 transposes only even offsets from +$26..+$42, so +$31 is not written by that path; its persistence is untested."
+      "question": "Which offsets hold the seven elemental levels that sit around the water byte at record +$31, and which of them survive a save?",
+      "evidence": "Inherited from the JP map. Two EN states read zero across +$26..+$38 for every record; the only static access to +$30/+$31 with a constant offset is the record shuffle at $B1:F4D9 and $B1:F5AF. The packer at $00:8702 is now known to walk five 3-byte columns, and +$31 is the second secondary byte of column 0 (+$27 + 0x0A). It is written to image +0x21 only when +$26/+$30/+$3A are all zero; the 2026-12-13 audit saved +$31 = 54 in that branch and dropped +$31 = 39 when the triple was 2E/38/42. The note's remaining rows pair the bytes as Fire/Water, Earth/Wind, Light/Dark, Evil/Spirit and Sorcery/Mirage, but the other six levels have not been tested. A state with trained levels is still needed."
     },
     {
       "id": "spell_learned_bits",
       "question": "Which bit in the learned-spell mask bytes at record +$3A..+$43 maps to which spell, and which routine reads the mask to hide the menu level?",
-      "evidence": "Inherited from the JP map. The ten mask bytes are observed live at +$3A..+$43 (record 0: $7E:003A-$7E:0043; record 1: $7E:00BA-$7E:00C3), one byte per element in the order Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage. The live EN state read record 0 as 00 07 00 FF 01 00 00 0F 00 00 and record 1 as 00 07 00 01 01 00 00 0F 00 00; the menu showed Water 3, Wind 8 and Light 1 for record 0, and Water 3 and Wind 1 for record 1. The bit order and the menu-gate consumer remain unmapped. The JP menu evidence is the $63 write to $7E:00B1 that displays 99 only after a water spell is learned."
+      "evidence": "Inherited from the JP map. The ten mask bytes are observed live at +$3A..+$43 (record 0: $7E:003A-$7E:0043; record 1: $7E:00BA-$7E:00C3), one byte per element in the order Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage. The live EN state read record 0 as 00 07 00 FF 01 00 00 0F 00 00 and record 1 as 00 07 00 01 01 00 00 0F 00 00; the menu showed Water 3, Wind 8 and Light 1 for record 0, and Water 3 and Wind 1 for record 1. The bit order and the menu-gate consumer remain unmapped. Save persistence is now known to be conditional: the five odd mask bytes +$3B/+$3D/+$3F/+$41/+$43 are secondary packer bytes and survive only when their column's +$26/+$30/+$3A triple is zero; the five even bytes are primary and always restored. The JP menu evidence is the $63 write to $7E:00B1 that displays 99 only after a water spell is learned."
     }
   ]
 }

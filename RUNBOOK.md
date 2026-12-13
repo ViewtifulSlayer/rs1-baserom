@@ -993,8 +993,12 @@ Per record, the save routine packs the following ranges out of a `0x80`-stride s
 | gap | `+0x08..+0x09` | 2 | zero-filled, never saved |
 | 2 | `+0x0A..+0x1D` | 20 | `+0x08..+0x1B` |
 | gap | `+0x1E..+0x25` | 8 | zero-filled, never saved |
-| 3 (transposed) | `+0x26..+0x42`, even offsets in three 5-byte groups | 15 | `+0x1C..+0x2A` |
+| 3 (five columns) | `+0x26..+0x43`, three rows of five byte-pairs | 15 | `+0x1C..+0x2A` |
 | 4 (tail) | `+0x44..+0x64` | 33 | `+0x2B..+0x4B` |
+
+In this section, `image[+X]` means an offset inside one record's 0x4C-byte packed
+image; `slot+X` means the absolute save-slot offset, which adds the record index times
+0x4C.
 
 Span 4 is a 33-byte tail, and the eight weapon slots at `+$53..+$62` are inside it at
 `slot+0x3A..0x49`. The earlier 61-byte model stopped at `slot+0x3C` and missed the tail; the
@@ -1002,16 +1006,45 @@ Span 4 is a 33-byte tail, and the eight weapon slots at `+$53..+$62` are inside 
 at `slot+0x3A`, which proves the tail and the 0x4C-byte packed record.
 
 Loop 1 runs 7 records from `$0000` (`LDX #$0000`, counter `#$0006`). Loop 2 runs 24 records
-from `$030A` at the same source stride, copying span 2, the `$8702` transpose and the
-33-byte tail, but not the name span. Both loops call `$8702` between spans. It is not a
-no-op: the routine transposes three 5-byte groups at `+$26`/`+$30`/`+$3A` into 15 packed
-bytes, and `$874D` reverses that on load. Those 15 bytes land at `+0x1C..+0x2A`; the 33-byte
-tail copy begins at `+$44` and lands at `+0x2B..+0x4B`. Both destination ranges are literal.
-A dedicated audit of the odd bytes (`+$31`, the mask high bytes) is still owed.
+from `$030A` at the same source stride, copying span 2, the `$8702` pack and the
+33-byte tail, but not the name span. Both loops call `$8702` between spans.
+`SaveSlot_Write` has a second `JSR $8702` at `$86C9` for a separate 23-block loop; it is
+not this record block. The record call is not a no-op, and it is not a fixed even-offset
+transpose. For each column `i = 0..4`, the packer
+forms a primary triple `a = rec[+$26+2i]`, `b = rec[+$30+2i]`, `c = rec[+$3A+2i]` and a
+secondary triple `a' = rec[+$27+2i]`, `b' = rec[+$31+2i]`, `c' = rec[+$3B+2i]`. If
+`a|b|c != 0` it writes `a`, `b`, `c` to `image[+0x1C+i]`, `image[+0x21+i]`,
+`image[+0x26+i]`; if all three are zero it writes `0x80|a'`, `b'`, `c'` to the same three
+bytes. `$874D` reverses the branch on load and leaves the secondary bytes zero when the
+column is unflagged. Those 15 bytes land at `+0x1C..+0x2A`; the 33-byte tail copy begins at
+`+$44` and lands at `+0x2B..+0x4B`. Both destination ranges are literal. Equivalently, the
+source block is three rows of five two-byte pairs at `+$26`, `+$30` and `+$3A`; the packer
+takes pair `i` from each row.
+
+**The odd bytes are conditionally saved.** `+$31` is the second secondary byte of column 0
+(`rec[+$27+0x0A]`), packed at image `+0x21` only when `+$26/+$30/+$3A` are all zero. The
+2026-12-13 record-0 audit was explicit: the late-game state (`00/00/00`) saved `+$31 = 54` and
+reloaded it unchanged, while the pattern state (`2E/38/42`) dropped `+$31 = 39` and reloaded
+`00`. The old claim that `+$31` is outside the packer is withdrawn.
+
+The ten learned-spell masks at `+$3A..+$43` are the third row of the same five columns.
+`+$3A/+$3C/+$3E/+$40/+$42` (Fire, Earth, Light, Evil, Sorcery) are primary bytes and are
+restored in every column. `+$3B/+$3D/+$3F/+$41/+$43` (Water, Wind, Dark, Spirit, Mirage) are
+secondary bytes and are restored only when that column's primary triple is all zero. The
+record-0 pattern pass lost `43/45/47/49/4B` in active columns; the late-game pass preserved
+`07/FF/0F` in empty columns. None of the six late-game records has a nonzero odd mask in an
+active column, so the real party satisfies the pairing invariant, but the packer does not
+enforce it.
+
+`+$08/+$09` are not in any span and reload as zero; `+$1E..+$25` are not saved and are
+recomputed effective stats (the late-game `+$21` reloaded as `55` while base `+$19` was
+`4B`). The character-block note's `+$26..+$43` rows pair the bytes as Fire/Water,
+Earth/Wind, Light/Dark, Evil/Spirit and Sorcery/Mirage; whether the other six elemental
+levels follow that pairing is still untested, so `element_level_layout` stays open.
 
 Loop 1's seventh record (`$0300`) and loop 2's first (`$030A`) overlap across the whole
-packed body: loop 2 starts at the span-2 boundary and packs the same span 2, transpose and
-tail again. That is what the code does, not a transcription slip.
+packed body: loop 2 starts at the span-2 boundary and packs the same span 2, five-column
+pack and tail again. That is what the code does, not a transcription slip.
 
 The seven party records occupy 0x4C packed bytes each (`8 + 20 + 15 + 33`), which the saved
 slot confirms: record 0's weapon block sits at `slot+0x3A..0x49` and record 1's name begins
@@ -2148,8 +2181,11 @@ routine copies a 33-byte tail from `+$44`, so the weapon block is inside that ta
 inventory is separate and is saved whole. `weapon_slot_persistence` is closed by the
 differential in 5.21; the old `item_slot_durability` question was based on treating `+$53` as
 the item inventory and is closed. The earlier claim that `+$31` packs to `slot+0x27` is
-withdrawn: `$8702` transposes only even offsets from `+$26..+$42`, so `+$31` is not in that
-block. Whether the water level persists by another path is now part of `element_level_layout`.
+withdrawn, but `+$31` is not outside the block: it is the second secondary byte of packer
+column 0 and lands at image `+0x21` only when `+$26/+$30/+$3A` are all zero. The conditional
+save rule is in 5.13 and was measured on record 0; the packer applies the same per-record
+rule to this record's `+$B1`. The persistence half of `element_level_layout` is measured;
+only the other six elemental-level offsets remain open.
 
 The water byte's gate is separate from the byte. `$00B1` keeps its value while the spell is
 unknown and the menu simply does not draw it. The mask block is observed live at record
@@ -2160,12 +2196,14 @@ element in the order Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcer
 and record 1 read `00 07 00 01 01 00 00 0F 00 00`; Lexyk's Magic pages showed Water 3,
 Wind 8 and Light 1, and Guella Ha's showed Water 3 and Wind 1. Those page counts match the
 `0x07`, `0xFF` and `0x01` bytes. The bit order within each byte and the routine that consumes
-the mask to gate the menu are still open.
+the mask to gate the menu are still open. The save path also treats the five odd mask bytes as
+secondary and preserves them only in an empty column (5.13).
 
 Where the other elemental levels sit is not settled. Two EN states read zero across
 `+$26..+$38` for every record, so a live read gives no ordering, and the only static access to
 `+$30`/`+$31` with a constant offset is the record shuffle at `$B1:F4D9`/`$B1:F5AF`, which
-moves the pair together. A state with trained levels is the missing input. The two states do
+moves the pair together. The packer's column 0 now explains `+$31`'s conditional save (5.13);
+the other six levels still need a state with trained values. The two states do
 carry an eight-value base-stat block at `+$16..+$1D` and its runtime mirror at `+$1E..+$25`
 (both read `06 07 04 04 04 06 05 06` for the same character). It is mapped as
 `party_record1_strength` through `party_record1_charisma`, with the mirror at
@@ -2458,6 +2496,17 @@ through the `$8987` thunk. `$00:8804` is the `PLB` after the tail `MVN`, not a c
 The packed record is `0x4C` bytes; record 1's name begins at `slot+0x0A4C` and its weapon
 block at `slot+0x0A86` begins `04 02`, matching live `+$D3/+$D4`. This closes
 `weapon_slot_persistence` and corrects 5.13's earlier 61-byte model.
+
+**The packer's conditional bytes.** The 15-byte block at image `+0x1C` is five 3-byte columns,
+not an even-offset transpose (5.13). That rule makes `+$31` and five of the ten spell masks
+conditional. `+$31` is column 0's second secondary byte and is written to image `+0x21` only
+when `+$26/+$30/+$3A` are all zero; the record-0 audit saved `54` in that branch and
+dropped `39` when the triple was `2E/38/42`. The odd masks `+$3B/+$3D/+$3F/+$41/+$43` (Water, Wind, Dark,
+Spirit, Mirage) are third-row secondary bytes and follow the same rule; the late-game pass
+preserved `07/FF/0F` in empty columns and lost `43/45/47/49/4B` in active ones. The six
+late-game records have no nonzero odd mask in an active column, so the observed party satisfies the
+pairing invariant, but the packer does not enforce it. `+$08/+$09` are unsaved and reload as
+zero; `+$1E..+$25` are unsaved and recomputed.
 
 **Global block.** `$7E:1006-$7E:100D` read `C8 00 00 12 06 40 34 00` at Crystal City with
 the menu open (gold 200, jewels 0). The maps record `$1006-$1007` as the existing little-endian

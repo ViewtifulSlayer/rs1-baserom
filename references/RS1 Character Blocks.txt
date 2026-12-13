@@ -13,12 +13,12 @@ CHARACTER SLOT 1
 7E0005 = Name Glyph 6
 7E0006 = Name Glyph 7
 7E0007 = Name Glyph 8
-7E0008 = Open (runtime gap; not copied by the save repack)
-7E0009 = Open (runtime gap; not copied by the save repack)
-7E000A = Character Selection (party record character ID; the scenario leader is separate at $7E:10FA)
+7E0008 = 
+7E0009 = 
+7E000A = Character Selection
 7E000B = Gender/Dominant Hand (00 = Male, Right / 40 = Male, Left / 80 = Female, Right / C0 = Female, Left)
-7E000C = Normal status flags (reported; see db-jp/ram-map.json party_record0_status_flags)
-7E000D = Status Ailment (reported; 80 = death observed on empty records)
+7E000C = 
+7E000D = Status Ailment
 7E000E = Current HP (2nd Bit)
 7E000F = Current HP (1st Bit)
 
@@ -28,23 +28,23 @@ CHARACTER SLOT 1
 7E0013 = ???? (highlighted in status screen)
 7E0014 = 
 7E0015 = 
-7E0016 = 
-7E0017 = 
-7E0018 = 
-7E0019 = 
-7E001A = 
-7E001B = 
-7E001C = 
-7E001D = 
-7E001E = Strength
-7E001F = Vitality
+7E0016 = Strength (Base)
+7E0017 = Vitality (Base)
+7E0018 = Dexterity (Base)
+7E0019 = Agility (Base)
+7E001A = Intelligence (Base)
+7E001B = Willpower (Base)
+7E001C = Compassion (Base)
+7E001D = Charisma (Base)
+7E001E = Strength (Modified)
+7E001F = Vitality (Modified)
 
-7E0020 = Dexterity
-7E0021 = Agility
-7E0022 = Intelligence
-7E0023 = Willpower
-7E0024 = Compassion
-7E0025 = Charisma
+7E0020 = Dexterity (Modified)
+7E0021 = Agility (Modified)
+7E0022 = Intelligence (Modified)
+7E0023 = Willpower (Modified)
+7E0024 = Compassion (Modified)
+7E0025 = Charisma (Modified)
 7E0026 = Current MP (Fire)
 7E0027 = Current MP (Water)
 7E0028 = Current MP (Earth)
@@ -57,7 +57,7 @@ CHARACTER SLOT 1
 7E002F = Current MP (Mirage)
 
 7E0030 = Current MP (Fire)
-7E0031 = Current MP (Water)
+7E0031 = Current MP (Water)  ; packer column 0 secondary; saved only when +$26/+$30/+$3A are all 00
 7E0032 = Current MP (Earth)
 7E0033 = Max MP (Wind)
 7E0034 = Max MP (Light)
@@ -76,7 +76,7 @@ CHARACTER SLOT 1
 7E0040 = Evil Spells Learned (00 = None / FF = All)
 7E0041 = Spirit Spells Learned (00 = None / FF = All)
 7E0042 = Sorcery Spells Learned (00 = None / FF = All)
-7E0043 = Mirage Spells Learned (00 = None / FF = All)
+7E0043 = Mirage Spells Learned (00 = None / FF = All)  ; save: +$3A/+$3C/+$3E/+$40/+$42 always; +$3B/+$3D/+$3F/+$41/+$43 only when their column triple is 00/00/00
 7E0044 = 
 7E0045 = Armor / Head Slot (Item ID)
 7E0046 = Armor / Head Slot (Off/On?)
@@ -181,6 +181,7 @@ CHARACTER SLOT 2
 ; $7E:00A0-$7E:00B9: not yet mapped.
 
 ; Learned-spell masks (record +$3A..+$43; 00 = none, FF = all; individual bits not yet mapped).
+; Save persistence: +$3A/+$3C/+$3E/+$40/+$42 always; +$3B/+$3D/+$3F/+$41/+$43 only when their column triple is 00/00/00 (see packer legend at end).
 7E00BA = Fire Spells Learned (00 = None / FF = All)
 7E00BB = Water Spells Learned (00 = None / FF = All)
 7E00BC = Earth Spells Learned (00 = None / FF = All)
@@ -192,10 +193,11 @@ CHARACTER SLOT 2
 7E00C2 = Sorcery Spells Learned (00 = None / FF = All)
 7E00C3 = Mirage Spells Learned (00 = None / FF = All)
 
-
-; Scenario leader (global; the party record +$0A is a different byte).
-; 00 = Albert / 03 = Hawk / 04 = Aisha. Packs to slot+0x08FA.
-7E10FA = Character Selection for the active protagonist
+7E101D = Item Slot 1 (ID)
+7E101E = Item Slot 1 (Quantity)
+ ~to~
+7E1097 = Item Slot 62 (ID)
+7E1098 = Item Slot 62 (Quantity)
 
 7E1122 = Message Speed (00 = Slowest / 0F = Fastest)
 
@@ -203,9 +205,37 @@ CHARACTER SLOT 2
          Sound (00 = Stereo / 01 = Mono)
 	(Definitely seems variable)
 
-7E1687 = Character 1 Position (80-85 for grid squares)
-7E1688 = Character 2 Position (80-85 for grid squares)
-7E1689 = Character 3 Position (80-85 for grid squares)
-7E168A = Character 4 Position (80-85 for grid squares)
-7E168B = Character 5 Position (80-85 for grid squares)
-7E168C = Character 6 Position (80-85 for grid squares)
+7E1687 = Character 1 Position (80-88 for grid squares)
+7E1688 = Character 2 Position (80-88 for grid squares)
+7E1689 = Character 3 Position (80-88 for grid squares)
+7E168A = Character 4 Position (80-88 for grid squares)
+7E168B = Character 5 Position (80-88 for grid squares)
+7E168C = Character 6 Position (80-88 for grid squares)
+
+; PARTY-RECORD SAVE PACKER - ROM $00:8702 pack, $00:874D load, SaveSlot_Write $00:8654
+; Packed image: $4C bytes per slot.
+;   +$00..+$07  name (8 bytes)
+;   +$08..+$1B  source +$0A..+$1D (20 bytes); +$08/+$09 are skipped
+;   +$1C..+$2A  five-column pack of source +$26..+$43 (15 bytes)
+;   +$2B..+$4B  source +$44..+$64 (33-byte tail)
+; +$1E..+$25 are skipped; they are recomputed modified stats, not saved copies.
+; The source block +$26..+$43 is three rows of five two-byte pairs:
+;   row 0 +$26..+$2F, row 1 +$30..+$39, row 2 +$3A..+$43.
+; Column i takes pair i from each row:
+;   primary[0] = +$26+2i   secondary[0] = +$27+2i
+;   primary[1] = +$30+2i   secondary[1] = +$31+2i
+;   primary[2] = +$3A+2i   secondary[2] = +$3B+2i
+; If any primary byte is nonzero, the image gets the three primary bytes.
+; If all three primary bytes are 00, the image gets 80|secondary[0], secondary[1], secondary[2].
+; The loader does not restore a column's secondary bytes when the column is not flagged,
+; so they read as zero after a cold load.
+; So a secondary value is durable only when its column primary triple is 00/00/00.
+; +$31 is secondary[1] of column 0; it is packed at image +0x21 only in the empty-column branch.
+; Learned-spell masks +$3A..+$43 are the third row:
+;   always saved: +$3A Fire, +$3C Earth, +$3E Light, +$40 Evil, +$42 Sorcery
+;   only in an empty column: +$3B Water, +$3D Wind, +$3F Dark, +$41 Spirit, +$43 Mirage
+; 2026-12-13 record-0 audit: +$31=54 survived with column 0 primaries 00/00/00; +$31=39 was dropped
+; with 2E/38/42. Odd masks 43/45/47/49/4B were dropped in active columns; 07/FF/0F survived
+; in empty columns. None of the six late-game records has a nonzero odd mask in an active
+; column, so the real party satisfies the pairing invariant; the packer does not enforce it.
+; Details: RUNBOOK 5.13/5.21; session 20261213-02; artifacts/oddbyte-audit-*-20261213.*
