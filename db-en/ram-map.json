@@ -155,15 +155,23 @@
       "kind": "flag",
       "transferOf": "db-jp/ram-map.json#party_record0_state_gate",
       "jpEvidenceStatus": "observed",
-      "meaning": "Two-byte per-character state word at record +$14..+$15, immediately before the eight saved stats at +$16..+$1D. It is not a stat: the values are not constants and do not match the 60-record character table. No reader of these two bytes has been identified. The roster scan at $00:D7A3 is not one: it is entered with X = record + $26 + element, so its $000A,X and $0014,X loads are the +$30 max-level and +$3A spell-mask bytes, and no address it forms reaches +$14. An earlier attribution of this word to that scan was a base-index misreading and was removed on 2026-12-13. Treat +$14..+$15 as an observed but unexplained state word; the bit meanings, the consumer and the role of +$15 stay open.",
+      "meaning": "Two-byte per-character state word at record +$14..+$15, immediately before the eight saved stats at +$16..+$1D. It is not a stat: the values are not constants and do not match the 60-record character table. No reader of these two bytes has been identified. The roster scan at $00:D7A3 is not one: it is entered with X = record + $26 + element, so its $000A,X and $0014,X loads are the +$30 max-level and +$3A spell-mask bytes, and no address it forms reaches +$14. An earlier attribution of this word to that scan was a base-index misreading and was removed on 2026-12-13. Treat +$14..+$15 as an observed but unexplained state word; the bit meanings, the consumer and the role of +$15 stay open. A read-breakpoint sweep on 2026-12-13 over the menus, 1200 field frames and about 1740 battle frames found no functional reader: the only hits were the save-screen record copy at $00:A71D, which read both bytes of all six records, and the packer load at $00:872F. The linked-record insert at $02:8591 copies source +$14 into destination +$18, but it also writes +$0A, +$0C, +$12, +$16 and +$18 there, so it does not operate on the party record. No absolute $7E:0014 read and no long write to the word exists in either image.",
       "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00A71D (save-screen record copy: reads both bytes of every record into the slot preview)",
+        "0x00872F (party-record packer loads +$14 into the $70:000A,X staging column; 0x008765 and 0x00877D write it back on unpack)",
+        "0x028591 (linked-record insert: copies source +$14 into destination +$18, with 0x02851E and 0x0285A5 writing +$14)"
+      ],
       "verifiedBy": [
         "Read live in EN state rs1-en-spell-masks-20261213.mss: Hawke 04 01, Claudia 01 00, Sif 01 00 and Guella Ha 05 02.",
+        "Read-breakpoint sweep on EN state element-levels-00-roster-20261213.mss: opening the Save panel fired 12 reads, both bytes of all six records, every one at PC $00:A71D with X walking 20, 21, 148, 149, and nothing fired from the status, Magic, Weapons, formation or Item/Save/Speed/Sound screens.",
+        "No read fired through 1200 idle frames on EN state rs1-en-field-20261212.mss, or through about 1740 battle frames on JP state rs1-battle-live-20261208.mss, where unit 0 at $7F:6000 held 02 00 to match Albert's record.",
         "Transferred from the JP map for the offsets; the word was read live in both targets and has no known consumer in either."
       ],
       "notes": [
         "Do not infer a bit map from the set-bit pattern. With no consumer found there is no evidence for any bit meaning.",
         "No direct read of +$15 was found. Its role is still open.",
+        "The static scan sites inside known code banks are the spell-mask read $00:D7A8, a second Magic-page scanner $02:8D5E, the $7F battle-array indexes ($02:B910/$02:B91A, $02:ABEE, $02:EDC7, $09:E337, $09:E74B, $09:E9A7, $09:E9EF, $09:EE81, $09:EE8D), the packer loads $00:872F/$00:8765/$00:877D and the linked-record insert at $02:851E/$02:8591/$02:85A5. The insert writes +$0A, +$0C, +$12, +$16 and +$18 in its destination, so it is not the party record; the structure it links was not identified.",
         "The save repack copies the word at span 2, so it lands at slot+0x12..0x13."
       ]
     },

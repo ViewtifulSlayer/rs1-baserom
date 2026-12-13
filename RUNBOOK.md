@@ -2483,6 +2483,28 @@ that reads `$1F/$20` and `$1D:E180`, belongs to the spell-list path, not a `+$14
 The row is `party_record0_state_gate` in both maps at `observed`, which covers the live
 read of the bytes; the consumer, the bit meanings and the role of `+$15` stay open.
 
+A read-breakpoint sweep on 2026-12-13 found no functional reader on the reachable surfaces.
+With log read breakpoints on `+$14..+$15` for records 0-5, opening the Save panel from the EN
+endgame roster produced 12 reads, both bytes of all six records, every one at `PC $00:A71D`
+with `X` walking `20, 21, 148, 149, ...`; that is the record copy into the slot preview, not
+a test. The status, Magic list and pages, Weapons, formation and Item/Save/Speed/Sound
+screens produced none, 1200 idle field frames on `rs1-en-field-20261212` produced none, and
+about 1740 battle frames on JP `rs1-battle-live-20261208` produced none, although unit 0 at
+`$7F:6000` held `02 00` to match Albert's record.
+
+A byte scan of both images found the same `$0014`/`$0015` operand sites. Inside known code
+banks they decode as the spell-mask read `$00:D7A8`, a second Magic-page scanner
+`$02:8D5E`, the `$7F` battle-array indexes (`$02:B910`, `$02:B91A`, `$02:ABEE`,
+`$02:EDC7`, `$09:E337`, `$09:E74B`, `$09:E9A7`, `$09:E9EF`, `$09:EE81`, `$09:EE8D`), the
+packer loads `$00:872F` (storing the word into `$70:000A,X`), `$00:8765` and `$00:877D`
+(the unpacker writing it back), and a linked-record insert at `$02:851E`, `$02:8591` and
+`$02:85A5` that copies source `+$14` into destination `+$18` and writes the destination base
+back into source `+$14`. That insert also writes `+$0A`, `+$0C`, `+$12`, `+$16` and `+$18`
+in its destination, so it is not the party record; an earlier description of it as a record
+clone is withdrawn, and the structure it links was not identified. No absolute `$7E:0014`
+read and no long write to the word exists in either image. The reorder commit and the
+scenario join and leave paths were not exercised, so a consumer there is not excluded.
+
 The battle HUD reads a separate copy of the status word. Battle unit 0 carries it at
 `$7F:600C`, and the loop walks 16 records at a `$100`-byte stride. `$03:B87E` loads
 `$7F:600C,X`, shifts to the highest set bit and calls `$03:B8A3`; that routine reads
@@ -2499,8 +2521,8 @@ reported from Tiger's Nest page 28. The earlier direct write to `$7E:000C` was t
 party-record copy and did not reach this one, so it was not a test of the HUD path.
 
 Both maps now hold 105 RAM entries: JP 22 confirmed and EN 18 confirmed, with the same
-three mapping-debt questions. The new rows add no debt; the open work is the `+$15` role
-and a visible one-bit icon test, not a missing reader.
+two mapping-debt questions. The new rows add no debt; the open work is the `+$15` role,
+a visible one-bit icon test, and any consumer on the reorder or scenario paths.
 
 ### 5.20 The 62-slot party inventory and the corrected formation bytes
 
