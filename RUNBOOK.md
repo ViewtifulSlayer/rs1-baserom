@@ -2592,7 +2592,10 @@ is `$7F:8180`; in the JP battle state it held `$9E00`, so the live array occupie
 allocator `$02:C4C4` with `A = $4040`: the low byte is the `$40`-byte stride and the high byte
 is the 64-slot count. The allocator walks the slots, returns the first with `+$00 = 0`, and
 sets `+$00 = 1` on it. The adjacent `$7F` globals are the descriptor base at `$7F:8216`, the
-descriptor free-list head at `$7F:821A` and the node handler table at `$7F:821E`.
+descriptor free-list head at `$7F:821A` and a `$40`-byte scratch block at `$7F:821C` that
+`$02:E895` clears. The handler table is not in `$7F`: `JSR (abs,X)` reads its pointer from
+the program bank, so the 64-entry table is `$02:821E` in bank 2 ROM, and `$7F:821E` is four
+bytes into the scratch.
 
 Each node is `$40` bytes:
 
@@ -2622,7 +2625,11 @@ and `parent+$14 = node`. A top-level node skips the copy and takes `$02:8650`, w
 `$02:8698` refreshes the descriptor and sets descriptor `+$01` bit 4 when its type byte is 4.
 
 Per-frame work goes through `$02:8443`: it reads the first byte of `[node+$0A]`, doubles it
-and calls the 16-bit pointer table at `$7F:821E`; a handler that returns 0 frees the node.
+and executes `JSR ($821E,X)`. The handler's returned X is the next data pointer, which
+`$02:8476` writes back to `+$0A`; a handler that returns 0 makes `$02:8443` free the node. Most
+opcodes are two bytes, `$8B94` advances one byte and `$8BA9` two. The 64 entries are named in
+5.22.1.
+
 `$02:8492` counts live nodes by walking 0x40 slots and skipping `+$03 != 0` or `+$01` bit 3,
 and the `$02:8840` caller polls that count. `$02:84E2` frees recursively: it takes children
 from `+$14`, unlinks each node through `+$16`/`+$18` (next `+$16 = prev`; if `prev+$18 ==
@@ -2639,9 +2646,100 @@ stores are `+$0A`/`+$0C`/`+$12` in the new node and the `+$14`/`+$16`/`+$18` lin
 `$12`-byte copy also reads only a `$7F` record, so the earlier "linked-record insert ...
 structure not identified" note on `party_record0_state_gate` is resolved. The parents observed
 are not all nodes: `$9E40` is a node, while `$7F:D3D5`, `$F7A3` and `$E246` are
-non-node-aligned `$7F` records with a child-head word at `+$14`. The `+$0C` id, the meaning
-of the `$1E` type and the handler bodies remain open. Both maps record the pointer as
-`display_object_array_ptr` and the pool as `display_object_pool`, both at `observed`.
+non-node-aligned `$7F` records with a child-head word at `+$14`. A 2026-12-13 trace entered `$02:9AAD` (table entry `$0E`) with `X = $1C`, and the handler's
+returned X was written back to `+$0A`, proving the dispatch is a bytecode loop. A forced spawn
+with `A = $1E`, `Y = $F9DC` built node `$7F:9E00` with `+$0C = $1E`; the data block was all
+zero, so that run took the empty-data path. The `$1E` id is the script display-object class,
+not a per-object type. Both maps record the pointer as `display_object_array_ptr` and the pool
+as `display_object_pool`, both at `observed`.
+
+### 5.22.1 The `$02:821E` opcode table and the `$1E` object class
+
+The dispatcher's table has 64 words. The handler receives the node in the direct-page `$06`
+slot, the data pointer in `$08`, and the node's `+$0A` data block; the aux record at
+`node+$10` carries the render class at `+$00`: `2` is the sprite path, `4` the battle-actor
+path and `7` the direct-position path. The handler returns the next data pointer in X. `$8B94`
+returns `+$0A + 1`, `$8BA9` returns `+$0A + 2`, and a return of 0 frees the node.
+
+| Op | Handler | Name | Effect |
+| --- | --- | --- | --- |
+| `$00` | `$9584` | Palette A | Class 2: `$C574` (`$09:E9BE`) with `aux+$12`; sets `+$02 = +$03 = 1`. Otherwise clears `+$02` and calls `$C54C` with `#$10`. |
+| `$01` | `$9551` | Palette B | Class 2: `$C56F` (`$09:E976`) with `aux+$12`. |
+| `$02` | `$95DB` | Animation tick | Class 2: `$C5BA` (`$09:ECD1`) with X = `aux+$12`, Y = `aux+$1A`, A = arg; calls `$8F01` when the returned frame is below the argument. |
+| `$03` | `$961E` | Multiply counter | Class 2: writes arg to `$4202` and stores `$4216` low to `+$03`. |
+| `$04` | `$97FE` | Move up | Class 2: `$C592` (`$09:EB41`); class 7: `$C3D5`. |
+| `$05` | `$9842` | Move down | Class 2: `$C5A1` (`$09:EBBF`); class 7: `$C3E4`. |
+| `$06` | `$9886` | Move right | Class 2: `$C597` (`$09:EB6B`); class 7: `$C3DA`. |
+| `$07` | `$98CA` | Move left | Class 2: `$C59C` (`$09:EB95`); class 7: `$C3DF`. |
+| `$08` | `$97CA` | Set frame | Class 2: `$C41B`, then `$C54C`. |
+| `$09` | `$9961` | Wait | Class 2: `+$02 = arg * 2`; `$C51F` or `$C515` by bit 0; repeats until the counter reaches 0. |
+| `$0A` | `$99BD` | Draw sprite | Class 2: `$C53D` (`$09:E373`) with `aux+$12` and arg. |
+| `$0B` | `$99F1` | Queue animation | Class 2: `$C52E` (`$09:E01C`), `+$02 = arg * 2`, `$C524`/`$C515`, `$C4FC` at the end. |
+| `$0C` | `$990E` | Blit sprite | Class 2: `$C41B` with `data[4]`, then `$F53F`; 5-byte opcode. |
+| `$0D` | `$9A6E` | Detach children | Class 2: `$8A22`, `$8A3E`, `$C54C` with `#$0F`. |
+| `$0E` | `$9AAD` | Link sprite | Class 2: first pass calls `$FFBB`, `$C53D`, `$B133`, `$85E8`, `$8A3E`, sets `+$02 = 1` and `$C57E`; later pass clears `+$02` and calls `$C583`. |
+| `$0F` | `$8B94` | Nop 1 | `+$0A + 1`. |
+| `$10` | `$A668` | Descriptor clear and load | `$F2E9`, then `$F1AE` from the data word; 3-byte opcode. |
+| `$11` | `$A642` | Descriptor load A | `$F1AE` from the data word; 3-byte opcode. |
+| `$12` | `$A61C` | Descriptor load B | `$F1E2` from the data word; 3-byte opcode. |
+| `$13` | `$A691` | Descriptor copy | `$FD20` with `aux+$12`; 3-byte opcode. |
+| `$14` | `$A708` | Blit A | `$C41B`, `$F53F`; 5-byte opcode; class 4 ORs `#$11` into the flags. |
+| `$15` | `$A7DD` | Blit B | `$C41B`, `$F665`; 5-byte opcode. |
+| `$16` | `$A74F` | Blit C | `$C41B`, `$F5A7`; 5-byte opcode. |
+| `$17` | `$A796` | Blit D | `$C41B`, `$F60E`; 5-byte opcode. |
+| `$18` | `$A824` | Blit A centered | Adds `+$09 / 2` to the first coordinate, then `$F53F`; 5-byte opcode. |
+| `$19` | `$A873` | Blit B centered | Same centering, then `$F60E`; 5-byte opcode. |
+| `$1A` | `$A8C2` | Blit A mirrored | Subtracts the centered coordinate, negates it, then `$F53F`; 5-byte opcode. |
+| `$1B` | `$A914` | Blit B mirrored | Same mirroring, then `$F60E`; 5-byte opcode. |
+| `$1C` | `$A5C9` | Descriptor hide | `$F48A` on `aux+$12`. |
+| `$1D` | `$A5E9` | Descriptor release | `$89F6`, `$8A71`, `$F4AF` with `#$0E`. |
+| `$1E` | `$A6BB` | Descriptor refresh | `$C41B` with arg, `$F4AF`. |
+| `$1F` | `$A5A5` | VRAM tilemap upload | `$F24B`; chooses `$7F:825C` or `$7F:825E` when the value is 7. |
+| `$20` | `$9E0F` | Actor palette A | Class 4: `$E5DB`, `$E271` with `#$10`, `$E28B`. |
+| `$21` | `$8B94` | Nop 1 | `+$0A + 1`. |
+| `$22` | `$9425` | Bank-4 command | Writes `$7F:1701/$1702/$1703`, sets `$1700 = 1`, calls `$9412`, which tails to `$04:8004`. |
+| `$23` | `$9E50` | Actor palette clear | Class 4: `$E271` with `#$00`, `$E28B`. |
+| `$24` | `$A2A6` | Actor anim A | `$AA81`/`$AA7C`/`$AA86`, timed by `+$02`. |
+| `$25` | `$A2EB` | Actor anim B | `$AA90`/`$AA8B`/`$AA95`, timed by `+$02`. |
+| `$26` | `$9E89` | Actor anim C | `$E67F`/`$E65C`/`$E69C`, timed by `+$02`. |
+| `$27` | `$9ECE` | Actor palette loop | Class 4: six-step `$E5DB`/`$E271` loop with `$E622`/`$E63F`, then clears. |
+| `$28` | `$8B94` | Nop 1 | `+$0A + 1`. |
+| `$29` | `$8BA9` | Nop 2 | `+$0A + 2`. |
+| `$2A` | `$9DA4` | Actor draw | Class 4: `$E7FA`, `$E28B`. |
+| `$2B` | `$9DD6` | Actor hide | Class 4: `$E271` with `#$00`, `$E28B`. |
+| `$2C` | `$8B94` | Nop 1 | `+$0A + 1`. |
+| `$2D` | `$8BA9` | Nop 2 | `+$0A + 2`. |
+| `$2E` | `$8B94` | Nop 1 | `+$0A + 1`. |
+| `$2F` | `$8BA9` | Nop 2 | `+$0A + 2`. |
+| `$30`-`$3A` | `$8B94` | Nop 1 | Eleven nop placeholders, each `+$0A + 1`. |
+| `$3B` | `$91E1` | Spawn child | `$8552` with Y = the word at data+1 and A = the parent `+$0C` id; sets the child `+$1A`/`+$1B` from `data[3]`/`data[4]` and calls `$8698`; 5-byte opcode. |
+| `$3C` | `$8F4A` | Show all nodes | Clears `+$01` bit 3 on all 64 slots. |
+| `$3D` | `$8FD4` | Scroll compare | `$FD75`; calls `$8F01` when the result is below the argument. |
+| `$3E` | `$8F84` | Hide unless sole node | Counts live nodes, then sets own `+$01` bit 3 unless the count is 1. |
+| `$3F` | `$9219` | Flush spawn requests | Loops `$20` entries through `$FFB6`/`$FFC0`/`$FFB1`, spawns children with `$8552` and `$8698`. |
+
+The `$1E` id is the script display-object class. The pointer table is also in bank `$1E`, so the
+id may double as the table-bank selector; only `$1E` has been observed. `$02:8712` and
+`$02:874A` set `A = $1E` and
+call the create wrapper `$02:86DF`; the data pointer comes from the ROM word table at
+`$1E:D0F8` (slots 0-255, `$02:874A`) or `$1E:D2F8` (`$02:8712`, which adds `$0100` to the slot
+before doubling, so it indexes the second 256-word table). `$02:8776` reads the 32 request
+bytes at `$7F:8000` and calls `$02:874A` for each nonzero byte with slot 0 up to 31, so
+`$7F:8000` is a 32-slot spawn bitmap.
+
+The screen setup is `$02:88C4` and `$02:891B`. `$02:88C4` sets `$7F:8020` bit 1 on entry and
+clears it on exit; `$02:891B` leaves that bit alone. Both call `$02:E895`, which allocates the
+`$7F:8216` 0x800-byte descriptor base, the `$7F:8218` 0x280-byte list and the `$7F:8260`
+0x100-byte buffer; it builds a 0x4F-entry free list at `$7F:821A` whose nodes are 8 bytes
+apart, clears `$7F:821C-$825B`, and resolves two VRAM bases into `$7F:825C` and `$7F:825E`.
+Both then call `$02:8776` and the rest of the screen builder. `$02:88C4` writes `$7F:16CD` 0
+then 1; `$02:891B` writes it 2 during setup then 1 at the end.
+
+The handler bodies gate on the aux record at `node+$10`: `aux+$00 = 2` is the sprite path,
+`4` the battle-actor path and `7` the position-only path. `aux+$12` is the sprite/tile record,
+`aux+$14` the second record used by the type-4 handlers, `aux+$18` a byte cleared by `$0E`,
+and `aux+$1A` a word passed to the animation tick. The opcode names come from the static
+disassembly; the dispatch and the `$1E` spawn are live-confirmed.
 
 ## 6. Tier 2: Bugfix
 
