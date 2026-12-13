@@ -112,17 +112,24 @@
       "endian": "le",
       "name": "Party record 0 status flags (normal and persistent)",
       "kind": "bitfield",
-      "meaning": "16-bit little-endian status word at record +$0C..+$0D in party record 0. Low byte +$0C is the normal-ailment mask; high byte +$0D is the persistent/mental mask. Tiger's Nest page 28 lists +$0C 01 phantom, 02 meditation, 04 poison, 08 transform, 10 sleep, 20 paralysis, 40 curse, 80 blind, and +$0D 01 panic, 02 charm, 04 possession, 08 fled, 10 marionette, 20 knockout, 40 petrify, 80 death. Active records read 0x0000 and empty records 0x8000 (the +$0D death bit). The lower-bit labels are reported, not yet confirmed live.",
+      "meaning": "16-bit little-endian status word at record +$0C..+$0D in party record 0. Low byte +$0C is the normal-ailment mask; high byte +$0D is the persistent/mental mask. Tiger's Nest page 28 lists +$0C 01 phantom, 02 meditation, 04 poison, 08 transform, 10 sleep, 20 paralysis, 40 curse, 80 blind, and +$0D 01 panic, 02 charm, 04 possession, 08 fled, 10 marionette, 20 knockout, 40 petrify, 80 death. Active records read 0x0000 and empty records 0x8000 (the +$0D death bit). The battle-copy display consumer at $03:B87E is observed; the lower-bit labels are still reported, not yet confirmed live.",
       "evidenceStatus": "reported",
+      "codeRefs": [
+        "0x03B87E (battle status loop: LDA $7F600C,X; BEQ; ASL until carry; JSR $03B8A3; X advances by $100)",
+        "0x03B8A3 (reads +$6C, masks #$1F1F, subtracts #$0100, shifts left 3, indexes $03:B920)",
+        "0x03B8D3 (writes four-byte descriptors to $7F:5350 and $7F:53B0 through $03:B8EE)",
+        "0x09F540 (full status-word reader used by battle logic)"
+      ],
       "verifiedBy": [
         "Read active 00 00 and empty 00 80 at $7E:000C-$7E:000D in EN state rs1-en-saved-slot2-20261208.mss and JP battle state rs1-battle-live-20261208.mss; the empty value is 0x8000.",
+        "Live JP battle write on 2026-12-13: 0x04 at $7F:600C was read by PC $03:B882 on the next status refresh, confirming the display consumer; the frozen command-menu frame did not show the icon, so the per-bit labels remain reported.",
         "Tiger's Nest page 28 (Status Ailments) lists the two eight-bit masks, including +$0D 0x80 = death.",
         "The local character-block note labels +$0D as Status Ailment."
       ],
       "notes": [
         "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
         "The +$0D 0x80 bit is observed on empty records; the other bits are reported from the page and are not yet confirmed live.",
-        "The 2026-12-13 JP battle direct-write test wrote 0x04 to +$0C and +$0D but did not produce a reproducible HUD icon; the battle RAM matched the pretest. This is a negative result, not a confirmation."
+        "The earlier 2026-12-13 direct-write negative was on the party-record copy at $7E:000C and did not reach the battle copy at $7F:600C. The display consumer reads the battle copy, which is why that negative did not reach the icon."
       ]
     },
     {
@@ -142,6 +149,33 @@
       "notes": [
         "Observed by value and position, not proven by a write trace. The save file offsets are two bytes earlier (+0x0C/+0x0E) because the save routine repacks the record: it copies +0x00..+0x07, then +0x0A..+0x1D, then +0x26..+0x46, skipping the two-byte and eight-byte gaps (RUNBOOK 5.13).",
         "Packed destination for this word is slot+0x0C/+0x0E, which an independent JP save dump confirms by reading 32 00 at both offsets."
+      ]
+    },
+    {
+      "id": "party_record0_state_gate",
+      "cpuAddress": "0x7E0014",
+      "wramOffset": 20,
+      "width": 2,
+      "name": "Party record 0 per-character state gate (+$14..+$15)",
+      "kind": "flag",
+      "meaning": "Two-byte per-character state word at record +$14..+$15, immediately before the eight saved stats at +$16..+$1D. It is not a stat: the values are not constants and do not match the 60-record character table. The only party-record-specific reader found is the roster scan at $00:D7A3, called from the blocks at $00:D5CF and $00:D61B. It returns carry when +$14 is nonzero; the eight-bit loop that follows is reached only when +$14 is zero and therefore tests no set bits. +$15 is not read on that path. Treat +$14 as an observed nonzero roster/state gate and leave the bit meanings and +$15 open.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00D7A3 (LDA $000A,X; BEQ clear; LDA $0014,X; BNE set; the bit walk after the BNE is unreachable on a nonzero +$14)",
+        "0x00D5CF (caller block: JSR $D7A3; BCS $D5DA; INC $51; INC $41; BRA $D5BE)",
+        "0x00D61B (caller block: JSR $D7A3; BCS $D626; INC $4E; INC $1F; BRA $D611)",
+        "0x00D651 (the bit test reached only when +$14 is zero; it reads $1F/$20 and $1DE180, not +$15)"
+      ],
+      "verifiedBy": [
+        "Read live in JP state rs1-jp-field-20261212.mss: record 0 Albert 02 00, record 1 Sif 00 05, record 2 00 01 and record 3 00 01; the battle copy at $7F:6000 held the same four words.",
+        "Read live in EN state rs1-en-spell-masks-20261213.mss: Hawke 04 01, Claudia 01 00, Sif 01 00 and Guella Ha 05 02.",
+        "The JP Aisha and Jamil records read 00 04 and 01 00 in the earlier battle state; Hawke read 01 01 in JP and 04 01 in the EN save, so the word is state-dependent rather than a character constant."
+      ],
+      "notes": [
+        "Do not infer a bit map from the set-bit pattern. The only observed consumer treats +$14 as a single nonzero gate; the bit loop is dead on the nonzero path.",
+        "No direct read of +$15 was found in $00:D7A3. Its role is still open.",
+        "The character-block note lists +$14 and +$15 as blank; +$16..+$1D are the eight saved stats and already have their own rows.",
+        "The save repack copies the word at span 2, so it lands at slot+0x12..0x13."
       ]
     },
     {
@@ -360,9 +394,9 @@
       "cpuAddress": "0x7E0053",
       "wramOffset": 83,
       "width": 2,
-      "name": "Party item slot 0 (id, value)",
+      "name": "Party record 0 weapon slot 1 (item id, uses/level)",
       "kind": "buffer",
-      "meaning": "Head of the eight-slot item block in party record 0 ($7E:0000, stride $80) at +$53/+$54: the first byte is an item id and the second its quantity or uses. The block runs +$53..+$62, and records 1-3 carry the same block at $7E:00D3, $0153 and $01D3. The id indexes the 504-slot shared name table directly (JP 0x0E4A20, stride 10): ids $00-$1F are weapons and shields, $40-$42 are the Balm family and $FF marks an empty slot.",
+      "meaning": "Head of the eight two-byte weapon slots in party record 0 ($7E:0000, stride $80) at +$53/+$54: the first byte is a weapon id and the second its uses/level. The block runs +$53..+$62, and records 1-3 carry the same block at $7E:00D3, $0153 and $01D3. The id indexes the 504-slot shared name table directly (JP 0x0E4A20, stride 10); ids $00-$1F are weapons and shields and $FF marks an empty slot. This is not the party item inventory: the 62-slot consumable inventory is at $7E:101D-$7E:1098. The record repack stops at +$46, so this block is outside every saved span.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "EN console (FXPak Pro data training, DDSTranslation v1.2): the protagonist's first weapon slot reads at $7E:0053 with its value at $7E:0054; ids $00-$1F all produced weapons, $40 produced Balm and $FF produced an empty slot.",
@@ -371,7 +405,7 @@
         "The four bases were read as the same offset in four consecutive records ($0053, $00D3, $0153, $01D3), which is the $80 stride the HP rows already use."
       ],
       "notes": [
-        "Whether this pair is the durable slot or a per-frame display copy is unresolved. The save repack at $00:8654 stops at record +$46, so +$53 is outside all three of its MVN spans, while the global block at $1000-$11FB is saved as one unit.",
+        "The earlier `item_slot_durability` question treated this block as the item inventory. It is not: the live EN state reads 04 00 (Iron Sword) and 08 00 (Axe) here, while the 62-slot inventory at $101D holds Balm x3. The record repack at $00:8654 stops at +$46, so these weapon slots are outside all three per-record MVN spans; where they persist is the new `weapon_slot_persistence` question.",
         "The id space and the name-table slot space are the same space, not two numbering schemes: the console test and the JP table agree on slot 64.",
         "Record 0 spans $7E:0000-$007F, so +$53 is 83 bytes into the first record; the four records sit at $0000, $0080, $0100 and $0180. The equivalent offsets were then read on console at $00D3, $0153 and $01D3, so the block is per-record rather than global.",
         "The guide's table agrees on the id: 0x40-0x42 are Balm, Quality Balm and Ultimate Balm, the same three slots the JP name table gives.",
@@ -495,7 +529,7 @@
       "notes": [
         "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
         "The +$0D 0x80 bit is observed on empty records; the other bits are reported from the page and are not yet confirmed live.",
-        "The 2026-12-13 JP battle direct-write test wrote 0x04 to +$0C and +$0D but did not produce a reproducible HUD icon; the battle RAM matched the pretest. This is a negative result, not a confirmation."
+        "The 2026-12-13 direct-write test wrote 0x04 to record 0's party-record copy at $7E:000C, not the $7F:600C battle copy. The battle HUD reads the battle copy ($03:B87E), so that test did not exercise this display path."
       ]
     },
     {
@@ -696,7 +730,7 @@
       ],
       "notes": [
         "Record 1 spans $7E:0080-$7E:00FF, so this is +$31 in the same $80-stride layout the item slots use. The same field would be $7E:0031 for record 0 and $7E:0131, $01B1, $0231 and $02B1 for records 2-5; those were not read on console.",
-        "+$31 falls inside span 3 of the save repack (+$26..+$46) at $00:8654, so unlike the item block at +$53 this byte is written to SRAM with the record. On the packing arithmetic 5.13 uses for the battle counter it lands at slot+0x27 for record 0 and slot+0x64 for record 1.",
+        "+$31 falls inside span 3 of the save repack (+$26..+$46) at $00:8654, so unlike the weapon slots at +$53 this byte is written to SRAM with the record. On the packing arithmetic 5.13 uses for the battle counter it lands at slot+0x27 for record 0 and slot+0x64 for record 1.",
         "Whether the elemental levels form one contiguous run around +$31 was not tested."
       ]
     },
@@ -870,7 +904,7 @@
       "notes": [
         "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
         "The +$0D 0x80 bit is observed on empty records; the other bits are reported from the page and are not yet confirmed live.",
-        "The 2026-12-13 JP battle direct-write test wrote 0x04 to +$0C and +$0D but did not produce a reproducible HUD icon; the battle RAM matched the pretest. This is a negative result, not a confirmation."
+        "The 2026-12-13 direct-write test wrote 0x04 to record 0's party-record copy at $7E:000C, not the $7F:600C battle copy. The battle HUD reads the battle copy ($03:B87E), so that test did not exercise this display path."
       ]
     },
     {
@@ -1164,7 +1198,7 @@
       "notes": [
         "The JP ROM was not re-read; the $80-stride party-record layout is shared, so this row is a transfer from the EN live read.",
         "The +$0D 0x80 bit is observed on empty records; the other bits are reported from the page and are not yet confirmed live.",
-        "The 2026-12-13 JP battle direct-write test wrote 0x04 to +$0C and +$0D but did not produce a reproducible HUD icon; the battle RAM matched the pretest. This is a negative result, not a confirmation."
+        "The 2026-12-13 direct-write test wrote 0x04 to record 0's party-record copy at $7E:000C, not the $7F:600C battle copy. The battle HUD reads the battle copy ($03:B87E), so that test did not exercise this display path."
       ]
     },
     {
@@ -1353,6 +1387,46 @@
       ]
     },
     {
+      "id": "party_inventory_slot_1",
+      "cpuAddress": "0x7E101D",
+      "wramOffset": 4125,
+      "width": 2,
+      "name": "Party inventory slot 1 (item id and quantity)",
+      "kind": "map",
+      "meaning": "Head of the 62-slot party item inventory at $7E:101D-$7E:1098. Each slot is two bytes, item id then quantity; the id indexes the 504-slot shared name table directly (JP 0x0E4A20, stride 10) and 0xFF marks an empty slot. The slots are static: consuming or selling an item clears its slot without shifting the rest, and the next item fills the first 0xFF slot. The final MVN at $00:8654 copies $7E:1000-$7E:11FB whole to slot+0x0800, so this block is saved at slot+0x081D. In EN state rs1-en-saved-slot2-20261208.mss slot 1 reads 40 03 (Balm x3) and slots 2-62 read 0xFF; the same bytes read 40 03 at SRAM slot+0x081D in save slots 0 and 1.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x008654 (save path: the final MVN copies $7E:1000-$7E:11FB to slot+0x0800, so this block lands at slot+0x081D)"
+      ],
+      "verifiedBy": [
+        "Read live at $7E:101D-$7E:1098 in EN states rs1-en-saved-slot2-20261208.mss and rs1-en-itemmenu-20261211.mss: slot 1 held 40 03 and every other slot FF FF.",
+        "Read the packed copy in SRAM: save slots 0 and 1 both hold 40 03 at slot+0x081D, and slot 0 holds FF FF at slot+0x0897 (inventory slot 62), matching the live block.",
+        "Read breakpoints on $7E:101D and $7E:101E each fired once when the item menu opened, so the menu reads this block.",
+        "The user's item-slot differential tests show static placement: clearing a slot leaves it empty and the next item fills that same slot instead of compacting the list."
+      ],
+      "notes": [
+        "This is not the +$53 weapon-slot block. The +$53 pairs hold weapon ids (04 00 Iron Sword, 08 00 Axe in the same state), while the consumable inventory lives here.",
+        "The block ends at $7E:1098; $7E:1099 and $7E:109A are outside it and read 00 E0 in this state.",
+        "The menu list can look compacted because empty slots are skipped when drawing, but the backing array keeps its positions."
+      ]
+    },
+    {
+      "id": "party_inventory_slot_62",
+      "cpuAddress": "0x7E1097",
+      "wramOffset": 4247,
+      "width": 2,
+      "name": "Party inventory slot 62 (item id and quantity)",
+      "kind": "map",
+      "meaning": "Last of the 62 two-byte party inventory slots; the block ends at $7E:1098. The id and quantity format and the 0xFF empty marker are the same as slot 1, and the final MVN copies this slot to slot+0x0897.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x008654 (the final MVN copies $7E:1000-$7E:11FB whole, so this slot lands at slot+0x0897)"
+      ],
+      "verifiedBy": [
+        "Read FF FF live at $7E:1097-$7E:1098 and FF FF in SRAM at slot+0x0897, consistent with an empty final slot."
+      ]
+    },
+    {
       "id": "condition_byte_109d",
       "cpuAddress": "0x7E109D",
       "wramOffset": 4253,
@@ -1441,6 +1515,97 @@
       ]
     },
     {
+      "id": "party_placement_member_1",
+      "cpuAddress": "0x7E1687",
+      "wramOffset": 5767,
+      "width": 1,
+      "name": "Party member 1 pending formation cell",
+      "kind": "map",
+      "meaning": "Pending 3x3 formation cell for party member 1. Values 0x50-0x58 (80-88 decimal) select cells 1-9; the six bytes at $7E:1687-$7E:168C cover members 1-6. The byte holds the new placement, not the member's current position. In EN state rs1-en-saved-slot2-20261208.mss all six bytes read 00, i.e. no pending move.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 00 at $7E:1687-$7E:168C in EN state rs1-en-saved-slot2-20261208.mss.",
+        "The user's differential tests produced 0x50-0x58 for the nine 3x3 cells and showed the byte changes the pending placement rather than the current position."
+      ],
+      "notes": [
+        "The earlier 80-85 range was incomplete; 80-88 covers the full 3x3 grid.",
+        "Treat the byte as the pending placement applied when the formation is confirmed, not as the live map position."
+      ]
+    },
+    {
+      "id": "party_placement_member_2",
+      "cpuAddress": "0x7E1688",
+      "wramOffset": 5768,
+      "width": 1,
+      "name": "Party member 2 pending formation cell",
+      "kind": "map",
+      "meaning": "Pending 3x3 formation cell for party member 2; same 0x50-0x58 cell range and pending-placement meaning as member 1.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 00 at $7E:1688 in EN state rs1-en-saved-slot2-20261208.mss.",
+        "Covered by the user's six-byte formation differential test."
+      ],
+      "notes": [
+        "The six bytes $7E:1687-$7E:168C are one formation array; each row names one member."
+      ]
+    },
+    {
+      "id": "party_placement_member_3",
+      "cpuAddress": "0x7E1689",
+      "wramOffset": 5769,
+      "width": 1,
+      "name": "Party member 3 pending formation cell",
+      "kind": "map",
+      "meaning": "Pending 3x3 formation cell for party member 3; same 0x50-0x58 cell range and pending-placement meaning as member 1.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 00 at $7E:1689 in EN state rs1-en-saved-slot2-20261208.mss.",
+        "Covered by the user's six-byte formation differential test."
+      ]
+    },
+    {
+      "id": "party_placement_member_4",
+      "cpuAddress": "0x7E168A",
+      "wramOffset": 5770,
+      "width": 1,
+      "name": "Party member 4 pending formation cell",
+      "kind": "map",
+      "meaning": "Pending 3x3 formation cell for party member 4; same 0x50-0x58 cell range and pending-placement meaning as member 1.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 00 at $7E:168A in EN state rs1-en-saved-slot2-20261208.mss.",
+        "Covered by the user's six-byte formation differential test."
+      ]
+    },
+    {
+      "id": "party_placement_member_5",
+      "cpuAddress": "0x7E168B",
+      "wramOffset": 5771,
+      "width": 1,
+      "name": "Party member 5 pending formation cell",
+      "kind": "map",
+      "meaning": "Pending 3x3 formation cell for party member 5; same 0x50-0x58 cell range and pending-placement meaning as member 1.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 00 at $7E:168B in EN state rs1-en-saved-slot2-20261208.mss.",
+        "Covered by the user's six-byte formation differential test."
+      ]
+    },
+    {
+      "id": "party_placement_member_6",
+      "cpuAddress": "0x7E168C",
+      "wramOffset": 5772,
+      "width": 1,
+      "name": "Party member 6 pending formation cell",
+      "kind": "map",
+      "meaning": "Pending 3x3 formation cell for party member 6; same 0x50-0x58 cell range and pending-placement meaning as member 1.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 00 at $7E:168C in EN state rs1-en-saved-slot2-20261208.mss.",
+        "Covered by the user's six-byte formation differential test."
+      ]
+    },
+    {
       "id": "script_call_stub",
       "cpuAddress": "0x7E16B2",
       "wramOffset": 5810,
@@ -1521,6 +1686,32 @@
         "Damage is script-authored, not a dedicated routine: the battle script stages the post-damage word at $164E and the copy opcode stores it. The length at $164C is a code, not a byte count (4 = one 16-bit word).",
         "A second writer runs from work RAM at $7E:1EB4 and rewrote 57 to the same 57 at frame 33095, so it does not carry damage; its role is unestablished."
       ]
+    },
+    {
+      "id": "party_battle_status_flags",
+      "cpuAddress": "0x7F600C",
+      "wramOffset": 90124,
+      "width": 2,
+      "endian": "le",
+      "name": "Party battle status flags (unit 0)",
+      "kind": "bitfield",
+      "meaning": "The same 16-bit status word as party record +$0C..+$0D, copied into battle unit 0 at $7F:600C. The display consumer at $03:B87E loops the 16 unit records, reads this word, shifts to the highest set bit and calls $03:B8A3, which turns the bit and the +$6C placement word into a four-byte sprite descriptor in $7F:5350/$7F:53B0. $09:F540 supplies the full word to battle logic. The consumer is observed; the individual bit-to-icon labels remain reported from Tiger's Nest page 28.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x03B87E (LDA $7F600C,X; BEQ; ASL until carry; JSR $03B8A3; X advances by $100)",
+        "0x03B8A3 (reads +$6C, masks #$1F1F, subtracts #$0100, shifts left 3, indexes $03:B920)",
+        "0x03B8D3 (writes four-byte descriptors to $7F:5350 and $7F:53B0 through $03:B8EE)",
+        "0x09F540 (full status-word reader used by battle logic)"
+      ],
+      "verifiedBy": [
+        "Live JP battle write on 2026-12-13: wrote 0x04 to $7F:600C and advanced frames; PC $03:B882 read the value on the next status refresh, proving the display consumer reads this copy.",
+        "The status word also feeds the battle logic through $09:F540; the earlier high-byte readers at $02:B016, $02:B085, $02:B2A0 and $00:DBBC cover incapacitation and action skipping."
+      ],
+      "notes": [
+        "The icon did not appear in the frozen command-menu frame. Record 0 has +$6C = 0x1300, which the routine turns into a placement near X=0/Y=0x90, and the descriptor buffer at $7F:5350 read back as blank OAM entries (00 F0 00 00).",
+        "The consumer path is observed, but each bit-to-icon mapping still needs a visible one-bit test; the row stays observed rather than confirmed.",
+        "This is the battle copy, distinct from the party-record row at $7E:000C. The earlier direct write to $7E:000C did not propagate to this copy, which explains the negative icon result."
+      ]
     }
   ],
   "mappingDebt": [
@@ -1530,9 +1721,9 @@
       "evidence": "No absolute or long reference to $1006 exists in either target; the only JP hits are SPC700 data in bank 4. A runtime read breakpoint is required, because a pointer built at run time leaves no static site."
     },
     {
-      "id": "item_slot_durability",
-      "question": "Is the +$53 item block the durable inventory, or a display copy of a slot held in the $1000-$11FB block?",
-      "evidence": "The same +$53 offset was read in records 0-3 ($0053, $00D3, $0153, $01D3), so the block is per-record. The save repack spans stop at +$46, so +$53 is outside every span while +$31 in the same record is inside span 3; an item held only at +$53 would not survive a save unless it is rebuilt at load from the $1000-$11FB block, which is copied whole."
+      "id": "weapon_slot_persistence",
+      "question": "Where do the eight +$53 weapon slots persist, given that the per-record save repack stops at +$46?",
+      "evidence": "The +$53 block holds weapon ids (04 00 Iron Sword, 08 00 Axe in the live EN state), not the party item inventory, which is at $101D-$1098 and is saved whole at slot+0x081D. The per-record spans stop at +$46, and a search of the $1000-$11FB block does not find 04 00 08 00, so a save/reload differential or a write breakpoint is needed to show where these eight slots are stored."
     },
     {
       "id": "event_rank_consumer",

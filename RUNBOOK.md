@@ -186,11 +186,11 @@ Current state (2026-12-13): JP declares 12 regions (6 mapped, 6 partial code) in
 partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region partition. Mapped bytes are 12,304
 (1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
 sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
-region kind and the rest is unmapped bank debt. JP holds 83 RAM entries of which 15 are confirmed
-and 5 are mapping debt (`gold_reader`, `item_slot_durability`, `event_rank_consumer`,
+region kind and the rest is unmapped bank debt. JP holds 93 RAM entries of which 15 are confirmed
+and 5 are mapping debt (`gold_reader`, `weapon_slot_persistence`, `event_rank_consumer`,
 `element_level_layout`, `spell_learned_bits`), 5 confirmed tables and 832 routines (822 confirmed,
 1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
-data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 83 RAM entries
+data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 93 RAM entries
 of which 11 are confirmed (gold by the EN endgame save, the rest observed or reported, some as transfers), the same 5 located
 tables and a 354-routine code index (353 confirmed, 637 call sites, 0 unresolved) transferred from
 JP for the byte-identical banks (2, 4, 9, 18), with partial rows for banks 0 and 3 carrying the
@@ -2076,17 +2076,27 @@ increments `$119D`, so its index is a counter masked to 16. The two views only a
 the counter is clamped elsewhere or that call runs with a data bank that is not 0, which is
 the one thing the static bytes cannot settle.
 
-The item ids live in the party records, not in the block. On English hardware (FXPak Pro data
-training) the protagonist's first weapon slot reads an id at `$7E:0053` with its value at
-`$7E:0054`, that is record 0 at `+$53`/`+$54`. The id is the slot number of the 504-entry name
-table, not a private item number: ids `$00-$1F` produce weapons, `$40` produces the wound
-medicine and `$FF` an empty slot. JP slot 64 decodes at `0x0E4CA0` to the same medicine, so
-the console result and the extracted table agree without a translation shim. The sweep then
-covered all 255 ids, and each produced the row the English 256-row table lists at that id, so
-the id space is the name-table slot space across the whole range: `$00-$1F` weapons and
-shields, `$2A-$3F` enemy skills and placeholder rows, `$40-$55` consumables, `$80-$AC` armor
-and `$E0-$EC` gems and key items. Whether `+$53` is the durable slot is open: the record
-repack stops at `+$46`, while the `$1000` block is saved whole.
+The weapon ids live in the party records; the item inventory lives in the `$1000` block. On
+English hardware (FXPak Pro data training) the protagonist's first weapon slot reads an id at
+`$7E:0053` with its value at `$7E:0054`, that is record 0 at `+$53`/`+$54`. The id is the slot
+number of the 504-entry name table, not a private item number: ids `$00-$1F` produce weapons,
+`$40` produces the wound medicine and `$FF` an empty slot. JP slot 64 decodes at `0x0E4CA0` to
+the same medicine, so the console result and the extracted table agree without a translation
+shim. The sweep then covered all 255 ids, and each produced the row the English 256-row table
+lists at that id, so the id space is the name-table slot space across the whole range:
+`$00-$1F` weapons and shields, `$2A-$3F` enemy skills and placeholder rows, `$40-$55`
+consumables, `$80-$AC` armor and `$E0-$EC` gems and key items.
+
+The 62-slot party item inventory is at `$7E:101D-$7E:1098`, two bytes per slot (id, quantity),
+with `0xFF` as the empty marker. The slots are static: consuming or selling an item clears its
+slot without shifting the rest, and the next item fills the first `0xFF` slot; the menu only
+looks compacted because it skips empty slots when drawing. The final `MVN` at `$00:8654`
+copies `$1000-$11FB` whole, so the block is saved at slot+0x081D. The EN state
+`artifacts/rs1-en-saved-slot2-20261208.mss` read `40 03` (Balm x3) at slot 1 and `FF` through
+slot 62, and SRAM slots 0 and 1 hold `40 03` at slot+0x081D. The `+$53` pairs are weapon slots,
+not the inventory: the same state read `04 00` (Iron Sword) and `08 00` (Axe) there. Because
+the record repack stops at `+$46`, where those weapon slots persist is still open
+(`weapon_slot_persistence`); the item inventory question is closed.
 
 Bank 4 is not part of the money path. Its 32 KiB is byte-identical in JP and EN, and only
 `$8000-$8602` is 65816 code (the field CDL marks executed code only in `$800D-$857B`): the
@@ -2109,18 +2119,22 @@ are consistent with that stride and with the repack spans in 5.13:
 |---|---|---|---|
 | `+$0E` / `+$10` | current / max HP | 0-3 | read live |
 | `+$31` | elemental water level | 1 (`$00B1`) | written on console |
-| `+$53..+$62` | eight 2-byte item slots | 0-3 (`$0053`, `$00D3`, `$0153`, `$01D3`) | written on console |
+| `+$53..+$62` | eight 2-byte weapon slots (id, uses/level) | 0-3 (`$0053`, `$00D3`, `$0153`, `$01D3`) | written on console |
+| `$101D..$1098` | 62 two-byte item slots (id, quantity) | global block | read live + SRAM copy |
 
-`+$53` is 16 bytes: eight slots of (id, value). The four bases are the same offset in four
-consecutive records, so the block belongs to the record and not to the global block. Records 4
-and 5 would put it at `$0253` and `$02D3`, which follows from the stride and has not been read.
+`+$53` is 16 bytes: eight weapon slots of (id, uses/level). The four bases are the same offset
+in four consecutive records, so the block belongs to the record and not to the global block.
+Records 4 and 5 would put it at `$0253` and `$02D3`, which follows from the stride and has not
+been read.
 
 The split between saved and unsaved fields is the useful part. `+$31` sits inside span 3
 (`+$26..+$46`) and is packed with the record - `slot+0x27` for record 0 and `slot+0x64` for
-record 1, on the same arithmetic that puts the record-1 stat block at `slot+0x51`. `+$53` sits past
-the end of every span, so the item block is not in the per-record save at all. Either it is
-rebuilt at load or the items live in the `$1000-$11FB` block; reading `$7E:0053` after a save
-and a reload separates those two, and that is the open `item_slot_durability` question.
+record 1, on the same arithmetic that puts the record-1 stat block at `slot+0x51`. `+$53` sits
+past the end of every span, so the weapon slots are not in the per-record save at all. The
+62-slot inventory is separate and is saved whole. Whether the eight weapon slots are rebuilt
+at load or stored elsewhere is the `weapon_slot_persistence` question; the old
+`item_slot_durability` question was based on treating `+$53` as the item inventory and is
+closed.
 
 The water byte's gate is separate from the byte. `$00B1` keeps its value while the spell is
 unknown and the menu simply does not draw it. The mask block is observed live at record
@@ -2352,6 +2366,69 @@ result for the field, menu and map-entry paths. The new-game protagonist-selecti
 was not reached: a soft reset from the save menu did not return to the title, and the title
 attempt selected LOAD before the character-select screen. The row is now
 `saved_scenario_mirror` in both RAM maps, with `$1D:B6CF` as its `codeRefs` entry.
+
+### 5.19 The party-record state gate and the battle-status HUD
+
+Record `+$14..+$15` is a two-byte per-character state word, not a stat. It sits immediately
+before the eight saved stats at `+$16..+$1D`. The values are state-dependent rather than
+character constants: JP field record 0 Albert `02 00` and Sif `00 05`; EN Hawke `04 01`,
+Claudia `01 00`, Sif `01 00` and Guella Ha `05 02`; JP Hawke read `01 01` while the EN
+endgame save read `04 01`.
+
+The only party-record-specific reader found is the roster scan at `$00:D7A3`, called from
+the blocks at `$00:D5CF` and `$00:D61B`. It loads `$000A,X` and returns clear for an empty
+slot, then loads `$0014,X` and returns set when the byte is nonzero. Because the `BNE`
+branches past it, the eight-bit loop at `$00:D651` is reached only when `+$14` is zero and
+therefore tests no set bits. `+$15` is not read on that path. The row is
+`party_record0_state_gate` in both maps at `observed`; the bit meanings and the role of
+`+$15` stay open.
+
+The battle HUD reads a separate copy of the status word. Battle unit 0 carries it at
+`$7F:600C`, and the loop walks 16 records at a `$100`-byte stride. `$03:B87E` loads
+`$7F:600C,X`, shifts to the highest set bit and calls `$03:B8A3`; that routine reads
+`+$6C`, masks `#$1F1F`, subtracts `#$0100`, shifts left three and indexes `$03:B920`, and
+`$03:B8D3` writes four-byte descriptors into `$7F:5350` and `$7F:53B0`. `$09:F540` remains
+the full status-word supplier to battle logic.
+
+A live JP write of `0x04` to `$7F:600C` was read by `PC $03:B882` on the next status
+refresh, which proves the consumer. The icon did not appear in the frozen command-menu
+frame: record 0's `+$6C` is `0x1300`, the placement lands near X=0/Y=0x90, and the
+descriptor buffer read back as blank OAM entries (`00 F0 00 00`). The row is
+`party_battle_status_flags` in both maps at `observed`; the per-bit icon labels remain
+reported from Tiger's Nest page 28. The earlier direct write to `$7E:000C` was the
+party-record copy and did not reach this one, so it was not a test of the HUD path.
+
+Both maps now hold 93 RAM entries: JP 15 confirmed and EN 11 confirmed, with the same
+five mapping-debt questions. The new rows add no debt; the open work is the `+$15` role
+and a visible one-bit icon test, not a missing reader.
+
+### 5.20 The 62-slot party inventory and the corrected formation bytes
+
+The party item inventory is the 62 two-byte slots at `$7E:101D-$7E:1098`: item id then
+quantity, with `0xFF` as the empty marker. The slots are static. Consuming or selling an
+item clears its slot without moving the rest; the next item fills the first empty slot. The
+menu looks compacted only because the draw skips empty slots. The ids use the same 504-slot
+name table as the weapon slots, and `$40` is Balm.
+
+**Durability.** The final `MVN` in the save path at `$00:8654` copies `$7E:1000-$7E:11FB`
+whole to slot+0x0800, so slot 1 lands at slot+0x081D. In `artifacts/rs1-en-saved-slot2-20261208.mss`
+the live block read `40 03` at slot 1 and `FF` through slot 62; SRAM slots 0 and 1 both held
+`40 03` at slot+0x081D, and slot 0 held `FF FF` at slot+0x0897 (slot 62). Read breakpoints on
+`$7E:101D` and `$7E:101E` fired once when the item menu opened. The block is therefore
+durable and read by the menu, which closes `item_slot_durability`.
+
+**What `+$53` is.** The eight pairs at record `+$53..+$62` are weapon slots, not the item
+inventory: the same state read `04 00` (Iron Sword) and `08 00` (Axe) there. The record
+repack stops at `+$46`, so those slots are outside every saved span; where they persist is
+the narrower `weapon_slot_persistence` question. The earlier debt treated `+$53` as the item
+block, which is why the inventory looked unsaved.
+
+**Formation bytes.** `$7E:1687-$7E:168C` are the six party members' pending 3x3 formation
+cells: `0x50-0x58` (80-88 decimal) select cells 1-9. The range is 80-88, not 80-85, and the
+byte holds the new placement rather than the current position. The EN save state read
+`00 00 00 00 00 00` (no pending move); the user's differential tests produced the full
+0x50-0x58 range. Both maps record the six bytes as `party_placement_member_1` through
+`party_placement_member_6`.
 
 ## 6. Tier 2: Bugfix
 

@@ -557,8 +557,8 @@ a:hover { color: var(--teal); }
     <article class="metric">
       <h3>RAM map confirmed</h3>
       <dl class="metric-values">
-        <div><dt>JP</dt><dd>15 / 83</dd></div>
-        <div><dt>EN</dt><dd>11 / 83</dd></div>
+        <div><dt>JP</dt><dd>15 / 93</dd></div>
+        <div><dt>EN</dt><dd>11 / 93</dd></div>
       </dl>
       <p class="metric-note">5 JP / 5 EN mapping-debt rows remain.</p>
     </article>
@@ -724,7 +724,7 @@ a:hover { color: var(--teal); }
       </div>
       <ul class="targets">
         <li><code>gold_reader</code><span>Which routine reads <code>$7E:1006</code> when gold is displayed or spent? No absolute or long reference exists in either target.</span></li>
-        <li><code>item_slot_durability</code><span>Does the <code>+$53</code> item block survive a save, or is it rebuilt from the <code>$1000-$11FB</code> copy?</span></li>
+        <li><code>weapon_slot_persistence</code><span>Where do the eight <code>+$53</code> weapon slots persist, given that the per-record save repack stops at <code>+$46</code>?</span></li>
         <li><code>event_rank_consumer</code><span>Which map-entry path reads <code>$7E:1125</code>, and how does a script write it?</span></li>
         <li><code>element_level_layout</code><span>Where do the other elemental levels sit around the water byte at <code>+$31</code>?</span></li>
         <li><code>spell_learned_bits</code><span>Which bit in the learned-spell masks at <code>+$3A..+$43</code> maps to which spell, and which routine reads the mask to gate the menu?</span></li>
