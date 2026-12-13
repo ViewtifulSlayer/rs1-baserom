@@ -2211,15 +2211,30 @@ selects that element's i-th spell in ascending table order, which is how the pag
 The 2026-12-13 single-bit pass on Barbara's record read `01` Hellfire through `80` Incinerate
 for Fire, `01` Poison Gas and `80` Death Hand for Evil, and `07` Healing Water, Strength Water
 and Rain Call for Water. The page list is rebuilt from the live mask while the menu is open, and a page also needs
-the element's max level to be nonzero. The readers are now identified on the EN image; JP
+the element's max level to be nonzero. Both conditions are decided in the same gate,
+`$00:D7A3`, and the order is what makes a mask-only page disappear. It is entered with
+`X = record + $26 + element`, so `$000A,X` is the `+$30` max-level byte and `$0014,X` is the
+`+$3A` mask. It loads the max byte first and returns carry clear on `BEQ $D7C2`, before the
+mask load at all; only a nonzero max reaches `LDA $0014,X`, and a zero mask then walks its
+eight zero bits and returns clear too. The pager consumes that carry at `$00:D5CF` to skip
+the element, and the `$00:D61B` walk does the same for its `$4E` span. A mask-only page with
+a zero max level is therefore skipped because the mask is never read. The readers are now
+identified on the EN image; JP
 bank 0 differs and was not re-run, so the addresses are EN CPU addresses. `$00:D7E3` builds the page,
 entered once per page from `$00:D6D8`: it reads the element byte once at `$00:D7FF` with
 `LDA [$41],Y` (`Y=$14`), stores it in `$53`, then loops `$00:D804..$00:D83B` eight times with
 `LSR $53; BCC`, drawing one entry per set bit through `$00:D854` from the `$0C`-byte table at
 `$1D:E180`. `$41` holds record `+$26` + element, so `[$41]+$14` is `+$3A` + element.
 `$00:BFB8` scans all ten bytes through `$1C` and takes the `$DD34` path only when every byte is
-zero, and the pager at `$00:D5BE` calls `$00:D7A3` (nonzero test at `$14,X`) to skip an empty
-element page. On Aisha's `FF` Earth page the counts were one `$D7E3` entry, eight `$D804`
+zero, and the pager at `$00:D5BE` calls `$00:D7A3` (max test at `$0A,X`, then the `$14,X`
+mask test) to skip an element page that fails either test. The 2026-12-13 live counts on
+Aisha's page make the order visible: six `$00:D7A3` entries with `X = $0226/$0227/$0228`
+produced only two `$00:D7A8` mask loads, because Fire and Water returned at the max test.
+Forced-PC runs at `$00:D7A3` with `X = $0226` (`+$30 = 0`, mask `FF`) executed
+`$D7A3 -> $D7A6 -> $D7C2` with carry clear and no `$D7A8`, and with `X = $0228`
+(`+$30 = $63`) executed `$D7A3 -> $D7A6 -> $D7A8 -> $D7AB -> $D7C4` with `A = FF` and carry
+set. The state `artifacts/element-levels-00-roster-20261213.mss` was reloaded afterwards
+and the temporary write discarded. On Aisha's `FF` Earth page the counts were one `$D7E3` entry, eight `$D804`
 passes and eight `$D854` draws; the save screen's record copy reads the same ten bytes from
 `$00:A71D`. The save path treats the five odd mask bytes as secondary and preserves
 them only in an empty column (5.13).
@@ -2459,13 +2474,14 @@ character constants: JP field record 0 Albert `02 00` and Sif `00 05`; EN Hawke 
 Claudia `01 00`, Sif `01 00` and Guella Ha `05 02`; JP Hawke read `01 01` while the EN
 endgame save read `04 01`.
 
-The only party-record-specific reader found is the roster scan at `$00:D7A3`, called from
-the blocks at `$00:D5CF` and `$00:D61B`. It loads `$000A,X` and returns clear for an empty
-slot, then loads `$0014,X` and returns set when the byte is nonzero. Because the `BNE`
-branches past it, the eight-bit loop at `$00:D651` is reached only when `+$14` is zero and
-therefore tests no set bits. `+$15` is not read on that path. The row is
-`party_record0_state_gate` in both maps at `observed`; the bit meanings and the role of
-`+$15` stay open.
+No reader of the two bytes has been identified. `$00:D7A3`, called from `$00:D5CF` and
+`$00:D61B`, is not one: it is entered with `X = record + $26 + element`, so its `$000A,X`
+and `$0014,X` loads are the `+$30` max level and the `+$3A` spell mask, and none of the
+addresses it forms reach `+$14`. The earlier attribution of this word to that scan was a
+misreading of the indexed base and was corrected on 2026-12-13. `$00:D651`, the bit walk
+that reads `$1F/$20` and `$1D:E180`, belongs to the spell-list path, not a `+$14` bit test.
+The row is `party_record0_state_gate` in both maps at `observed`, which covers the live
+read of the bytes; the consumer, the bit meanings and the role of `+$15` stay open.
 
 The battle HUD reads a separate copy of the status word. Battle unit 0 carries it at
 `$7F:600C`, and the loop walks 16 records at a `$100`-byte stride. `$03:B87E` loads

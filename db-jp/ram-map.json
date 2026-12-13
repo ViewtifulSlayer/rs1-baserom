@@ -158,22 +158,16 @@
       "width": 2,
       "name": "Party record 0 per-character state gate (+$14..+$15)",
       "kind": "flag",
-      "meaning": "Two-byte per-character state word at record +$14..+$15, immediately before the eight saved stats at +$16..+$1D. It is not a stat: the values are not constants and do not match the 60-record character table. The only party-record-specific reader found is the roster scan at $00:D7A3, called from the blocks at $00:D5CF and $00:D61B. It returns carry when +$14 is nonzero; the eight-bit loop that follows is reached only when +$14 is zero and therefore tests no set bits. +$15 is not read on that path. Treat +$14 as an observed nonzero roster/state gate and leave the bit meanings and +$15 open.",
+      "meaning": "Two-byte per-character state word at record +$14..+$15, immediately before the eight saved stats at +$16..+$1D. It is not a stat: the values are not constants and do not match the 60-record character table. No reader of these two bytes has been identified. The roster scan at $00:D7A3 is not one: it is entered with X = record + $26 + element, so its $000A,X and $0014,X loads are the +$30 max-level and +$3A spell-mask bytes, and no address it forms reaches +$14. An earlier attribution of this word to that scan was a base-index misreading and was removed on 2026-12-13. Treat +$14..+$15 as an observed but unexplained state word; the bit meanings, the consumer and the role of +$15 stay open.",
       "evidenceStatus": "observed",
-      "codeRefs": [
-        "0x00D7A3 (LDA $000A,X; BEQ clear; LDA $0014,X; BNE set; the bit walk after the BNE is unreachable on a nonzero +$14)",
-        "0x00D5CF (caller block: JSR $D7A3; BCS $D5DA; INC $51; INC $41; BRA $D5BE)",
-        "0x00D61B (caller block: JSR $D7A3; BCS $D626; INC $4E; INC $1F; BRA $D611)",
-        "0x00D651 (the bit test reached only when +$14 is zero; it reads $1F/$20 and $1DE180, not +$15)"
-      ],
       "verifiedBy": [
         "Read live in JP state rs1-jp-field-20261212.mss: record 0 Albert 02 00, record 1 Sif 00 05, record 2 00 01 and record 3 00 01; the battle copy at $7F:6000 held the same four words.",
         "Read live in EN state rs1-en-spell-masks-20261213.mss: Hawke 04 01, Claudia 01 00, Sif 01 00 and Guella Ha 05 02.",
         "The JP Aisha and Jamil records read 00 04 and 01 00 in the earlier battle state; Hawke read 01 01 in JP and 04 01 in the EN save, so the word is state-dependent rather than a character constant."
       ],
       "notes": [
-        "Do not infer a bit map from the set-bit pattern. The only observed consumer treats +$14 as a single nonzero gate; the bit loop is dead on the nonzero path.",
-        "No direct read of +$15 was found in $00:D7A3. Its role is still open.",
+        "Do not infer a bit map from the set-bit pattern. With no consumer found there is no evidence for any bit meaning.",
+        "No direct read of +$15 was found. Its role is still open.",
         "The character-block note lists +$14 and +$15 as blank; +$16..+$1D are the eight saved stats and already have their own rows.",
         "The save repack copies the word at span 2, so it lands at slot+0x12..0x13."
       ]
@@ -355,14 +349,16 @@
         "0x00874D (party-record unpacker: does not restore the secondary third-row bytes when the column is unflagged)",
         "EN image 0x00D7E3 (spell-list builder, entered from $00D6D8: reads the element byte once at $00D7FF with LDA [$41],Y and Y=$14, then loops $00D804..$00D83B shifting $53 right and drawing one entry per set bit through $00D854)",
         "EN image 0x00BFB8 (all-ten-mask gate: scans +$3A..+$43 through $1C and takes the $DD34 path only when every byte is zero)",
-        "EN image 0x00D5BE (element pager: walks $41 one element at a time and calls $00D7A3, a nonzero test at $14,X, to skip an empty page)"
+        "EN image 0x00D7A3 (page gate: LDA $000A,X then BEQ clear returns before the mask load when the max level is zero; LDA $0014,X then BNE set accepts the page only when the mask is also nonzero)",
+        "EN image 0x00D5BE (element pager: walks $41 one element at a time and calls $00D7A3; X is record +$26 + element, so $000A,X is the +$30 max level and $0014,X is the +$3A mask)"
       ],
       "verifiedBy": [
         "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). The JP ROM was not re-read; the $80-stride party-record layout and offsets are shared. Screenshot: artifacts/spell-masks-guella-wind-20261213.png.",
         "2026-12-13 EN save/reload audit: +$3A/+$3C/+$3E/+$40/+$42 (Fire, Earth, Light, Evil, Sorcery) are primary bytes and are restored in every column. +$3B/+$3D/+$3F/+$41/+$43 (Water, Wind, Dark, Spirit, Mirage) are secondary bytes and are restored only when that column's +$26/+$30/+$3A triple is all zero. The pattern pass on record 0 lost 43/45/47/49/4B in active columns; the late-game pass preserved 07/FF/0F in empty columns. The audit covered all six 0x80-stride records; none of the late-game records has a nonzero odd mask in an active column."
       ],
       "notes": [
-        "The mask location, the bit-to-spell order and the menu readers are observed on the EN image; JP bank 0 differs and was not re-run. $00D7E3 builds the page, $00BFB8 gates the list on any of the ten bytes being nonzero, and $00D5BE scans forward with $00D7A3 to skip an empty element page. Addresses in this row are EN CPU addresses.",
+        "The mask location, the bit-to-spell order and the menu readers are observed on the EN image; JP bank 0 differs and was not re-run. $00D7E3 builds the page, $00BFB8 gates the list on any of the ten bytes being nonzero, and $00D5BE scans forward with $00D7A3 to skip an element page. Addresses in this row are EN CPU addresses.",
+        "EN image, page gate order observed: $00:D7A3 loads $000A,X (record +$30 max level) first and returns clear on BEQ, so a zero max level skips the element without the mask being read. A nonzero max then loads $0014,X (record +$3A mask); a zero mask walks its eight zero bits and also returns clear, so a page needs both bytes. Live on record 4 (Aisha, base $7E:0200) six $00:D7A3 entries with X = $0226/$0227/$0228 produced only two $00:D7A8 mask loads. Forced-PC runs at $00:D7A3: X = $0226 (+$30 = 0, mask FF) executed $D7A3 -> $D7A6 -> $D7C2 with carry clear and no $D7A8; X = $0228 (+$30 = $63) executed $D7A3 -> $D7A6 -> $D7A8 -> $D7AB -> $D7C4 with A = FF and carry set. State artifacts/element-levels-00-roster-20261213.mss was reloaded afterwards; JP bank 0 was not re-run.",
         "Conditional persistence: +$3B (Water), +$3D (Wind), +$3F (Dark), +$41 (Spirit) and +$43 (Mirage) survive only when their column's +$26/+$30/+$3A triple is all 00. +$3A (Fire), +$3C (Earth), +$3E (Light), +$40 (Evil) and +$42 (Sorcery) are restored in every column. The full five-column formula is in party_level_water. The observed party satisfies the pairing invariant, but the packer does not enforce it.",
         "2026-12-13 EN single-bit test on record 5 (Barbara; artifacts/spellbits-fire-00-20261213.png through -07-): with +$3A set to one bit at a time the Fire page listed exactly one spell per value: 01 Hellfire, 02 Fire Weapon, 04 Self-Immolation, 08 Fireball, 10 Elemental, 20 Fire Wall, 40 Phoenix, 80 Incinerate. A +$3B mask of 07 listed Healing Water, Strength Water and Rain Call, the same three Lexyk's 0x07 mask showed."
       ]
@@ -382,7 +378,7 @@
       "notes": [
         "Continuation of party_record0_spell_masks_fire_wind.",
         "Save persistence: +$3E (Light) and +$40 (Evil) are primary bytes and are restored in every column; +$3F (Dark) and +$41 (Spirit) are secondary bytes and are restored only when the column's +$26/+$30/+$3A triple is all 00.",
-        "2026-12-13 EN single-bit test on record 5: with the +$40 mask at 01 the Evil page listed only Poison Gas; at 80 only Death Hand, matching the ascending order of the full eight-spell page. A mask-only page with +$36 = 0 was skipped and appeared once +$36 was set, so the page also needs a nonzero max level. Screenshots: artifacts/spellbits-evil-00-20261213.png and spellbits-evil-07-20261213.png."
+        "2026-12-13 EN single-bit test on record 5: with the +$40 mask at 01 the Evil page listed only Poison Gas; at 80 only Death Hand, matching the ascending order of the full eight-spell page. A mask-only page with +$36 = 0 was skipped and appeared once +$36 was set, so the page also needs a nonzero max level: $00:D7A3 tests that byte at $000A,X first and never reads the mask when it is zero. Screenshots: artifacts/spellbits-evil-00-20261213.png and spellbits-evil-07-20261213.png."
       ]
     },
     {
@@ -746,7 +742,7 @@
       "width": 1,
       "name": "Party water level (record 1, max column)",
       "kind": "stat",
-      "meaning": "Elemental water level for record 1, the second character: one binary byte counting to 99 ($63). This is the max (right) member of the Water pair, whose current level is +$27; the Magic page prints the pair as current/max. The menu hides the page until the character has learned a water spell, so the gate is a separate learned-spell bitfield, not this byte.",
+      "meaning": "Elemental water level for record 1, the second character: one binary byte counting to 99 ($63). This is the max (right) member of the Water pair, whose current level is +$27; the Magic page prints the pair as current/max. The menu hides the page until the character has learned a water spell, but the gate is two bytes: on the EN image the pager at $00:D7A3 tests this max byte at $000A,X before it reads the learned-spell mask at $0014,X, so a zero value here also hides the page.",
       "evidenceStatus": "observed",
       "codeRefs": [
         "0x008702 (party-record packer: five 3-byte columns from +$26/+$30/+$3A and +$27/+$31/+$3B)",
@@ -771,7 +767,7 @@
       "width": 4,
       "name": "Party record 0 magic levels, current (Fire-Wind)",
       "kind": "stat",
-      "meaning": "Current elemental magic level for record 0 at +$26..+$29, one byte per element in the order Fire, Water, Earth, Wind. Each value counts to 99 (0x63) and is the left number of the character Magic page's current/max pair; the max is the same element's byte in the parallel +$30..+$33 row. A page opens only when the element's +$3A..+$3D learned-spell mask is nonzero. Every 0x80-stride record repeats the block, so record n starts at 0x7E0026 + 0x80*n.",
+      "meaning": "Current elemental magic level for record 0 at +$26..+$29, one byte per element in the order Fire, Water, Earth, Wind. Each value counts to 99 (0x63) and is the left number of the character Magic page's current/max pair; the max is the same element's byte in the parallel +$30..+$33 row. A page opens only when both the element's +$30..+$33 max level and its +$3A..+$3D learned-spell mask are nonzero: on the EN image $00:D7A3 tests the max byte at $000A,X first and returns clear before reading the mask at $0014,X when it is zero. Every 0x80-stride record repeats the block, so record n starts at 0x7E0026 + 0x80*n.",
       "evidenceStatus": "confirmed",
       "codeRefs": [
         "0x008702 (party-record packer: column i takes the current level +$26+2i and the max +$30+2i as its primary pair)",
@@ -879,14 +875,16 @@
         "0x00874D (party-record unpacker: does not restore the secondary third-row bytes when the column is unflagged)",
         "EN image 0x00D7E3 (spell-list builder, entered from $00D6D8: reads the element byte once at $00D7FF with LDA [$41],Y and Y=$14, then loops $00D804..$00D83B shifting $53 right and drawing one entry per set bit through $00D854)",
         "EN image 0x00BFB8 (all-ten-mask gate: scans +$3A..+$43 through $1C and takes the $DD34 path only when every byte is zero)",
-        "EN image 0x00D5BE (element pager: walks $41 one element at a time and calls $00D7A3, a nonzero test at $14,X, to skip an empty page)"
+        "EN image 0x00D7A3 (page gate: LDA $000A,X then BEQ clear returns before the mask load when the max level is zero; LDA $0014,X then BNE set accepts the page only when the mask is also nonzero)",
+        "EN image 0x00D5BE (element pager: walks $41 one element at a time and calls $00D7A3; X is record +$26 + element, so $000A,X is the +$30 max level and $0014,X is the +$3A mask)"
       ],
       "verifiedBy": [
         "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). The JP ROM was not re-read; the $80-stride party-record layout and offsets are shared. Screenshot: artifacts/spell-masks-guella-wind-20261213.png.",
         "2026-12-13 EN save/reload audit: +$3A/+$3C/+$3E/+$40/+$42 (Fire, Earth, Light, Evil, Sorcery) are primary bytes and are restored in every column. +$3B/+$3D/+$3F/+$41/+$43 (Water, Wind, Dark, Spirit, Mirage) are secondary bytes and are restored only when that column's +$26/+$30/+$3A triple is all zero. The pattern pass on record 0 lost 43/45/47/49/4B in active columns; the late-game pass preserved 07/FF/0F in empty columns. The audit covered all six 0x80-stride records; none of the late-game records has a nonzero odd mask in an active column."
       ],
       "notes": [
-        "The mask location, the bit-to-spell order and the menu readers are observed on the EN image; JP bank 0 differs and was not re-run. $00D7E3 builds the page, $00BFB8 gates the list on any of the ten bytes being nonzero, and $00D5BE scans forward with $00D7A3 to skip an empty element page. Addresses in this row are EN CPU addresses.",
+        "The mask location, the bit-to-spell order and the menu readers are observed on the EN image; JP bank 0 differs and was not re-run. $00D7E3 builds the page, $00BFB8 gates the list on any of the ten bytes being nonzero, and $00D5BE scans forward with $00D7A3 to skip an element page. Addresses in this row are EN CPU addresses.",
+        "EN image, page gate order observed: $00:D7A3 loads $000A,X (record +$30 max level) first and returns clear on BEQ, so a zero max level skips the element without the mask being read. A nonzero max then loads $0014,X (record +$3A mask); a zero mask walks its eight zero bits and also returns clear, so a page needs both bytes. Live on record 4 (Aisha, base $7E:0200) six $00:D7A3 entries with X = $0226/$0227/$0228 produced only two $00:D7A8 mask loads. Forced-PC runs at $00:D7A3: X = $0226 (+$30 = 0, mask FF) executed $D7A3 -> $D7A6 -> $D7C2 with carry clear and no $D7A8; X = $0228 (+$30 = $63) executed $D7A3 -> $D7A6 -> $D7A8 -> $D7AB -> $D7C4 with A = FF and carry set. State artifacts/element-levels-00-roster-20261213.mss was reloaded afterwards; JP bank 0 was not re-run.",
         "Conditional persistence: +$3B (Water), +$3D (Wind), +$3F (Dark), +$41 (Spirit) and +$43 (Mirage) survive only when their column's +$26/+$30/+$3A triple is all 00. +$3A (Fire), +$3C (Earth), +$3E (Light), +$40 (Evil) and +$42 (Sorcery) are restored in every column. The full five-column formula is in party_level_water. The observed party satisfies the pairing invariant, but the packer does not enforce it."
       ]
     },
