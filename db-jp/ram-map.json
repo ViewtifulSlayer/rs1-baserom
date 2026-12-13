@@ -1962,31 +1962,33 @@
       "cpuAddress": "0x7F8000",
       "wramOffset": 98304,
       "width": 1,
-      "name": "Display-object spawn request array (32 slots)",
+      "name": "Display-object spawn request array (32 request bytes, each a script id)",
       "kind": "buffer",
-      "meaning": "32-byte request array at $7F:8000, one byte per slot; this row anchors slot 0. A nonzero byte asks $02:8776 to spawn that slot, which calls $02:874A with A = the slot index. $02:874A masks A to a byte, shifts left to 2*slot, reads the word at $1E:D0F8,X and creates a $1E display-object node through $02:86DF. The byte value is only a flag; the slot comes from X, so the array is not a bitmask. The 32 slot scripts are the first 32 words of the 256-word table at $1E:D0F8-$1E:D2F7; their pointers and first bytes are in RUNBOOK 5.22.2. The writer is the event interpreter's copy opcode $00:DF02, which stages the destination in $1649/$164B, the length in $164C and the source at $164E; the $1F sub-command then runs the copy handler $00:E0BB, which copies up to three bytes per invocation through STA [$69] at $00:E0E2. The screen routines $02:88C4 and $02:891B only consume the array through $02:8776.",
+      "meaning": "32-byte request array at $7F:8000, one byte per request position. A nonzero byte is a display-object script id (0-255): $02:8776 walks positions 0-31 with X and calls $02:874A with the byte in A and the position in B. $02:874A masks A to a byte, shifts left to 2*id, reads the word at $1E:D0F8,X and creates a $1E display-object node through $02:86DF. The position is pushed to $01 and never read (the only $01 accesses in $86DF-$87AD are that push and its pop), so it only orders the loop; any position can request any id and the same id can appear more than once. A zero byte requests nothing, so id $00 is unreachable through this array. The first 32 ids are the first 32 words of the 256-word table at $1E:D0F8-$1E:D2F7; their pointers and first bytes are in RUNBOOK 5.22.2. The writer is the event interpreter's copy opcode $00:DF02, which stages the destination in $1649/$164B, the length in $164C and the source at $164E; the $1F sub-command then runs the copy handler $00:E0BB, which copies up to three bytes per invocation through STA [$69] at $00:E0E2. The screen routines $02:88C4 and $02:891B only consume the array through $02:8776. RUNBOOK 5.22.3 names the on-screen behaviour of all 32 ids.",
       "evidenceStatus": "observed",
       "codeRefs": [
         "0x00DF02 (event interpreter copy opcode: sets mode 0, length code, destination low byte and bank from the script stream)",
         "0x00E0BB (copy handler: LDA $164B / STA $6B / LDX $1649 / STX $69 / LDA $164C; copies up to three bytes from $164E)",
         "0x00E0E2 (STA [$69], the store caught writing $7F:8000)",
         "0x028776 (consumer: walks X = 0..31, tests $7F:8000,X and calls $874A for each nonzero byte)",
-        "0x02874A (slot allocator: masks A to a byte, shifts to 2*slot, reads the word at $1E:D0F8,X, creates a $1E node through $86DF)",
+        "0x02874A (spawn by id: masks A to a byte, shifts to 2*id, reads the word at $1E:D0F8,X, creates a $1E node through $86DF; pushes B to $01 but never reads it)",
         "0x0288C4 / 0x02891B (screen setup: both call $8776; neither writes the array)",
-        "0x1ED0F8 (bank $1E word table, stride 2; the first 32 entries are the slot scripts listed in RUNBOOK 5.22.2)",
+        "0x1ED0F8 (bank $1E word table, stride 2, ids $00-$FF; RUNBOOK 5.22.2 lists ids $00-$1F)",
         "0x028C07 (slot call $F0: pushes data+3 on the node's +$1C stack and returns the 16-bit selector at data+1)",
         "0x028C39 (slot return $F1: pops the saved address)",
         "0x028E40 (slot end $FF: returns 0, so $8443 frees the node)"
       ],
       "verifiedBy": [
         "Live JP write breakpoint on $7F:8000-$7F:801F in rs1-battle-live-20261208 on 2026-12-13: the store at $00:E0E2 wrote destination $7F:8000 with staged source 00 00 00 and event pointer $6F/$70/$71 = $1D:D2C6 (D = $1200). The next caught copy to the same destination staged 12 00 00. The state was saved after the initial fill, so this proves the producer path and a later slot-0 update, not the first fill.",
-        "Static decode 2026-12-13: $02:8776 reads $7F:8000,X for X = 0..31 and calls $02:874A with A = X; $02:874A reads the word at $1E:D0F8,X and creates a $1E node. The byte value is tested only for zero."
+        "Static decode 2026-12-13: $02:8776 reads $7F:8000,X for X = 0..31 and passes the byte in A with the position in B; $02:874A doubles A, reads the word at $1E:D0F8,X and creates a $1E node. The byte value is tested only for zero, and B is stored at $01 but never read.",
+        "Live JP tie 2026-12-13: the captured battle setup had request byte 0 = $18, and live node 0's +$0A = $D3EE. Id $18 ($D3D5) calls the shared row selector $D3ED, and $D3EE is that selector after its first byte ($3E), so the byte and the node agree."
       ],
       "notes": [
-        "The 32 bytes are one byte per slot, not a bitmask: $02:8776 tests only nonzero, and $02:874A derives the slot from its X argument, not from the byte value.",
+        "The 32 bytes are one request per position, not a bitmask: $02:8776 tests only nonzero, and $02:874A uses the byte as the table index (2*byte). The position travels in B, is pushed to $01 and never read, so it only orders the loop.",
         "Because $00:E0BB copies at most three bytes per invocation, the array is assembled by repeated copy commands, not one store.",
-        "The 32 slot scripts are the first 32 entries of the 256-word table at $1E:D0F8; $02:8712 uses the second 256-word table at $1E:D2F8 for slots $0100 and above. The first 32 pointers are 00 $FB9A, 01 $D2FF, 02 $D304, 03 $D309, 04 $D30E, 05 $D313, 06 $D318, 07 $D31D, 08 $D322, 09 $D327, 0A $D32C, 0B $D33C, 0C $D346, 0D $D350, 0E $D35A, 0F $D364, 10 $D373, 11 $D395, 12 $D39F, 13 $D3A8, 14 $D3B1, 15 $D3BA, 16 $D3C3, 17 $D3CC, 18 $D3D5, 19 $D3E4, 1A $D486, 1B $D492, 1C $D49E, 1D $D4AA, 1E $D4B6, 1F $FD87.",
-        "The slot streams begin with $F0 plus a 16-bit bank-$1E selector (slot 0 starts $3E and slot 18 $22); $F1 is the matching return and $FF frees the node. RUNBOOK 5.22.2 lists every selector and the first bytes.",
+        "The first 32 scripts are ids $00-$1F of the 256-word table at $1E:D0F8; $02:8712 uses the second 256-word table at $1E:D2F8 for ids $100-$1FF. The first 32 pointers are 00 $FB9A, 01 $D2FF, 02 $D304, 03 $D309, 04 $D30E, 05 $D313, 06 $D318, 07 $D31D, 08 $D322, 09 $D327, 0A $D32C, 0B $D33C, 0C $D346, 0D $D350, 0E $D35A, 0F $D364, 10 $D373, 11 $D395, 12 $D39F, 13 $D3A8, 14 $D3B1, 15 $D3BA, 16 $D3C3, 17 $D3CC, 18 $D3D5, 19 $D3E4, 1A $D486, 1B $D492, 1C $D49E, 1D $D4AA, 1E $D4B6, 1F $FD87.",
+        "Ids $00-$1F are a catalogue, not a position map: any request byte may carry any id. Id $00 starts $3E and id $12 $22; every other id starts $F0 plus a 16-bit bank-$1E selector. $F1 is the matching return and $FF frees the node. RUNBOOK 5.22.2 lists every selector and the first bytes; RUNBOOK 5.22.3 gives a 32-row table naming each id's on-screen behaviour. Ids $01-$09 and $1A-$1D are spark bursts that spawn 4-9 children from the $ED3E-$EE05 scripts (tiles $4D-$5A) and end on the shared $EB17/$EB1F wait-for-children tail. Ids $0A-$11 are icon plates: the selector loads a descriptor record B plus one to three descriptor scripts A and returns, then the id calls $D336 (which spawns the $FE87 palette actor) and a fade tail ($E64E, $E68A or $E6B7; id $0F uses $E6F6). Id $1F is icon plate C plus a direct $FE87 spawn and the $ECB6 spin. Ids $13-$19 spawn one row mover $D3F5 on the class-2 path only and then a two-tile row child ($EB5F-$EBD1); id $00 is the backdrop root $D427 (12 children, or $D420 for other classes); id $12 is a bank-4 $89 trigger plus busy 8 and op $73 $7D; id $1E is icon plate H plus three $EE29 bouncing-icon rows.",
+        "Negative result 2026-12-13: writing $7F:8000 and pressing Start does not consume the array. A count breakpoint on $02:8776 read 0 over 128 frames. The field menu and the idle battle both read $7F:8000 zero and $7F:9E00 empty; opening the battle command menu called $02:874A with A = $CC, selecting id $CC ($E246), not one of ids $00-$1F. $02:8776 runs only inside a real $02:88C4 or $02:891B screen setup, so forcing a request requires a screen transition; transient effects seen during that test were the game's own.",
         "The live state was a map-15 battle and was saved after the initial fill. The exact event that performs the first fill, and whether $1D:D2C6 is map-15-specific or a generic display list, remain open."
       ]
     },
@@ -2032,8 +2034,8 @@
         "0x0284E2 (recursive free: children via +$14, unlink via +$16/+$18, descriptor $02:E973, clear $40 bytes with $02:C789)",
         "0x028443 (handler dispatch: reads [node+$0A], doubles it and calls JSR ($821E,X); the pointer comes from the program bank, so the table is $02:821E; frees the node when the handler returns 0)",
         "0x02821E (256-entry opcode pointer table in bank 2 ROM, $02:821E-$02:841D; entry n is the handler for data byte n; entry $0E = $9AAD)",
-        "0x028712 / 0x02874A (spawn one id-$1E object: A = the slot, X = the pointer from $1E:D2F8 ($8712, slot+$100) or $1E:D0F8 ($874A, slot 0-255), then $86DF)",
-        "0x028776 (reads the 32 request bytes at $7F:8000 and calls $874A with slots 0 up to 31)",
+        "0x028712 / 0x02874A (spawn one id-$1E object: A = the script id, X = the pointer from $1E:D2F8 ($8712, id+$100) or $1E:D0F8 ($874A, ids 0-255), then $86DF)",
+        "0x028776 (reads the 32 request bytes at $7F:8000 and calls $874A with each byte as the id and X = the position)",
         "0x02E895 (allocates $7F:8216 0x800, $7F:8218 0x280 and $7F:8260 0x100; builds a 0x4F-entry free list at $7F:821A; clears $7F:821C-$825B; resolves $825C/$825E)",
         "0x028492 (live count: 0x40 slots, skipping +$03 != 0 and +$01 bit 3)",
         "0x02E957 / 0x02E973 (descriptor allocate and release; the allocator uses $7F:8216 with stride $20 and count $40, the free list is $7F:821A)"
@@ -2042,7 +2044,7 @@
         "Read live in JP state rs1-battle-live-20261208 on 2026-12-13: $7F:8180 = $9E00 and three nodes at $7F:9E00, $9E40 and $9E80. +$00 = 01 and +$0C = $1E on all three; nodes 0 and 1 read +$04/+$06 = $00A0/$005C and $0078/$0040, +$08 = $1810 and $3030; the three +$0A words are $D3EE, $F7AE and $FE87; the three +$12 descriptors are $BC00, $BC20 and $BC40.",
         "Breakpoint run on the same state (526 frames, 13 spawn calls): the create routine ran with DBR = $7F and produced nodes whose parent, link and data pointers were all >= $0800; no $7E party-record pointer appeared.",
         "Live JP trace on 2026-12-13: at $02:846D the dispatcher executed JSR ($821E,X) with X=$1C and entered $02:9AAD; the table word at $02:823A (entry $0E) is $9AAD. The handler's returned X was written back to +$0A at $02:8476, so the data block is a bytecode stream and the handler returns the next pointer.",
-        "Static decode 2026-12-13: the 256-word table at $02:821E resolves entry 00 to $9584, 0E to $9AAD, 3B to $91E1 and 3F to $9219; the first 64 entries are named in RUNBOOK 5.22.1 and the $F0/$F1/$FF control entries used by the slot scripts are named in 5.22.2.",
+        "Static decode 2026-12-13: the 256-word table at $02:821E resolves entry 00 to $9584, 0E to $9AAD, 3B to $91E1 and 3F to $9219; the first 64 entries are named in RUNBOOK 5.22.1 and the $F0/$F1/$FF control entries used by the display-object scripts are named in 5.22.2.",
         "Forced JP spawn on 2026-12-13: A=$1E, Y=$F9DC produced node $7F:9E00 with +$0C=$1E. The dispatcher then ran table entry $0E ($02:9AAD) on it with X=$1C; the data block at $F9DC was zero, so the run exercised the empty-data path, and the pool was empty after the menu run."
       ],
       "notes": [

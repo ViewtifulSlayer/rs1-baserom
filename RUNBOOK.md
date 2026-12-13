@@ -2656,7 +2656,7 @@ as `display_object_pool`, both at `observed`; the request array is `display_obje
 ### 5.22.1 The `$02:821E` opcode table and the `$1E` object class
 
 The dispatcher's table has 256 words, `$02:821E-$02:841D`. This section names the first 64,
-`$00-$3F`; the upper-half control entries used by the slot scripts are named in 5.22.2. The
+`$00-$3F`; the upper-half control entries used by the display-object scripts are named in 5.22.2. The
 handler receives the node in the direct-page `$06` slot, the data pointer in `$08`, and the
 node's `+$0A` data block; the aux record at `node+$10` carries the render class at `+$00`:
 `2` is the sprite path, `4` the battle-actor path and `7` the direct-position path. The handler
@@ -2724,11 +2724,15 @@ The `$1E` id is the script display-object class. The pointer table is also in ba
 id may double as the table-bank selector; only `$1E` has been observed. `$02:8712` and
 `$02:874A` set `A = $1E` and
 call the create wrapper `$02:86DF`; the data pointer comes from the ROM word table at
-`$1E:D0F8` (slots 0-255, `$02:874A`) or `$1E:D2F8` (`$02:8712`, which adds `$0100` to the slot
+`$1E:D0F8` (ids `$00-$FF`, `$02:874A`) or `$1E:D2F8` (`$02:8712`, which adds `$0100` to the id
 before doubling, so it indexes the second 256-word table). `$02:8776` reads the 32 request
-bytes at `$7F:8000` and calls `$02:874A` for each nonzero byte with slot 0 up to 31. Each byte
-belongs to one slot: the value is only a nonzero flag and `$02:874A` takes the slot from its
-own X, so the array is a 32-slot request list, not a bitmask.
+bytes at `$7F:8000` and calls `$02:874A` for each nonzero byte with X = the array position 0-31.
+The byte is not a flag: it travels to `$02:874A` in A and indexes the 256-word table
+(`ASL A; TAX; LDA $1ED0F8,X`), so the byte selects the script. The position is pushed to `$01`
+by `$02:874A` and never read (the only `$01` accesses in `$86DF-$87AD` are that push and its
+pop). The array is a 32-entry request list whose entries name any of the 256 scripts, not a
+bitmask and not a fixed position-to-script map. A zero byte means no request, so id `$00`
+cannot be selected through this array at all.
 
 The writer is the event interpreter, not the screen builder. The copy opcode `$00:DF02` stages
 the destination in `$1649`/`$164B`, the length code in `$164C` and the source bytes at `$164E`;
@@ -2737,7 +2741,7 @@ invocation through `STA [$69]` at `$00:E0E2`. A live JP write breakpoint on `$7F
 in `rs1-battle-live-20261208` caught that store with destination `$7F:8000`, staged source
 `00 00 00` and the event pointer `$6F/$70/$71 = $1D:D2C6` (D = `$1200`); the next caught copy to
 the same destination staged `12 00 00`. The state was saved after the initial fill, so the run
-proves the producer path and a later slot-0 update, not the first fill. `$02:88C4` and
+proves the producer path and a later byte-0 update, not the first fill. `$02:88C4` and
 `$02:891B` only consume the array through `$02:8776`; neither writes it.
 
 The screen setup is `$02:88C4` and `$02:891B`. `$02:88C4` sets `$7F:8020` bit 1 on entry and
@@ -2754,15 +2758,16 @@ The handler bodies gate on the aux record at `node+$10`: `aux+$00 = 2` is the sp
 and `aux+$1A` a word passed to the animation tick. The opcode names come from the static
 disassembly; the dispatch and the `$1E` spawn are live-confirmed.
 
-### 5.22.2 The 32 `$1E:D0F8` slot scripts
+### 5.22.2 The first 32 `$1E:D0F8` scripts (ids `$00-$1F`)
 
-`$02:8776` maps request byte X to slot X, and `$02:874A` indexes the word table at `$1E:D0F8`
-with X = 2*slot. The live request array uses slots 0-31, so the 32 slot scripts are the first
-32 words of a 256-word table that runs `$1E:D0F8-$1E:D2F7`; the second table at `$1E:D2F8` is
-the `$0100+` half used by `$02:8712`. The table is in ROM, not work RAM, but each word is the
-data pointer that the `$7F:8000` request array turns into a node.
+`$02:8776` walks request positions 0-31, and `$02:874A` indexes the word table at `$1E:D0F8`
+with X = 2*byte. The byte is therefore a script id `$00-$FF`, not a slot. The 32 scripts below
+are the first 32 words of a 256-word table that runs `$1E:D0F8-$1E:D2F7` (ids `$00-$FF`); the
+second table at `$1E:D2F8` holds ids `$100-$1FF` and is used by `$02:8712`. The table is in
+ROM, not work RAM, but each word is the data pointer that a request byte turns into a node.
 
-The pointers and the first five bytes of each stream are:
+The pointers and the first five bytes of each stream are (row labels are decimal 0-31; the ids
+elsewhere are hex, so decimal 24 is `$18`):
 
 ```text
 00 FB9A  3E F0 27 D4 F4     08 D322  F0 A1 EA 3C FF     16 D373  F0 2B E7 1F 07     24 D3D5  F0 ED D3 40 D1
@@ -2775,16 +2780,16 @@ The pointers and the first five bytes of each stream are:
 07 D31D  F0 6D EA 3C FF     0F D364  F0 A1 E7 F0 F6     23 D3CC  F0 ED D3 40 BE     31 FD87  F0 5E E7 40 87
 ```
 
-Slot 0 starts with `$3E` (hide unless sole node) and slot 18 with `$22` (bank-4 command); every
-other slot starts with `$F0`. `$F0` is the call opcode: its handler `$8C07` adds 3 to the data
+Id `$00` starts with `$3E` (hide unless sole node) and id `$18` with `$22` (bank-4 command);
+every other id starts with `$F0`. `$F0` is the call opcode: its handler `$8C07` adds 3 to the data
 pointer, pushes that address on the node's `+$1C` stack (the byte offset is at `+$1D`) and
 returns the 16-bit word at data+1 as X. `$02:8476` writes X back to `+$0A`, so the word is the
 selector and the next data pointer; the return address is data+3, which makes `$F0` plus its
 two-byte selector a three-byte call. The selectors are `$E95D`, `$E98B`, `$E9BC`, `$E9E1`,
-`$EA0F`, `$EA3C`, `$EA6D`, `$EAA1`, `$EACF` for slots 1-9, `$E72B`, `$E73E`, `$E75E`, `$E771`,
-`$E781`, `$E7A1`, `$E7BA` for slots 10-15 and 17 (slot 16 reuses `$E72B`), `$D3ED` for slots
-19-25, `$E92F` for slot 26, `$E95D`, `$E98B`, `$E9BC` for slots 27-29, `$F3A8` for slot 30,
-`$E75E` for slot 31 and `$D427` for slot 0.
+`$EA0F`, `$EA3C`, `$EA6D`, `$EAA1`, `$EACF` for ids `$01-$09`, `$E72B`, `$E73E`, `$E75E`, `$E771`,
+`$E781`, `$E7A1`, `$E7BA` for ids `$0A-$0F` and `$11` (id `$10` reuses `$E72B`), `$D3ED` for ids
+`$13-$19`, `$E92F` for id `$1A`, `$E95D`, `$E98B`, `$E9BC` for ids `$1B-$1D`, `$F3A8` for id `$1E`,
+`$E75E` for id `$1F` and `$D427` for id `$00`.
 
 `$F1` (`$8C39`) is the matching return: it pops the saved address and returns it. The selector
 scripts end in `$F1` where checked (`$D3ED`, `$D427` and `$F3A8` all contain it), which proves
@@ -2792,20 +2797,111 @@ the call/return pair. `$FF` (`$8E40`) returns 0, so `$02:8443` frees the node. `
 is a child spawn: it calls `$8552` with Y = data+1 and A = the parent's `+$0C` id, refreshes the
 descriptor and returns data+3.
 
-Slots 1-9 put `$3C` (show all nodes) and `$FF` (end) at the return address, so each finishes
-with a free once its selector returns. The other slots continue past the first five bytes:
-slots 10-14 and 17 make a second `$F0` call whose selector starts with `$36`; slot 15 makes a
-`$F0` call whose selector starts with `$F6`; slot 16 continues with `$1F` (VRAM tilemap upload);
-slot 18 runs the `$22 $89` bank-4 command and then `$7E`; slots 19-25 spawn a child with `$40`
-after the selector returns; slots 26-29 make a second `$F0` call whose selector starts with
-`$40`; slot 30 makes a second `$F0` call whose selector starts with `$19`; slot 31 spawns a child
-with `$40 $87`; slot 0 starts with `$3E` and then calls `$D427`. The second selector words are
-beyond the five-byte window, and the upper-half handlers behind `$7E`, `$44` and `$F4` plus the
-selector bodies are not fully decoded, so these are call chains, not confirmed on-screen
-behaviours.
+Ids `$01-$09` put `$3C` (show all nodes) and `$FF` (end) at the return address, so each
+finishes with a free once its selector returns. Ids `$0A-$11` and `$1F` continue past the first
+call: the word at data+3 is a second `$F0` selector, and ids `$0A-$0E` and `$10-$11` make a
+third call. The five-byte heads above stop before that selector, which is why the first pass
+missed it. A `$F0` is always three bytes, so `F0 2B E7 F0 36 D3` is two calls, not a
+descriptor operand; the same holds for `$11 A8 F0` only where a descriptor really is being
+loaded. Id `$10` runs `$1F 07 00` (a three-byte VRAM upload) before its second and third calls.
+
+Widths used in 5.22.3 that the earlier opcode map had wrong: `$02` (animation tick) is 1
+byte, `$1C` (descriptor hide) 1 byte, `$1F` (VRAM upload) 3 bytes, `$7D` (busy 1) 1 byte,
+`$78` 2 bytes and `$83`-`$86` 3 bytes. `$7E` (busy arg) stays 2 bytes. The evidence is that
+each stream must end exactly on `$F1`/`$FF`/`$F9` and on the next id's start, and that the
+handlers' returned X matches these widths.
 
 The 32 words and the five-byte heads are byte-identical between the JP and EN images (checked
 2026-12-13); no EN request array or node has been read live.
+
+### 5.22.3 The `$F0` selector bodies
+
+The selector bodies are ordinary object streams in bank `$1E`, entered by `$F0` and left by
+`$F1`. A small set of handlers carries the control inside them; the rest are the graphics
+opcodes named in 5.22.1. Widths here come from each handler's returned X, not from fitting the
+stream, and all twenty unique selectors decode to `$F1` or to a `$F9` jump that ends on one.
+
+| Op | Handler | Meaning |
+| --- | --- | --- |
+| `$F4` | `$8C95` | Push a repeat frame. Count is the word at data+1, body is data+3, width 3. The frame is stored in the node at `+$1A` (body) and `+$1C` (count). |
+| `$F5` | `$8CCA` | Repeat. Decrements the frame count; while nonzero it jumps to the saved body, otherwise it returns data+1. |
+| `$F7` | `$8D2F` | Read the current repeat count from the frame. Used only between `$F4` and `$F5`. |
+| `$F8` | `$8D4C` | Wait for children. While `node+$14` (first child) is nonzero it returns the same pointer, so the opcode repeats; once the child list is empty it returns data+1. |
+| `$F9` | `$8D9D` | Tail jump. Returns the word at data+1 without pushing a return address; used for the shared continuations `$EB17` and `$EB1F`. |
+| `$40` / `$FE` | `$8E15` | Spawn one child at the word at data+1; width 3. `$FE` is an alias. |
+| `$44` | `$8DB0` | Class gate. Aux class 2 skips the word and advances 3 bytes; every other class jumps to the word. |
+| `$3E` | `$8F84` | Hide this node unless it is the only live node. Width 1. |
+| `$7D` / `$7E` / `$7F` | `$8EC3` / `$8E8C` / `$8EE2` | Set the node busy counter (`+$03`) to 1, to the argument byte, or to 2. |
+| `$D0` / `$D2` | `$9008` / `$906F` | Spawn six children carrying the pointer word at data+1, each with its own offset. |
+| `$D3` / `$D1` | `$9173` / `$9110` | Spawn sixteen (`$D3`) or thirty-two (`$D1`) children the same way. |
+
+The table gives each of the first 32 scripts (ids `$00-$1F`) a named behaviour; the first
+column is the id in decimal, which is the value a request byte carries. Any of the 32 request
+positions may name any id, so this is a catalogue of the low ids, not a position map. The names
+describe what the stream draws: a burst of small sprites, a single icon plate, a two-tile row
+sprite, a trigger or the backdrop root. They are not game labels. The only captured screen that
+exercised one of these ids is the battle setup, whose request byte 0 held `$18` (id `$D3D5`,
+row sprite 6). The field menu and the idle battle both read `$7F:8000` as zero and an empty
+pool, and opening the battle command menu put `$CC` in request byte 0, which selects id `$CC`
+(`$E246`) through `$02:874A`. The descriptor records loaded by the icon plates are not decoded
+artwork, so the plate letters are address labels, not spell or item names.
+
+| ID | Start | Chain | Named on-screen behaviour |
+| --- | --- | --- | --- |
+| 0 | `$FB9A` | `$3E`; call `$D427`; repeat 8 of `$43` (operand `95 F0 10 20 70 C0 7E`), anim tick; jump `$D44A` | Backdrop root. Class 2: 6 palette-link children (`$D433`), busy 4, then 6 drifters (`$D43D`: down 2, left 2, eight times). Other classes: 32 palette actors (`$ED31`) plus `$ED36`. Tail `$D44A`: 6+6 palette flashes (class 2) or wait for children, op `$78`, busy 1. |
+| 1 | `$D2FF` | `$E95D`; `$3C`; `$FF` | Lower spark burst. Class 2: 4 x `$ED5A` (tile `$4F` at X -4, Y 8, 2-step), busy 4, frame 2. Other classes: 8 x `$ED6A` (tile `$4F` at -8, 0). Tail `$EB1F` (palette `$66`). |
+| 2 | `$D304` | `$E98B`; `$3C`; `$FF` | Diagonal spark burst. Class 2: 4 x (`$ED76` + `$ED8B`; tile `$4D` at +13,+8 and +13,-8), busy 2, frame 2. Other classes: 8 x `$ED7F` (tile `$4D` at -8, 0). Tail `$EB17` (palette `$33`). |
+| 3 | `$D309` | `$E9BC`; `$3C`; `$FF` | Same diagonal burst as id `$02`, different upload pages; tail `$EB1F`. |
+| 4 | `$D30E` | `$E9E1`; `$3C`; `$FF` | Right-side spark burst. Class 2: 8 x `$ED94` (tile `$50` at 0,+12, 2-step, busy 2). Other classes: 8 x `$EDA5` (tile `$50` at -8, 0). Tail `$EB1F`. |
+| 5 | `$D313` | `$EA0F`; `$3C`; `$FF` | Seven lower sparks. Class 2: 7 x `$EDB1` (tile `$50` at 0,+13), busy 1, frame 2. Other classes: 8 x `$EDA5`. Tail `$EB17`. |
+| 6 | `$D318` | `$EA3C`; `$3C`; `$FF` | Paired lower sparks. Class 2: 6 x (2 x `$EDC1`; tile `$50` at -1,+10), busy 4, frame 2. Other classes: 8 x `$EDA5`. Tail `$EB17`. |
+| 7 | `$D31D` | `$EA6D`; `$3C`; `$FF` | Descriptor-copy sparks. Class 2: 8 x (desc copy `$28,$02` twice, spawn `$EDD1` = tile `$5A` at 0,-8, busy 1, release 8). Other classes: 8 x `$EDDD`. Tail `$EB1F`. |
+| 8 | `$D322` | `$EAA1`; `$3C`; `$FF` | Centered sparks. Class 2: 8 x `$41 $EDE9` (centered tile `$4F`, 4 x refresh `$40`/`$80`, busy 1). Other classes: 8 x `$ED6A`. Tail `$EB1F`. |
+| 9 | `$D327` | `$EACF`; `$3C`; `$FF` | Teardown sparks. Class 2: 8 x (desc copy `$28,$02` twice, spawn `$EDF9` = tile `$52` at 0,-8, busy 2, release 8). Other classes: 8 x `$EE05`. Tail `$EB17`. |
+| 10 | `$D32C` | `$E72B`; `$D336`; `$E64E`; `$FF` | Icon plate A. Record `$CCC0` + scripts `$F420`, `$EF88`, `$F0A8`; upload 6->2, 7->1. `$D336` spawns `$FE87` (actor palette loop, op `$73 $FF`); `$E64E` runs two 3-blit palette fades. |
+| 11 | `$D33C` | `$E73E`; `$D336`; `$E64E`; `$FF` | Icon plate B. Record `$C540` + `$CCC0`, `$FAB0`; upload 6->2, 7->0; same `$FE87` + fade tail. |
+| 12 | `$D346` | `$E75E`; `$D336`; `$E64E`; `$FF` | Icon plate C. Record `$C6C0` + `$CCC0`, `$E580`, `$F498`; upload 6->2, 7->6; same `$FE87` + fade tail. |
+| 13 | `$D350` | `$E771`; `$D336`; `$E68A`; `$FF` | Icon plate D. Record `$C840` + `$E178`, `$EF88`; upload 6->2, 7->1; `$FE87` + `$E68A` (7-step descriptor-copy fade). |
+| 14 | `$D35A` | `$E781`; `$D336`; `$E68A`; `$FF` | Icon plate E. Record `$C9C0` + `$F420`, `$FAB0`; upload 6->2, 7->1; `$FE87` + `$E68A`. |
+| 15 | `$D364` | `$E7A1`; `$E6F6`; `$22 $E3`; `$3F $F45A`; `$F8`; `$3C`; `$7D`; `$FF` | Icon plate F. Record `$CB40` + `$EF58`, `$FAB0`; upload 6->2, 7->0. Then a 6-blit palette flash (`$E6F6`), bank-4 `$E3`, flush `$F45A`, wait for children, show all, busy 1. |
+| 16 | `$D373` | `$E72B`; `$1F 07 00`; `$D336`; `$E6B7`; `$FF` | Icon plate A with VRAM page 7. Same record/scripts as id `$0A`, then `$1F 07 00`, `$FE87` and `$E6B7` (two-branch blit/fade). |
+| 17 | `$D395` | `$E7BA`; `$D336`; `$E64E`; `$FF` | Icon plate G. Record `$CE40` + `$F138`, `$E580`, `$F498`; upload 6->2, 7->6; `$FE87` + `$E64E`. |
+| 18 | `$D39F` | `$22 $89`; `$7E 08`; `$73 $7D`; `$0E $3C`; `$FF` | Command trigger, no graphic of its own: bank-4 command `$89`, busy 8, op `$73 $7D`, link `$3C`, free. |
+| 19 | `$D3A8` | `$D3ED`; spawn `$EB5F`; `$F8`; `$7D`; `$FF` | Row sprite 1. `$D3ED` class 2 spawns the mover `$D3F5`, then `$EB5F` draws tile `$57` at 0,0 attr 40 and tile `$42`. |
+| 20 | `$D3B1` | `$D3ED`; spawn `$EB85`; `$F8`; `$7D`; `$FF` | Row sprite 2. `$EB85`: tile `$57` attr D0 then `$42`. |
+| 21 | `$D3BA` | `$D3ED`; spawn `$EB98`; `$F8`; `$7D`; `$FF` | Row sprite 3. `$EB98`: tile `$58` attr 40 then `$43` attr 40. |
+| 22 | `$D3C3` | `$D3ED`; spawn `$EBAB`; `$F8`; `$7D`; `$FF` | Row sprite 4. `$EBAB`: tile `$59` then `$44`. |
+| 23 | `$D3CC` | `$D3ED`; spawn `$EBBE`; `$F8`; `$7D`; `$FF` | Row sprite 5. `$EBBE`: tile `$56` then `$55`. |
+| 24 | `$D3D5` | `$D3ED`; spawn `$EBD1`; `$F8`; `$7D`; `$FF` | Row sprite 6. `$EBD1`: tile `$54` attr 40 then `$53`. |
+| 25 | `$D3E4` | `$D3ED`; spawn `$EB53`; `$F8`; `$7D`; `$FF` | Row sprite 7. `$EB53`: single tile `$41` attr 40. |
+| 26 | `$D486` | `$E92F`; `$EB40`; `$74 07`; `$83 08 04`; `$FF` | Spark burst + strip. 8 x tile `$4E` at 0,+10, then `$EB40` (4 x tile `$0E`), op `$74 $07`, op `$83 $08 $04`. |
+| 27 | `$D492` | `$E95D`; `$EB40`; `$74 07`; `$84 08 04`; `$FF` | Slot-1 burst + the same strip; op `$84`. |
+| 28 | `$D49E` | `$E98B`; `$EB40`; `$74 07`; `$86 08 04`; `$FF` | Slot-2 burst + the same strip; op `$86`. |
+| 29 | `$D4AA` | `$E9BC`; `$EB40`; `$74 07`; `$85 08 04`; `$FF` | Slot-3 burst + the same strip; op `$85`. |
+| 30 | `$D4B6` | `$F3A8`; `$D419`; `$13 0C 0C`; `$22 $CD`; 3 x (`$40 $EE29`, `$7E 03`, `$13 04 0C`); `$7E 08`; jump `$D45A` | Icon plate H + icon rows. `$F3A8` hides unless sole, uploads 6/0 and 7/0, loads `$CFC0`. `$D419` forks: class 2 spawns `$D43D` drifters, other classes jump `$D420` (33 children). Then 3 x `$EE29` (14-blit bouncing icon) and the 6+6 palette-flash tail. |
+| 31 | `$FD87` | `$E75E`; spawn `$FE87`; `$F8`; `$ECB6`; `$E68A`; `$3C`; `$FF` | Icon plate C + spin. Same record/scripts as id `$0C`; spawns `$FE87`, waits, then `$ECB6` (three-branch blit/palette spin with 12 x `$F3D1` children) and `$E68A`. |
+
+The class-2 prelude `$EB0A` is `palette $44`, `palette $55`, then six frames of `frame 2` + `mul 1`.
+The two shared tails are `$EB17` (`palette $33`, `mul 8`, `waitKids`, `$73 $0E`, return) and
+`$EB1F` (`palette $66`, `mul 8`, `waitKids`, `$73 $0E`, return). Every burst selector's class-2
+and other-class paths converge on one of them, so the burst always ends by waiting for its
+children.
+
+The burst children are the visible graphic. `$ED5A`, for example, is `$14 $4F $FC $08 $00`
+(blit tile `$4F` at X=-4, Y=8), a descriptor copy and a two-step animation; `$ED3E` blits tile
+`$4E` at (0,10). The particle scripts use tiles `$4D-$5A`, so rather than a window or a text box,
+ids `$01-$09` and `$1A-$1D` build small-sprite effects. The icon selectors load a graphics
+record (`$12`, B) plus one to three descriptor scripts (`$11`, A) and return without spawning;
+the id continuation then spawns `$FE87` and runs the fade (`$E64E`, `$E68A`, `$E6B7` or `$E6F6`).
+
+A forcing test on 2026-12-13 failed for a useful reason: writing `$7F:8000` and pressing Start
+does not run `$02:8776` (count breakpoint 0 over 128 frames). The array is only consumed inside
+a real `$02:88C4` or `$02:891B` screen setup, so a request can be forced only across a screen
+transition. Transient battle effects seen during that test were the game's own and are not
+id evidence. The one captured setup is the battle screen, where request byte 0 held `$18` on
+entry to `$02:88C4`. Id `$18` is `$D3D5`, whose chain calls the shared row selector `$D3ED`;
+live node 0's data pointer is `$D3EE`, that selector after its `$3E`, so the byte and the node
+agree.
 
 ## 6. Tier 2: Bugfix
 
