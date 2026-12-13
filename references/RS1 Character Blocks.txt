@@ -1,0 +1,193 @@
+; Slot numbering: slot numbers are 1-based; db-jp/ram-map.json uses 0-based record indices.
+; Slot N base = $7E:0000 + (N-1) * $80; every party record is $80 bytes.
+; Slot 1 = record 0 = $7E:0000-$7E:007F
+; Slot 2 = record 1 = $7E:0080-$7E:00FF
+
+CHARACTER SLOT 1
+7E00__
+7E0000 = ??
+7E0001 = ??
+7E0002 = ??
+7E0003 = ??
+7E0004 = ??
+7E0005 = ??
+7E0006 = ??
+7E0007 = 
+7E0008 = 
+7E0009 = 
+7E000A = 
+7E000B = ??
+7E000C = ??
+7E000D = 
+7E000E = Current HP (2nd Bit)
+7E000F = Current HP (1st Bit)
+
+7E0010 = Max HP (2nd Bit)
+7E0011 = Max HP (1st Bit)
+7E0012 = Mother & Father (1F+8M, 1F+8F, 2F+8M, 2F+8F, etc. / Bleeds into Male, Female, Right-handed, Left-handed, etc until FF)
+7E0013 = ???? (highlighted in status screen)
+7E0014 = 
+7E0015 = 
+7E0016 = 
+7E0017 = 
+7E0018 = 
+7E0019 = 
+7E001A = 
+7E001B = 
+7E001C = 
+7E001D = 
+7E001E = Strength
+7E001F = Vitality
+
+7E0020 = Dexterity
+7E0021 = Agility
+7E0022 = Intelligence
+7E0023 = Willpower
+7E0024 = Compassion
+7E0025 = Charisma
+7E0026 = Current MP (Fire)
+7E0027 = Current MP (Water)
+7E0028 = Current MP (Earth)
+7E0029 = Current MP (Wind)
+7E002A = Current MP (Light)
+7E002B = Current MP (Dark)
+7E002C = Current MP (Evil)
+7E002D = Current MP (Spirit)
+7E002E = Current MP (Sorcery)
+7E002F = Current MP (Mirage)
+
+7E0030 = Current MP (Fire)
+7E0031 = Current MP (Water)
+7E0032 = Current MP (Earth)
+7E0033 = Max MP (Wind)
+7E0034 = Max MP (Light)
+7E0035 = Current MP (Dark)
+7E0036 = Current MP (Evil)
+7E0037 = Current MP (Spirit)
+7E0038 = Current MP (Sorcery)
+7E0039 = Current MP (Mirage)
+7E003A = Fire Spells Learned (00 = None / FF = All)
+7E003B = Water Spells Learned (00 = None / FF = All)
+7E003C = Earth Spells Learned (00 = None / FF = All)
+7E003D = Wind Spells Learned (00 = None / FF = All)
+7E003E = Light Spells Learned (00 = None / FF = All)
+7E003F = Dark Spells Learned (00 = None / FF = All)
+
+7E0040 = Evil Spells Learned (00 = None / FF = All)
+7E0041 = Spirit Spells Learned (00 = None / FF = All)
+7E0042 = Sorcery Spells Learned (00 = None / FF = All)
+7E0043 = Mirage Spells Learned (00 = None / FF = All)
+7E0044 = 
+7E0045 = Armor / Head Slot (Item ID)
+7E0046 = Armor / Head Slot (Off/On?)
+7E0047 = Armor / Body Slot (Item ID)
+7E0048 = Armor / Body Slot (Off/On?)
+7E0049 = Armor / Arms Slot (Item ID)
+7E004A = Armor / Arms Slot (Off/On?)
+7E004B = Armor / Feet Slot (Item ID)
+7E004C = Armor / Feet Slot (Off/On/)
+7E004D = Armor / Neck Slot (Item ID)
+7E004E = Armor / Neck Slot (Off/On?)
+7E004F = Armor / Ring Slot (Item ID)
+
+7E0050 = Armor / Ring Slot (Off/On?)
+7E0051 = Armor / Shield Slot (Item ID)
+7E0052 = Armor / Shield Slot (Off/On?)
+7E0053 = Weapon / Slot 1 (Item ID)
+7E0054 = Weapon / Slot 1 (Uses/Level)
+7E0055 = Weapon / Slot 2 (Item ID)
+7E0056 = Weapon / Slot 2 (Uses/Level)
+7E0057 = Weapon / Slot 3 (Item ID)
+7E0058 = Weapon / Slot 3 (Uses/Level)
+7E0059 = Weapon / Slot 4 (Item ID)
+7E005A = Weapon / Slot 4 (Uses/Level)
+7E005B = Weapon / Slot 5 (Item ID)
+7E005C = Weapon / Slot 5 (Uses/Level)
+7E005D = Weapon / Slot 6 (Item ID)
+7E005E = Weapon / Slot 6 (Uses/Level)
+7E005F = Weapon / Slot 7 (Item ID)
+
+7E0060 = Weapon / Slot 7 (Uses/Level)
+7E0061 = Weapon / Slot 8 (Item ID)
+7E0062 = Weapon / Slot 8 (Uses/Level)
+7E0063 = 
+7E0064 = 
+7E0065 = 
+7E0066 = Defense (Status Screen)
+7E0067 = *Defense-related? (Changes with gear)
+7E0068 = *Defense-related? (Changes with gear)
+7E0069 = 
+7E006A = 
+7E006B = 
+7E006C = 
+7E006D = 
+7E006E = 
+7E006F = 
+
+7E0070 = 
+7E0071 = 
+7E0072 = 
+7E0073 = 
+7E0074 = 
+7E0075 = 
+7E0076 = 
+7E0077 = 
+7E0078 = 
+7E0079 = 
+7E007A = 
+7E007B = 
+7E007C = 
+7E007D = 
+7E007E = 
+7E007F = 
+
+CHARACTER SLOT 2
+; Partial pass: $7E:0080-$7E:009F and $7E:00BA-$7E:00C3 are listed; $7E:00A0-$7E:00B9 and $7E:00C4-$7E:00FF are not yet mapped.
+
+7E0080 = 
+7E0081 = 
+7E0082 = 
+7E0083 = 
+7E0084 = 
+7E0085 = 
+7E0086 = 
+7E0087 = 
+7E0088 = 
+7E0089 = 
+7E008A = 
+7E008B = 
+7E008C = 
+7E008D = 
+7E008E = 
+7E008F = 
+
+7E0090 = 
+7E0091 = 
+7E0092 = 
+7E0093 = 
+7E0094 = 
+7E0095 = 
+7E0096 = 
+7E0097 = 
+7E0098 = 
+7E0099 = 
+7E009A = 
+7E009B = 
+7E009C = 
+7E009D = 
+7E009E = 
+7E009F = 
+
+; $7E:00A0-$7E:00B9: not yet mapped.
+
+; Learned-spell masks (record +$3A..+$43; 00 = none, FF = all; individual bits not yet mapped).
+7E00BA = Fire Spells Learned (00 = None / FF = All)
+7E00BB = Water Spells Learned (00 = None / FF = All)
+7E00BC = Earth Spells Learned (00 = None / FF = All)
+7E00BD = Wind Spells Learned (00 = None / FF = All)
+7E00BE = Light Spells Learned (00 = None / FF = All)
+7E00BF = Dark Spells Learned (00 = None / FF = All)
+7E00C0 = Evil Spells Learned (00 = None / FF = All)
+7E00C1 = Spirit Spells Learned (00 = None / FF = All)
+7E00C2 = Sorcery Spells Learned (00 = None / FF = All)
+7E00C3 = Mirage Spells Learned (00 = None / FF = All)

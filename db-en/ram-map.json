@@ -3,7 +3,7 @@
   "target": "en",
   "status": "partial",
   "addressSpace": "WRAM $7E:0000-$7E:FFFF (64 KiB), plus the $7F mirror bank at $7F:0000-$7F:FFFF",
-  "description": "Transferred from db-jp/ram-map.json. The English patch keeps the JP engine: 24 of 32 banks are byte-identical, the save routine at $00:8654 is byte-identical, and the endgame save confirms the $1000-$11FB packing. Rows stay observed here unless EN-specific evidence promotes them, because none of them was read live on EN; each row names its JP source and the JP evidence status, and gold is confirmed by the EN endgame save. The JP map remains the place where the full evidence text lives.",
+  "description": "Transferred from db-jp/ram-map.json. The English patch keeps the JP engine: 24 of 32 banks are byte-identical, the save routine at $00:8654 is byte-identical, and the endgame save confirms the $1000-$11FB packing. Rows stay at their JP evidence status (observed or reported) unless EN-specific evidence promotes them; the six spell-mask rows were read live on EN on 2026-12-13, and gold is confirmed by the EN endgame save. Each row names its JP source and the JP evidence status. The JP map remains the place where the full evidence text lives.",
   "entries": [
     {
       "id": "party_record0_character_id",
@@ -226,6 +226,60 @@
       ],
       "notes": [
         "Confirmed on EN; the JP status screen was not re-run, but the record layout is shared. The character table stores one eight-field base-stat row, not a second copy; this live copy is rebuilt at runtime."
+      ]
+    },
+    {
+      "id": "party_record0_spell_masks_fire_wind",
+      "cpuAddress": "0x7E003A",
+      "wramOffset": 58,
+      "width": 4,
+      "name": "Party record 0 learned-spell masks (Fire-Wind)",
+      "kind": "bitfield",
+      "meaning": "Four bytes at record +$3A..+$3D, one per element in the order Fire, Water, Earth, Wind. Each byte reads 0x00 for none and 0xFF for all; intermediate values are subsets. The bit-to-spell order within a byte is not yet mapped. The ten-byte block runs +$3A..+$43 in every 0x80-stride party record.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record0_spell_masks_fire_wind",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+      ],
+      "notes": [
+        "The mask location is observed; the bit-to-spell order and the menu-gate consumer remain open."
+      ]
+    },
+    {
+      "id": "party_record0_spell_masks_light_spirit",
+      "cpuAddress": "0x7E003E",
+      "wramOffset": 62,
+      "width": 4,
+      "name": "Party record 0 learned-spell masks (Light-Spirit)",
+      "kind": "bitfield",
+      "meaning": "Four bytes at record +$3E..+$41, one per element in the order Light, Dark, Evil, Spirit. Each byte reads 0x00 for none and 0xFF for all; intermediate values are subsets. The bit-to-spell order within a byte is not yet mapped.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record0_spell_masks_light_spirit",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+      ],
+      "notes": [
+        "Continuation of party_record0_spell_masks_fire_wind."
+      ]
+    },
+    {
+      "id": "party_record0_spell_masks_sorcery_mirage",
+      "cpuAddress": "0x7E0042",
+      "wramOffset": 66,
+      "width": 2,
+      "name": "Party record 0 learned-spell masks (Sorcery-Mirage)",
+      "kind": "bitfield",
+      "meaning": "Two bytes at record +$42..+$43, Sorcery then Mirage, completing the ten-byte learned-spell block at +$3A..+$43. Each byte reads 0x00 for none and 0xFF for all; intermediate values are subsets. The bit-to-spell order is not yet mapped.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record0_spell_masks_sorcery_mirage",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+      ],
+      "notes": [
+        "Continuation of party_record0_spell_masks_fire_wind."
       ]
     },
     {
@@ -483,6 +537,60 @@
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "party_record1_spell_masks_fire_wind",
+      "cpuAddress": "0x7E00BA",
+      "wramOffset": 186,
+      "width": 4,
+      "name": "Party record 1 learned-spell masks (Fire-Wind)",
+      "kind": "bitfield",
+      "meaning": "Four bytes at record +$3A..+$3D, one per element in the order Fire, Water, Earth, Wind. Each byte reads 0x00 for none and 0xFF for all; intermediate values are subsets. The bit-to-spell order within a byte is not yet mapped. The ten-byte block runs +$3A..+$43 in every 0x80-stride party record.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record1_spell_masks_fire_wind",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+      ],
+      "notes": [
+        "The mask location is observed; the bit-to-spell order and the menu-gate consumer remain open."
+      ]
+    },
+    {
+      "id": "party_record1_spell_masks_light_spirit",
+      "cpuAddress": "0x7E00BE",
+      "wramOffset": 190,
+      "width": 4,
+      "name": "Party record 1 learned-spell masks (Light-Spirit)",
+      "kind": "bitfield",
+      "meaning": "Four bytes at record +$3E..+$41, one per element in the order Light, Dark, Evil, Spirit. Each byte reads 0x00 for none and 0xFF for all; intermediate values are subsets. The bit-to-spell order within a byte is not yet mapped.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record1_spell_masks_light_spirit",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+      ],
+      "notes": [
+        "Continuation of party_record1_spell_masks_fire_wind."
+      ]
+    },
+    {
+      "id": "party_record1_spell_masks_sorcery_mirage",
+      "cpuAddress": "0x7E00C2",
+      "wramOffset": 194,
+      "width": 2,
+      "name": "Party record 1 learned-spell masks (Sorcery-Mirage)",
+      "kind": "bitfield",
+      "meaning": "Two bytes at record +$42..+$43, Sorcery then Mirage, completing the ten-byte learned-spell block at +$3A..+$43. Each byte reads 0x00 for none and 0xFF for all; intermediate values are subsets. The bit-to-spell order is not yet mapped.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#party_record1_spell_masks_sorcery_mirage",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+      ],
+      "notes": [
+        "Continuation of party_record1_spell_masks_fire_wind."
       ]
     },
     {
@@ -1087,8 +1195,8 @@
     },
     {
       "id": "spell_learned_bits",
-      "question": "Where are the learned-spell bits that hide an elemental level until the spell is known?",
-      "evidence": "Inherited from the JP map. Writing $63 to $7E:00B1 displays 99 only after a water spell is learned, so a separate flag gates the display."
+      "question": "Which bit in the learned-spell mask bytes at record +$3A..+$43 maps to which spell, and which routine reads the mask to hide the menu level?",
+      "evidence": "Inherited from the JP map. The ten mask bytes are observed live at +$3A..+$43 (record 0: $7E:003A-$7E:0043; record 1: $7E:00BA-$7E:00C3), one byte per element in the order Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage. The live EN state read record 0 as 00 07 00 FF 01 00 00 0F 00 00 and record 1 as 00 07 00 01 01 00 00 0F 00 00; the menu showed Water 3, Wind 8 and Light 1 for record 0, and Water 3 and Wind 1 for record 1. The bit order and the menu-gate consumer remain unmapped. The JP menu evidence is the $63 write to $7E:00B1 that displays 99 only after a water spell is learned."
     }
   ]
 }

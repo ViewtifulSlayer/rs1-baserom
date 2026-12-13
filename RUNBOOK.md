@@ -186,12 +186,12 @@ Current state (2026-12-12): JP declares 12 regions (6 mapped, 6 partial code) in
 partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region partition. Mapped bytes are 12,304
 (1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
 sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
-region kind and the rest is unmapped bank debt. JP holds 60 RAM entries of which 15 are confirmed
+region kind and the rest is unmapped bank debt. JP holds 66 RAM entries of which 15 are confirmed
 and 5 are mapping debt (`gold_reader`, `item_slot_durability`, `event_rank_consumer`,
 `element_level_layout`, `spell_learned_bits`), 5 confirmed tables and 832 routines (822 confirmed,
 1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
-data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 60 RAM entries
-of which 11 are confirmed (gold by the EN endgame save, the rest observed, some as transfers), the same 5 located
+data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 66 RAM entries
+of which 11 are confirmed (gold by the EN endgame save, the rest observed or reported, some as transfers), the same 5 located
 tables and a 354-routine code index (353 confirmed, 637 call sites, 0 unresolved) transferred from
 JP for the byte-identical banks (2, 4, 9, 18), with partial rows for banks 0 and 3 carrying the
 five byte-identical targets that close the three external calls. The EN town-block family is
@@ -2123,8 +2123,15 @@ rebuilt at load or the items live in the `$1000-$11FB` block; reading `$7E:0053`
 and a reload separates those two, and that is the open `item_slot_durability` question.
 
 The water byte's gate is separate from the byte. `$00B1` keeps its value while the spell is
-unknown and the menu simply does not draw it, so a learned-spell bitfield exists outside the
-level byte and has not been located.
+unknown and the menu simply does not draw it. The mask block is observed live at record
+`+$3A..+$43` (record 0 `$7E:003A-$7E:0043`, record 1 `$7E:00BA-$7E:00C3`), one byte per
+element in the order Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage.
+`0x00` is none and `0xFF` is all; intermediate bytes are subsets. In the EN state
+`artifacts/rs1-en-spell-masks-20261213.mss`, record 0 read `00 07 00 FF 01 00 00 0F 00 00`
+and record 1 read `00 07 00 01 01 00 00 0F 00 00`; Lexyk's Magic pages showed Water 3,
+Wind 8 and Light 1, and Guella Ha's showed Water 3 and Wind 1. Those page counts match the
+`0x07`, `0xFF` and `0x01` bytes. The bit order within each byte and the routine that consumes
+the mask to gate the menu are still open.
 
 Where the other elemental levels sit is not settled. Two EN states read zero across
 `+$26..+$38` for every record, so a live read gives no ordering, and the only static access to
