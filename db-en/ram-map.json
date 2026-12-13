@@ -1394,15 +1394,15 @@
       ]
     },
     {
-      "id": "scenario_leader_character_id",
+      "id": "saved_scenario_mirror",
       "cpuAddress": "0x7E10FA",
       "wramOffset": 4346,
       "width": 1,
-      "name": "Scenario leader character id (protagonist slot)",
+      "name": "Saved scenario mirror (write-only)",
       "kind": "map",
-      "transferOf": "db-jp/ram-map.json#scenario_leader_character_id",
+      "transferOf": "db-jp/ram-map.json#saved_scenario_mirror",
       "jpEvidenceStatus": "observed",
-      "meaning": "Character-table slot of the protagonist whose scenario is active, stored separately from the party record at $7E:0000 + n*$80. In the EN saves checked it equals the protagonist graphic id: 0x03 Hawk and 0x04 Aisha; the JP map records 0x00 Albert. The party record +$0A is a different byte, so editing its name or graphic leaves this global field on the original protagonist. Sits in the saved global block $7E:1000-$7E:11FB and packs to slot+0x08FA.",
+      "meaning": "EN transfer of the JP cave-overlay scenario mirror at $7E:10FA. The written value matches the protagonist slot in the EN saves checked (0x03 Hawk, 0x04 Aisha) and packs to slot+0x08FA, but no EN reader has been observed; the JP trace found no exact-byte reader in the field, menu or map-entry paths.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "EN endgame save artifacts/en-saves/hawk-complete.srm: slot+0x08FA reads 0x03 while record 0 +$0A reads 0x03 and the name is Hawk.",
@@ -1410,8 +1410,8 @@
         "JP save artifacts/rs1-jp-save-20261208.srm slot 0 reads 0x04 at the same packed offset, and the JP Aisha field state reads 0x04 live at $7E:10FA."
       ],
       "notes": [
-        "Observed, not confirmed: the EN values come from static save correlation; no EN read of $7E:10FA was seen in the field, menu or battle traces.",
-        "The JP map remains the place where the full evidence and the open consumer question live."
+        "EN values are static save correlations; no EN read of $7E:10FA has been observed.",
+        "The JP map owns the writer, the corrected snesWorkRam trace and the closed debt entry."
       ]
     },
     {
@@ -1542,11 +1542,6 @@
       "id": "spell_learned_bits",
       "question": "Which bit in the learned-spell mask bytes at record +$3A..+$43 maps to which spell, and which routine reads the mask to hide the menu level?",
       "evidence": "Inherited from the JP map. The ten mask bytes are observed live at +$3A..+$43 (record 0: $7E:003A-$7E:0043; record 1: $7E:00BA-$7E:00C3), one byte per element in the order Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage. The live EN state read record 0 as 00 07 00 FF 01 00 00 0F 00 00 and record 1 as 00 07 00 01 01 00 00 0F 00 00; the menu showed Water 3, Wind 8 and Light 1 for record 0, and Water 3 and Wind 1 for record 1. The bit order and the menu-gate consumer remain unmapped. The JP menu evidence is the $63 write to $7E:00B1 that displays 99 only after a water spell is learned."
-    },
-    {
-      "id": "scenario_leader_reader",
-      "question": "Which routine reads $7E:10FA to select the protagonist's scenario, and does writing it switch the active scenario?",
-      "evidence": "Inherited from the JP map. The byte tracks the protagonist slot in four saves and packs to slot+0x08FA, but the field, menu and battle traces did not read it. No absolute or long reference to $10FA exists in either target; a read breakpoint during a protagonist-gated event script is the next test."
     }
   ]
 }

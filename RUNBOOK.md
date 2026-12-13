@@ -182,13 +182,13 @@ Rules:
 - `check` validates both files: address and offset must agree, spans must not silently
   overlap, and every `dataHome` must exist.
 
-Current state (2026-12-12): JP declares 12 regions (6 mapped, 6 partial code) inside a 51-region
+Current state (2026-12-13): JP declares 12 regions (6 mapped, 6 partial code) inside a 51-region
 partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region partition. Mapped bytes are 12,304
 (1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
 sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
 region kind and the rest is unmapped bank debt. JP holds 83 RAM entries of which 15 are confirmed
-and 6 are mapping debt (`gold_reader`, `item_slot_durability`, `event_rank_consumer`,
-`element_level_layout`, `spell_learned_bits`, `scenario_leader_reader`), 5 confirmed tables and 832 routines (822 confirmed,
+and 5 are mapping debt (`gold_reader`, `item_slot_durability`, `event_rank_consumer`,
+`element_level_layout`, `spell_learned_bits`), 5 confirmed tables and 832 routines (822 confirmed,
 1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
 data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 83 RAM entries
 of which 11 are confirmed (gold by the EN endgame save, the rest observed or reported, some as transfers), the same 5 located
@@ -2326,6 +2326,32 @@ Publishing: repository Settings -> Pages -> Deploy from a branch -> `main` / `/d
 The page must not host ROM images, extracted graphics, scripts, third-party patches or
 Tiger's Nest article text, tables, images or Japanese page titles. Its footer mirrors
 `NOTICE.md` and points removal requests at the issue tracker.
+
+### 5.18 The `$10FA` scenario byte is a saved mirror
+
+`$7E:10FA` packs to `slot+0x08FA` inside the `$1000-$11FB` copy from 5.13 and holds the
+protagonist value in every save checked: `0x03` Hawk, `0x04` Aisha and `0x00` Albert. It
+is not the live scenario selector.
+
+The only direct reference in the 13 bank-`$1D` event scripts is the store block at
+`$1D:B6CF` (`A0 FA 10 0C 0C 1F`), which copies `$13:0C` to `$10FA`. The preceding
+instruction at `$1D:B6CA` loads `$13:0C` from `*$13:0A`, and `$1D:B6D5` uses `$13:0C`
+itself for the `$13:B6` table index. The event logic therefore consumes the page
+variable; `$10FA` receives a copy.
+
+A raw-ROM scan found no `LDA`, `CMP` or `STA` absolute, long or indexed form targeting
+`$10FA` in either target; the single `A0 FA 10` hit is the script opcode above. On the JP
+Aisha Crystal City state, a direct `snesWorkRam` read counter at `0x10FA` saw zero reads
+through the field, the Y menu, the map-entry banner and 120 idle frames, while a control
+counter at record 0 `+$0E` fired when the menu opened. Writing `0x03` left the byte at
+`0x03`, the party record at Aisha `0x04`, and the scene and banner at Crystal City.
+
+An exact-byte counter cannot see a block copy into a staging buffer, so a consumer through
+a staging copy is not excluded. The `scenario_leader_reader` debt is closed as a negative
+result for the field, menu and map-entry paths. The new-game protagonist-selection path
+was not reached: a soft reset from the save menu did not return to the title, and the title
+attempt selected LOAD before the character-select screen. The row is now
+`saved_scenario_mirror` in both RAM maps, with `$1D:B6CF` as its `codeRefs` entry.
 
 ## 6. Tier 2: Bugfix
 

@@ -1373,24 +1373,29 @@
       "evidenceStatus": "observed"
     },
     {
-      "id": "scenario_leader_character_id",
+      "id": "saved_scenario_mirror",
       "cpuAddress": "0x7E10FA",
       "wramOffset": 4346,
       "width": 1,
-      "name": "Scenario leader character id (protagonist slot)",
+      "name": "Saved scenario mirror (write-only)",
       "kind": "map",
-      "meaning": "Character-table slot of the protagonist whose scenario is active, stored separately from the party record at $7E:0000 + n*$80. The saves and field states checked agree with the protagonist graphic id: 0x03 Hawk and 0x04 Aisha in four saves, and 0x00 Albert in the JP field state. The party record +$0A holds the same value when the protagonist is in slot 0, but it is a different byte; editing that record name or +$0A leaves this global field at the original protagonist, which matches the reported \"still Hawke\" behavior. Sits in the saved global block $7E:1000-$7E:11FB and packs to slot+0x08FA.",
+      "meaning": "Saved copy of the cave-overlay scenario value at $13:0C, written by the event script at $1D:B6CF and packed into the saved global block at slot+0x08FA. The cave block uses $13:0C itself for its table lookup; this byte is the persisted mirror. It is not the live selector: a direct snesWorkRam read counter saw no read at $7E:10FA through the JP Aisha Crystal City field, the Y menu or the map-entry banner; a write of 0x03 also produced no read and the party remained Aisha. A block copy into a staging buffer would not trigger the exact-byte counter, so a consumer through a staging copy is not excluded.",
       "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x1D:B6CF (event-script store block: $10FA = $13:0C; the preceding $1D:B6CA loads $13:0C from *$13:0A, and $1D:B6D5 uses $13:0C for the $13:B6 table index)"
+      ],
       "verifiedBy": [
         "EN endgame save artifacts/en-saves/hawk-complete.srm: slot+0x08FA reads 0x03 while record 0 +$0A reads 0x03 and the name is Hawk.",
         "EN saves artifacts/rs1-en-save-restored-20261208.srm and rs1-en-saved-slot2-20261208.srm: slot+0x08FA reads 0x04 while record 0 +$0A reads 0x04 and the name is Aisha.",
         "JP save artifacts/rs1-jp-save-20261208.srm slot 0 reads 0x04 at slot+0x08FA, matching the JP Aisha field state live $7E:10FA = 0x04.",
-        "JP state rs1-jp-field-quiet-20261212.mss reads 0x00 at $7E:10FA while record 0 is Albert (0x00)."
+        "JP state rs1-jp-field-quiet-20261212.mss reads 0x00 at $7E:10FA while record 0 is Albert (0x00).",
+        "JP state artifacts/leader-write-before-20261213.mss: with a direct snesWorkRam read counter at 0x10FA, the Aisha Crystal City field, Y menu and map-entry banner produced 0 reads; a control read counter at record 0 +$0E fired once when the menu opened.",
+        "JP write test in the same state: writing 0x03 left the byte at 0x03, left record 0 +$0A at Aisha 0x04, and left the Crystal City scene and banner unchanged; 120 idle frames and a map entry produced 0 reads."
       ],
       "notes": [
-        "Observed, not confirmed: the four saves are static correlations plus two live field reads. No read of $7E:10FA was seen in a 600-frame idle field trace, the Y menu, or entries into a map and a battle, and no absolute or long reference to $10FA exists in either ROM, so the consumer is indirect or event-only.",
-        "External JP code lists put $7E:10F8 (good-deed progress) and $7E:10FC (vehicle) in the same progress block but do not name $10FA; the identification is from the save correlation.",
-        "Next test: a read breakpoint while a protagonist-gated event script runs, then a write to see whether the active scenario switches."
+        "The only direct $10FA reference in the 13 bank-$1D event scripts is the writer at $1D:B6CF. A raw-ROM scan found no LDA, CMP or STA absolute, long or indexed form targeting $10FA; the one A0 FA 10 hit is that script opcode.",
+        "External JP code lists put $7E:10F8 (good-deed progress) and $7E:10FC (vehicle) in the same progress block but do not name $10FA; the identification is from the save correlation and the cave-overlay writer.",
+        "Observed, not confirmed: the values and the write are live, but no exact-byte reader was found. The old scenario_leader_reader debt was closed as a negative result for the field, menu and map-entry paths."
       ]
     },
     {
@@ -1543,11 +1548,6 @@
       "id": "spell_learned_bits",
       "question": "Which bit in the learned-spell mask bytes at record +$3A..+$43 maps to which spell, and which routine reads the mask to hide the menu level?",
       "evidence": "The ten mask bytes are observed live at +$3A..+$43 (record 0: $7E:003A-$7E:0043; record 1: $7E:00BA-$7E:00C3), one byte per element in the order Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage. The live EN state read record 0 as 00 07 00 FF 01 00 00 0F 00 00 and record 1 as 00 07 00 01 01 00 00 0F 00 00; the menu showed Water 3, Wind 8 and Light 1 for record 0, and Water 3 and Wind 1 for record 1. The bit order within each byte and the consumer that gates the menu entry remain unmapped. The menu evidence remains: writing $63 to $7E:00B1 displays 99 only after a water spell is learned, while the byte keeps its value when the level is hidden."
-    },
-    {
-      "id": "scenario_leader_reader",
-      "question": "Which routine reads $7E:10FA to select the protagonist's scenario, and does writing it switch the active scenario?",
-      "evidence": "The byte tracks the protagonist slot in four saves (0x03 Hawk, 0x04 Aisha) and the JP Albert field state (0x00), and packs to slot+0x08FA, but a 600-frame idle field trace, the Y menu and entries into a map and a battle did not read it. No absolute or long reference to $10FA exists in either ROM, so the consumer is indirect or event-only. A read breakpoint during a protagonist-gated event script is the next test."
     }
   ]
 }
