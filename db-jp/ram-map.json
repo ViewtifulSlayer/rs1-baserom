@@ -158,12 +158,12 @@
       "width": 2,
       "name": "Party record 0 per-character state gate (+$14..+$15)",
       "kind": "flag",
-      "meaning": "Two-byte per-character state word at record +$14..+$15, immediately before the eight saved stats at +$16..+$1D. It is not a stat: the values are not constants and do not match the 60-record character table. No reader of these two bytes has been identified. The roster scan at $00:D7A3 is not one: it is entered with X = record + $26 + element, so its $000A,X and $0014,X loads are the +$30 max-level and +$3A spell-mask bytes, and no address it forms reaches +$14. An earlier attribution of this word to that scan was a base-index misreading and was removed on 2026-12-13. Treat +$14..+$15 as an observed but unexplained state word; the bit meanings, the consumer and the role of +$15 stay open. A read-breakpoint sweep on 2026-12-13 over the menus, 1200 field frames and about 1740 battle frames found no functional reader: the only hits were the save-screen record copy at $00:A71D, which read both bytes of all six records, and the packer load at $00:872F. The linked-record insert at $02:8591 copies source +$14 into destination +$18, but it also writes +$0A, +$0C, +$12, +$16 and +$18 there, so it does not operate on the party record. No absolute $7E:0014 read and no long write to the word exists in either image.",
+      "meaning": "Two-byte per-character state word at record +$14..+$15, immediately before the eight saved stats at +$16..+$1D. It is not a stat: the values are not constants and do not match the 60-record character table. No reader of these two bytes has been identified. The roster scan at $00:D7A3 is not one: it is entered with X = record + $26 + element, so its $000A,X and $0014,X loads are the +$30 max-level and +$3A spell-mask bytes, and no address it forms reaches +$14. An earlier attribution of this word to that scan was a base-index misreading and was removed on 2026-12-13. Treat +$14..+$15 as an observed but unexplained state word; the bit meanings, the consumer and the role of +$15 stay open. A read-breakpoint sweep on 2026-12-13 over the menus, 1200 field frames and about 1740 battle frames found no functional reader: the only hits were the save-screen record copy at $00:A71D, which read both bytes of all six records, and the packer load at $00:872F. The linked-record insert at $02:8591 is the $7F display-object spawner: it copies the parent's child head +$14 into the new node's +$18, fills +$0A/+$0C/+$12 in the new node and +$14/+$16/+$18 links in the parent and old head, so it does not operate on the party record (see display_object_pool). No absolute $7E:0014 read and no long write to the word exists in either image.",
       "evidenceStatus": "observed",
       "codeRefs": [
         "0x00A71D (save-screen record copy: reads both bytes of every record into the slot preview)",
         "0x00872F (party-record packer loads +$14 into the $70:000A,X staging column; 0x008765 and 0x00877D write it back on unpack)",
-        "0x028591 (linked-record insert: copies source +$14 into destination +$18, with 0x02851E and 0x0285A5 writing +$14)"
+        "0x028591 (display-object insert: reads the parent's child head +$14 into the new node's +$18; 0x0285A5 writes the node into parent +$14 and 0x02851E is the free-side unlink)"
       ],
       "verifiedBy": [
         "Read live in JP state rs1-jp-field-20261212.mss: record 0 Albert 02 00, record 1 Sif 00 05, record 2 00 01 and record 3 00 01; the battle copy at $7F:6000 held the same four words.",
@@ -175,7 +175,7 @@
       "notes": [
         "Do not infer a bit map from the set-bit pattern. With no consumer found there is no evidence for any bit meaning.",
         "No direct read of +$15 was found. Its role is still open.",
-        "The static scan sites inside known code banks are the spell-mask read $00:D7A8, a second Magic-page scanner $02:8D5E, the $7F battle-array indexes ($02:B910/$02:B91A, $02:ABEE, $02:EDC7, $09:E337, $09:E74B, $09:E9A7, $09:E9EF, $09:EE81, $09:EE8D), the packer loads $00:872F/$00:8765/$00:877D and the linked-record insert at $02:851E/$02:8591/$02:85A5. The insert writes +$0A, +$0C, +$12, +$16 and +$18 in its destination, so it is not the party record; the structure it links was not identified.",
+        "The static scan sites inside known code banks are the spell-mask read $00:D7A8, a second Magic-page scanner $02:8D5E, the $7F battle-array indexes ($02:B910/$02:B91A, $02:ABEE, $02:EDC7, $09:E337, $09:E74B, $09:E9A7, $09:E9EF, $09:EE81, $09:EE8D), the packer loads $00:872F/$00:8765/$00:877D and the display-object spawner at $02:851E/$02:8591/$02:85A5. The spawner fills +$0A/+$0C/+$12 in the new node and +$14/+$16/+$18 links in the parent and old head, so it is not the party record; the structure it links is the display-object pool recorded as display_object_pool.",
         "The character-block note lists +$14 and +$15 as blank; +$16..+$1D are the eight saved stats and already have their own rows.",
         "The save repack copies the word at span 2, so it lands at slot+0x12..0x13."
       ]
@@ -1955,6 +1955,63 @@
         "The icon did not appear in the frozen command-menu frame. Record 0 has +$6C = 0x1300, which the routine turns into a placement near X=0/Y=0x90, and the descriptor buffer at $7F:5350 read back as blank OAM entries (00 F0 00 00).",
         "The consumer path is observed, but each bit-to-icon mapping still needs a visible one-bit test; the row stays observed rather than confirmed.",
         "This is the battle copy, distinct from the party-record row at $7E:000C. The earlier direct write to $7E:000C did not propagate to this copy, which explains the negative icon result."
+      ]
+    },
+    {
+      "id": "display_object_array_ptr",
+      "cpuAddress": "0x7F8180",
+      "wramOffset": 98688,
+      "width": 2,
+      "endian": "le",
+      "name": "Display-object array base pointer",
+      "kind": "pointer",
+      "meaning": "16-bit little-endian base of the $7F display-object array. In the JP battle state it held $9E00. $02:841E loads it into X and calls the generic slot allocator $02:C4C4 with A = $4040, so the array is 64 slots of $40 bytes and spans $7F:9E00-$7F:ADFF. The allocator writes +$00 = 1 on the slot it returns. The extent comes from the allocator arguments; no test has moved the pointer.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x02841E (LDA $7F8180; JSR $02:C4C4 with stride $40 and count $40; sets the returned slot's +$00 to 1)",
+        "0x028492 (live-count walk: LDX $7F8180, then 0x40 iterations at +$40)",
+        "0x0286DF (wrapper: pushes #$7F and PLB before the create call)"
+      ],
+      "verifiedBy": [
+        "Read live in JP state rs1-battle-live-20261208 on 2026-12-13: $7F:8180 held $9E00, with nodes at $7F:9E00, $7F:9E40 and $7F:9E80."
+      ],
+      "notes": [
+        "The same $7F globals run holds the descriptor base at $7F:8216, the descriptor free-list head at $7F:821A and the node handler table at $7F:821E; those three were read statically, not live.",
+        "The pool is fixed at $7F:9E00 only while this pointer holds $9E00; a moved pointer would relocate it."
+      ]
+    },
+    {
+      "id": "display_object_pool",
+      "cpuAddress": "0x7F9E00",
+      "wramOffset": 105984,
+      "width": 4,
+      "name": "Display-object pool (64 nodes of $40 bytes)",
+      "kind": "buffer",
+      "meaning": "Array of 64 $40-byte display-object nodes starting at $7F:9E00; this row covers node 0's four header bytes. Node layout: +$00 in-use flag (the allocator sets 1), +$01 flags (bit 3 excludes the node from the live count), +$02/+$03 counters (+$03 nonzero also excludes it), +$04/+$06 screen X/Y, +$08/+$09 tile/attribute pair, +$0A 16-bit data pointer, +$0C id byte, +$10 auxiliary pointer used by $02:8698, +$12 $20-byte draw descriptor, +$14 first child, +$16 parent when the node is the first child otherwise the previous sibling, +$18 next sibling. A child is created by $02:8552, which copies $12 bytes from the parent (inheriting the position fields), then writes +$0A = data, +$0C = id and zeroes +$01..+$03; a top-level node takes $02:8650 instead. $02:85E8 writes the position from 8-pixel coordinates, $02:8698 refreshes the descriptor, and $02:8443 dispatches on the first byte of [node+$0A] through the $7F:821E table and frees the node when the handler returns 0.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x02841E (allocator: scans 0x40 slots of 0x40 bytes from $7F:8180 through $02:C4C4 and sets +$00 = 1)",
+        "0x028552 (create: +$0C = id, +$0A = data, +$12 = descriptor from $02:E957, copy $12 bytes from the parent, insert as first child)",
+        "0x0285E8 (placement: writes +$04/+$06/+$08/+$09 from 8-pixel coordinates with centering)",
+        "0x028650 (top-level initialisation: writes +$10 and reads $7F:8182)",
+        "0x028698 (descriptor refresh: copies node bytes to the descriptor, or the parent's descriptor to a child's, then tests descriptor type 4)",
+        "0x0286DF (wrapper: DBR = $7F, X = parent, Y = data pointer, A = id)",
+        "0x028712 (spawn by id: indexes $1E:D0F8 and calls the wrapper with A = $1E:id)",
+        "0x0284E2 (recursive free: children via +$14, unlink via +$16/+$18, descriptor $02:E973, clear $40 bytes with $02:C789)",
+        "0x028443 (handler dispatch: reads [node+$0A] and calls the $7F:821E table; frees the node when the handler returns 0)",
+        "0x028492 (live count: 0x40 slots, skipping +$03 != 0 and +$01 bit 3)",
+        "0x02E957 / 0x02E973 (descriptor allocate and release; the allocator uses $7F:8216 with stride $20 and count $40, the free list is $7F:821A)"
+      ],
+      "verifiedBy": [
+        "Read live in JP state rs1-battle-live-20261208 on 2026-12-13: $7F:8180 = $9E00 and three nodes at $7F:9E00, $9E40 and $9E80. +$00 = 01 and +$0C = $1E on all three; nodes 0 and 1 read +$04/+$06 = $00A0/$005C and $0078/$0040, +$08 = $1810 and $3030; the three +$0A words are $D3EE, $F7AE and $FE87; the three +$12 descriptors are $BC00, $BC20 and $BC40.",
+        "Breakpoint run on the same state (526 frames, 13 spawn calls): the create routine ran with DBR = $7F and produced nodes whose parent, link and data pointers were all >= $0800; no $7E party-record pointer appeared."
+      ],
+      "notes": [
+        "The parent needs only a child-head word at +$14; observed parents include node $9E40 but also the non-node-aligned $7F:D3D5, $F7A3 and $E246, so some parents are other $7F records.",
+        "The +$0C id is $1E on all three live nodes and selects nothing in the insert itself; the handler table is indexed by the first byte of the +$0A data block.",
+        "The $20-byte descriptors were read at $7F:BC00/$BC20/$BC40 in this state; $02:E957 allocates from $7F:8216 with stride $20 and count $40.",
+        "Does not touch the party records: every absolute access in the insert and free runs under DBR = $7F, and the insert writes +$0A/+$0C/+$12 in the new node and +$14/+$16/+$18 links in the parent and old head. This resolves the earlier 'structure not identified' note on party_record0_state_gate.",
+        "The handler bodies at the $7F:821E table and the meaning of the +$0C id are not decoded; the row stays observed."
       ]
     }
   ],

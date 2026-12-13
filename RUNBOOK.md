@@ -186,11 +186,11 @@ Current state (2026-12-13): JP declares 12 regions (6 mapped, 6 partial code) in
 partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region partition. Mapped bytes are 12,304
 (1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
 sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
-region kind and the rest is unmapped bank debt. JP holds 105 RAM entries of which 22 are confirmed
+region kind and the rest is unmapped bank debt. JP holds 107 RAM entries of which 22 are confirmed
 and 2 are mapping debt (`gold_reader`, `event_rank_consumer`), 5 confirmed
 tables and 832 routines (822 confirmed,
 1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
-data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 105 RAM entries
+data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 107 RAM entries
 of which 18 are confirmed (gold by the EN endgame save, the six magic-level rows by display and
 write tests, the rest observed or reported, some as transfers), the same 5 located
 tables and a 354-routine code index (353 confirmed, 637 call sites, 0 unresolved) transferred from
@@ -2497,12 +2497,12 @@ banks they decode as the spell-mask read `$00:D7A8`, a second Magic-page scanner
 `$02:8D5E`, the `$7F` battle-array indexes (`$02:B910`, `$02:B91A`, `$02:ABEE`,
 `$02:EDC7`, `$09:E337`, `$09:E74B`, `$09:E9A7`, `$09:E9EF`, `$09:EE81`, `$09:EE8D`), the
 packer loads `$00:872F` (storing the word into `$70:000A,X`), `$00:8765` and `$00:877D`
-(the unpacker writing it back), and a linked-record insert at `$02:851E`, `$02:8591` and
-`$02:85A5` that copies source `+$14` into destination `+$18` and writes the destination base
-back into source `+$14`. That insert also writes `+$0A`, `+$0C`, `+$12`, `+$16` and `+$18`
-in its destination, so it is not the party record; an earlier description of it as a record
-clone is withdrawn, and the structure it links was not identified. No absolute `$7E:0014`
-read and no long write to the word exists in either image. The reorder commit and the
+(the unpacker writing it back), and the display-object spawner at `$02:851E`, `$02:8591` and
+`$02:85A5` that copies the parent's child head `+$14` into the new node's `+$18` and writes
+the node back into the parent's `+$14`. That insert also fills `+$0A`, `+$0C` and `+$12` in
+the new node, so it is not the party record; an earlier description of it as a record clone
+is withdrawn, and the structure it links is the `$7F` display-object pool recorded in 5.22.
+No absolute `$7E:0014` read and no long write to the word exists in either image. The reorder commit and the
 scenario join and leave paths were not exercised, so a consumer there is not excluded.
 
 The battle HUD reads a separate copy of the status word. Battle unit 0 carries it at
@@ -2520,7 +2520,7 @@ descriptor buffer read back as blank OAM entries (`00 F0 00 00`). The row is
 reported from Tiger's Nest page 28. The earlier direct write to `$7E:000C` was the
 party-record copy and did not reach this one, so it was not a test of the HUD path.
 
-Both maps now hold 105 RAM entries: JP 22 confirmed and EN 18 confirmed, with the same
+Both maps now hold 107 RAM entries: JP 22 confirmed and EN 18 confirmed, with the same
 two mapping-debt questions. The new rows add no debt; the open work is the `+$15` role,
 a visible one-bit icon test, and any consumer on the reorder or scenario paths.
 
@@ -2583,6 +2583,65 @@ gold word, `$1008` as jewels, `$1009` as a map id (0x12 here, distinct from `$16
 `$100A` as an unassigned byte, `$100B/$100C` as the up/down and left/right coordinates
 (0x40/0x34), and `$100D` as a second unassigned byte. The coordinate and map-id meanings are
 user-reported and need a position or map-transition differential before promotion.
+
+### 5.22 The `$7F` display-object pool and its spawn/free routines
+
+A separate `$7F` structure is a tree of display objects, not a party structure. Its base pointer
+is `$7F:8180`; in the JP battle state it held `$9E00`, so the live array occupied
+`$7F:9E00-$7F:ADFF`. `$02:841E` loads that pointer into X and calls the generic slot
+allocator `$02:C4C4` with `A = $4040`: the low byte is the `$40`-byte stride and the high byte
+is the 64-slot count. The allocator walks the slots, returns the first with `+$00 = 0`, and
+sets `+$00 = 1` on it. The adjacent `$7F` globals are the descriptor base at `$7F:8216`, the
+descriptor free-list head at `$7F:821A` and the node handler table at `$7F:821E`.
+
+Each node is `$40` bytes:
+
+| Offset | Field |
+| --- | --- |
+| `+$00` | in-use flag, set by the allocator |
+| `+$01` | flags; bit 3 keeps the node out of the live count |
+| `+$02`/`+$03` | counters; `+$03 != 0` also keeps it out |
+| `+$04`/`+$06` | screen X/Y |
+| `+$08`/`+$09` | tile/attribute pair |
+| `+$0A` | 16-bit data pointer |
+| `+$0C` | id byte |
+| `+$10` | auxiliary pointer tested by `$02:8698` |
+| `+$12` | `$20`-byte draw descriptor |
+| `+$14` | first child |
+| `+$16` | parent when the node is the first child, otherwise the previous sibling |
+| `+$18` | next sibling |
+
+The create routine is `$02:8552`, reached through the wrapper at `$02:86DF`. The wrapper sets
+`DBR = $7F`, takes the parent in X (0 for a top-level node), the data pointer in Y and the id
+in A. `$02:8552` allocates a slot, stores the id at `+$0C`, the data pointer at `+$0A` and a
+descriptor from `$02:E957` at `+$12`. With a parent it copies `$12` bytes from the parent
+(`+$00..+$11`, so the position fields are inherited), zeroes `+$01..+$03`, then links the
+node as the first child: `node+$18 = parent+$14`, old head `+$16 = node`, `node+$16 = parent`
+and `parent+$14 = node`. A top-level node skips the copy and takes `$02:8650`, which writes
+`+$10`. `$02:85E8` writes `+$04`/`+$06`/`+$08`/`+$09` from 8-pixel coordinates with centering;
+`$02:8698` refreshes the descriptor and sets descriptor `+$01` bit 4 when its type byte is 4.
+
+Per-frame work goes through `$02:8443`: it reads the first byte of `[node+$0A]`, doubles it
+and calls the 16-bit pointer table at `$7F:821E`; a handler that returns 0 frees the node.
+`$02:8492` counts live nodes by walking 0x40 slots and skipping `+$03 != 0` or `+$01` bit 3,
+and the `$02:8840` caller polls that count. `$02:84E2` frees recursively: it takes children
+from `+$14`, unlinks each node through `+$16`/`+$18` (next `+$16 = prev`; if `prev+$18 ==
+node` then `prev+$18 = next`, otherwise `prev+$14 = next`), releases `+$12` through
+`$02:E973` and clears the `$40` bytes with `$02:C789`. The insert is a first-child push, not
+a clone of any party record.
+
+The JP battle run read three nodes at `$7F:9E00`, `$9E40` and `$9E80`; all three had `+$00 =
+01` and `+$0C = $1E`, nodes 0 and 1 read `+$04`/`+$06` `$00A0`/`$005C` and `$0078`/`$0040`,
+`+$08` `$1810` and `$3030`, `+$0A` `$D3EE`, `$F7AE` and `$FE87`, and `+$12` `$BC00`, `$BC20`
+and `$BC40`. A 526-frame breakpoint run saw 13 spawn calls, all with `DBR = $7F` and parent,
+link and data pointers at or above `$0800`; no `$7E:00xx` pointer appeared. The insert's own
+stores are `+$0A`/`+$0C`/`+$12` in the new node and the `+$14`/`+$16`/`+$18` links; the
+`$12`-byte copy also reads only a `$7F` record, so the earlier "linked-record insert ...
+structure not identified" note on `party_record0_state_gate` is resolved. The parents observed
+are not all nodes: `$9E40` is a node, while `$7F:D3D5`, `$F7A3` and `$E246` are
+non-node-aligned `$7F` records with a child-head word at `+$14`. The `+$0C` id, the meaning
+of the `$1E` type and the handler bodies remain open. Both maps record the pointer as
+`display_object_array_ptr` and the pool as `display_object_pool`, both at `observed`.
 
 ## 6. Tier 2: Bugfix
 
