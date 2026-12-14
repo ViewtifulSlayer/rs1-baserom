@@ -3248,7 +3248,7 @@ with `$A3C6` directly, or loops, consumes a variable number and is marked.
 
 | Op | Handler | Bytes | Effect |
 |---|---|---|---|
-| `$00-$03` | `$A190` | 2 | builds a 16-bit pointer from two bytes, then indexes a table (not read) |
+| `$00-$03` | `$A190` | 1 | switch the current job to stream `(opcode << 8) | byte`, then re-read (5.24.6) |
 | `$04-$0F` | `$A176` | 1 | entry command, see 5.24.4 |
 | `$10` | `$BEA3` | 0 | `$128C = 0`, `Y = $0000`, draw |
 | `$11` | `$BEBD` | 0 | `$128C = 1`, `$128E = 0`, `Y = $2000`, draw |
@@ -3370,16 +3370,60 @@ C83A  4C D2 A0  JMP $A0D2
 `$E5D5` masks the operand with `#$0F` and never writes `$36`, so `$40 $17` is a map change
 with no label resolution. It cannot select a town.
 
-#### 5.24.6 Fixture: `$1A:8000` is not a script
+#### 5.24.6 The stream switch and a live fixture
 
-The first entry of the `$1C:A620` table is offset `$0000`, limit `$0025`, which resolves to
-`$1A:8000-$1A:8024`. Walking it with the table above fails on the first command: the byte at
-`$8000` is `$11`, which consumes nothing, and `$8001` is `$40`, whose sub-opcode `$73` leads to
-the third byte `$E7`, which is outside every branch. The region also carries `$3F`-prefixed
-kanji pairs (`3F 14 3F 5A`), which matches the text encoding rather than a command stream. Of
-the 73 entries in that table, four walk to their limit under this command set and 69 do not, so
-the table is not a homogeneous script pool. Do not use `$1A:8000` as a decoder fixture; a live
-stream read from `$7E:129C` in a field state is the reliable sample.
+`$A190` is not a pointer builder. It reads one byte and moves the current job to another
+stream:
+
+```text
+A190 5A        PHY
+A191 48        PHA            ; opcode $00-$03
+A192 20 34 A3  JSR $A334      ; draw
+A195 20 6B A1  JSR $A16B      ; one operand
+A198 85 1F     STA $1F
+A19A 68        PLA
+A19B 85 20     STA $20        ; index = opcode << 8 | operand
+A19D 9B        TXY
+A19E A6 1F     LDX $1F
+A1A0 06 1F     ASL $1F
+A1A2 26 20     ROL $20
+A1A4 20 1A A0  JSR $A01A      ; fill job slot Y from table entry X
+A1A7 7A        PLY
+A1A8 4C A5 A0  JMP $A0A5      ; read at the new pointer
+```
+
+So `$00-$03 nn` replaces the current job with stream `(opcode << 8) | nn`; the four opcodes
+cover the four 256-entry pages of the `$1C:A620` table. With that width the table walks much
+better than under the earlier three-byte reading: 57 of 73 entries reach their exact limit,
+against 4 before (the earlier count also read bank 0 instead of bank `$1A`).
+
+A live JP field state (`artifacts/rs1-jp-field-quiet-20261212.mss`) gives the table at
+`$7E:1290`. `$129B` is the current job, and the four slots run from `$129C`:
+
+```text
+1290: 00 58 A2 05 08 00 20 00 20 00 00 00 71 F3 00 74
+12A0: F3 00 00 00 72 FE 00 89 FE 00 00 00 47 F7 00 57
+12B0: F7 00 00 00 55 F3 00 55 F3 00 00 00 00 00 00 00
+```
+
+| Job | Pointer | Limit | Bytes | Stream |
+|---|---|---|---|---|
+| 0 | `$00:F371` | `$F374` | 3 | `49 02 6E`: one command, a compare against `$6E02` |
+| 1 | `$00:FE72` | `$FE89` | 23 | opens `4B 00 35`, a switch into stream `$0035`; the rest of that span is not this job's code |
+| 2 | `$00:F747` | `$F757` | 16 | `1A 00 40 25 01 22 02 18 40 23 10 22 04 40 24 2E` |
+| 3 | `$00:F355` | `$F355` | 0 | empty |
+
+The table is live, not static: across this session job 0 moved from `$00:F371` to `$1A:E537`
+with a one-byte limit at `$E538`, which is the ROM-table path loading a new slot mid-scene.
+That switch is the direct evidence that the pointer pair is what the machine follows.
+
+Two cautions about using these as decoder fixtures. A switch replaces the job's own pointer, so
+everything after a switch in the same span is unreachable and must not be decoded. That rules
+out jobs 1 and 2 as fixtures: job 1 opens with `4B` then `00 35`, and job 2 opens with `1A`
+then `00 40`, so both leave their span within three or four bytes even though a width-based
+walk reaches the limit. Job 0 is the sound fixture - `49 02 6E` is a single command whose
+three bytes land exactly on `$F374` - and entry 0 at `$1A:8000` reaches its limit with two
+bytes above `$4B` skipped, so it stays unproven.
 
 #### 5.24.7 Debug-menu implications
 
