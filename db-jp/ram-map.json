@@ -1583,35 +1583,37 @@
       ]
     },
     {
-      "id": "global_coord_y",
+      "id": "global_coord_x",
       "cpuAddress": "0x7E100B",
       "wramOffset": 4107,
       "width": 1,
-      "name": "Global map coordinate Y (up/down)",
+      "name": "Global map coordinate X (left/right)",
       "kind": "map",
-      "meaning": "Up/down map coordinate in the global block. It read 0x40 at Crystal City; the interpretation is user-reported and has not been correlated with the visible position.",
+      "meaning": "Left/right map coordinate in the global block. It read 0x40 at Crystal City. A rightward walk raises it and leaves the byte at $7E:100C unchanged.",
       "evidenceStatus": "observed",
       "verifiedBy": [
-        "Read 0x40 at $7E:100B in EN Crystal City field state with the menu open (frame 17868)."
+        "Read 0x40 at $7E:100B in EN Crystal City field state with the menu open (frame 17868).",
+        "Live 2026-12-14, JP map-15 field: a rightward walk moved $7E:100B from 0x40 to 0x42 while $7E:100C stayed at 0x24; the downward walk that followed took $7E:100C from 0x24 to 0x67 while $7E:100B drifted only between 0x42 and 0x40."
       ],
       "notes": [
-        "Needs a position differential before promotion to confirmed."
+        "Directional differential done; the unit is read as map tiles from the movement rate (about 0.07-0.09 tiles per frame), not proven by a single-tile step."
       ]
     },
     {
-      "id": "global_coord_x",
+      "id": "global_coord_y",
       "cpuAddress": "0x7E100C",
       "wramOffset": 4108,
       "width": 1,
-      "name": "Global map coordinate X (left/right)",
+      "name": "Global map coordinate Y (up/down)",
       "kind": "map",
-      "meaning": "Left/right map coordinate in the global block. It read 0x34 at Crystal City; the interpretation is user-reported and has not been correlated with the visible position.",
+      "meaning": "Up/down map coordinate in the global block. It read 0x34 at Crystal City. A downward walk raises it while the byte at $7E:100B drifts by at most a couple of units as the party follows the path.",
       "evidenceStatus": "observed",
       "verifiedBy": [
-        "Read 0x34 at $7E:100C in EN Crystal City field state with the menu open (frame 17868)."
+        "Read 0x34 at $7E:100C in EN Crystal City field state with the menu open (frame 17868).",
+        "Live 2026-12-14, JP map-15 field: the long downward walk took $7E:100C from 0x24 to 0x67 while $7E:100B moved only 0x42 -> 0x40."
       ],
       "notes": [
-        "Needs a position differential before promotion to confirmed."
+        "Directional differential done; the unit is read as map tiles from the movement rate (about 0.07-0.11 per frame), not proven by a single-tile step."
       ]
     },
     {
@@ -1979,14 +1981,20 @@
       "width": 1,
       "name": "Current map number",
       "kind": "map",
-      "meaning": "Low nibble is the active map id used by the map screen and by WriteCountryString. Read 0x08 on the Frontier states, 0x0F on Rosalia, 0x0C on the Valhalland capture, and 0 on the select-button overlay.",
+      "meaning": "Low nibble is the active map id used by the field load and by WriteCountryString. Read 0x08 on the Frontier states, 0x0F on Rosalia, 0x0C on the Valhalland capture, and 0 on the select-button overlay. The Select map's page writer ($00:E7CE) stores one value per page as R/L scroll the regions, and closing the viewer does not restore the field's value, so a state captured on the map screen records the region being viewed rather than the party's map.",
       "evidenceStatus": "confirmed",
       "codeRefs": [
-        "0x00E5D7 (writes, masking the low nibble)",
+        "0x00E5D7 and 0x00E5F0 (the two loader entries at $E5D5 and $E5EE, masking the low nibble)",
+        "0x00E7CE (Select-map page writer, one store per paged region)",
         "0x00EC0A WriteCountryString (reads, indexes 16 pointers at 0x198060)"
       ],
       "verifiedBy": [
-        "Values tracked the displayed region across five captured states, and the select overlay read 0 while the same state read 0x0F on the field."
+        "Values tracked the displayed region across five captured states, and the select overlay read 0 while the same state read 0x0F on the field.",
+        "Live 2026-12-14: scrolling the Select map with R/L wrote $1681 = 0, 1, 2, 3, 4, 8, 9, 11, 12, 13, 14, 15 from $00:E7CE, one write per page; closing the viewer left 9 in place and the field kept rendering the same page."
+      ],
+      "notes": [
+        "The map viewer skips maps 5, 6, 7 and 10 because they carry no country or town records.",
+        "During viewing this byte is the displayed region; a viewer capture is not evidence of the party's map."
       ]
     },
     {

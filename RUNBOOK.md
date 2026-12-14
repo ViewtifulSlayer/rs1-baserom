@@ -2581,9 +2581,12 @@ zero; `+$1E..+$25` are unsaved and recomputed.
 **Global block.** `$7E:1006-$7E:100D` read `C8 00 00 12 06 40 34 00` at Crystal City with
 the menu open (gold 200, jewels 0). The maps record `$1006-$1007` as the existing little-endian
 gold word, `$1008` as jewels, `$1009` as a map id (0x12 here, distinct from `$1681` = 0x0F),
-`$100A` as an unassigned byte, `$100B/$100C` as the up/down and left/right coordinates
-(0x40/0x34), and `$100D` as a second unassigned byte. The coordinate and map-id meanings are
-user-reported and need a position or map-transition differential before promotion.
+`$100A` as an unassigned byte, `$100B` as the left/right coordinate (0x40 here) and `$100C` as
+the up/down coordinate (0x34 here), and `$100D` as a second unassigned byte. The coordinate
+order is settled by a 2026-12-14 two-axis walk on the map-15 field: a rightward walk moved
+`$100B` 0x40 -> 0x42 with `$100C` fixed at 0x24, and the following descent took `$100C`
+0x24 -> 0x67 while `$100B` moved only 0x42 -> 0x40. The map id at `$1009` still needs a
+transition differential.
 
 ### 5.22 The `$7F` display-object pool and its spawn/free routines
 
@@ -3145,6 +3148,13 @@ clear bits have no label. The JP Frontier state reads `$109F = 0x0A` and draws W
 the source table's Weston) and New Road (`0x08`); the region label is a separate layer. Writing a
 single bit alone does not change the baked label strip, because `ProcessMapText` runs at map open
 and the captured states do not poll input in this environment (the MCP input flag is false).
+
+A 2026-12-14 check added one caveat to reading `$1681` from these captures. The Select map is a
+paged viewer: R/L walk the region list (`0,1,2,3,4,8,9,11,12,13,14,15`, skipping the four maps
+with no records) and each page stores its region number in `$1681` from `$00:E7CE`. Closing the
+viewer does not restore the field's value and does not reload the field, so a state captured with
+the map open holds the *viewed* region. The labels and area bytes in those states remain valid
+because the label pass reads the viewed region; the byte is not evidence of where the party is.
 
 **Single-bit sweep.** The label pass was forced instead of waiting for a map reopen. A WRAM stub
 writes one bit into the area byte, sets `$1681` to the map that carries the country pair, calls
