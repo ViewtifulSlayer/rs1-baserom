@@ -3101,12 +3101,43 @@ they corroborate the result without duplicating it.
 it from the map starts Barbara's ending, and the current RTA route uses that to clear the game
 without fighting Saruin (`https://note.com/rajang678/n/n72e14d3cd250`,
 `https://clutchon.x0.to/brandnew_rs1`). Tiger's Nest still lists it as a name-only place, and its
-record has kind `$02` with parameter `$77` and no destination, so neither description is complete on
-its own. Since neither record has a destination, the difference cannot be in the destination field:
-it has to be the script body or the caller's packed byte. That also bounds Doradol's black screen,
-which comes from the same path with nothing left to run. Whether script 2 branches on its parameter
-is untested: its body starts at `$1D:B9E9`, so the scene-hook reading stays a hypothesis until that
-body is read.
+record has kind `$02` with parameter `$77` and no destination, so neither description is complete
+on its own.
+
+Script 2 is read, and it does not branch on the parameter. The 28-byte body at `$1D:B9E9` decodes:
+
+| Address | Bytes | Decode |
+|---|---|---|
+| `$B9E9` | `00 00 CC 00 1F` | `$13:00 = $13:00`, a self-copy of pageSel |
+| `$B9EE` | `05 2B D5` | `script-jsr $D52B` |
+| `$B9F1` | `07 00` | `inc $13:00` |
+| `$B9F3` | `01 00 CF 1C 1F` | store block reading `$13:1C` |
+| `$B9F8` | `02 EE B9` | `goto $B9EE` |
+| `$B9FB` | `A0 01 17 13 21 11 1F` | `$1701 = max($13:21)` |
+| `$BA02` | `02 EF BC` | `goto $BCEF` |
+
+No store block in the entry or the loop reads `$13:01`; the only parameter-like read is `$13:21`
+at `$B9FB`, which is unreachable because `$B9F8` is an unconditional goto and a whole-bank scan
+finds no `goto`/`script-jsr` operand `FB B9` and no `03 FB B9 1D` call. The callee settles it
+independently: `$D52B` seeds page-$13 scratches, calls `$D2B1` and `$C5AE`, then loops on
+`goto $D54D` from `$D625`, and its only `script-return` at `$D628` is unreachable, so the first
+`script-jsr` never returns and the outer loop is not even the binding constraint. JP and EN are
+byte-identical over the entry and over the `$D52B` body.
+
+The shared tail does use the parameter, but it is a sound call. `$BCEF` (script 11) is reached by
+`goto` from scripts 1 and 12 (`$B51F`, `$C10E`, `$C4BD`, `$C4FC`) and by the dead `$BA02`. It
+stores `$13:01` to `$13:C3` and `$1121`, then calls `$D390`, which sets `$1700 = $13:01` and
+`$1702 = $13:0F` before `call $04:8004`. `$04:8004` is the bank-4 sound service: `$04:8139` sets
+DBR = 4 and DP = `$1700`, dispatches on DP `$00`, and drives the APU ports at `$2140-$2143` (the
+RAM map already records bank 4 as a sound service). On the scripts that reach the tail the
+parameter therefore reads as a music or sound request, not a destination. That reading is static
+and not live-tested, and it is dead for script 2 and only copied to the write-only `$10BC` in
+script 6, so it stays a lead rather than a settled field meaning.
+
+The scene-hook reading is therefore excluded for script 2. Since neither record has a destination
+and the body does not branch, the difference has to be in the caller's packed byte or the map-cell
+path, the same gap the `doradol_page_entry` question names. That also bounds Doradol's black
+screen, which comes from the same path with nothing left to run.
 
 **Live area-bit check.** The JP Kjaraht map state reads `$10A0 = 0x31` and draws exactly the three
 labels whose bits are set: Tarmitta (`0x01`), To Frontier (`0x10`) and Estamir (`0x20`); the five
@@ -3146,9 +3177,11 @@ unknown `condition_byte_109d` and `condition_byte_109f` rows with the region wor
 The Doradol page-table question is the third mapping-debt item. The record is resolved at
 `$19:819A`, its parameter cannot select a map, and the packed byte the entry path receives carries
 only the map and the label index, so nothing on this path names a destination for a kind-`$06`
-record. What remains is how these settlements are entered at all: the label path turns the screen
-off and starts the overlay script, and Tarmitta carries the same kind, so a differential on
-Tarmitta's real entry, not on a forced label press, is the evidence the debt still needs.
+record. The kind-`$02` read above points the same way: script 2 does not consume the parameter
+either, so the parameter is not a shared destination field. What remains is how these settlements
+are entered at all: the label path turns the screen off and starts the overlay script, and
+Tarmitta carries the same kind, so a differential on Tarmitta's real entry, not on a forced label
+press, is the evidence the debt still needs.
 
 ## 6. Tier 2: Bugfix
 
