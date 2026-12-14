@@ -3193,6 +3193,209 @@ are entered at all: the label path turns the screen off and starts the overlay s
 Tarmitta carries the same kind, so a differential on Tarmitta's real entry, not on a forced label
 press, is the evidence the debt still needs.
 
+### 5.24 The bank-0 script machine and its 60-opcode command set
+
+This is a second script machine, separate from the bank-`$1D` event interpreter that
+`src/lib/scripts.mjs` decodes. The bank-`$1D` interpreter dispatches 13 opcodes through the
+table at `$E018`; this one dispatches 60 through `$A1AB`, with a further 122 through `$A238`.
+The two share the `$E42A` operand reader and nothing else.
+
+#### 5.24.1 Where the bytes come from
+
+`$00:9F2A` takes a stream index in X, clamps it to `$0000-$03FF`, sets `$1684 = 1`, and falls
+into `$9F47`. That routine sets `D = $1200` (`LDX #$1200; PHX; PLD; PLX`), clears `$120F`,
+`$166C`, `$16B8`, `$128E` and `$12EF`, seeds `$12ED = $1673`, zeroes `$12E4`, loads job 0 with
+`JSR $9FF7`, runs it with `JSR $A0A5`, then clears `$16D5`.
+
+The running job index is `$7E:129B`. Job n occupies eight bytes at `$129C + 8n`: pointer
+lo/hi, bank, limit lo/hi. `$A01A` fills one slot from a pointer pair, and there are two
+sources for that pair:
+
+| `$1684` bit 0 | Table | Pointer | Bank |
+|---|---|---|---|
+| clear | `$1C:A620`, four bytes per index | offset, ORed with `$8000` | `$1A`, `$1B` if bit 15 set, `$1C`/`$1D` past `X = $036A` |
+| set | `$7E:F000`, four bytes per index | `$F100 + word` | 0 |
+
+`$9F2A` sets the bit, so an indexed launch uses the WRAM table and a buffer at `$7E:F100`.
+The ROM table is the staged copy that gets edited in place.
+
+#### 5.24.2 Reading and dispatch
+
+`$A3C6` reads the byte at the 24-bit pointer (`PLB` to the stream bank, `LDA ($9C,X)`).
+`$A3D3` advances it, wrapping to the next bank at `$8000` rather than `$0000`, and returns Z
+when the pointer equals the limit. `$A16B` is both, in that order:
+
+```text
+A16B  20 D3 A3   JSR $A3D3     ; advance, Z set at the limit
+A16E  20 C6 A3   JSR $A3C6     ; read
+A171  60         RTS
+```
+
+So `$A16B` consumes the next byte and leaves the pointer on it. `$A0A5` reads the opcode with
+plain `$A3C6` (no advance), the handler consumes operands with `$A16B`, and the shared exit
+`JMP $A0D2` advances once past the last consumed byte and loops while the limit is not reached.
+
+Dispatch: a nonzero `$167F` stops the machine. Opcodes below `$10` go to `$A172`; `$3F` sets
+`$167F`; `$4C` and above are consumed without dispatch. `$10-$4B` are indexed as
+`(op - $10) * 2` into `$A1AB` and reached with `PHX; LDX; JMP ($A1AB,X)`. Most handlers open
+with `PLX` and leave through `JMP $A0D2`; the exceptions are the ones that start with an
+absolute load or `PHY`.
+
+#### 5.24.3 The 60-opcode table
+
+The byte count is the number of operands fetched through `$A16B`. A handler that reads a byte
+with `$A3C6` directly, or loops, consumes a variable number and is marked.
+
+| Op | Handler | Bytes | Effect |
+|---|---|---|---|
+| `$00-$03` | `$A190` | 2 | builds a 16-bit pointer from two bytes, then indexes a table (not read) |
+| `$04-$0F` | `$A176` | 1 | entry command, see 5.24.4 |
+| `$10` | `$BEA3` | 0 | `$128C = 0`, `Y = $0000`, draw |
+| `$11` | `$BEBD` | 0 | `$128C = 1`, `$128E = 0`, `Y = $2000`, draw |
+| `$12` | `$C634` | 0 | toggles `$1600,Y` to `$FF` and calls `$DCF1` |
+| `$13` | `$C666` | 1 | `$128E = 1`, `$1282 = byte`, draw |
+| `$14` | `$C695` | 1 | flushes `$DD5B` `byte` times |
+| `$15` | `$C6DB` | 0 | not read |
+| `$16` | `$BE9B` | 0 | `$1296 = $28` |
+| `$17` | `$B9A9` | 0 | `$1672 = 0`, `$1614,Y = 0`, `$BA7A` |
+| `$18` | `$B91E` | 0 | `$CC20` |
+| `$19` | `$B427` | 0 | branches on `$1615,Y` |
+| `$1A` | `$A151` | 0 | restarts at `$A0D7` |
+| `$1B` | `$B385` | 2 | pushes a job: 16-bit index, `INC $129B`, `$9FF7`, `$CCDE` |
+| `$1C` | `$B86A` | 3 loop | script call loop, reads further bytes with `$A3C6` |
+| `$1D` | `$B726` | 0 | decimal print through `$B7F0` |
+| `$1E` | `$AF5A` | 1 | starts bank-`$1D` event script `byte` (`$DD7C` reads `$1D:8000+X`) |
+| `$1F` | `$AF7B` | 2 | `$13:byte1 = byte2` (literal store into page `$13`) |
+| `$20` | `$B059` | 2 loop | reads bytes until one is `>= 8`, then until `>= $0A` |
+| `$21` | `$AFD4` | 1 | clamps `$160F,Y` against the operand |
+| `$22` | `$AF8D` | 1 | `$1607,Y += byte + $121A` |
+| `$23` | `$AF9A` | 0 | `$1608,Y -= 1`, `$160F,Y -= 1` |
+| `$24` | `$AFAC` | 0 | `$1608,Y += 1`, `$160F,Y += 1` |
+| `$25` | `$AFBE` | 0 | `$1607,Y -= 1` |
+| `$26` | `$AFC9` | 0 | `$1607,Y += 1` |
+| `$27` | `$ADE1` | 0 | redraw through `$801E`, `$C708`, `$CA0B` |
+| `$28` | `$A65F` | 2 | map-unlock bit test, both operands |
+| `$29` | `$A69B` | 2 | map-unlock bit write (`$C7BD`) |
+| `$2A` | `$A6AA` | 1 | increment a map-unlock bit |
+| `$2B` | `$A6C4` | 1 | decrement a map-unlock bit |
+| `$2C` | `$A6DC` | 1 | `$CCDE`, then `$C7F2` |
+| `$2D` | `$ADC8` | 1 | `$CC97`, then `$C7E9` |
+| `$2E` | `$C5AF` | 0 | `$12E8 = 1` |
+| `$2F` | `$C5A0` | 1 | `$12E9 = 1`, stops if the operand is `$3F` |
+| `$30` | `$C58B` | 1 | `$1294 = byte & $0F`, `$1293 = byte >> 4` |
+| `$31` | `$C578` | 1 | `$BEDC`, then `$129x` from `byte & $0F`, `$12F3 = 1` |
+| `$32` | `$B6AD` | 0 | `$B773`, `$1E = 0`, `$CC46` |
+| `$33` | `$B6C5` | 0 | `$B773`, `$1E = 0`, `$B6D1` |
+| `$34` | `$B938` | 0 | `$B925`, then `$B947` on `$1614,Y` |
+| `$35` | `$B9D1` | 0 | draw, then `$BA7A` |
+| `$36` | `$B9DB` | 0 | stores `$1614,Y` through the `$12ED` pointer |
+| `$37` | `$B9E6` | 0 | decrements `$12ED`, `$1672 = byte`, `$1614,Y = byte` |
+| `$38` | `$BA36` | 1 | `$1614,Y = byte`, `$1672 = byte` |
+| `$39` | `$B9F4` | 0 | `$12EF ^= 1` |
+| `$3A` | `$A606` | 2 | map-unlock bit test, `AND` |
+| `$3B` | `$A632` | 2 | map-unlock bit test, `ORA` |
+| `$3C` | `$B990` | 0 | `$1672 = 0`, `$1614,Y = 0`, `$1685 = 1` |
+| `$3D` | `$B8B7` | 2 | map-unlock test plus a computed range |
+| `$3E` | `$ADD7` | 0 | `$1290 ^= $FF` |
+| `$3F` | `$A223` | 0 | `$167F = 1`: stop after this command |
+| `$40` | `$A227` | 1 + sub | sub-dispatch, see 5.24.5 |
+| `$41` | `$B007` | 2 | `$A498`, `$A59A`, then `$161A/$161B` arithmetic |
+| `$42` | `$A9C4` | 1 | `$12F2 = byte` |
+| `$43` | `$A68C` | 0 | `$1686 ^= $0F`, `$DD5B` |
+| `$44` | `$AE0F` | 0 | `$C708`, `$CA0B`, `$9FC1`, draw |
+| `$45` | `$B203` | 0 | position math on `$1607/$1608`, then `$B279` |
+| `$46` | `$C5E0` | 0 | reads `$1122`, `$DCF1`, `$800C` |
+| `$47` | `$AF68` | 3 | `$23 = b1`, `$22 = b2`, `b3 -> STA ($22)`: literal store through a pointer |
+| `$48` | `$AE03` | 0 | `$801E`, `$94D6` |
+| `$49` | `$B2FB` | 2 | compares a 16-bit operand against `$121F/$1220` |
+| `$4A` | `$B2BA` | 3 | walks a table at `$7E:xx`, writing through `$1C` |
+| `$4B` | `$B2A5` | 0 | compares `$119D` against `$12F2` |
+
+`$1A` and `$3F` are the two control opcodes: `$1A` restarts the job, `$3F` asks the machine
+to stop. Because `$A443` only sets the flag when the opcode is exactly `$3F`, `$2F` reuses it
+as a conditional stop when its operand is `$3F`.
+
+#### 5.24.4 Opcodes `$04-$0F`: the entry command
+
+`$A172` splits on the opcode: below `$04` goes to `$A190`, `$04-$0F` are the entry command.
+
+```text
+A176  8D F1 15   STA $15F1      ; kind = opcode
+A179  20 6B A1   JSR $A16B      ; packed map and entry index
+A17C  8D F0 15   STA $15F0
+A184  22 05 80 01 JSL $01:8005  ; -> BRL $01:BEAC
+```
+
+`$01:BEAC` sets `D = $1800`, copies DP `$0C` (`$180C`) to `$2E`, and dispatches on
+`$15F0 & $0F` - the destination map - through the 16-word table at `$01:BE8C`:
+
+| Map | Handler | Map | Handler |
+|---|---|---|---|
+| 0-3 | `$C0C4` | 9, 10, 12 | `$C0FF` |
+| 4 | `$BEF7` | 11 | `$C0AA` |
+| 5-8 | `$BAD6` | 13 | `$BECC` |
+| | | 14 | `$C11A` |
+| | | 15 | `$BEFC` |
+
+The handler runs, then the shared tail at `$BEC9` clears `$15F2`, reloads A from `$15F0` and
+`JSL`s `$00:982D` (slot 15, `$E612`). So a two-byte command enters any map by its label entry.
+
+The kind in `$15F1` is write-only in the JP image. It is stored at `$A176`, `$E82C` and
+`$E863`, and a scan of every `F1 15` pair finds no reader; the single `77` hit at `$00:F846`
+is `ADC [$F1],Y` in data. The per-map handler decides what the entry looks like, and the kind
+is left for the record.
+
+#### 5.24.5 The `$40` sub-table
+
+`$A227` consumes one byte, doubles it, and jumps through `$A238`, which holds 122 words. The
+sub-opcodes are not numbered in the source and only one is read here:
+
+| `$40 nn` | Handler | Effect |
+|---|---|---|
+| `$17` | `$C82F` | `JSR $A16B`, then `JSR $E5D5`: unconditional map change |
+
+The handler is `$C82F`, not `$C830`; `$C830` is the `JSR $A16B` itself:
+
+```text
+C82F  FA        PLX
+C830  20 6B A1  JSR $A16B   ; map
+C833  DA        PHX
+C834  5A        PHY
+C835  20 D5 E5  JSR $E5D5   ; MapScreen_Load
+C838  7A        PLY
+C839  FA        PLX
+C83A  4C D2 A0  JMP $A0D2
+```
+
+`$E5D5` masks the operand with `#$0F` and never writes `$36`, so `$40 $17` is a map change
+with no label resolution. It cannot select a town.
+
+#### 5.24.6 Fixture: `$1A:8000` is not a script
+
+The first entry of the `$1C:A620` table is offset `$0000`, limit `$0025`, which resolves to
+`$1A:8000-$1A:8024`. Walking it with the table above fails on the first command: the byte at
+`$8000` is `$11`, which consumes nothing, and `$8001` is `$40`, whose sub-opcode `$73` leads to
+the third byte `$E7`, which is outside every branch. The region also carries `$3F`-prefixed
+kanji pairs (`3F 14 3F 5A`), which matches the text encoding rather than a command stream. Of
+the 73 entries in that table, four walk to their limit under this command set and 69 do not, so
+the table is not a homogeneous script pool. Do not use `$1A:8000` as a decoder fixture; a live
+stream read from `$7E:129C` in a field state is the reliable sample.
+
+#### 5.24.7 Debug-menu implications
+
+The two mechanisms are distinct and a debug menu needs both:
+
+- A safe warp is the entry command: set `$15F1 = kind`, `$15F0 = map | index << 4`, then
+  `JSL $01:8005`, or call `$E612` directly with the packed byte. This runs the map's own
+  handler and the label resolution, so the destination is a real entrance.
+- A bare map change is `$40 $17 nn` or `$E5D5(nn)`, which reloads tiles, palette and labels
+  but leaves `$36` alone. This is the cutscene teleport, not a visit.
+- Writing `$1681` alone changes nothing visible. That is the viewer's behaviour, reproduced.
+
+Because the destination is a label index rather than a coordinate, a warp table cannot list
+arrival coordinates from the record. The coordinates come from the map's own entry handler and
+the map-cell path, which is still the open mapping-debt item.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition
