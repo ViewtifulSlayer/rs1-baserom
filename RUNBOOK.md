@@ -2970,9 +2970,11 @@ named safe towns are `$37`. `$10A2=$7F` and `$10A3=$1F` match their seven and fi
 valid destination, not missing region bits. Doradol is `$10A0` bit `$40` (country 6, map 9 block 2,
 script 6). Its overlay writes `$10BC = var $13:01` at the shared exit `$BD60`, after the table
 arithmetic at `$BD31-$BD4A`; the `$D719` call at the start is a two-instruction segment that copies
-`$13:00` (pageSel) to `$10BC` and returns. The only `$10BC` references in the ROM are five script
-store instructions (the `A0 BC 10` store-address form), with no CPU load, indirect jump, immediate
-pointer or DMA setup. `$10BC` is write-only, so it cannot select the destination.
+`$13:00` (pageSel) to `$10BC` and returns. `$10BC` has no reader anywhere in either image. Its only
+occurrences are five script store operands (`A0 BC 10 CC` at `$1D:BD60`, `$C085`, `$C1BC`, `$D719`
+and `$D7C1`); a scan of every 16-bit absolute, long, direct-page and indexed load and store form
+finds no other `BC 10` pair, and there is no indirect jump, immediate pointer or DMA setup aimed at
+the byte. `$10BC` is write-only, so it cannot select the destination.
 
 The record parameter is not `pageSel`. The script-variable dump names `$13:00` as the
 engine-published page selector and leaves `$13:01` as the read-only per-overlay parameter (the
@@ -2990,12 +2992,71 @@ store forms; the cell publisher at `$00:AE50-$AF56` writes only `$1300` and `$13
 boot clear at `$00:8191` is the only other writer), and both read zero in the live field state
 (`$13:00=2`, `$13:01=0`, `$13:0E=$13:10=$13:80=0`). The two pointers therefore coincide, so the
 copy writes a byte back onto itself and the table resolves no entry for any page, `$80` included.
-Doradol's page is inert, not missing, and `$80` cannot select a destination or an empty map; the
-open question is the map-9 block-2 cell record itself. Kant Isle is `$10A7` bit `$10` and dispatches
+Doradol's page is inert, not missing, and `$80` cannot select a destination or an empty map; what
+the record itself says is in the next block. Kant Isle is `$10A7` bit `$10` and dispatches
 to script 7, whose whole body is `$2100 = $13:07` (INIDISP) and a terminator: a literal screen-off,
 not a map load. Iron Rock is `$10A6` bit `$20` and dispatches to script 2 with parameter `$77`; it
-has no destination at all. Clearing the bit is the correct fix for Kant Isle and Iron Rock; Doradol
-needs its cell record resolved before its bit can be cleared or its record corrected.
+has no destination at all either. Clearing the bit is therefore the correct fix for all three; what
+a record would need instead is kind `$0D`, whose low nibble is the destination map screen.
+
+**The map-9 block-2 record.** Map 9's chain starts at the pointer word `$19:8052` (`$817A` in bank
+`$19`). Block 2 is the third of seven 16-byte records, and the chain ends with the `$FF` terminator
+at `$19:81EA`. The JP record is
+`06 04 03 03 26 B3 26 B9 B5 FF FF FF FF FF 80 06`:
+
+| Offset | Value | Role |
+|---|---|---|
+| `+$00` | `06` | string type / country id, passed to `$00:C7A4`; `X = 3` selects `$10A0` |
+| `+$01` | `04` | condition mask, ANDed with the returned nibble on the map-text path at `$00:ECE2`; `04` is the high-nibble form of bit `$40` (Doradol), because `$C7A4` shifts an even id's nibble down four places |
+| `+$02` | `03` | label tile column |
+| `+$03` | `03` | label tile row |
+| `+$04..+$0D` | `26 B3 26 B9 B5 FF...` | 10-byte tile string, ドラドール, `$FF`-padded |
+| `+$0E` | `80` | global parameter; the only field that could name a map |
+| `+$0F` | `06` | global kind, which is also the script-table index |
+
+The EN image holds the same record at the same offset with tile pair `04 04` and the ASCII string
+`DORADOL` (`06 04 04 04 83 8E 91 80 83 8E 8B FF FF FF 80 06`), so the layout and both globals are
+shared. `$00:ECC5` queues the word to `$7F:2B50`; only kind `$0D` reads the parameter as a
+destination (`$1681 = param & $0F`, `$36 = param >> 4` at `$00:E7F7`), which is how the eight
+reciprocal records link maps. Kind `$06` forwards the pair to the script as its argument, and the
+title path sets `$1681` from the caller's packed byte itself (`AND #$0F / STA $1681` at `$E613`)
+before the record is consulted. Under the kind-`$0D` rule `$80` would read "map 0, resume 8", but
+the kind is `$06`, so that reading never happens: this record names no destination, and the
+parameter dies in the write-only `$10BC`.
+
+The neighbouring blocks make the pairing explicit. Block 3 is country 6 mask `$08` (Copper Pass,
+area bit `$80`, same parameter `$9A` and kind in both images), and blocks 4-6 are the three
+country-7 records (`$01` Tarmitta, `$02` Assassins' Guild, `$04` Lake Malar). The `$04` at block 2
+is therefore this byte's `$40` bit in nibble form, not country 7's `$04`, which is why the sweep
+matched it against Doradol.
+
+**External evidence.** Japanese material calls these the four hidden locations and agrees with the
+negative result. Tiger's Nest, 地図と地名 (`https://alice4.ie-t.net/50.htm`), names ドラドール,
+コパー峠, アイアンロック and カント島 as the 裏4地点, states that Copper Pass has a dedicated map
+while the other three are "places that exist only as a name" (地名だけの場所), and gives `-` for
+all four in the place-name acquisition list. GAME改造倉庫's map-byte table
+(`http://karen.saiin.net/~g-kaizou/c_rs1_map.php`) assigns `$7E10A0` bit `$40` to ドラドール, bit
+`$80` to コパー峠 and the low nibble's `$08` to 無し？ (none?), and its all-maps PAR uses
+`7E10A0B7`, which keeps Copper Pass' `$80` but omits the empty `$08` and Doradol's `$40`; the note
+on that code reads アイアンロックとかドラドールは危険地域なので省いています, that is, Iron Rock and
+Doradol are hazardous areas and were left out. A save editor
+(`https://xn--u9jwf7a5etc9a4jo25y5exc.com/misemono/how_rsg1a.html`) warns that Iron Rock and Doradol
+bug out from entering the town alone (町に入るだけでバグる) and leaves both unchecked even under
+select-all. The romancing @Wiki analysis page (`https://w.atwiki.jp/romancing/pages/102.html`) uses
+the same map numbering (map 9 = クジャラート) and warns that forcing a map with code `0D` and then
+entering the place that is still selected makes the screen very messy
+(そのまま選択状態になっている場所に入るとひどく画面が乱れる), which is the selection-state mismatch
+this section traces to `$1681` and the page table. None of these pages has the record anatomy, so
+they corroborate the result without duplicating it.
+
+**The Iron Rock contrast.** Iron Rock is the one hidden location reported to do something: entering
+it from the map starts Barbara's ending, and the current RTA route uses that to clear the game
+without fighting Saruin (`https://note.com/rajang678/n/n72e14d3cd250`,
+`https://clutchon.x0.to/brandnew_rs1`). Tiger's Nest still lists it as a name-only place, and its
+record has kind `$02` with parameter `$77` and no destination, so neither description is complete on
+its own. Since neither record has a destination, the difference cannot be in the destination field:
+it has to be the script body or the caller's packed byte. That also bounds Doradol's black screen,
+which comes from the same path with nothing left to run.
 
 **Live area-bit check.** The JP Kjaraht map state reads `$10A0 = 0x31` and draws exactly the three
 labels whose bits are set: Tarmitta (`0x01`), To Frontier (`0x10`) and Estamir (`0x20`); the five
@@ -3032,8 +3093,10 @@ Both maps now hold 117 entries: JP 32 confirmed / 81 observed / 4 reported; EN 2
 observed / 4 reported. The ten area bytes are confirmed by the sweep; the two-byte region word
 stays observed because only its readers and PAR values are proven. The block replaces the two
 unknown `condition_byte_109d` and `condition_byte_109f` rows with the region word and ten area rows.
-The Doradol page-table question is the third mapping-debt item, re-scoped to the map-9 block-2 cell
-record.
+The Doradol page-table question is the third mapping-debt item. The record is resolved at
+`$19:819A` and its parameter cannot select a map, so the debt is re-scoped to the runtime side of the
+same path: a working kind-`$06` settlement such as Tarmitta reaches a real map through the same
+script body and the same argument route, and a differential between it and Doradol is what remains.
 
 ## 6. Tier 2: Bugfix
 
