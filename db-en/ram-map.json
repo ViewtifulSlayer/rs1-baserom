@@ -1731,10 +1731,11 @@
       "transferOf": "db-jp/ram-map.json#area_condition_109f",
       "jpEvidenceStatus": "observed",
       "meaning": "EN transfer of the Frontier area-condition byte. High nibble, id 4: Jewel Beast $10, Cave $20, Dungeon $40, Village East $80. Low nibble, id 5: Village North $01, Weston $02, Vampire $04, New Road $08. $00:C7A4 returns the nibble for a record's country id and the label paths AND it with record +$01.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
         "EN Frontier state rs1-en-map-frontier-20261208.mss reads $7E:109F = 0x0A, the same Weston + New Road value as JP, and the 8:3 Cave strip is absent.",
-        "Transferred from the JP map for the reader sites and the remaining names."
+        "Transferred from the JP map for the reader sites and the remaining names.",
+        "Live single-bit sweep 2026-12-14: the WRAM stub wrote each of the eight bits into $7E:109F alone, called $00:ECC5 with $1681 set to the map that carries the country pair, and dumped the label entries it built at $7F:2B50. All eight bits drew exactly their record's tile pair and +$0E word."
       ]
     },
     {
@@ -1747,11 +1748,13 @@
       "transferOf": "db-jp/ram-map.json#area_condition_10a0",
       "jpEvidenceStatus": "observed",
       "meaning": "EN transfer of the Kjaraht area-condition byte. High nibble, id 6: To Frontier $10, Estamir South $20, Doradol $40, Copper Pass $80. Low nibble, id 7: Tarmitta $01, Assassins' Guild $02, Lake Malar $04, empty $08. Safe 0x3F (adds the empty bit); all seven 0xF7.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded.",
+        "Live single-bit sweep 2026-12-14: the WRAM stub wrote each of the eight bits into $7E:10A0 alone, called $00:ECC5 with $1681 set to the map that carries the country pair, and dumped the label entries it built at $7F:2B50. Seven of eight bits drew their record; the low-nibble 0x08 bit drew nothing, so the 'empty' slot is an absent record rather than a blank-named one."
       ],
       "notes": [
+        "Doradol is the 0x40 bit. Its page is inert, not missing: pageSel $80 is the engine's sentinel page ($00:AEF4) and the $13:0E/$13:10 table bases are never published, so script 6 writes a byte onto itself (RUNBOOK 5.23, mapping debt doradol_page_entry).",
         "Doradol's $40 bit is the broken one; its script writes $10BC, which has no reader (RUNBOOK 5.23). The record parameter $80 is $13:01, not pageSel, and script 6 never reads it; the destination comes from the engine-published pageSel and the map-cell table."
       ]
     },
@@ -1765,9 +1768,10 @@
       "transferOf": "db-jp/ram-map.json#area_condition_10a1",
       "jpEvidenceStatus": "observed",
       "meaning": "EN transfer of the Knights Dominion area-condition byte. High nibble, id 8: Copper Pass $10, Mirsaburg $20, Monsters $40, Weiserheim $80. Low nibble, id 9: Constance $01, Eugenstadt $02, Theodore $04, To Valhalland $08. Safe 0xEF; all eight 0xFF.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded.",
+        "Live single-bit sweep 2026-12-14: the WRAM stub wrote each of the eight bits into $7E:10A1 alone, called $00:ECC5 with $1681 set to the map that carries the country pair, and dumped the label entries it built at $7F:2B50. All eight bits drew exactly their record's tile pair and +$0E word."
       ]
     },
     {
@@ -1780,9 +1784,10 @@
       "transferOf": "db-jp/ram-map.json#area_condition_10a2",
       "jpEvidenceStatus": "observed",
       "meaning": "EN transfer of the North Rosalia and Northpoint area-condition byte. High nibble, id 10: Northpoint $10, Kaklim Desert North $20, To Rosalia $40, unused $80. Low nibble, id 11: To Northpoint $01, Kaklim Desert South $02, Old Castle $04, Uro $08. All seven named maps 0x7F.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded.",
+        "Live single-bit sweep 2026-12-14: the WRAM stub wrote each of the eight bits into $7E:10A2 alone, called $00:ECC5 with $1681 set to the map that carries the country pair, and dumped the label entries it built at $7F:2B50. Seven of eight bits drew their record; 0x80 drew nothing (no country-10 mask 0x08)."
       ]
     },
     {
@@ -1795,9 +1800,10 @@
       "transferOf": "db-jp/ram-map.json#area_condition_10a3",
       "jpEvidenceStatus": "observed",
       "meaning": "EN transfer of the South Rosalia area-condition byte. High nibble, id 12: Steppes of Galessa North $10; $20-$80 unused. Low nibble, id 13: Steppes of Galessa South $01, Mt. Scurve $02, Crystal City $04, Crystal Lake $08. All five named maps 0x1F.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded.",
+        "Live single-bit sweep 2026-12-14: the WRAM stub wrote each of the eight bits into $7E:10A3 alone, called $00:ECC5 with $1681 set to the map that carries the country pair, and dumped the label entries it built at $7F:2B50. Five of eight bits drew their record; 0x20/0x40/0x80 drew nothing (no country-12 masks 02/04/08)."
       ]
     },
     {
@@ -1810,9 +1816,10 @@
       "transferOf": "db-jp/ram-map.json#area_condition_10a4",
       "jpEvidenceStatus": "observed",
       "meaning": "EN transfer of the East Bafal and South Rosalia area-condition byte. High nibble, id 14: Altours $10, Isthmus $20, Yeoville $40, Estamir North $80. Low nibble, id 15: Melvir $01, To Loban $02, Mazewood $04, Aurefont $08. All eight maps 0xFF.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded.",
+        "Live single-bit sweep 2026-12-14: the WRAM stub wrote each of the eight bits into $7E:10A4 alone, called $00:ECC5 with $1681 set to the map that carries the country pair, and dumped the label entries it built at $7F:2B50. All eight bits drew exactly their record's tile pair and +$0E word."
       ]
     },
     {
@@ -1825,9 +1832,10 @@
       "transferOf": "db-jp/ram-map.json#area_condition_10a5",
       "jpEvidenceStatus": "observed",
       "meaning": "EN transfer of the West Bafal area-condition byte. High nibble, id 16: Bayre Plateau East $10; $20-$80 unused. Low nibble, id 17: To Isthmus $01, To Melvir $02, Loban $04, Bayre Plateau West $08. All five named maps 0x1F.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded.",
+        "Live single-bit sweep 2026-12-14: the WRAM stub wrote each of the eight bits into $7E:10A5 alone, called $00:ECC5 with $1681 set to the map that carries the country pair, and dumped the label entries it built at $7F:2B50. Five of eight bits drew their record; 0x20/0x40/0x80 drew nothing (no country-16 masks 02/04/08)."
       ]
     },
     {
@@ -1840,9 +1848,10 @@
       "transferOf": "db-jp/ram-map.json#area_condition_10a6",
       "jpEvidenceStatus": "observed",
       "meaning": "EN transfer of the Coral Sea and West Bafal area-condition byte. High nibble, id 18: Bruelle $10, Iron Rock $20; $40-$80 unused. Low nibble, id 19: Walon Isle $01, Pirate Coast $02, Coral Sea $04, Mask Isle $08. Safe five 0x1F; 0x20 adds Iron Rock.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded.",
+        "Live single-bit sweep 2026-12-14: the WRAM stub wrote each of the eight bits into $7E:10A6 alone, called $00:ECC5 with $1681 set to the map that carries the country pair, and dumped the label entries it built at $7F:2B50. Six of eight bits drew their record; 0x40/0x80 drew nothing (no country-18 masks 04/08)."
       ],
       "notes": [
         "Iron Rock (0x20) is the broken bit: its dispatch has no destination (RUNBOOK 5.23)."
@@ -1858,9 +1867,10 @@
       "transferOf": "db-jp/ram-map.json#area_condition_10a7",
       "jpEvidenceStatus": "observed",
       "meaning": "EN transfer of the Walon Isle and Coral Sea area-condition byte. High nibble, id 20: Kant Isle $10, To Melvir $20, To Ligau Isle $40; $80 unused. Low nibble, id 21: Godongo $01, Jungle $02, Oapu $04, To Coral Sea $08. The file's 0x7F includes Kant Isle; six safe maps are 0x6F.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded.",
+        "Live single-bit sweep 2026-12-14: the WRAM stub wrote each of the eight bits into $7E:10A7 alone, called $00:ECC5 with $1681 set to the map that carries the country pair, and dumped the label entries it built at $7F:2B50. Seven of eight bits drew their record; 0x80 drew nothing (no country-20 mask 0x08)."
       ],
       "notes": [
         "Kant Isle (0x10) is the script-7 INIDISP stub; six safe maps are 0x6F."
@@ -1876,9 +1886,10 @@
       "transferOf": "db-jp/ram-map.json#area_condition_10a8",
       "jpEvidenceStatus": "observed",
       "meaning": "EN transfer of the Ligau Isle area-condition byte. High nibble, id 22: To Coral Sea $10, Jelton $20, Mt. Tomae $40, Plains $80. Low nibble, id 23: $01-$08 empty slots. The four real maps are 0xF0.",
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "Transferred from the JP map; no EN-specific read of this byte has been recorded."
+        "Transferred from the JP map; no EN-specific read of this byte has been recorded.",
+        "Live single-bit sweep 2026-12-14: the WRAM stub wrote each of the eight bits into $7E:10A8 alone, called $00:ECC5 with $1681 set to the map that carries the country pair, and dumped the label entries it built at $7F:2B50. The four high-nibble bits drew their record; all four low-nibble bits drew nothing (no country-23 records), matching the four (Empty) rows in references/rs1-map-tables.md."
       ]
     },
     {
@@ -2247,8 +2258,8 @@
     },
     {
       "id": "doradol_page_entry",
-      "question": "Why does Doradol's map cell publish a zero script-6 page table when the other script-6 towns resolve a destination?",
-      "evidence": "Inherited from the JP map. The record parameter $80 is $13:01, not pageSel; script 6 copies $13:01 to $10BC and never reads it. In the JP field state $13:0E/$13:10/$13:80 are zero, so the page arithmetic resolves no entry; the map-cell data for map 9 block 2 is the remaining question."
+      "question": "What map-9 block-2 cell record does Doradol load, now that script 6's page arithmetic is proven inert?",
+      "evidence": "$80 is the engine's sentinel page, not a Doradol value: $00:AEF4 does `LDA $161B,Y / CMP #$10 / BNE / LDA #$80 / STA $1300`, so any cell whose $161B byte is $10 publishes pageSel=$80, and the castle-prologue state reads the same $80. Script 6 copies one byte from `range*pageSel + $13:10` to `range*pageSel + $13:0E`; both offsets are read-only in all 13 streams (4 and 12 operands) and no instruction in the ROM stores to $130E or $1310 (whole-ROM scan of the absolute store forms; the map-cell publisher at $00:AE50-$AF56 writes only $1300 and $1373-$1376, and the boot clear at $00:8191 is the only other writer). Both read 0 in the live field state ($13:00=2, $13:01=0, $13:0E=$13:10=$13:80=0), so the two pointers coincide and the copy is a byte written back onto itself: the page table resolves no entry for any page, not just for $80. The open question is the map-9 block-2 cell record itself, not the page arithmetic or the $80 parameter."
     }
   ]
 }

@@ -2977,30 +2977,63 @@ pointer or DMA setup. `$10BC` is write-only, so it cannot select the destination
 The record parameter is not `pageSel`. The script-variable dump names `$13:00` as the
 engine-published page selector and leaves `$13:01` as the read-only per-overlay parameter (the
 only unnamed read-only byte with 114 reads across nine overlays); script 6 copies `$13:01` to
-`$10BC` once and never reads it. Doradol's `$80` is therefore `$13:01`, not a page-table index. The
-destination is selected by `pageSel` and the `$13:0E/$13:10` table. In the JP Crystal City field
-state `$13:00 = 2`, `$13:01 = 0`, and `$13:0E/$13:10/$13:80` are all zero, so the page arithmetic
-resolves no entry; the remaining Doradol question is the map-cell data for map 9 block 2, not the
-parameter byte. Kant Isle is `$10A7` bit `$10` and dispatches to script 7, whose whole body is
-`$2100 = $13:07` (INIDISP) and a terminator: a literal screen-off, not a map load. Iron Rock is
-`$10A6` bit `$20` and dispatches to script 2 with parameter `$77`; it has no destination at all.
-Clearing the bit is the correct fix for Kant Isle and Iron Rock; Doradol needs the map-cell data
-resolved before its bit can be cleared or its record corrected.
+`$10BC` once and never reads it. Page `$80` is not a Doradol value either: `$00:AEF4` does
+`LDA $161B,Y / CMP #$10 / BNE / LDA #$80 / STA $1300`, so any cell whose `$161B` byte is `$10`
+publishes pageSel `$80`, and the castle-prologue state reads the same `$80`.
+
+**The page table is inert.** Script 6's body copies one byte from `range*pageSel + $13:10` to
+`range*pageSel + $13:0E` (`$BD31-$BD4A`): `copyDest` and `workPtr` are built from the same
+multiplier, and the `$01` store at `$BD4A` writes the byte read at `$BD3B` back through `workPtr`.
+Neither offset is ever published. Both are read-only in all thirteen streams (four and twelve
+operands), no instruction in the ROM stores to `$130E` or `$1310` (whole-ROM scan of the absolute
+store forms; the cell publisher at `$00:AE50-$AF56` writes only `$1300` and `$1373-$1376`, and the
+boot clear at `$00:8191` is the only other writer), and both read zero in the live field state
+(`$13:00=2`, `$13:01=0`, `$13:0E=$13:10=$13:80=0`). The two pointers therefore coincide, so the
+copy writes a byte back onto itself and the table resolves no entry for any page, `$80` included.
+Doradol's page is inert, not missing, and `$80` cannot select a destination or an empty map; the
+open question is the map-9 block-2 cell record itself. Kant Isle is `$10A7` bit `$10` and dispatches
+to script 7, whose whole body is `$2100 = $13:07` (INIDISP) and a terminator: a literal screen-off,
+not a map load. Iron Rock is `$10A6` bit `$20` and dispatches to script 2 with parameter `$77`; it
+has no destination at all. Clearing the bit is the correct fix for Kant Isle and Iron Rock; Doradol
+needs its cell record resolved before its bit can be cleared or its record corrected.
 
 **Live area-bit check.** The JP Kjaraht map state reads `$10A0 = 0x31` and draws exactly the three
 labels whose bits are set: Tarmitta (`0x01`), To Frontier (`0x10`) and Estamir (`0x20`); the five
 clear bits have no label. The JP Frontier state reads `$109F = 0x0A` and draws Westend (`0x02`,
 the source table's Weston) and New Road (`0x08`); the region label is a separate layer. Writing a
-single bit (`$109F = 0x02`) left the baked label strip unchanged because `ProcessMapText` runs at
-map open and the captured states do not poll input in this environment (the MCP input flag is
-false). The name-to-bit mapping is confirmed live in the set-bit direction and by the
-`$00:C7A4`/record-mask path; a full single-bit sweep still needs a map reopen or a forced
-`ProcessMapText` call.
+single bit alone does not change the baked label strip, because `ProcessMapText` runs at map open
+and the captured states do not poll input in this environment (the MCP input flag is false).
 
-Both maps now hold 117 entries: JP 22 confirmed / 91 observed / 4 reported; EN 18 confirmed / 95
-observed / 4 reported. The block replaces the two unknown `condition_byte_109d` and
-`condition_byte_109f` rows with the two-byte region word and ten area rows. The Doradol page-table
-question is the third mapping-debt item.
+**Single-bit sweep.** The label pass was forced instead of waiting for a map reopen. A WRAM stub
+writes one bit into the area byte, sets `$1681` to the map that carries the country pair, calls
+`$00:ECC5`, and copies the entries it builds at `$7F:2B50` to `$7E:4000` (73 bytes per case: the
+byte at `DP $34` and nine 8-byte entries). All eighty cases (ten bytes x eight bits) ran in six
+frames. Sixty-five bits drew a label and every one matched the expected record's tile pair and
+`+$0E` word; the other fifteen drew nothing because the map's record list has no record with that
+country id and mask. The empty slots are absent records, not blank names:
+
+| Byte | Bits that drew nothing | Reason |
+|---|---|---|
+| `$109F` | none | all eight named towns |
+| `$10A0` | low `08` | no country-7 mask `08`; the reference file's (Empty) row |
+| `$10A1` | none | all eight named towns |
+| `$10A2` | high `80` | no country-10 mask `08` |
+| `$10A3` | high `20`-`80` | no country-12 masks `02`/`04`/`08` |
+| `$10A4` | none | all eight named towns |
+| `$10A5` | high `20`-`80` | no country-16 masks `02`/`04`/`08` |
+| `$10A6` | high `40`-`80` | no country-18 masks `04`/`08` |
+| `$10A7` | high `80` | no country-20 mask `08` |
+| `$10A8` | low `01`-`08` | no country-23 records; the four (Empty) rows and the `F0` mask |
+
+The sweep also shows that every named bit is the record mask the reference file assigns to it, in
+both nibbles, and that the set-bit direction of the earlier live check was not a coincidence.
+
+Both maps now hold 117 entries: JP 32 confirmed / 81 observed / 4 reported; EN 28 confirmed / 85
+observed / 4 reported. The ten area bytes are confirmed by the sweep; the two-byte region word
+stays observed because only its readers and PAR values are proven. The block replaces the two
+unknown `condition_byte_109d` and `condition_byte_109f` rows with the region word and ten area rows.
+The Doradol page-table question is the third mapping-debt item, re-scoped to the map-9 block-2 cell
+record.
 
 ## 6. Tier 2: Bugfix
 
