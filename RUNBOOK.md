@@ -3030,11 +3030,42 @@ country-7 records (`$01` Tarmitta, `$02` Assassins' Guild, `$04` Lake Malar). Th
 is therefore this byte's `$40` bit in nibble form, not country 7's `$04`, which is why the sweep
 matched it against Doradol.
 
+**The record class in numbers.** Parsing all 65 town-block records (the 16 pointers at `0xC8040`,
+16-byte stride, `$FF` terminator) puts the kind byte in a narrow range: kind `$00` 1, `$01` 4,
+`$02` 6, `$03` 6, `$05` 9, `$06` 13, `$07` 10, `$0C` 8, `$0D` 8, with `$04` and `$08-$0B` unused.
+The thirteen kind-`$06` records, the class Doradol belongs to, are all settlements or waypoints:
+
+| Record | Name | `+$0E` |
+|---|---|---|
+| 9:2 | Doradol | `80` |
+| 9:3 | Copper Pass | `9A` |
+| 9:4 | Tarmitta | `74` |
+| 11:0 | Copper Pass (Knights' side) | `9B` |
+| 13:1 | Kaklim Desert | `C0` |
+| 14:1 | Kaklim Desert | `BD` |
+| 14:3 | Uro | `C2` |
+| 14:4 | Steppes of Galessa | `9D` |
+| 15:0 | Steppes of Galessa | `9C` |
+| 15:3 | Crystal Lake | `2C` |
+| 15:4 | Altours | `30` |
+| 15:6 | Yeoville | `35` |
+| 15:7 | Estamir | `44` |
+
+Two consequences. First, `$80` is not a null marker: it is also the parameter of Frontier's Vampire
+record (8:6, kind `$01`), so no field in the record marks a missing page, and Doradol's value is an
+ordinary member of a range that runs from `$2C` to `$C2`. Second, the class is functional: every
+other kind-`$06` record is a place the game loads, so the inert copy in the overlay script cannot be
+what loads a settlement in normal play - it is a refresh the engine does not depend on - and
+Doradol's missing piece is its own content, not the record shape or its kind. The paired halves
+carry near values (`9A`/`9B` for Copper Pass, `9C`/`9D` for the Steppes, `BD`/`C0` for Kaklim),
+which reads as hand-assigned location ids rather than a table offset.
+
 **Where the packed byte comes from.** `$E612` is reached only from the slot-15 thunk
 (`$00:93F6`), and `$E5D5` from two sites: the slot-16 stub at `$00:940C` and `$00:C835` directly.
 Both thunks are entered only through bank 0's dispatch table at `$9800` (slots 15 and 16, the stubs
-at `$982D` and `$9830`), so the byte is a call argument, not a record field. `$E612` splits it: `AND #$0F / STA $1681` at `$E613` takes the map, and
-`LSR` four times, `AND #$0F`, `STA $36` at `$E61F` takes the entry index. `$E7F7` then uses `$36` as
+at `$982D` and `$9830`), so the byte is a call argument, not a record field. `$E612` splits it:
+`AND #$0F / STA $1681` at `$E613` takes the map, and `LSR` four times, `AND #$0F`, `STA $36` at
+`$E61F` takes the entry index. `$E7F7` then uses `$36` as
 an index: `LDA $36 / REP #$20 / AND #$FF / ASL` three times gives `X = 8 * index`, and it reads
 `$7F:2B53,X` for the kind and `$7F:2B52,X` for the parameter, which places the 8-byte entries at
 `$7F:2B51` (entry `+$01` = record `+$0E`, entry `+$02` = record `+$0F`). So the caller supplies the
