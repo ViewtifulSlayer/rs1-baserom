@@ -3347,12 +3347,137 @@ is left for the record.
 
 #### 5.24.5 The `$40` sub-table
 
-`$A227` consumes one byte, doubles it, and jumps through `$A238`, which holds 122 words. The
-sub-opcodes are not numbered in the source and only one is read here:
+`$A227` consumes one byte, doubles it, and jumps through `$A238`, which holds 122 words. There
+are 109 distinct handlers; `$08-$0F`, `$20`, `$53` and `$5A` share the bare `PLX; JMP $A0D2`
+no-op at `$A223`, and `$21`/`$22` share `$A9CD`. Every handler is listed below. The `Ops`
+column is the operand bytes fetched with `$A16B`; a handler that reads more through `$A3C6` or
+loops is marked. `Y` throughout is the job byte offset times eight, so `$1600,Y` is the
+current object's record.
 
-| `$40 nn` | Handler | Effect |
-|---|---|---|
-| `$17` | `$C82F` | `JSR $A16B`, then `JSR $E5D5`: unconditional map change |
+| Sub | Handler | Ops | Effect |
+|---|---|---|---|
+| `$00` `$02` | `$CB7B` | 0 | opens a text context: `$12DE = $3E`, `$126C/$126D = $1D:10`, `$126C -> $161A,Y` |
+| `$01` `$03` | `$CB5F` | 0 | same family at offset `$53`, `$12DE = $08` |
+| `$04` | `$CB48` | 0 | `$12DF = $B925($1614,Y)`, `$BDBD`, then `$1613,Y ^= $80` |
+| `$05` | `$C91D` | 0 | if `$120F = 0`: `$C95C`, `$94D6`, `$94F5`, `$CA0B`, `$DD5B`, `$2100 = $0F`, `$12E4 = 0` (fade in) |
+| `$06` | `$C915` | 0 | `$128F = $FF` |
+| `$07` | `$C8BB` | 4 | four `$166E-$1671` stores from the operands, then `$9DAB` |
+| `$08-$0F` `$20` | `$A223` | 0 | no-op |
+| `$10` | `$CE57` | 0 | `$127A = $CCDE($12F2)`, `$163E = $7A`, `$166C = 1` |
+| `$11` | `$C89D` | 1 | `JSR $8012` (bank-0 slot 6) with the byte |
+| `$12` | `$C8AB` | 1 | same call, result to `$12F7` |
+| `$13` | `$D579` | 0 | `$16B7 = $C0`, `$127A`, `$12F9 = 0`, `$166C = 1`, `$163E` from `$126C/$126D` |
+| `$14` | `$C8E3` | 3 | `$166C = 2`, `$1605/$1606,Y = $1F`, `$1613,Y = 0`, `$1607,Y = 1` |
+| `$15` | `$C8DC` | 0 | `$166C = 0` |
+| `$16` | `$C86D` | 1 | `$163E = $CCDE($12F2)`, `$1C += $26`, `$5185` |
+| `$17` | `$C82F` | 1 | `JSR $A16B`, then `JSR $E5D5`: unconditional map change |
+| `$18` | `$C83D` | 0 | screen off, `$2100 = $80`, `$4200 = 0`, `$CA20`, `$801E`, `$EE13`, screen on |
+| `$19` | `$B44F` | 1 | searches the 16-bit table at `$0045` for the operand, counting in `$1222` |
+| `$1A` | `$B9BB` | 0 | `$19 = 0`, draw, `$1672 = 0`, `$1614,Y = 0`, `$BA7A` |
+| `$1B` | `$B59B` | 0 | branches on `$1615,Y` (`$FE`, `0`, `1`, `2`, `3`) |
+| `$1C` | `$B594` | 0 | `JSR $B613` |
+| `$1D` | `$B54E` | 1 | `$1682/$1683 = 0`, `$1684 ^= 2`, then `$B5DA` |
+| `$1E` | `$B4DC` | 2 | `$38/$39` from the operands, `$3A = 0`, `$C7F2` |
+| `$1F` | `$AD66` | 1 | `$69 = $1213/$1214 + $45 + byte`, reads `($69)` |
+| `$21` `$22` | `$A9CD` | 1 | `$69 = $45 + $1C + byte`, then `$A948` |
+| `$23` | `$AB31` | 0 | `$129A = $1607,Y`, `$38 = $CCDE($12F2)`, `$C7F2` |
+| `$24` | `$AD3A` | 0 | `$1C += $0E`, `$1E = 0`, `$B6D1`, conditional `$A443` |
+| `$25` | `$C566` | 2 | packs a nibble: `$12F2 = (($12F2 & $0F) | b1 << 4)`, or the low form, then `$12F3 = 1` |
+| `$26` | `$C227` | 0 | `$12F4 = 1`, `$C235`, `$C038` |
+| `$27` | `$BFD8` | 0 | reads `$7F:2B50 + $1614,Y` and sets bit 15 of `$1687,X` |
+| `$28` | `$C0D2` | 0 | copies `$1687` bytes down, `$C0F2` loop |
+| `$29` | `$B3CD` | 0 | branches on `$1615,Y` |
+| `$2A` | `$C0B0` | 0 | copies `$1687-$168C` (six character positions) into `$1000-$1005` |
+| `$2B` | `$C0C7` | 0 | `$12F4 = 1`, `$BF36` |
+| `$2C` | `$A70D` | 0 | copies `$FF` over `$7F:54xx`, `$7F:2B50 -> $7F:5400` |
+| `$2D` | `$A725` | 0 | the reverse copy, `$7F:5400 -> $7F:2B50` |
+| `$2E` | `$B412` | 0 | branches on `$12F7` bit 7 |
+| `$2F` | `$B817` | 2 | decimal print: repeated `$B7D8` with `$1F = 10000/1000/100/10`, writes `$12CE` |
+| `$30` | `$D1A8` | 0 | saves `$7A`, `PHD`/`PHB`, `JSL $02:8040`, `$16B7 = $80`, clears `$1255-$1258` |
+| `$31` | `$AA5B` | 2 | `$AA C2`, `$DD5B`, then polls `$8009` and `$800C` for a key |
+| `$32` | `$A9FE` | 2 | the same poll with the result left in `$1255` |
+| `$33` | `$C549` | 4 | `$48`, `$68EB`, `$16DC = 0`, `$953D`, `$BEDC` |
+| `$34` | `$C245` | 2 | HDMA setup through `$2121/$2122`, five transfers |
+| `$35` | `$C941` | 0 | wait loop on `$120F`, then `$C95C`, `$94D6`, `$CA0B`, `$0F -> $2100` |
+| `$36` | `$AB8F` | 1 | `$38 = $EFC0 + byte * 8`, `$3A = $1C`, `$C7F2` |
+| `$37` | `$AB52` | 1 | `$1C += $12`, reads a nibble from `($1C)`, adds `$12` |
+| `$38` | `$AB6D` | 1 | `$1C += $12`, reads the high nibble, adds `$08` |
+| `$39` | `$ABB4` | 0 | `$1C += $0B`, picks `$40` or `$48` from `($1C)` |
+| `$3A` | `$ABE7` | 0 | `$1C += $0B`, picks `$50` or `$58` |
+| `$3B` | `$AC1A` | 0 | `$1C += $0A`, `($1C) * 8 + $60` |
+| `$3C` | `$AD0B` | 0 | branches on `$1615,Y`, `$1C += $0B`, `$DCC0` |
+| `$3D` | `$AC4D` | 0 | `$1C += $12`, `$1614,Y & $0F` |
+| `$3E` | `$AC7A` | 0 | `$1C += $12`, `$1614,Y << 4` |
+| `$3F` | `$ACA8` | 0 | `$1C += $0B`, `$1614,Y >> 3 & $40` |
+| `$40` | `$ACE1` | 0 | `$1C += $0B`, `($1C) >> 4 & $04` |
+| `$41` | `$C292` | 0 | `$120F = 0` |
+| `$42` | `$B4BC` | 1 | `$38 = $13:0000 + byte * 2`, `$3A = $1C`, `$C7E9` |
+| `$43` | `$B542` | 0 | `$1684 ^= 1`: flips the ROM/WRAM pointer source |
+| `$44` | `$C500` | 0 | reads `$70:000B` and `$70:0008`, sets `$16DC` |
+| `$45` | `$C3F2` | 0 | loops `$17` times over `$C412` |
+| `$46` | `$C378` | 1 | `$CCDE($119D)`, `$1C = result`, if `>= $17` subtract and `$C412` |
+| `$47` | `$C2CB` | 1 | searches `$000A,X` for `$1C`, `$80`-based index |
+| `$48` | `$AEBE` | 0 | reads `$1D:D900 + $1619,Y * ?`, tests bit `$40` |
+| `$49` | `$AF3C` | 0 | if `$1684 & 4`: clears it, `$1614,Y -> $1375` |
+| `$4A` | `$AE26` | 0 | `$1C = ($1614 & 7) + 1`, reads `$41`, `$1F/$20` |
+| `$4B` | `$B861` | 3 | draw, then `$129B = 0`: returns execution to job 0 |
+| `$4C` | `$BFB1` | 0 | scans ten bytes at `$1C` for a `$3A`, then `$DD34` |
+| `$4D` | `$BFA7` | 1 | `$16B8 = byte` |
+| `$4E` | `$C680` | 1 | `$16BC = byte` |
+| `$4F` | `$C68B` | 0 | `$16BC = 0` |
+| `$50` | `$C283` | 0 | `$1C = $94:BA`, `$1D = $94:BB` |
+| `$51` | `$A87F` | 0 | `$1C = $53 + $1C`, loops on `($1C)` until `$FF` |
+| `$52` | `$A8AE` | 0 | `$A8DA`, `$1639 = $FF`, `$163C/$163D = $1C`, `$161C -> ...` |
+| `$53` | `$A223` | 0 | no-op |
+| `$54` | `$A86D` | 0 | `$1C = $161C`, `$1D = $161D`, writes `$FF` through `$1C/1D` |
+| `$55` | `$A767` | 0 | `$1300 = $12F2`, `$1C = $45 + $1C + $1614 * 2`, loop on `$FF` |
+| `$56` | `$A7F2` | 0 | as `$55` but from `$1614` absolute |
+| `$57` | `$C692` | 1 | `JSR $A334`, `$CCDA`, then `$DD5B` byte times |
+| `$58` | `$B77E` | 0 | `$129A = $1607,Y`, `$B773`, reads through `$1C` |
+| `$59` | `$B3A1` | 0 | if `$16BE != 0`: `$12F2`, `$1C`, tests bit `$40` of `($1C)+$0D` |
+| `$5A` | `$A223` | 0 | no-op |
+| `$5B` | `$BA4E` | 0 | `$B773`, `$1614,Y = ($1C)`, `$1672 = same` |
+| `$5C` | `$BA5D` | 0 | `$B773`, `($1C) = $1614,Y` |
+| `$5D` | `$BA69` | 0 | `$1700 = $11A2 + $84`, `$04:8004`: sound request |
+| `$5E` | `$D15B` | 0 | `$12F8 = 1`, `$166C = 1`, `$DA75`, `$12F8 = 0` |
+| `$5F` | `$A9B2` | 0 | `$16BF = $12F2` |
+| `$60` | `$A9BB` | 0 | `$12F2 = $16BF` |
+| `$61` | `$C6B9` | 0 | `$12E4 = 0`, `$801E`, `$94D6`, `$94F5` |
+| `$62` | `$C6B0` | 0 | `$2100 = 0`: screen off |
+| `$63` | `$BA43` | 1 | `$7E:A300 = byte` |
+| `$64` | `$B3E6` | 0 | `$1C += $0B`, tests bit `$20` of `($1C)` |
+| `$65` | `$B3FC` | 0 | `$1C += $0B`, tests bit `$10` of `($1C)` |
+| `$66` | `$AB0C` | 0 | `$129A = $1607,Y`, `$38 = $ED40 + $11A3 * 8`, `$3A = $1C`, `$C7F2` |
+| `$67` | `$AAF5` | 0 | `$1700 = $01`, `$1702 = $0F`, `$1703 = $4F`, `$04:8004` |
+| `$68` | `$B525` | 3 | `$38/$39` from two bytes, `$3A = 0`, `$129A = $1607,Y`, `$C7F9` |
+| `$69` | `$C2BD` | 2 | `$CCDE($12F2)`, `$1C` search in `$000A` |
+| `$6A` | `$C299` | 0 | clears `$0071-$0074` every `$80` bytes to `$0300` |
+| `$6B` | `$C6CD` | 0 | `$12E4 = 0`, `$801E` |
+| `$6C` | `$B6B9` | 0 | `$B773`, `$1E = 0`, `$CC79` |
+| `$6D` | `$B4F1` | 0 | builds a name at `$12CE` from `$FF88`, `$20` and `$3A` translated |
+| `$6E` | `$C5BE` | 0 | draw, `JSL $00:800C`, `$17 = $3C`, `JSL $01:8008`, waits on `$800C` bit 4 |
+| `$6F` | `$A32C` | 0 | `JML $03:800C` |
+| `$70` | `$A330` | 0 | `JML $03:800F` |
+| `$71` | `$AA17` | 0 | `$1255 = $1122`; `$AA C2`, `$DD5B`, polls `$8009`/`$800C` |
+| `$72` | `$D56F` | 0 | `$16D3/$16D4 = 0` |
+| `$73` | `$ADAB` | 1 | `$A920`, `$38 = $E340 + result`, `$3A = $1C`, `$C7E9` |
+| `$74` | `$A704` | 0 | `$16D5 = $10` |
+| `$75` | `$A7C5` | 0 | as `$56`, `$22/$23` variant |
+| `$76` | `$A6FD` | 0 | `$16D5 = 0` |
+| `$77` | `$B9FE` | 1 | `$1614,Y -> ($1C)` through `$CCDE` |
+| `$78` | `$BA15` | 1 | reads `($1C)` into `$1614,Y` with a clamp |
+| `$79` | `$B3AB` | 0 | `$1C += $0D`, tests bit `$40` of `($1C)` |
+
+The families are visible in the addresses: `$ABxx` and `$ACxx` are the object-attribute
+readers, `$B4xx-$BAxx` the object record and message helpers, `$C2xx-$C5xx` the text and menu
+handlers, `$C8xx-$CBxx` the scene and fade handlers, and `$D1xx-$D5xx` the bank-3 dispatch.
+Entries marked with `($1C)` compute a pointer first, so their operand count is zero but they
+read table bytes indirectly.
+
+What is still open: the effects above are read from the instruction stream, not proven in a
+live run, and about a third of them only name the RAM they touch rather than what the screen
+does. A Japanese sub-command list, if one of the saved pages has it, would settle those in one
+pass.
 
 The handler is `$C82F`, not `$C830`; `$C830` is the `JSR $A16B` itself:
 
