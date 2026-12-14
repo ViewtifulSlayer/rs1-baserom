@@ -3030,6 +3030,23 @@ country-7 records (`$01` Tarmitta, `$02` Assassins' Guild, `$04` Lake Malar). Th
 is therefore this byte's `$40` bit in nibble form, not country 7's `$04`, which is why the sweep
 matched it against Doradol.
 
+**Where the packed byte comes from.** `$E612` is reached only from the slot-15 thunk
+(`$00:93F6`), and `$E5D5` from two sites: the slot-16 stub at `$00:940C` and `$00:C835` directly.
+Both thunks are entered only through bank 0's dispatch table at `$9800` (slots 15 and 16, the stubs
+at `$982D` and `$9830`), so the byte is a call argument, not a record field. `$E612` splits it: `AND #$0F / STA $1681` at `$E613` takes the map, and
+`LSR` four times, `AND #$0F`, `STA $36` at `$E61F` takes the entry index. `$E7F7` then uses `$36` as
+an index: `LDA $36 / REP #$20 / AND #$FF / ASL` three times gives `X = 8 * index`, and it reads
+`$7F:2B53,X` for the kind and `$7F:2B52,X` for the parameter, which places the 8-byte entries at
+`$7F:2B51` (entry `+$01` = record `+$0E`, entry `+$02` = record `+$0F`). So the caller supplies the
+map and the entry index, and the record supplies the parameter and kind that the index selects.
+
+There is no destination table on that side either. The only record-driven destination is the
+kind-`$0D` arm at `$E80F-$E81E`, which writes the parameter's low nibble to `$1681` and its high
+nibble to `$36`. The exit path has the same shape from the other end: `$00:C830` calls `JSR $A16B`
+and hands the result to `MapScreen_Load` at `$00:C835`, so leaving a town computes a map-plus-index
+rather than reading a per-label destination. Doradol's entry therefore mixes both halves: map 9 and
+index 2 from the caller, parameter `$80` and kind `$06` from the record.
+
 **External evidence.** Japanese material calls these the four hidden locations and agrees with the
 negative result. Tiger's Nest, 地図と地名 (`https://alice4.ie-t.net/50.htm`), names ドラドール,
 コパー峠, アイアンロック and カント島 as the 裏4地点, states that Copper Pass has a dedicated map
@@ -3094,9 +3111,11 @@ observed / 4 reported. The ten area bytes are confirmed by the sweep; the two-by
 stays observed because only its readers and PAR values are proven. The block replaces the two
 unknown `condition_byte_109d` and `condition_byte_109f` rows with the region word and ten area rows.
 The Doradol page-table question is the third mapping-debt item. The record is resolved at
-`$19:819A` and its parameter cannot select a map, so the debt is re-scoped to the runtime side of the
-same path: a working kind-`$06` settlement such as Tarmitta reaches a real map through the same
-script body and the same argument route, and a differential between it and Doradol is what remains.
+`$19:819A`, its parameter cannot select a map, and the packed byte the entry path receives carries
+only the map and the label index, so nothing on this path names a destination for a kind-`$06`
+record. What remains is how these settlements are entered at all: the label path turns the screen
+off and starts the overlay script, and Tarmitta carries the same kind, so a differential on
+Tarmitta's real entry, not on a forced label press, is the evidence the debt still needs.
 
 ## 6. Tier 2: Bugfix
 
