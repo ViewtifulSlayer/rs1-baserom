@@ -3414,10 +3414,10 @@ current object's record.
 | `$42` | `$B4BC` | 1 | `$38 = $13:0000 + byte * 2`, `$3A = $1C`, `$C7E9` |
 | `$43` | `$B542` | 0 | `$1684 ^= 1`: flips the ROM/WRAM pointer source |
 | `$44` | `$C500` | 0 | reads `$70:000B` and `$70:0008`, sets `$16DC` |
-| `$45` | `$C3F2` | 0 | loops `$17` times over `$C412` |
-| `$46` | `$C378` | 1 | `$CCDE($119D)`, `$1C = result`, if `>= $17` subtract and `$C412` |
-| `$47` | `$C2CB` | 1 | searches `$000A,X` for `$1C`, `$80`-based index |
-| `$48` | `$AEBE` | 0 | reads `$1D:D900 + $1619,Y * ?`, tests bit `$40` |
+| `$45` | `$C3F2` | 0 | rebuilds all 23 records at `$0300` via `$C412`; measured in 5.24.8 |
+| `$46` | `$C378` | 1 | inserts one ordering entry at `$1000`, increments `$119D`; measured in 5.24.8 |
+| `$47` | `$C2CB` | 1 | removes one entry: `$1005 = 0`, block move closes the gap; measured in 5.24.8 |
+| `$48` | `$AEBE` | 0 | writes `$1373/$1374/$1376/$1300` from the `$1619,Y` page record; measured in 5.24.8 |
 | `$49` | `$AF3C` | 0 | if `$1684 & 4`: clears it, `$1614,Y -> $1375` |
 | `$4A` | `$AE26` | 0 | `$1C = ($1614 & 7) + 1`, reads `$41`, `$1F/$20` |
 | `$4B` | `$B861` | 3 | draw, then `$129B = 0`: returns execution to job 0 |
@@ -3564,6 +3564,118 @@ The two mechanisms are distinct and a debug menu needs both:
 Because the destination is a label index rather than a coordinate, a warp table cannot list
 arrival coordinates from the record. The coordinates come from the map's own entry handler and
 the map-cell path, which is still the open mapping-debt item.
+
+#### 5.24.8 `$45`-`$48` measured in a live scene
+
+None of these four runs while a field is idle. Over 180 frames in
+`artifacts/rs1-jp-field-quiet-20261212.mss` they produced zero executions and zero writes to
+`$0300-$0E7F`. There is also no `JSR` or `JSL` to any of the four anywhere in the ROM, so the
+`$A238` dispatch is the only route: they are script-issued, not engine-issued. A script search
+turned up `$40 47` in two candidate streams and no `$40 45`, `$40 46` or `$40 48` at all, but
+that pool is mixed text and command bytes, so it is not a reliable usage census.
+
+The effects below were measured by pointing the live CPU at each handler in that same field
+state (frame 27857) and reading the write breakpoints and the before/after dumps. The trigger
+is synthetic; the executed code, the inputs and the resulting RAM are the real ones.
+
+##### `$45` = rebuild all 23 records at `$0300`
+
+`$C3F2` loops index 0..`$16`, calling `$C412` with A = index and Y = `$0300 + index*$80`. `$C412`
+fills a `$80`-byte record from two ROM tables (`$1C:E140`, 8 bytes per id, and `$1E:A208`,
+64 bytes per id):
+
+| Record | Source |
+|---|---|
+| +`$00`..+`$07` | `$1C:E140 + index*8` |
+| +`$08`/+`$09` | 0 |
+| +`$0A` | index (the record id) |
+| +`$0B` | `$1E:A208 + index*64` |
+| +`$0C`/+`$0D` | 0 |
+| +`$0E`..+`$11` | the word at `$1E:A209 + index*64`, stored twice |
+| +`$12`..+`$1D` | 12 bytes from `$1E:A20B` |
+| +`$1E`..+`$25` | 8 bytes from `$1E:A20F` |
+| +`$26`..+`$2F`, +`$30`..+`$39` | the same 10 bytes from `$1E:A217`, duplicated |
+| +`$3A`..+`$43` | 10 bytes from `$1E:A221` |
+| +`$44`..+`$58` | 21 bytes from `$1E:A22B` |
+| +`$59`..+`$62` | `FF 00` five times |
+| +`$63`, +`$64`..+`$6B` | `$1E:A240` byte, then the 8 bytes from that address |
+| +`$6C`..+`$7F` | never written |
+
+Measured: 1,506 writes into `$0300-$0E7F`, every one from a PC inside `$C412`. After the call
+all 23 records match that table byte for byte (2,484 bytes compared, 23 of 23).
+
+Two consequences for anything that reads the table. The last `$14` bytes of each record are
+never written, so they keep whatever was there before `$45` ran. And the duplicated
++`$26`..+`$39` pair plus the cleared +`$59`..+`$62` are the magic-level and weapon areas of a
+character record, so this table is a character template roster, not a battle participant list.
+
+##### `$48` = write the page state for one object
+
+The first test is inverted from a naive reading: `LDA $1615,Y; BNE $AF32` means a non-zero
+`$1615` is the skip path. A probe with `$1615 = $FF` wrote nothing at all. With `$1615 = 0`:
+
+```text
+$1619,Y -> $D00D -> X = id * 12        (12-byte records at $1D:D900)
+$1D:D900,X & $40 must be set, or the handler jumps to $B386 instead
+$1373 = $1619,Y
+$1374 = 0
+$1376 = ($161C,Y - $161A,Y) >> 1       (8-bit store, high byte discarded)
+$1300 = $80 if $161B,Y == $10, else (($161A,Y & $0380) << 1) >> 8
+```
+
+Both `$1300` branches measured live with `$1615 = 0`, `$1619 = $40`, `$161C = $0220`:
+
+| `$161A` | `$161B` | `$1373` | `$1374` | `$1376` | `$1300` | writer PC |
+|---|---|---|---|---|---|---|
+| `$0180` | `$01` | `$40` | `$00` | `$50` | `$03` | `$AEDA`, `$AEDD`, `$AEEC`, `$AF09` |
+| `$1080` | `$10` | `$40` | `$00` | `$D0` | `$80` | `$AEDA`, `$AEDD`, `$AEEC`, `$AEF8` |
+
+`$D00D` multiplies the id by 12 (`ASL`, `ASL`, twice more, `ADC`). Only ids 64-86 of the 149
+records in the first `$700` bytes of `$1D:D900` carry the `$40` bit, so `$1619` has to be one of
+those for the body to run at all. `$1375` is never written.
+
+##### `$46` = insert one entry into the ordering list
+
+`$C378` takes one operand, calls `$CCDE($119D)` for the slot, and branches:
+
+- operand `>= $17`: `$C412(operand - $17)` rebuilds that existing record into the slot
+- operand `< $17`: `MVN` copies `$80` bytes from `$0300 + $1C` to the slot
+
+It then walks the 9-byte ordering table at `$C3E9` (`00 03 06 01 04 07 02 05 08`) against
+`$1000,X`, stores the first entry that is not already there at `$1000 + ($119D & $0F)`, and
+increments `$119D`.
+
+Measured: the insert tail ran, reached `STA $1000,X` at `$C3DE` with X = 7 and A = table[7]
+= `$08`, then `INC $119D` at `$C3E1`. In this synthetic call `DBR` was `$30`, so that store
+went to ROM space and `$7E:1007` did not change. The write is confirmed by PC, X and value,
+not by a WRAM byte; a real scene call runs with `DBR = $00` and would land it at `$1007`.
+
+##### `$47` = remove one entry
+
+`$C2CB` takes one operand and scans `$000A,X` with X stepping by `$80`, for `$119D` records. The
+base is `$0000`, not `$0300`: record *n* of the `$45` table sits at `$0300 + n*$80`, which this
+scan only reaches at iteration *n + 6*. On a hit it:
+
+- if the found position is `< 5`, shifts `$1000+X = $1000+X+1` for X to 4
+- in both cases `STZ $1005`
+- then reads `$000A,X`; if that is `< $17` it calls `$CCDE` and `MVN`s the following 128 bytes
+down over the hole
+
+The position is compared against 5 because the list at `$1000-$1005` is six entries long.
+
+Measured: with `$119D = 23` and operand 3 the scan found a match, took the `>= 5` path and
+produced exactly one list write, `$1005 = 0` from `$C311`. The record region also took a
+further ~478 writes during that call, which is the size expected from the 128-byte block move,
+but the per-byte rows were not captured, so that shift's exact source and destination are read
+from the body above and not measured.
+
+##### What this leaves open
+
+- `$45` and `$48` are proven end to end. `$46` and `$47` are proven for the branch each one
+took in these probes, with the `$46` list store and the `$47` block move still needing a
+`DBR = $00` call and a full hit capture.
+- The real script contexts that issue `$45`, `$46` and `$48` were not found. A census needs a
+clean decode of the command pool first, because byte-scanning it counts text as opcodes.
 
 ## 6. Tier 2: Bugfix
 
