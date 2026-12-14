@@ -1730,10 +1730,10 @@
       "kind": "flag",
       "transferOf": "db-jp/ram-map.json#area_condition_109f",
       "jpEvidenceStatus": "observed",
-      "meaning": "EN transfer of the Frontier area-condition byte. High nibble, id 4: Jewel Beast $10, Cave $20, Dungeon $40, Village East $80. Low nibble, id 5: Village North $01, Weston $02, Vampire $04, New Road $08. $00:C7A4 returns the nibble for a record's country id and the label paths AND it with record +$01.",
+      "meaning": "EN transfer of the Frontier area-condition byte. High nibble, id 4: Jewel Beast $10, Cave $20, Dungeon $40, Village East $80. Low nibble, id 5: Village North $01, Weston $02, Vampire $04, New Road $08. $00:C7A4 returns the nibble for a record's country id and the label paths AND it with record +$01. The 0x0A here is the same early-save state as JP, not a safe subset: all eight bits are normal Frontier destinations and 0xFF is the complete normal set.",
       "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "EN Frontier state rs1-en-map-frontier-20261208.mss reads $7E:109F = 0x0A, the same Weston + New Road value as JP, and the 8:3 Cave strip is absent.",
+        "EN Frontier state rs1-en-map-frontier-20261208.mss reads $7E:109F = 0x0A, the same early-save Weston + New Road value as JP, and the 8:3 Cave strip is absent.",
         "Transferred from the JP map for the reader sites and the remaining names.",
         "Live single-bit sweep 2026-12-14: the WRAM stub wrote each of the eight bits into $7E:109F alone, called $00:ECC5 with $1681 set to the map that carries the country pair, and dumped the label entries it built at $7F:2B50. All eight bits drew exactly their record's tile pair and +$0E word."
       ]

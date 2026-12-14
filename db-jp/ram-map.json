@@ -1700,7 +1700,7 @@
       "width": 1,
       "name": "Frontier area-condition byte (country ids 4/5)",
       "kind": "flag",
-      "meaning": "Area-visibility bits for the two Frontier country ids. High nibble, id 4 (even): 0x10 Jewel Beast, 0x20 Cave, 0x40 Dungeon, 0x80 Village East. Low nibble, id 5 (odd): 0x01 Village North, 0x02 Weston, 0x04 Vampire, 0x08 New Road. $00:C7A4 returns the nibble for a town record's first byte, and the label paths AND it with record +$01. Clean states read 0x0A (Weston + New Road); 0x2A adds Cave (the 8:3 strip); 0xFF is all eight.",
+      "meaning": "Area-visibility bits for the two Frontier country ids. High nibble, id 4 (even): 0x10 Jewel Beast, 0x20 Cave, 0x40 Dungeon, 0x80 Village East. Low nibble, id 5 (odd): 0x01 Village North, 0x02 Weston, 0x04 Vampire, 0x08 New Road. $00:C7A4 returns the nibble for a town record's first byte, and the label paths AND it with record +$01. The 0x0A read in the early Frontier captures is just an early-save state (Weston + New Road), not a safe subset: all eight bits are normal Frontier destinations and 0xFF is the complete normal set. 0x2A adds Cave (the 8:3 strip).",
       "evidenceStatus": "confirmed",
       "codeRefs": [
         "0x00:C7A4 (X = country_id >> 1; LDA $109D,X; high nibble for even ids, low for odd)",
@@ -1714,7 +1714,7 @@
       ],
       "notes": [
         "User-reported table: 01 Village (North), 02 Weston, 04 Vampire, 08 New Road, 10 Jewel Beast, 20 Cave, 40 Dungeon, 80 Village (East).",
-        "Only the high-nibble Cave gate is dynamic; the other seven names are user-reported and match the record masks."
+        "All eight gates change with story progress, not only Cave: the user reached Jewel Beast and Village East in normal play, Cave and Dungeon open when entered, and the same save moved from 0x0A to the other bits. 0x0A is therefore a capture-time state, not a safe mode."
       ]
     },
     {
