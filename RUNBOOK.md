@@ -3104,7 +3104,9 @@ without fighting Saruin (`https://note.com/rajang678/n/n72e14d3cd250`,
 record has kind `$02` with parameter `$77` and no destination, so neither description is complete on
 its own. Since neither record has a destination, the difference cannot be in the destination field:
 it has to be the script body or the caller's packed byte. That also bounds Doradol's black screen,
-which comes from the same path with nothing left to run.
+which comes from the same path with nothing left to run. Whether script 2 branches on its parameter
+is untested: its body starts at `$1D:B9E9`, so the scene-hook reading stays a hypothesis until that
+body is read.
 
 **Live area-bit check.** The JP Kjaraht map state reads `$10A0 = 0x31` and draws exactly the three
 labels whose bits are set: Tarmitta (`0x01`), To Frontier (`0x10`) and Estamir (`0x20`); the five
