@@ -4032,11 +4032,33 @@ to 7), and `$15F0` in handler `$C0D6` (the map-record path above).
 
 One indirect route remains open. `$00:9818` enters `$9349`, which does `LDX $1990;
 JSR $9F2A`. Bank-`$1D` scripts reach it through the `$1D:D720` subroutine (CALL
-`03 18 98 00`) after storing `$1990`; 29 distinct decoded store-address sites feed
-`$1990` before such calls. Their only fixed values are `$00FF` (255), `$00EF` (239)
-and `$02EE` (750), none of the fourteen; the rest compute from page-`$13` and record
-fields, and no mapping to these entries has been proven. This is an unresolved
-indirect route, not a launcher.
+`03 18 98 00`) after storing `$1990`. A corrected audit supersedes the earlier
+29-site count: a raw bank-`$1D` scan finds 50 `C0 90 19` byte sequences, of which 39
+are store blocks in the decoded script graph (`$B5F8`-`$C4C0`), one is helper block
+`$D2A3`, and ten lie below `$B4C9` outside the script graph. The `$E42A` operand
+field is bits 7-5 of the sub-command byte, so the 39 blocks decode to 38 immediate
+word stores and one variable read at `$1D:BE1B` (`*copyDest` under operand-bank
+`$09`, with no fixed value). Only two immediate stores match the fourteen targets:
+`$1D:C4C0` writes `$1990 = #$0323` (803), and `$1D:C49A` writes `$1990 = #$03DA`
+(986); `$1D:C46D` writes `#$03D9` (985), which is not a target. Helper `$1D:D2A3`
+writes `($13:00 / $10) + $0110`; `$13:00` (`pageSel`) is one byte, so its range is
+`$0110`-`$011F`, none of the fourteen.
+
+Both target writes sit behind the city-overlay branch at `$1D:BA0D`. Script 12
+(kind `$0C`) is reached from eight map records with parameters `$78`-`$7F`; its
+entry calls `$1D:D1A9`, which copies the low byte of `$15F0` (read through the
+bank-`$1D` WRAM mirror) to `$13:B6`, and `$1D:BA0D` compares `$13:B6` with `$F8`,
+`$FD`, `$2C`, `$F0`, `$F4`, `$40`, `$60` and `$80`. Handler `$01:C0FF` masks only
+the kind byte and the loader `$DD7C` does not change `$15F0`, so on the map-record
+path `$13:B6` is `$78`-`$7F` and none of the eight branches is taken; execution
+continues at the default block `$1D:BA4D`. The `$F4` branch at `$BA32` is the only
+reference to `$C4C0` (803), and the `$F0` branch at `$BA2A` leads to `$C46D`
+(985); when the `$C46D` tail's `$13:B7` compare fails, `$E106` skips its goto and
+falls through to `$C49A` (986). Both target routes are therefore closed to the
+eight city map records. Map-event opcode `$1E` at `$00:AF5A` can start script 12
+without a map record, and whether `$15F0` can hold `$F0` or `$F4` on that event
+path is not proven; that path and the `$BE1B` variable store remain unresolved.
+This is an unresolved indirect route, not a proven launcher for any of the fourteen.
 
 `$1B` also enters the high half directly. Of its 438 decoded pushes, 7 name in-range entries at
 or above `$036A`: four on entry blocks (410, 411 and 412 at `$1B:$8078`, `$80AB`, `$80D5` push
