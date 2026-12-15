@@ -3829,7 +3829,9 @@ runs this" and the block count is the honest one for "how much roster editing ex
 | 661 | `$1B:$C08A` | `$40 46` | `$33` |
 
 Every one of the six entries is reached. Walking switch and `$1B` edges over all 4337 blocks
-gives 2166 edges into 587 of the 1024 indices, and the six sit inside that set:
+gives 2166 edges into 581 of the 1024 indices (587 distinct values if six out-of-range ones
+from 13 tail `$1B` operands are counted; see "The 42 switches into bank $1C" below), and the six
+sit inside that set:
 
 | Entry | What names it |
 |---|---|
@@ -3869,6 +3871,89 @@ count, and a roster edit that skips it would desynchronise the two.
 scripts store `$40` into page `$11` with `47 11 xx 40`, so every such store puts a literal `$40`
 immediately before the next `$47`. That is the whole reason the earlier scan counted 250 pairs
 across the ROM and found nothing usable.
+
+##### The 42 switches into bank $1C
+
+Every switch into the high half is a `$03` command: `$00`-`$02` can reach at most `$02FF`.
+Decoding all 1020 spans and all 4337 blocks gives 1728 switch commands, 42 of which target an
+index at or above `$036A`. They come from 34 source entries and reach 34 target entries,
+indices 879-1018, all inside `$1C:$821E-$A5D4`. Sources sit in all three pool banks: `$1A`
+five, `$1B` thirteen, `$1C` twenty-four.
+
+Seventeen of the 42 sit on an entry block and play. The other 25 sit in a tail block after an
+earlier control transfer (19 after a switch, 6 after a `$3F` stop): a switch replaces the job
+pointer and a stop ends the block, and a job only starts at a table entry, which is always a
+span start (5.24.6), so those 25 are never reached by the machine. Sixteen of the 34 target
+entries are named by an entry-block switch; the other 18 are named only by tails.
+
+| Source | Address | Where | Target | Target span |
+|---|---|---|---|---|
+| 150 | `$1A:$BCC2` | tail | 999 | `$1C:$A200-$A233` |
+| 191 | `$1A:$CFEA` | tail | 906 | `$1C:$882E-$886A` |
+| 200 | `$1A:$D27D` | entry | 920 | `$1C:$8DC7-$8EE6` |
+| 252 | `$1A:$DF23` | entry | 973 | `$1C:$99A3-$99DE` |
+| 252 | `$1A:$DFF0` | tail | 967 | `$1C:$95E8-$9617` |
+| 523 | `$1B:$8E01` | tail | 916 | `$1C:$8BC1-$8BFB` |
+| 574 | `$1B:$9F3C` | tail | 995 | `$1C:$9F1C-$9F7C` |
+| 593 | `$1B:$A497` | entry | 895 | `$1C:$8457-$8604` |
+| 720 | `$1B:$CF5B` | tail | 1017 | `$1C:$A531-$A58F` |
+| 720 | `$1B:$CF5D` | tail | 1018 | `$1C:$A58F-$A5D4` |
+| 728 | `$1B:$D39F` | tail | 893 | `$1C:$842D-$8438` |
+| 733 | `$1B:$D470` | tail | 930 | `$1C:$9008-$9048` |
+| 768 | `$1B:$DDFF` | tail | 906 | `$1C:$882E-$886A` |
+| 803 | `$1B:$EC70` | entry | 1014 | `$1C:$A3E4-$A4A8` |
+| 809 | `$1B:$EF59` | tail | 943 | `$1C:$91EE-$9212` |
+| 827 | `$1B:$F6DF` | tail | 906 | `$1C:$882E-$886A` |
+| 862 | `$1B:$FE68` | entry | 1015 | `$1C:$A4A8-$A50F` |
+| 862 | `$1B:$FE6D` | tail | 1015 | `$1C:$A4A8-$A50F` |
+| 876 | `$1C:$81C3` | entry | 879 | `$1C:$821E-$8222` |
+| 890 | `$1C:$837A` | tail | 925 | `$1C:$8F4D-$8F66` |
+| 891 | `$1C:$83C3` | entry | 892 | `$1C:$8409-$842D` |
+| 900 | `$1C:$86E6` | entry | 899 | `$1C:$869E-$86DE` |
+| 920 | `$1C:$8DCF` | entry | 919 | `$1C:$8DB0-$8DC7` |
+| 930 | `$1C:$9024` | tail | 931 | `$1C:$9048-$9078` |
+| 936 | `$1C:$9106` | tail | 937 | `$1C:$9110-$912B` |
+| 936 | `$1C:$9108` | tail | 938 | `$1C:$912B-$9165` |
+| 939 | `$1C:$919F` | tail | 940 | `$1C:$91A4-$91B6` |
+| 941 | `$1C:$91BE` | tail | 940 | `$1C:$91A4-$91B6` |
+| 960 | `$1C:$94D6` | tail | 966 | `$1C:$95D1-$95E8` |
+| 974 | `$1C:$99E1` | entry | 980 | `$1C:$9AA3-$9AB3` |
+| 975 | `$1C:$9A0C` | entry | 987 | `$1C:$9BF9-$9C17` |
+| 979 | `$1C:$9A8F` | entry | 991 | `$1C:$9D48-$9D56` |
+| 983 | `$1C:$9AFD` | entry | 973 | `$1C:$99A3-$99DE` |
+| 984 | `$1C:$9B3A` | entry | 972 | `$1C:$9936-$99A3` |
+| 986 | `$1C:$9BE0` | entry | 996 | `$1C:$9F7C-$9FA5` |
+| 989 | `$1C:$9D04` | tail | 992 | `$1C:$9D56-$9ECF` |
+| 989 | `$1C:$9D06` | tail | 993 | `$1C:$9ECF-$9F12` |
+| 992 | `$1C:$9D5D` | entry | 994 | `$1C:$9F12-$9F1C` |
+| 992 | `$1C:$9E53` | tail | 995 | `$1C:$9F1C-$9F7C` |
+| 996 | `$1C:$9F9B` | entry | 989 | `$1C:$9CFA-$9D42` |
+| 996 | `$1C:$9FA1` | tail | 992 | `$1C:$9D56-$9ECF` |
+| 996 | `$1C:$9FA3` | tail | 993 | `$1C:$9ECF-$9F12` |
+
+Sorted by source entry, so the repeated entries are the entries with two or three high
+switches. Six targets are named twice (940, 973, 992, 993, 995, 1015) and 906 three times (191,
+768 and 827, all tails); 973 is the only repeat named by two entry switches (252 and 983).
+Within the 17 entry switches only 920 and 996 are themselves targets (from 200 and 986); the
+other fifteen are not named by any entry-block switch or `$1B` push in the pool.
+
+Following the 17 entry switches and the first block of each target gives 15 chains. Six end
+back outside `$1C`: 200 -> 920 -> 919 -> 64 (`$1A`) -> 67 (`$1A`) limit; 593 -> 895 -> 385
+(`$1A`) -> 594 (`$1B`) limit; 803 -> 1014 -> 255 (`$1A`) restart; 862 -> 1015 -> 680 (`$1B`)
+limit; 900 -> 899 -> 201 (`$1A`) -> 255 (`$1A`) restart; 986 -> 996 -> 989 -> 255 (`$1A`)
+restart. The other nine stay inside `$1C`: 252 -> 973 and 983 -> 973 stop; 975 -> 987 stops;
+979 -> 991 stops (the target's first block is one `$3F`); 984 -> 972 stops; 974 -> 980, 891 ->
+892 and 992 -> 994 end at the limit; 876 -> 879 overruns, because the 4-byte span `06 12 40 4B`
+is a `$06` command followed by a `$40 4B` that needs three operand bytes. Entry 892's first
+block is 36 one-byte commands above `$4B` that run to the limit.
+
+`$1B` also enters the high half directly. Of its 438 decoded pushes, 7 name in-range entries at
+or above `$036A`: four on entry blocks (410, 411 and 412 at `$1B:$8078`, `$80AB`, `$80D5` push
+936; 627 at `$1B:$AFB4` pushes 883) and three in tails (843 -> 886, 890 -> 925, 1009 -> 886).
+The other 13 `$1B` operands sit in tails and name values above 1023; those six distinct values
+are the difference between the 581 in-range targets and the 587 count noted above. `$1B` reads
+its 16-bit index little-endian in memory: `$B385` stores the second operand byte to `$1C` and
+the first to `$1D`, then `LDX $1C`.
 
 ## 6. Tier 2: Bugfix
 
