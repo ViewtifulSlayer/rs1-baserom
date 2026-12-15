@@ -858,3 +858,44 @@ C0 = Female, left-handed
 | FD | アイテム２５３ | Item 253 |
 | FE | アイテム２５４ | Item 254 |
 | FF | （装備無し） | (No equipment) |
+
+## RAM Address Notes (SFC Cheat Wiki)
+
+Source page: SFC Cheat Wiki (wikiwiki.jp), Romancing SaGa 1,
+https://wikiwiki.jp/snes007/%E3%83%AD%E3%83%9E%E3%83%B3%E3%82%B7%E3%83%B3%E3%82%B0%20%E3%82%B5%E3%83%BB%E3%82%AC
+
+These are player-reported labels, not ROM-derived facts. The status column
+records what the live Mesen2 audit on JP v1.1 established; only the two
+`confirmed` rows are folded into `db-jp/ram-map.json`.
+
+| Address | Reported label | Reported detail | Status |
+|---------|----------------|-----------------|--------|
+| `$7E:1133` | Symbol X coordinate | Symbols 1-24, `+02h` stride, typical range `20`-`50`; page advises turning it off in town | confirmed live |
+| `$7E:1134` | Symbol Y coordinate | Same table, Y half of each pair | confirmed live |
+| `$7E:11A0` | Movement facing and speed | High nibble facing (`0` down, `1` up, `2` right, `3` left); low nibble speed (`0` slow, `4` normal, `F` fast) | confirmed live |
+| `$7E:043C` | Down count | Party members knocked out | not supported |
+| `$7E:10CF` | Frontier collapse stage | Progress of the Frontier collapse event | unresolved |
+| `$7E:126F` | Battle disable | Page warns it can freeze on screen changes | not supported |
+| `$7E:13B4-$7E:13B5` | Post-battle gold | 16-bit reward value | unresolved |
+| `$7E:18F0` | Encounter enemy type | Enemy group identifier | unresolved |
+| `$7E:18F1` | Battle selector | `00`-`0D` normal, `0E`-`FF` event | unresolved |
+| `$7E:0013` | Body/strength growth | Same `+80h` record stride | unresolved conflict |
+| `$7E:0014` | Speed/dexterity growth | Conflicts with the mapped party-record state word | unresolved conflict |
+| `$7E:0015` | Intelligence/spirit growth | Same `+80h` record stride | unresolved conflict |
+| `$7E:0063` | Max skill uses | Per-skill use cap | unresolved |
+| `$7F:8030` | Enemy group level | Battle-only observation | unresolved |
+
+Notes on the two confirmed rows:
+
+- The symbol table is reached in code through a `$1127` base plus a `$0C`
+  offset, so `$7E:1133` is the first table entry even though the addressing
+  anchor sits twelve bytes earlier. `$01:D938` computes a screen-relative Y
+  (`LDA $1128,X` / `SEC` / `SBC $100C` / `ADC #$08` / `CMP #$11`) and
+  `$01:94DC` compares the X half against the party position.
+- `$7E:11A0` is read at `$01:876E`, `$01:D2EC`, `$01:D305` and `$01:D7AA`,
+  each testing a different bit (`$0C` mask, `$40`, `$20`/`$10`, `$80`), which
+  matches the reported nibble split plus a fixed high bit.
+- `$7E:043C` and `$7E:126F` are the two leads the audit actively contradicts:
+  `$043C` was never read or written across field and battle states, including
+  with a party member down, and writing `$7B` to `$126F` did not stop a battle
+  from starting.
