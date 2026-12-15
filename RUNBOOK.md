@@ -4166,7 +4166,8 @@ record: `INX` seven times, the length byte to `$98`, `TXA; CLC; ADC $98; TAX`, `
 `INC $7C` at `$D045` then `BRL $CF13` continues with the next slot.
 
 A header high byte of `$FF` ends the list and falls into `$CF1B`: when bit 7 of `$80` is
-clear, `$CF22-$CF59` rebuilds the 32-byte `$7E:1165` table (`AND #$B0` for indices below
+clear, `$CF22-$CF59` rebuilds the 31-byte `$7E:1165-$7E:1183` table (indices 0-`$1E`;
+`AND #$B0` for indices below
 `$7C`, `AND #$F0` and `ORA #$40` from `$7C` to `$1E`), then returns `$7C` in A. A header high
 byte of `$FE` branches from `$CF60` to `$D065`, which runs the same nibble gate (`X = $7F`,
 `$7E:111C`, high nibble because `$FE` is even) and then, at `$D0AE-$D11D`, copies the previous
