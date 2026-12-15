@@ -1,5 +1,7 @@
 # TABLES SOURCED FROM JP SITES
 
+Corresponding source page for the aa, bb, cc, dd, ee and gg tables: CodeFrontier Romancing SaGa modification codes, http://www.codefrontier.com/kaizou_code/sfc_romancing_saga/code.htm. This is a third-party reported reference; ROM-derived tables in `db-jp/` and `db-en/` remain the verification source.
+
 ## Text Character Table (aa)  
 
 | aa | JP    | EN |

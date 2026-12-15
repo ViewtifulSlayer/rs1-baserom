@@ -150,6 +150,15 @@ Local reference artifacts cited by the maps and runbook:
 - [references/rs1-map-tables.md](references/rs1-map-tables.md) - region unlock PAR codes and map/area labels.
 - [references/RS1 Character Blocks.md](references/RS1%20Character%20Blocks.md) - party-slot record layouts.
 
+## External references
+
+Third-party Japanese reference and modification-code pages used to cross-check the tables and maps. These sites are not affiliated with this project.
+
+- [CodeFrontier Romancing SaGa codes](http://www.codefrontier.com/kaizou_code/sfc_romancing_saga/code.htm) - modification codes and the corresponding source for the aa/bb/cc/dd/ee/gg tables in `references/jp-site-tables.md`.
+- [SFC modification-code blog](http://snescode.blog137.fc2.com/blog-entry-32.html#item) - party, spell, item and equipment cheat-code lists plus an item name table.
+- [SFC Cheat Wiki](https://wikiwiki.jp/snes007/%E3%83%AD%E3%83%9E%E3%83%B3%E3%82%B7%E3%83%B3%E3%82%B0%20%E3%82%B5%E3%83%BB%E3%82%AC) - community cheat-code wiki with character-slot layouts and reported RAM addresses.
+- [Terimaland Code65816](https://terimaland.com/Code65816/html/PR_SFC_RomancingSaGa1.html) - ASM/ROM modification codes for event, movement, gold-cap and menu patches.
+
 ## ROM policy
 
 - JP v1.1: 8 Mbit LoROM, 64 Kbit SRAM, 1 MiB headerless.
