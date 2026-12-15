@@ -4009,7 +4009,15 @@ handler `$C0C4`. That handler loads `$15F0` as a 16-bit `X = $036C = 876` and ca
 `JSL $00:980C` -> `$00:9345` (`JSR $9F2A; RTL`), launching command-pool entry 876 (starts at
 `$1C:$81C0`; its `$03 $6F` switch at `$81C3` is the 879 edge in the table above). This is
 the only map-record match among the fifteen; the other fourteen still have no proven
-launcher. This is static ROM evidence; no live map-screen selection trace for 876 is recorded.
+launcher.
+
+**Live map-screen confirmation (JP).** Loading `artifacts/rs1-map15-clean-20261208.mss`
+(map 15, `$1681 = 0F`, `$7F:5410 = 6C 03`) with no memory writes and pressing A on the map
+screen hit `$01:C0C4` at frame 23971 with `$15F0 = $036C` (bytes `6C 03`, parameter `$6C`
+and kind `$03`), `$15F1 = 03` and `$15F2 = 01`. Resuming from that stop hit `$00:9F2A`
+with X = `$036C` = 876 on the same frame. A count/log run recorded `$01:BEAC`,
+`$01:C0C4` and `$00:9F2A` once each before the field loaded. This confirms the route live;
+the other fourteen still have no proven launcher.
 
 `$1B` also enters the high half directly. Of its 438 decoded pushes, 7 name in-range entries at
 or above `$036A`: four on entry blocks (410, 411 and 412 at `$1B:$8078`, `$80AB`, `$80D5` push
