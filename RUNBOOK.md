@@ -685,12 +685,25 @@ the six-region set.
 **Map-loader check.** The map-screen loader at `$00:E5D5` masks the low nibble into
 `$1681`, then calls `$E655` (fixed graphics `$0CC000` -> VRAM and fixed palette),
 `$E7CE`, `$E732` and `$E94B`. It does not index a display block by `$1681`; the
-map-specific tables are the compass at `$198000`, town labels at `$198040` and
-country labels at `$198060`. The two map-15 states read `$1681 = 0x0F`, have
+map-specific tables are the 16 four-byte map records at `$198000` (word0 layout
+pointer, word1 read at `$198002`), the town-label pointers at `$198040`, and the
+country-label pointers at `$198060`. The two map-15 states read `$1681 = 0x0F`, have
 identical `$109D` condition bytes, and produce identical OAM label strips
 (`ローザリア。`, `イスマス`). The map-15 screen therefore uses one shared display
 dataset, not a display/travel duplicate. The field/travel map is a separate load
 path, not a second copy fetched by `$E5D5`.
+
+**Maps 5-7 are three more fake Ligaus.** The map-record table at `$19:8000`
+(file `0xC8000`) is 16 four-byte entries, byte-identical in JP v1.1 and EN. Map 4
+(real Ligau) is `B7 A0 04 11`; maps 5, 6, 7 and the known fake Ligau, map 10, are
+all `B7 A0 00 00`. They share map 4's layout pointer `$A0B7` (read through
+`$00:8CBF`, `LDA $198000,X`) and have a zero `$198002` word. Their label chains are
+empty for the same reason map 10's are: the `$198040` town pointers are map 5
+`$85CC`, map 6 `$85CE`, map 7 `$85D0`, map 10 `$8205`; the `$198060` country
+pointers are `$85CD`, `$85CF`, `$85D1`, `$8206`; every target begins with `$FF`
+(empty list), while map 4 points to real data at `$8580` and `$85C1`. This is
+static ROM evidence, not a live map-screen test: forcing maps 5-7 on the map
+screen and whether the viewer can page to them remain unverified.
 
 `0xC8060` follows the 16 town-block pointers at `0xC8040`. Any edit to one table must
 preserve the other.
@@ -2926,6 +2939,9 @@ skips the world-map setup call when both are zero. The bits are:
 | 2 | 2 | `0004` | Coral Sea |
 | 3 | 3 | `0008` | Walon Isle |
 | 4 | 4 | `0010` | Ligau Isle [real] |
+| 5 | 5 | `0020` | Ligau Isle [fake alias] |
+| 6 | 6 | `0040` | Ligau Isle [fake alias] |
+| 7 | 7 | `0080` | Ligau Isle [fake alias] |
 | 8 | 8 | `0100` | Frontier |
 | 9 | 9 | `0200` | Kjaraht |
 | 10 | 10 | `0400` | Ligau Isle [fake] |
@@ -2935,8 +2951,10 @@ skips the world-map setup call when both are zero. The bits are:
 | 14 | 14 | `4000` | North Rosalia |
 | 15 | 15 | `8000` | South Rosalia |
 
-Bits 5-7 are unused. The safe-only PAR is `$109D=$1F`, `$109E=$FB` (excludes the fake-Ligau bit
-`$04`); the all-maps form is `$109D=$1F`, `$109E=$FF`.
+Bits 5-7 are the slots for maps 5-7, the three shared-record Ligau aliases with empty
+label lists (see 5.10); neither documented PAR value sets them. The safe-only PAR is
+`$109D=$1F`, `$109E=$FB` (excludes the fake-Ligau bit `$04`); the all-maps form is
+`$109D=$1F`, `$109E=$FF`.
 
 **Area bytes.** `$00:C7A4` takes the country id in A, sets `X = A >> 1`, loads `$109D,X`, and
 returns the high nibble for an even id or the low nibble for an odd id. `$00:ECE2` (map text) and

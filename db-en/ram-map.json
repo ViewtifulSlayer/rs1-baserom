@@ -1714,13 +1714,16 @@
       "kind": "flag",
       "transferOf": "db-jp/ram-map.json#region_unlock_word",
       "jpEvidenceStatus": "observed",
-      "meaning": "EN transfer of the JP region-unlock word: one bit per map number in $109D/$109E, read by $00:E7DB and gating the world-map setup at $00:93C9. The same two bytes are the area-condition bytes for country ids 0-3, which no town record uses.",
+      "meaning": "EN transfer of the JP region-unlock word: one bit per map number in $109D/$109E, read by $00:E7DB and gating the world-map setup at $00:93C9. Bits 5-7 (0x0020-0x0080) are map slots 5-7, three additional fake-Ligau aliases; the EN and JP $19:8000 records and label-pointer tables for those slots are byte-identical (see notes). The same two bytes are the area-condition bytes for country ids 0-3, which no town record uses.",
       "evidenceStatus": "observed",
       "verifiedBy": [
-        "Transferred from the JP map; the EN patch keeps the JP engine and no EN-specific read of the word has been recorded."
+        "Transferred from the JP map; the EN patch keeps the JP engine and no EN-specific read of the word has been recorded.",
+        "Static (EN and JP): the 16 four-byte records at $19:8000 (file 0xC8000) are byte-identical; map 4 is B7 A0 04 11, while maps 5, 6, 7 and 10 are B7 A0 00 00 (shared layout pointer $A0B7, $198002 word 0).",
+        "Static (EN and JP): $198040 town-label pointers for maps 5/6/7/10 are $85CC/$85CE/$85D0/$8205 and $198060 country-label pointers are $85CD/$85CF/$85D1/$8206; each target starts with $FF (empty list), whereas map 4 points to real data at $8580/$85C1."
       ],
       "notes": [
-        "The JP map owns the reader sites and the PAR table."
+        "The JP map owns the reader sites and the PAR table.",
+        "Maps 5-7 are three more fake Ligaus alongside map 10; the Select viewer skips these map slots because their label lists are empty. No live forced map-screen test for maps 5-7 is recorded."
       ]
     },
     {

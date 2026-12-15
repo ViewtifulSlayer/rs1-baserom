@@ -1680,7 +1680,7 @@
       "endian": "le",
       "name": "Region unlock bitfield (13 world maps)",
       "kind": "flag",
-      "meaning": "16-bit little-endian bitfield of unlocked world-map regions, one bit per map number. Bits 0-4 (0x0001-0x0010): East Bafal, West Bafal, Coral Sea, Walon Isle, Ligau Isle [real]. Bits 8-15 (0x0100-0x8000): Frontier, Kjaraht, Ligau Isle [fake], Knights Dominion, Valhalland, Northpoint, North Rosalia, South Rosalia. Bits 5-7 are unused. $00:E7DB builds 1 << map_number and returns it ANDed with this word; $00:93C9 skips the world-map setup when $109D|$109E is zero.",
+      "meaning": "16-bit little-endian bitfield of unlocked world-map regions, one bit per map number. Bits 0-4 (0x0001-0x0010): East Bafal, West Bafal, Coral Sea, Walon Isle, Ligau Isle [real]. Bits 5-7 (0x0020-0x0080) are map slots 5-7, three additional fake-Ligau aliases: their $19:8000 map record is B7 A0 00 00 (shared layout pointer with map 10) and their $198040/$198060 label pointers point to empty $FF chains. Bits 8-15 (0x0100-0x8000): Frontier, Kjaraht, Ligau Isle [fake], Knights Dominion, Valhalland, Northpoint, North Rosalia, South Rosalia. $00:E7DB builds 1 << map_number and returns it ANDed with this word; $00:93C9 skips the world-map setup when $109D|$109E is zero.",
       "evidenceStatus": "observed",
       "codeRefs": [
         "0x00:E7DB (REP #$20; AND #$00FF; 1 << map_number; AND $109D; SEP #$20; RTS)",
@@ -1688,11 +1688,14 @@
       ],
       "verifiedBy": [
         "User-reported PAR values: $109D/$109E are the two 'Maps Obtained' bytes and writing them unlocks the named regions in-game.",
-        "Static: $00:E7DB consumes the two bytes as one word, one bit per map number, and $00:93C9 gates the world-map setup on their OR."
+        "Static: $00:E7DB consumes the two bytes as one word, one bit per map number, and $00:93C9 gates the world-map setup on their OR.",
+        "Static (JP v1.1 and EN): the 16 four-byte records at $19:8000 (file 0xC8000) are byte-identical in both ROMs; map 4 is B7 A0 04 11, while maps 5, 6, 7 and 10 are B7 A0 00 00 (same layout pointer $A0B7, $198002 word 0).",
+        "Static (JP v1.1 and EN): $198040 town-label pointers for maps 5/6/7/10 are $85CC/$85CE/$85D0/$8205 and $198060 country-label pointers are $85CD/$85CF/$85D1/$8206; each target starts with $FF (empty list), whereas map 4 points to real data at $8580/$85C1."
       ],
       "notes": [
         "references/rs1-map-tables.md gives the safe-only form $109D=$1F and $109E=$FB (all real maps, excludes fake Ligau) and the all-maps form $109D=$1F, $109E=$FF.",
-        "The same two bytes are the first two area-condition bytes for country ids 0-3, but no town record uses ids 0-3; the area tables start at id 4 ($109F)."
+        "The same two bytes are the first two area-condition bytes for country ids 0-3, but no town record uses ids 0-3; the area tables start at id 4 ($109F).",
+        "Maps 5-7 are three more fake Ligaus alongside map 10; the Select viewer skips these map slots because their label lists are empty. Neither documented PAR value sets bits 5-7, and no live forced map-screen test for maps 5-7 is recorded."
       ]
     },
     {
