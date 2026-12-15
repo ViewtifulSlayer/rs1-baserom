@@ -3213,7 +3213,7 @@ sources for that pair:
 
 | `$1684` bit 0 | Table | Pointer | Bank |
 |---|---|---|---|
-| clear | `$1C:A620`, four bytes per index | offset, ORed with `$8000` | `$1A`, `$1B` if bit 15 set, `$1C`/`$1D` past `X = $036A` |
+| clear | `$1C:A620`, two bytes per index (5.24.9) | offset, ORed with `$8000` | `$1A`, `$1B` if bit 15 set, `$1C`/`$1D` past index `$036A` |
 | set | `$7E:F000`, four bytes per index | `$F100 + word` | 0 |
 
 `$9F2A` sets the bit, so an indexed launch uses the WRAM table and a buffer at `$7E:F100`.
@@ -3518,9 +3518,8 @@ A1A8 4C A5 A0  JMP $A0A5      ; read at the new pointer
 ```
 
 So `$00-$03 nn` replaces the current job with stream `(opcode << 8) | nn`; the four opcodes
-cover the four 256-entry pages of the `$1C:A620` table. With that width the table walks much
-better than under the earlier three-byte reading: 57 of 73 entries reach their exact limit,
-against 4 before (the earlier count also read bank 0 instead of bank `$1A`).
+cover the four 256-entry pages of the `$1C:A620` table. That table is two bytes per index and
+entry *i* ends where entry *i+1* starts, so 5.24.9 is the corrected census of all 1024 entries.
 
 A live JP field state (`artifacts/rs1-jp-field-quiet-20261212.mss`) gives the table at
 `$7E:1290`. `$129B` is the current job, and the four slots run from `$129C`:
@@ -3721,8 +3720,144 @@ the routine is only self-consistent while `$119D <= 6` - which is the live case 
 
 - All four are now proven end to end: `$45` and `$48` in the earlier pass, `$46` and `$47` with
   `DBR = $00` and a full per-byte write log.
-- The real script contexts that issue `$45`, `$46` and `$48` were not found. A census needs a
-clean decode of the command pool first, because byte-scanning it counts text as opcodes.
+- The real script contexts are in 5.24.9. `$45` and `$48` have none, `$46` and `$47` have
+  eight at entry points and sixty-seven across the whole pool.
+
+#### 5.24.9 The command pool, decoded
+
+The census 5.24.8 asked for. `$A01A` builds a job from a table entry, and its bytes settle three
+things that earlier readings only approximated:
+
+```text
+A01B  AF 1E A6 1C  LDA $1CA61E     ; the split, not a table base
+A01F  85 1C        STA $1C
+A021  AF 1F A6 1C  LDA $1CA61F
+A025  85 1D        STA $1D
+A027  A6 1F        LDX $1F          ; index * 2
+A029  AD 84 16     LDA $1684
+A02C  29 01        AND #$01
+A02E  D0 41        BNE $A071        ; bit 0 set -> the WRAM table
+A030  BF 20 A6 1C  LDA $1CA620,X    ; start
+A034  85 22        STA $22
+A036  BF 21 A6 1C  LDA $1CA621,X
+A03A  85 23        STA $23
+A03C  FA           PLX              ; X = the index again
+A03D  A9 1A        LDA #$1A
+A03F  E4 1C        CPX $1C
+A041  90 04        BCC $A047
+A043  1A           INC A
+A044  1A           INC A            ; index >= $036A -> base $1C
+A045  80 05        BRA $A04C
+A047  A6 22        LDX $22
+A049  10 01        BPL $A04C
+A04B  1A           INC A            ; start bit 15 -> bank + 1
+A04C  99 9E 12     STA $129E,Y      ; job bank
+A04F  A9 80        LDA #$80
+A051  04 23        TSB $23          ; start |= $8000
+A053  A5 22        LDA $22
+A055  99 9C 12     STA $129C,Y      ; job pointer
+A058  A5 23        LDA $23
+A05A  99 9D 12     STA $129D,Y
+A05D  A6 1F        LDX $1F
+A05F  BF 22 A6 1C  LDA $1CA622,X    ; limit = the NEXT entry's start
+A063  99 9F 12     STA $129F,Y
+A066  BF 23 A6 1C  LDA $1CA623,X
+A06A  09 80        ORA #$80
+A06C  99 A0 12     STA $12A0,Y
+```
+
+- The table is two bytes per index at `$1C:A620`, not four. There is no limit column: `$A05F`
+  reads `$1CA622,X`, the next entry's start. The 1024 entries are one contiguous boundary
+  list, and entry *i* ends where entry *i+1* begins. 5.24.1's "four bytes per index" and
+  5.24.6's "57 of 73" both came from reading it as [start, limit] pairs; the table spans
+  `$A620-$AE21` and the last limit is `$8000`.
+- `$1CA61E` holds `$036A` and `$A03F` compares it with X. Entries 0-873 therefore live in the
+  `$1A`/`$1B` pair and 874-1023 in `$1C`. The split is forced by the table itself: index 874 is
+  the one place where the raw pointer steps backward, so a single 32 KB pair cannot hold the
+  chain, and with the split every step is monotonic. Bit 15 of the raw pointer picks the odd
+  bank of the pair, so the pool is `$1A`, `$1B`, `$1C`.
+- The two callers pass different values in X, which matters. `$9FF7` - used by `$9F47` and by
+  `$1B` - passes the index, so the compare is exact there. `$A190`, the switch, passes the
+  one-byte operand, so `CPX $036A` can never carry and a switch always builds its job in the
+  `$1A`/`$1B` pair. 42 decoded switches target indices 874-1023, so the difference is
+  exercised somewhere; the census reads those entries from `$1C` because that is the only
+  placement where the chain stays monotonic. Whether the switch path really lands in `$1A`/
+  `$1B` for index 874 and up needs a live read of `$129E,Y` at `$A04C`, which this pass did
+  not take. A decoder should build the job from the index, not from the opcode and operand.
+
+With that read, the pool census:
+
+| Measure | Value |
+|---|---|
+| Entries | 1024, of which 4 are empty (`start >= limit`) |
+| Non-empty spans | 1020: `$1A` 407, `$1B` 464, `$1C` 149 |
+| Entry-point walks | 11758 commands; 253 reach the exact limit, 30 switch exactly, 2 restart exactly |
+| Legitimate early ends | 271 `$3F` stops, 457 switches that land before the limit |
+| Decode failures | 7 walks that run past the limit, none with an invalid sub or opcode |
+| Blocks | 4337 when the bytes after a control transfer are walked too; 39 spans end in a block that stops on an invalid byte |
+| `$40` at entry points | 106 commands across 15 distinct subs |
+| `$40` across all blocks | 406 commands across 38 subs |
+
+A span can hold more than one command-aligned block: a switch replaces the job pointer, so the
+remaining bytes are not executed by that job, but they are still authored code (entry 3 carries
+a second insert block at `$84D2` that the entry itself never reaches). 760 of the 1020 entries
+leave their span before it ends, so the entry-point count is the honest one for "which script
+runs this" and the block count is the honest one for "how much roster editing exists".
+
+##### The eight entry-point issuers
+
+| Entry | Address | Command | Operand |
+|---|---|---|---|
+| 1 | `$1A:$802E` | `$40 47` | `$08` |
+| 1 | `$1A:$8031` | `$40 47` | `$1D` |
+| 1 | `$1A:$8034` | `$40 47` | `$1E` |
+| 3 | `$1A:$84C1` | `$40 46` | `$05` |
+| 525 | `$1B:$8EBE` | `$40 46` | `$00` |
+| 533 | `$1B:$90E5` | `$40 46` | `$01` |
+| 556 | `$1B:$97D8` | `$40 47` | `$0D` |
+| 661 | `$1B:$C08A` | `$40 46` | `$33` |
+
+Every one of the six entries is reached. Walking switch and `$1B` edges over all 4337 blocks
+gives 2166 edges into 587 of the 1024 indices, and the six sit inside that set:
+
+| Entry | What names it |
+|---|---|
+| 1 | one switch, from entry 841 at `$1B:$FA52` |
+| 3 | `$1B` pushes from 551 at `$1B:$963F` and from 801 at `$1B:$EB29` |
+| 525 | three switches, from 513 and 524 |
+| 533 | three switches, from 140, 514 and 531 |
+| 556 | two switches, from 555 |
+| 661 | one switch, from 660 |
+
+Three of the six are named by the index immediately before them (524, 555, 660), which is the
+authoring pattern: a scene at index *n* branches to its roster-edit continuation at *n + 1*.
+Entry 661 is the only operand at or above `$17`, so it is the only one that takes the `$C412`
+rebuild path instead of the template copy; `$33` is id 51 in that other table.
+
+Counting the post-switch segments as well gives 67 commands across 52 entries: `$46` 36 times and
+`$47` 31 times. `$40 45` and `$40 48` do not appear once, in either count, and neither handler has
+a `JSR` or `JSL` anywhere in the ROM (`$C3F2` and `$AEBE`). In the JP image both are unreachable:
+they exist as dispatch slots with no caller and no script. `$46` and `$47` have no call site
+either, so a debug menu cannot borrow an engine routine for roster edits - it has to call `$C378`
+or `$C2CB` directly with `DBR = $00`, `$1C` holding the operand, and the job slot in `$129B`.
+
+##### The counter that moves with the roster
+
+Forty of the 67 hits are immediately preceded by `$2A A0` or `$2B A0` - the increment and
+decrement of unlock byte `$A0` - and several of the rest follow it one command earlier. Entry 1
+decrements it three times and then removes three characters; entry 3 increments it once and
+inserts one; entry 525 increments and inserts id 0; entry 533 increments and inserts id 1; entry
+556 removes id `$0D` and then decrements; entry 661 increments and inserts id `$33`. The count
+matches the number of edits in every case. Whatever `$A0` is, the scripts treat it as the roster
+count, and a roster edit that skips it would desynchronise the two.
+
+##### Why the byte scan was wrong
+
+`artifacts/pool-census.mjs` reproduces all of the above. Inside the 1020 spans there are 142 raw
+`40 45`-`40 48` pairs, but only 67 sit at a block-command position. The other 75 are values: the
+scripts store `$40` into page `$11` with `47 11 xx 40`, so every such store puts a literal `$40`
+immediately before the next `$47`. That is the whole reason the earlier scan counted 250 pairs
+across the ROM and found nothing usable.
 
 ## 6. Tier 2: Bugfix
 
