@@ -4187,6 +4187,85 @@ The EN ROM is byte-identical over the caller (`$01:BCDB`), the header reader (`$
 transfers with the engine. That makes `$7E:10CF` a progress-tier nibble that gates one
 map-script record (index 100/101), not a standalone Frontier collapse stage counter.
 
+**The `$01:C404` slot-block command table.** Each slot's `$7E:A400` block is a small
+command stream, and the next stage of the trace is the 16-entry handler table that
+interprets it. The slot runner `$01:C38D` (three `JSR` calls plus a fall-through at
+`$01:C384`) advances the rolling cursor `$7E` one slot per pass and skips when:
+
+- bit 6 (`$40`) of `$7E:1165 + slot` is set;
+- bits 2-3 of `$7E:143E + slot` are both clear (the motion-mode nibble the renderer
+  at `$01:D8B0-$DA33` uses to scale glide decay);
+- the slot's byte count at `$7E:A400 + slot*16` is zero;
+- the cursor in the low nibble of `$7E:1165 + slot` is past the count. The cursor is
+  forced to 1 when zero and compared with the count at `$01:C3D5`.
+
+`$01:C3DB-$C3E7` computes `X = slot*16 + cursor`, loads the command byte at
+`$7E:A400,X` into `$CA`, and returns when that byte is zero. `$01:C3EF-$C3FC` keeps
+the high nibble, shifts it into a word index and executes `JSR ($C404,X)`. The low
+nibble is the command's count, or the sub-opcode for high nibble 0. The 16 words at
+`$C404-$C423` are `C425 C46F C4DD C54D C5BD C62B C687 C6E1 C73B C424 C456 C424
+C424 C424 C424 C797` and decode as follows:
+
+| High nibble | Handler | Command |
+|---|---|---|
+| 0 | `$C425` | `$02 X Y` sets the `$7E:1127` word (tile X,Y) from the two bytes after the command and adds 3 to the cursor. Every other byte with high nibble 0 returns without moving the cursor. |
+| 1 | `$C46F` | `$1n`: move Y+ n steps and set facing direction `00` (Y+); `$10` faces Y+ without moving. |
+| 2 | `$C4DD` | `$2n`: move Y- n steps and set facing direction `01` (Y-). |
+| 3 | `$C54D` | `$3n`: move X- n steps and set facing direction `10` (X-). |
+| 4 | `$C5BD` | `$4n`: move X+ n steps and set facing direction `11` (X+). |
+| 5 | `$C62B` | `$5n`: move Y+ n steps; `$143E` is not written. |
+| 6 | `$C687` | `$6n`: move Y- n steps; `$143E` is not written. |
+| 7 | `$C6E1` | `$7n`: move X- n steps; `$143E` is not written. |
+| 8 | `$C73B` | `$8n`: move X+ n steps; `$143E` is not written. |
+| 9 | `$C424` | `RTS` no-op; cursor unchanged. |
+| A | `$C456` | `$An`: resume walking in the direction stored in `$143E` bits 0-1; branches to handlers 1-4. |
+| B-E | `$C424` | `RTS` no-op; cursor unchanged. |
+| F | `$C797` | `$F0-$F4` are the random/scripted-step commands below; `$F5-$FF` fall through to the `$F0` path. |
+
+Slot state used by the move commands is `$7E:1127 + 2*slot` (tile X) and
+`$7E:1128 + 2*slot` (tile Y), `$7E:143E + slot` (direction bits 0-1: `00` Y+, `01`
+Y-, `10` X-, `11` X+), and the per-direction glide phase bytes at
+`$7E:14BA/$14BB + 2*slot` (Y-/Y+) and `$7E:14F8/$14F9 + 2*slot` (X-/X+). Each
+successful move step adds `$10` to the moved direction's byte, and the four phase
+helpers `$CA8B`, `$CAA6`, `$CAC1` and `$CADC` check the four bytes against their
+thresholds before the step. The eight move handlers and `$An` do not call the
+destination-tile check `$01:9661`; the `$F0-$F4` helpers do.
+
+Handlers 1-8 and A share the completion rule: a low nibble of zero, or a bound hit
+(Y/X reaching `$7F` for the positive directions, Y/X reaching 0 for the negative
+directions), writes the facing bits for 1-4/A and advances the cursor by 1. A
+successful step decrements the command byte's low nibble; a blocked step leaves it
+unchanged and retries next pass. Handlers 1-4/A write `$143E` bits 0-1 on every
+return, including blocked and immediate-completion passes; handlers 5-8 never write
+`$143E`.
+
+`$F0-$F4` all call the 8-bit LCG through `$00:8018` -> `$00:887B`/`$8888` (DP
+`$1200` state `$1210/$1211`, range `$1207/$1208` set to `$00/$FF`), and none advance
+the command cursor:
+
+- `$F0` (and `$F5-$FF`): RNG byte shifted right six times gives 0-3; `JSR $C850`
+  uses those bits as a new direction and attempts one step with the bound, phase and
+  `$9661` checks. `$C850` writes `$143E` only on a successful step.
+- `$F1`: RNG byte shifted right five times gives 0-7; `$C850` keeps the current
+  direction when bit 2 is set, otherwise uses bits 0-1 as the new direction.
+- `$F2`: `JSR $C979` first tries one step in the current `$143E` direction. When
+  blocked it draws a 0-7 value and calls `$C850` as a fallback. The handler then
+  does `INC $7E` itself, so the runner's `$C3FF INC $7E` advances the slot pointer
+  by 2 instead of 1.
+- `$F3`: one RNG byte, bit 7 set takes the `$F1` path (which draws its own
+  byte), clear takes the `$F4` path.
+- `$F4`: draws 0-7 and calls `$CAF7`, which acts like `$C850` but allows only
+  steps that move toward the party tile at `$7E:100B/$100C` and refuses overshoot
+  (Y+ only when Y < party Y, Y- only when Y > party Y, X- only when X > party X,
+  X+ only when X < party X). It retries once on failure and returns after the
+  second attempt.
+
+The supporting routines are `$C850` (random/current-direction step), `$C979`
+(deterministic current-direction step), `$CAF7` (toward-party step), the four phase
+helpers above, `$01:9661` (destination-tile passability), and `$00:8888` (the LCG).
+This is a static decode checked against the JP ROM bytes at `$C404-$C7FF`; no live
+`$01:C404` dispatch hit has been captured yet.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition
