@@ -874,7 +874,7 @@ records what the live Mesen2 audit on JP v1.1 established; only the two
 | `$7E:1134` | Symbol Y coordinate | Same table, Y half of each pair | confirmed live |
 | `$7E:11A0` | Movement facing and speed | High nibble facing (`0` down, `1` up, `2` right, `3` left); low nibble speed (`0` slow, `4` normal, `F` fast) | confirmed live |
 | `$7E:043C` | Down count | Party members knocked out | not supported |
-| `$7E:10CF` | Frontier collapse stage | Progress of the Frontier collapse event | unresolved |
+| `$7E:10CF` | Frontier collapse stage | Progress of the Frontier collapse event | not supported |
 | `$7E:126F` | Battle disable | Page warns it can freeze on screen changes | not supported |
 | `$7E:13B4-$7E:13B5` | Post-battle gold | 16-bit reward value | not supported |
 | `$7E:18F0` | Encounter enemy type | Enemy group identifier | not supported |
@@ -910,7 +910,17 @@ Resolved by the battle-state follow-up:
   the 24-bit pointer at direct page `$69`, which is aimed at `$13B4`. The
   same pointer is read back at `$00:E475` into `$1651`-`$1653` and at
   `$00:5EDC` into `$1649`.
-- `$7E:10CF` stays unresolved. In the Frontier world-map state it reads `01`
+- `$7E:10CF` is not a standalone variable. It is byte `$7E:109D + 0x32`,
+  one entry of a 256-byte table based at `$7E:109D` (the address already
+  mapped as the region-unlock bitfield). The reader is a nibble-packed
+  accessor at `$01:CF5C`: `STA $BA` / `LSR A` / `REP #$20` / `AND $0D`
+  (`$0D` = `00FF`) / `TAX` / `LDA $109D,X`, then `BIT #$01` on the original
+  index picks the high nibble for an even index and the low nibble for an odd
+  one, leaving the result in `$B6`. The same instruction appears at
+  `$01:CF6E` and `$01:D070` in two parallel paths. It fires on menu open, not
+  on a Frontier event: 23 reads at frame 23170 with `X = $32` (index 100 or
+  101) and Y incrementing as a loop counter. The wiki label is a misreading
+  of a table byte whose meaning depends on the index used to reach it.
   with map number `$1681 = 08`, but it took 0 reads and 0 writes across 700
   idle frames and 170 frames of map scrolling. It also sits outside the
   confirmed area-condition family at `$7E:109F-$10A8`.
