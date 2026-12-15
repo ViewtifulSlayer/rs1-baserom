@@ -182,17 +182,18 @@ Rules:
 - `check` validates both files: address and offset must agree, spans must not silently
   overlap, and every `dataHome` must exist.
 
-Current state (2026-12-13): JP declares 12 regions (6 mapped, 6 partial code) inside a 51-region
+Current state (2026-12-15): JP declares 12 regions (6 mapped, 6 partial code) inside a 51-region
 partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region partition. Mapped bytes are 12,304
 (1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
 sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
-region kind and the rest is unmapped bank debt. JP holds 107 RAM entries of which 22 are confirmed
-and 2 are mapping debt (`gold_reader`, `event_rank_consumer`), 5 confirmed
+region kind and the rest is unmapped bank debt. JP holds 120 RAM entries of which 34 are confirmed
+and 3 are mapping debt (`gold_reader`, `event_rank_consumer`, `doradol_page_entry`), 5 confirmed
 tables and 832 routines (822 confirmed,
 1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
-data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 107 RAM entries
-of which 18 are confirmed (gold by the EN endgame save, the six magic-level rows by display and
-write tests, the rest observed or reported, some as transfers), the same 5 located
+data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 120 RAM entries
+of which 28 are confirmed (gold by the EN endgame save, the six magic-level rows by display and
+write tests, plus later field-record and area-condition confirmations; the rest observed or
+reported, some as transfers), 3 mapping-debt rows transferred from JP, the same 5 located
 tables and a 354-routine code index (353 confirmed, 637 call sites, 0 unresolved) transferred from
 JP for the byte-identical banks (2, 4, 9, 18), with partial rows for banks 0 and 3 carrying the
 five byte-identical targets that close the three external calls. The EN town-block family is
@@ -4563,7 +4564,7 @@ Items 1-4 are complete as of 2026-12-07; items 5-10 remain in order.
 3. Run `characters discover`, confirm the table with class and equipment fields, dump
    both targets. **Done:** `0x0F2208`, stride 64, 60 slots.
 4. Locate one text family per target and prove a byte-identical round-trip. **Done:**
-   five families across both targets.
+   six families across both targets (three per target).
 5. Deep-extract Tiger pages 81, 82, 126, 117 and 118 into validation fixtures.
 6. Reproduce the Gray duplicate bug and decide Tier 2 versus protagonist regression.
 7. Locate the QoL hooks: movement speed, encounter accumulator, text delay.
