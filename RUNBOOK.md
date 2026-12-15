@@ -3645,10 +3645,30 @@ It then walks the 9-byte ordering table at `$C3E9` (`00 03 06 01 04 07 02 05 08`
 `$1000,X`, stores the first entry that is not already there at `$1000 + ($119D & $0F)`, and
 increments `$119D`.
 
-Measured: the insert tail ran, reached `STA $1000,X` at `$C3DE` with X = 7 and A = table[7]
-= `$08`, then `INC $119D` at `$C3E1`. In this synthetic call `DBR` was `$30`, so that store
-went to ROM space and `$7E:1007` did not change. The write is confirmed by PC, X and value,
-not by a WRAM byte; a real scene call runs with `DBR = $00` and would land it at `$1007`.
+The walk restarts at `$C3B1`, not `$C3B6`: the `BNE` at `$C3CB` is `D0 E4`, which lands on
+`$C3B1` (`LDA $119D`) and reloads `$1D` with the live count on every pass. `$1C` starts at 9
+and decrements once per matched table entry, so it is a cursor over `$C3E9`; `$1D` bounds how
+many list entries each pass may compare. The result is that the first value in
+`00 03 06 01 04 07 02 05 08` that is not already somewhere in `$1000-$1005` is what gets
+stored.
+
+Measured with `DBR = $00`, `$119D = 4`, `$1000-$1005 = 00 03 06 01 00 00`, and operand 3 (read
+from the ROM byte at `$00:C3EA`): 209 write callbacks, all inside `$0000-$1FFF`.
+
+| Site | Bytes | What it did |
+|---|---|---|
+| `$C3A4` | 128 | `MVN` copied template record 3 (`$0480`) over slot 4 (`$0200`); `$020A` landed as `03` |
+| `$C3DE` | 1 | `STA $1000,X` with X = 4 wrote `$04` to `$7E:1004` |
+| `$C3E1` | 1 | `INC $119D` took the count 4 -> 5 |
+
+The walk consumed `$00`, `$03` and `$06` (all already present), then `$01` (also present), and
+stopped on `$04` at `$C3ED` with X = `$119D & $0F` = 4, so `$1000-$1005` became
+`00 03 06 01 04 00`.
+
+The earlier pass reported this store going to ROM space with `DBR = $30`. That cannot happen:
+`$A3C6` ends with `LDA #$00; PHA; PLB`, so the operand fetch leaves `DBR = $00` before any
+handler body runs. Every handler that reads an operand executes its absolute stores in bank 0,
+which is the WRAM mirror `$7E:0000-$7E:1FFF`.
 
 ##### `$47` = remove one entry
 
@@ -3656,24 +3676,51 @@ not by a WRAM byte; a real scene call runs with `DBR = $00` and would land it at
 base is `$0000`, not `$0300`: record *n* of the `$45` table sits at `$0300 + n*$80`, which this
 scan only reaches at iteration *n + 6*. On a hit it:
 
-- if the found position is `< 5`, shifts `$1000+X = $1000+X+1` for X to 4
-- in both cases `STZ $1005`
-- then reads `$000A,X`; if that is `< $17` it calls `$CCDE` and `MVN`s the following 128 bytes
-down over the hole
+- if the found position is `< 5`, shifts `$1000+X = $1000+X+1` for X from the position to 4
+- in both cases `STZ $1005`, so the six-entry list is truncated either way and only the shift
+  loop is conditional
+- then reads `$000A,X`; if that is `< $17` it calls `$CCDE` and `MVN`s 128 bytes from the found
+  party record to `$0300 + id*$80`, writing the outgoing member back over its own template
+- unless the position is exactly 5, compacts the records above the hole: `MVN`s
+  `$0300 - (position+1)*$80` bytes from `$80*(position+1)` down to `$80*position`
+- clears `$0280`, shifts `$0280-$02FE` to `$0281-$02FF`, stamps `$028D = $80`, and decrements
+  `$119D`
 
 The position is compared against 5 because the list at `$1000-$1005` is six entries long.
 
-Measured: with `$119D = 23` and operand 3 the scan found a match, took the `>= 5` path and
-produced exactly one list write, `$1005 = 0` from `$C311`. The record region also took a
-further ~478 writes during that call, which is the size expected from the 128-byte block move,
-but the per-byte rows were not captured, so that shift's exact source and destination are read
-from the body above and not measured.
+Measured with `DBR = $00`, `$119D = 4`, and operand 0 (the id at `$000A`): 913 write
+callbacks, all inside `$0000-$13FF`. Stack pushes at `$1E00-$1FFF` were outside the logged
+range, and the write log's PC column is the address of the next instruction, so each row maps
+to the site that is one instruction earlier.
+
+| Site | Bytes | What it did |
+|---|---|---|
+| `$C308` | 5 | shifted the list: `$1001-$1005` to `$1000-$1004`, giving `03 06 01 00 00` |
+| `$C311` | 1 | `STZ $1005` |
+| `$C32D` | 128 | `MVN` copied party record 0 (`$0000`) over template 0 (`$0300`), so `$0300` became `8A` |
+| `$C34C` | 640 | `MVN` shifted `$0080-$02FF` down to `$0000-$027F`; `$0000` became `6F` (old `$0080`) and `$0080` became `A6` (old `$0100`) |
+| `$C356` | 1 | `STA $0280 = 0` |
+| `$C365` | 127 | `MVN` shifted `$0280-$02FE` up to `$0281-$02FF` |
+| `$C36D` | 1 | `STA $028D = $80` |
+| `$C370` | 1 | `DEC $119D` took the count 4 -> 3 |
+
+The order matters. The 128-byte `MVN` at `$C32D` runs before the compaction, and it copies
+from the found party record to `$0300 + id*$80`, so a removal writes the outgoing member back
+over its own template slot. The compaction then shifts `$0300 - (position+1)*$80` bytes, which
+is `$0280` at position 0 and shrinks by `$80` per position. The `$0280` buffer is record 5 of
+the same `$0000-$02FF` area: it is zeroed at +`$00`, shifted one byte, and stamped `$80` at
++`$0D`.
+
+That length has no floor. Positions 0-5 give `$0280`, `$0200`, `$0180`, `$0100`, `$0080` and
+the skipped 0, but position 6 or higher makes `$0300 - (position+1)*$80` negative, and the
+16-bit wrap turns it into a near-`$10000` copy. The scan itself runs over `$119D` records, so
+the routine is only self-consistent while `$119D <= 6` - which is the live case here (`$119D =
+4`) and the reason the earlier `$119D = 23` probe was not a usable test of the compaction.
 
 ##### What this leaves open
 
-- `$45` and `$48` are proven end to end. `$46` and `$47` are proven for the branch each one
-took in these probes, with the `$46` list store and the `$47` block move still needing a
-`DBR = $00` call and a full hit capture.
+- All four are now proven end to end: `$45` and `$48` in the earlier pass, `$46` and `$47` with
+  `DBR = $00` and a full per-byte write log.
 - The real script contexts that issue `$45`, `$46` and `$48` were not found. A census needs a
 clean decode of the command pool first, because byte-scanning it counts text as opcodes.
 
