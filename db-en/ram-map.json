@@ -1714,16 +1714,18 @@
       "kind": "flag",
       "transferOf": "db-jp/ram-map.json#region_unlock_word",
       "jpEvidenceStatus": "observed",
-      "meaning": "EN transfer of the JP region-unlock word: one bit per map number in $109D/$109E, read by $00:E7DB and gating the world-map setup at $00:93C9. Bits 5-7 (0x0020-0x0080) are map slots 5-7, three additional fake-Ligau aliases; the EN and JP $19:8000 records and label-pointer tables for those slots are byte-identical (see notes). The same two bytes are the area-condition bytes for country ids 0-3, which no town record uses.",
+      "meaning": "EN transfer of the JP region-unlock word: one bit per map number in $109D/$109E, read by $00:E7DB and gating the world-map setup at $00:93C9. Bits 5-7 (0x0020-0x0080) are map slots 5-7, three additional fake-Ligau aliases; the EN and JP $19:8000 records and label-pointer tables for those slots are byte-identical (see notes). The same two bytes are the area-condition bytes for country ids 0-3, which no town record uses. The same address is also the base of the 256-byte nibble-packed table read by $01:CF5C; the accessor bytes at $01:CF5C-$01:CF87 are byte-identical in the EN and JP ROMs.",
       "evidenceStatus": "observed",
       "verifiedBy": [
         "Transferred from the JP map; the EN patch keeps the JP engine and no EN-specific read of the word has been recorded.",
         "Static (EN and JP): the 16 four-byte records at $19:8000 (file 0xC8000) are byte-identical; map 4 is B7 A0 04 11, while maps 5, 6, 7 and 10 are B7 A0 00 00 (shared layout pointer $A0B7, $198002 word 0).",
-        "Static (EN and JP): $198040 town-label pointers for maps 5/6/7/10 are $85CC/$85CE/$85D0/$8205 and $198060 country-label pointers are $85CD/$85CF/$85D1/$8206; each target starts with $FF (empty list), whereas map 4 points to real data at $8580/$85C1."
+        "Static (EN and JP): $198040 town-label pointers for maps 5/6/7/10 are $85CC/$85CE/$85D0/$8205 and $198060 country-label pointers are $85CD/$85CF/$85D1/$8206; each target starts with $FF (empty list), whereas map 4 points to real data at $8580/$85C1.",
+        "Static (EN and JP): the accessor at $01:CF5C-$01:CF87 is byte-identical in both ROMs (44/44 bytes), so the nibble-table read transfers with the engine."
       ],
       "notes": [
         "The JP map owns the reader sites and the PAR table.",
-        "Maps 5-7 are three more fake Ligaus alongside map 10; the Select viewer skips these map slots because their label lists are empty. No live forced map-screen test for maps 5-7 is recorded."
+        "Maps 5-7 are three more fake Ligaus alongside map 10; the Select viewer skips these map slots because their label lists are empty. No live forced map-screen test for maps 5-7 is recorded.",
+        "The nibble table extent $7E:109D-$7E:119C and its $01:CF5C accessor are documented on the JP row; see references/jp-site-tables.md for the $10CF audit."
       ]
     },
     {
@@ -2236,7 +2238,7 @@
         "The first 32 scripts are ids $00-$1F of the 256-word table at $1E:D0F8; $02:8712 uses the second table at $1E:D2F8 for ids $100-$1FF.",
         "Ids $00-$1F are a catalogue, not a position map: any request byte may carry any id. Id $00 starts $3E and id $12 $22; every other id starts $F0 plus a 16-bit bank-$1E selector. $F1 is the matching return and $FF frees the node. RUNBOOK 5.22.2 lists every selector and the first bytes; the JP and EN streams are byte-identical. RUNBOOK 5.22.3 gives a 32-row table naming each id's on-screen behaviour. Ids $01-$09 and $1A-$1D are spark bursts that spawn 4-9 children from the $ED3E-$EE05 scripts (tiles $4D-$5A) and end on the shared $EB17/$EB1F wait-for-children tail. Ids $0A-$11 are icon plates: the selector loads a descriptor record B plus one to three descriptor scripts A and returns, then the id calls $D336 (which spawns the $FE87 palette actor) and a fade tail ($E64E, $E68A or $E6B7; id $0F uses $E6F6). Id $1F is icon plate C plus a direct $FE87 spawn and the $ECB6 spin. Ids $13-$19 spawn one row mover $D3F5 on the class-2 path only and then a two-tile row child ($EB5F-$EBD1); id $00 is the backdrop root $D427 (12 children, or $D420 for other classes); id $12 is a bank-4 $89 trigger plus busy 8 and op $73 $7D; id $1E is icon plate H plus three $EE29 bouncing-icon rows.",
         "Live JP 2026-12-13: the field menu and the idle battle both read $7F:8000 zero and $7F:9E00 empty; opening the battle command menu called $02:874A with A = $CC, selecting id $CC ($E246), not one of ids $00-$1F. The forcing test (write $7F:8000, press Start) read count 0 on $02:8776 over 128 frames. No EN equivalent has run.",
-      "Static compare 2026-12-13: the 20 selector bodies, their branch targets $E951/$E97F/$E9B0/$EA03/$EA30/$EA61/$EA95/$EAC3/$EAFE, the shared tails $EB0A/$EB17/$EB1F, the particle child scripts and the $D3F5/$D420/$D427 helpers are byte-identical over the first 64 bytes of each of 53 sampled addresses between the JP and EN images. No EN node or request array has been read live.",
+        "Static compare 2026-12-13: the 20 selector bodies, their branch targets $E951/$E97F/$E9B0/$EA03/$EA30/$EA61/$EA95/$EAC3/$EAFE, the shared tails $EB0A/$EB17/$EB1F, the particle child scripts and the $D3F5/$D420/$D427 helpers are byte-identical over the first 64 bytes of each of 53 sampled addresses between the JP and EN images. No EN node or request array has been read live.",
         "No EN equivalent fill or spawn test has run. The JP and EN table and first bytes are byte-identical, but the EN live state has not been read."
       ]
     },

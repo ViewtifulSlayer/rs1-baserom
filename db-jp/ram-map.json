@@ -1680,22 +1680,27 @@
       "endian": "le",
       "name": "Region unlock bitfield (13 world maps)",
       "kind": "flag",
-      "meaning": "16-bit little-endian bitfield of unlocked world-map regions, one bit per map number. Bits 0-4 (0x0001-0x0010): East Bafal, West Bafal, Coral Sea, Walon Isle, Ligau Isle [real]. Bits 5-7 (0x0020-0x0080) are map slots 5-7, three additional fake-Ligau aliases: their $19:8000 map record is B7 A0 00 00 (shared layout pointer with map 10) and their $198040/$198060 label pointers point to empty $FF chains. Bits 8-15 (0x0100-0x8000): Frontier, Kjaraht, Ligau Isle [fake], Knights Dominion, Valhalland, Northpoint, North Rosalia, South Rosalia. $00:E7DB builds 1 << map_number and returns it ANDed with this word; $00:93C9 skips the world-map setup when $109D|$109E is zero.",
+      "meaning": "16-bit little-endian bitfield of unlocked world-map regions, one bit per map number. Bits 0-4 (0x0001-0x0010): East Bafal, West Bafal, Coral Sea, Walon Isle, Ligau Isle [real]. Bits 5-7 (0x0020-0x0080) are map slots 5-7, three additional fake-Ligau aliases: their $19:8000 map record is B7 A0 00 00 (shared layout pointer with map 10) and their $198040/$198060 label pointers point to empty $FF chains. Bits 8-15 (0x0100-0x8000): Frontier, Kjaraht, Ligau Isle [fake], Knights Dominion, Valhalland, Northpoint, North Rosalia, South Rosalia. $00:E7DB builds 1 << map_number and returns it ANDed with this word; $00:93C9 skips the world-map setup when $109D|$109E is zero. The same address is also the base of a 256-byte nibble-packed table: the accessor at $01:CF5C reads $109D + ((index >> 1) & $00FF) and returns the high nibble for an even index or the low nibble for an odd one.",
       "evidenceStatus": "observed",
       "codeRefs": [
         "0x00:E7DB (REP #$20; AND #$00FF; 1 << map_number; AND $109D; SEP #$20; RTS)",
-        "0x00:93C9 (LDA $109D; ORA $109E; BEQ skip; JSR $E5EE and $9A5E for the world-map setup)"
+        "0x00:93C9 (LDA $109D; ORA $109E; BEQ skip; JSR $E5EE and $9A5E for the world-map setup)",
+        "0x01:CF5C (nibble-table accessor: STA $BA; LSR A; REP #$20; AND $0D; TAX; LDA $109D,X; BIT #$01 on the original index picks the high nibble for an even index and the low nibble for an odd one; result in $B6)"
       ],
       "verifiedBy": [
         "User-reported PAR values: $109D/$109E are the two 'Maps Obtained' bytes and writing them unlocks the named regions in-game.",
         "Static: $00:E7DB consumes the two bytes as one word, one bit per map number, and $00:93C9 gates the world-map setup on their OR.",
         "Static (JP v1.1 and EN): the 16 four-byte records at $19:8000 (file 0xC8000) are byte-identical in both ROMs; map 4 is B7 A0 04 11, while maps 5, 6, 7 and 10 are B7 A0 00 00 (same layout pointer $A0B7, $198002 word 0).",
-        "Static (JP v1.1 and EN): $198040 town-label pointers for maps 5/6/7/10 are $85CC/$85CE/$85D0/$8205 and $198060 country-label pointers are $85CD/$85CF/$85D1/$8206; each target starts with $FF (empty list), whereas map 4 points to real data at $8580/$85C1."
+        "Static (JP v1.1 and EN): $198040 town-label pointers for maps 5/6/7/10 are $85CC/$85CE/$85D0/$8205 and $198060 country-label pointers are $85CD/$85CF/$85D1/$8206; each target starts with $FF (empty list), whereas map 4 points to real data at $8580/$85C1.",
+        "Live JP v1.1, 2026-12-15: log breakpoints on $7E:10CF alongside $7E:1000 and $7E:11FB, then opening the menu in the Frontier world-map state produced 23 reads of $10CF and none of the other two. The reported address was $18:10CF (WRAM mirror) with PCs $01:CF71 and $01:D073, both the instruction after LDA $109D,X at $01:CF6E and $01:D070; the observed index register was X = $32, i.e. index 100 or 101."
       ],
       "notes": [
         "references/rs1-map-tables.md gives the safe-only form $109D=$1F and $109E=$FB (all real maps, excludes fake Ligau) and the all-maps form $109D=$1F, $109E=$FF.",
         "The same two bytes are the first two area-condition bytes for country ids 0-3, but no town record uses ids 0-3; the area tables start at id 4 ($109F).",
-        "Maps 5-7 are three more fake Ligaus alongside map 10; the Select viewer skips these map slots because their label lists are empty. Neither documented PAR value sets bits 5-7, and no live forced map-screen test for maps 5-7 is recorded."
+        "Maps 5-7 are three more fake Ligaus alongside map 10; the Select viewer skips these map slots because their label lists are empty. Neither documented PAR value sets bits 5-7, and no live forced map-screen test for maps 5-7 is recorded.",
+        "The entry span stays at 2 bytes because the check caps a non-code RAM row at width 4; the full 256-byte table extent is $7E:109D-$7E:119C.",
+        "The table runs under the confirmed area-condition rows at $109F-$10A8 and the other rows in that range, so the overlap is intended.",
+        "The Cheat Wiki's $7E:10CF 'Frontier collapse stage' is a byte of this table at offset 0x32, read only on menu open in the Frontier world-map state, not a Frontier event stage. See references/jp-site-tables.md."
       ]
     },
     {
