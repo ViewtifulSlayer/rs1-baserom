@@ -182,32 +182,28 @@ Rules:
 - `check` validates both files: address and offset must agree, spans must not silently
   overlap, and every `dataHome` must exist.
 
-Current state (2026-12-15): JP declares 12 regions (6 mapped, 6 partial code) inside a 51-region
-partition and EN declares 11 (5 mapped, 6 partial code) inside a 64-region partition. Mapped bytes are 12,304
-(1.17%) for JP and 15,040 (0.96%) for EN because the code spans are partial; 122,871 further bytes
-sit inside named code regions, so 135,175 JP bytes (12.9%) and 137,911 EN bytes (8.8%) carry a
-region kind and the rest is unmapped bank debt. JP holds 120 RAM entries of which 34 are confirmed
-and 3 are mapping debt (`gold_reader`, `event_rank_consumer`, `doradol_page_entry`), 5 confirmed
-tables and 832 routines (822 confirmed,
-1,522 call sites, 0 unresolved). The routine inventory covers banks 0, 1, 2, 3, 4 and 9, with
-data-bank rows for 18 and 25; the latter carries the town/symbol structures. EN holds 120 RAM entries
-of which 28 are confirmed (gold by the EN endgame save, the six magic-level rows by display and
-write tests, plus later field-record and area-condition confirmations; the rest observed or
-reported, some as transfers), 3 mapping-debt rows transferred from JP, the same 5 located
-tables and a 354-routine code index (353 confirmed, 637 call sites, 0 unresolved) transferred from
-JP for the byte-identical banks (2, 4, 9, 18), with partial rows for banks 0 and 3 carrying the
-five byte-identical targets that close the three external calls. The EN town-block family is
-located at the JP pointer table and block offsets, and all 65 labels decode from the patch's
-two-line font page; the country/town-symbol family sits at the identical 16-pointer table, with
-all 35 symbol records byte-identical and the seven English country labels decoded from the live
-label pages. Both are registered as tables.
+Current totals are generated in the README progress table (`npm run progress`;
+`npm run progress:check`). This section records the map structure and provenance
+rather than duplicating those counters. Open mapping-debt rows are tracked in each
+target's RAM map.
 
-Progress is uneven by design. Five tables per ROM are registered and confirmed, and the three
-text families round-trip byte-identically; code banks and RAM entries are roughly a quarter mapped
-on JP and a fifth on EN; ROM byte naming is the laggard because only six banks per ROM carry a
-code span. Because a newly discovered bank or address moves its denominator, those percentages
-are a map-depth gauge, not a completion estimate. Regenerate the README table with
-`npm run progress`; `npm run progress:check` fails when the block is stale.
+JP declares semantic regions inside the full bank partition, and EN declares its
+own region set for the expanded ROM. JP's routine inventory covers the indexed
+code banks, with data-bank rows for banks 18 and 25; the latter carries the
+town/symbol structures. EN's code index is transferred from JP for the
+byte-identical banks (2, 4, 9 and 18), with partial rows for banks 0 and 3
+carrying the byte-identical external call targets. The EN town-block family sits
+at the JP pointer table and block offsets, and every label decodes from the
+patch's two-line font page; the country/town-symbol family sits at the identical
+pointer table, with byte-identical symbol records and English country labels
+decoded from the live label pages. Both are registered as tables.
+
+Progress is uneven by design. Five tables per ROM are registered and confirmed,
+and the three text families round-trip byte-identically; code banks, RAM entries
+and ROM byte naming remain partial. Because a newly discovered bank or address
+moves its denominator, those percentages are a map-depth gauge, not a
+completion estimate. Regenerate the README table with `npm run progress`;
+`npm run progress:check` fails when the block is stale.
 
 Coverage is the weak axis here and provenance is the strong one. A third-party wiki map is
 far broader than anything in this repo, but its rows carry no per-fact evidence status and

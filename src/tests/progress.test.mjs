@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { PATHS } from '../lib/io.mjs';
 import {
   bar, bodyCoverage, collectProgress, commas, percent, replaceProgressBlock, renderProgressTable, runProgress
 } from '../commands/progress.mjs';
@@ -209,4 +210,34 @@ test('replaceProgressBlock refuses a README without markers', () => {
 
 test('replaceProgressBlock refuses reversed markers', () => {
   assert.throws(() => replaceProgressBlock(`${END}\n${START}\n`, TABLE), /needs/);
+});
+
+test('RUNBOOK 4.6 summary counts match collectProgress()', () => {
+  const runbook = readFileSync(join(PATHS.root, 'RUNBOOK.md'), 'utf8');
+  const start = runbook.indexOf('### 4.6 Data map: ROM, RAM and tables');
+  const end = runbook.indexOf('\n## 5.', start);
+  assert.ok(start !== -1 && end > start, 'RUNBOOK 4.6 section is missing');
+  const section = runbook.slice(start, end);
+  const metrics = collectProgress();
+  const words = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10
+  };
+  const count = (pattern, label) => {
+    const match = section.match(pattern);
+    assert.ok(match, `RUNBOOK 4.6 ${label} summary is missing`);
+    const parsed = words[match[1].toLowerCase()];
+    assert.equal(typeof parsed, 'number', `RUNBOOK 4.6 ${label} count must be a small number word, got "${match[1]}"`);
+    return parsed;
+  };
+
+  assert.match(section, /Current totals are generated in the README progress table/);
+  const tables = count(/([A-Za-z]+) tables per ROM are registered/, 'tables-per-ROM');
+  assert.equal(tables, metrics.jp.tableEntries);
+  assert.equal(tables, metrics.en.tableEntries);
+
+  const families = count(/([A-Za-z]+) text families round-trip byte-identically/, 'text-family');
+  for (const target of [metrics.jp, metrics.en]) {
+    assert.equal(families, target.families);
+    assert.equal(families, target.familiesRoundTrip);
+  }
 });
