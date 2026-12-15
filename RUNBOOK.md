@@ -4055,10 +4055,35 @@ continues at the default block `$1D:BA4D`. The `$F4` branch at `$BA32` is the on
 reference to `$C4C0` (803), and the `$F0` branch at `$BA2A` leads to `$C46D`
 (985); when the `$C46D` tail's `$13:B7` compare fails, `$E106` skips its goto and
 falls through to `$C49A` (986). Both target routes are therefore closed to the
-eight city map records. Map-event opcode `$1E` at `$00:AF5A` can start script 12
-without a map record, and whether `$15F0` can hold `$F0` or `$F4` on that event
-path is not proven; that path and the `$BE1B` variable store remain unresolved.
-This is an unresolved indirect route, not a proven launcher for any of the fourteen.
+eight city map records.
+
+This map-record gate was confirmed live in the JP ROM. Injecting map 15 block 2's
+real Crystal City dispatch word (`$0C7F`) at the map-screen selection reached
+`$01:C0FF` with `$15F0 = $7F`, `$15F1 = $0C` and `$15F2 = $01`; a write breakpoint
+on `$7E:13B6` hit at `$00:E0E2` with value `$7F`, and `$13:B6` read `$7F` with
+`$13:B7 = $0D` afterward.
+
+Map-event opcode `$1E` at `$00:AF5A` can start script 12 without a map record. The
+handler path was exercised live with a synthetic `$1E 0C` job (not a vanilla event)
+and a forced `$15F0`:
+
+- With `$15F0` low byte `$7F`, `$00:AF5A` called `$00:DD7C` with script 12 and
+  `$00:E0E2` wrote `$7F` to `$13:B6`.
+- With `$15F0` low byte `$F4`, `$13:B6` became `$F4`, `$1D:C4C0` wrote
+  `$1990 = #$0323` (803), and `$00:9F2A` was reached with X = 803.
+- With `$15F0` low byte `$F0`, `$13:B6` became `$F0`, `$1D:C46D` wrote
+  `$1990 = #$03D9` (985), and `$00:9F2A` was reached with X = 985; the `$C49A`
+  (986) fallthrough was not reached in the following 30 frames while the 985 job
+  remained active.
+
+The synthetic job proves the handler mechanics only. A census of the decoded
+command-pool walks contains 302 `$1E` commands with no operand `$0C`; Table B at
+`$00:F000` has 3 `$1E` commands, none with operand `$0C`; the only raw `1E 0C` pair
+in banks `$1A`-`$1C` is `$1C:$C10D`, outside any decoded command, and no `1E 0C`
+pair occurs in `$00:F100`-`$FFFF`. No vanilla script is known to set `$15F0` to
+`$F0` or `$F4` before an event launch. That event path and the `$BE1B` variable
+store therefore remain unresolved; this is not a proven launcher for any of the
+fourteen.
 
 `$1B` also enters the high half directly. Of its 438 decoded pushes, 7 name in-range entries at
 or above `$036A`: four on entry blocks (410, 411 and 412 at `$1B:$8078`, `$80AB`, `$80D5` push
