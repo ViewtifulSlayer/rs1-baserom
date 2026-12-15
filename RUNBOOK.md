@@ -4545,7 +4545,8 @@ Do not ship a later label while an earlier gate is open.
    confirmation. **Resolved:** `0x0F2208`, stride 64, 60 slots, `layout-v1`,
    confidence 1.
 4. Text codec for JP and EN; resolved by the first located family. **Resolved:**
-   `rs1-kana-kanji`, `rs1-town` and `ddst-latin`; five families round-trip.
+   `rs1-kana-kanji`, `rs1-town`, `rs1-town-en` and `ddst-latin`; six families
+   round-trip (three per target).
 5. The four B-side characters; resolved after the dump.
 6. Purse upgrade cost and cap; resolved in the economy module.
 7. SRAM target and whether the 16 KB gate uses Fated as a comparison or an independent implementation.
