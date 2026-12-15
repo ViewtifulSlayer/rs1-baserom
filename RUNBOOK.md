@@ -686,12 +686,27 @@ the six-region set.
 `$1681`, then calls `$E655` (fixed graphics `$0CC000` -> VRAM and fixed palette),
 `$E7CE`, `$E732` and `$E94B`. It does not index a display block by `$1681`; the
 map-specific tables are the 16 four-byte map records at `$198000` (word0 layout
-pointer, word1 read at `$198002`), the town-label pointers at `$198040`, and the
-country-label pointers at `$198060`. The two map-15 states read `$1681 = 0x0F`, have
-identical `$109D` condition bytes, and produce identical OAM label strips
-(`ローザリア。`, `イスマス`). The map-15 screen therefore uses one shared display
-dataset, not a display/travel duplicate. The field/travel map is a separate load
-path, not a second copy fetched by `$E5D5`.
+pointer, word1 compass placement at `$198002`), the town-label pointers at
+`$198040`, and the country-label pointers at `$198060`. The two map-15 states
+read `$1681 = 0x0F`, have identical `$109D` condition bytes, and produce
+identical OAM label strips (`ローザリア。`, `イスマス`). The map-15 screen
+therefore uses one shared display dataset, not a display/travel duplicate. The
+field/travel map is a separate load path, not a second copy fetched by `$E5D5`.
+
+**Map-screen compass word at `$198002`.** `$00:EBC6` loads `$1681`, scales it
+by four (`REP #$20`, `AND #$00FF`, two `ASL A`, `TAX`), then executes
+`LDA $198002,X` at `$00:EBD1`, followed by `JSR $ECB8` and `JSR $EBDE`.
+`$00:EBD1` (`BF 02 80 19`) is the only indexed long read of `$198002` in JP
+v1.1. The consumer draws the 12-sprite compass cluster (3 columns x 4 rows,
+24x32 pixels, OAM tiles `$F3-$FE`) at
+`X = ((lo + 0x04) & 0x1F) * 8` and `Y = ((hi + 0x03) & 0x1F) * 8`, where `lo`
+and `hi` are the low and high bytes of the word at `$198002` (map-record
+word1). The live map-15 state reads `$0A05` (bytes `05 0A`), which gives X=72
+and Y=104; its OAM shadow at `$1A00` held tiles `$F3-$FE` at X=72,80,88 and
+Y=104,112,120,128. Placements for map 4 (`$1104`, X=64, Y=160) and maps
+5-7/10 (`$0000`, X=32, Y=24) are derived, not live-tested. `$198000` is the
+base of the 16-entry four-byte record table; `$198002` is its compass-position
+word (word1), not a table base.
 
 **Maps 5-7 are three more fake Ligaus.** The map-record table at `$19:8000`
 (file `0xC8000`) is 16 four-byte entries, byte-identical in JP v1.1 and EN. Map 4
