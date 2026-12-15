@@ -4123,6 +4123,69 @@ are the difference between the 581 in-range targets and the 587 count noted abov
 its 16-bit index little-endian in memory: `$B385` stores the second operand byte to `$1C` and
 the first to `$1D`, then `LDX $1C`.
 
+**The `$01:CF5C` record-range gate and its bank-`$18` script loader.** The `$109D` nibble
+accessor has one caller in the ROM: `$01:BCDB` (`JSR $CF0D`), inside the map/event script
+interpreter. The call sits behind `$DE` bit 5 (`$01:BCD3-$BCD7`: `LDA $DE; BIT #$20; BEQ
+$BCE0`; the bit-5 set path does `STX $ED; JSR $CF0D`, the clear path `JSR $CF1B`), where `$DE`
+is the script command flag byte read from the stream at `$01:BC24-$BC27` (`LDA $8000,X; STA
+$DE`). `$01:BCCF-$BCD1` sets `$7C = $06`, the first slot: slot 6 writes `$1127 + 12 = $1133`,
+symbol 1 of the coordinate table.
+
+The index is not a register argument. `$01:CF0D-$CF19` reads a two-byte record header from the
+script stream (`$18:8000,X`, DBR `$18`): the low byte to `$EC`, `INX`, the high byte, `INX`,
+`CMP $0D` (`$7E:180D = $FF`), `BNE $CF5C`. The high byte is what reaches `$CF5C` in A. The
+records the interpreter was walking in the live run are:
+
+```text
+18:B53E  1A 4C 11 38 3B 08 56 FF 00 01
+18:B548  00 4C 11 38 3C 08 51 FF 00 01
+18:B552  00 65 0F 1E 0F 1C 41 0B 0E 01
+18:B55C  F3 FE 0F 20 0E FE 4F 23 12 FE
+```
+
+so the indices are `$4C` (76) twice and `$65` (101). `$01:CF64` saves the index to `$BA`,
+`$01:CF66-$CF6E` computes `X = (index >> 1) & $FF` and reads `$109D,X`, and `$01:CF73-$CF87`
+keeps the low nibble for an odd index and the high nibble for an even one. Index 101 gives
+`X = $32` and `$7E:10CF = $01`, low nibble 1; index 76 gives `X = $26` and `$7E:10C3 = $E0`,
+high nibble 14.
+
+The nibble is a range gate on the record that follows it. With X restored by `PLX`, `$CF88`
+loads the byte after the header and splits it:
+
+- `$CF8D-$CF91`: `AND #$0F; CMP $B6; BCC $CFA9` - skip when the low nibble is below the value.
+- `$CF93-$CF9F`: `LSR` x4; `CMP $B6; BCC $CFA9` - skip when the value is below the high
+  nibble.
+- `$CFA1-$CFA5`: `LDA $7C; CMP #$1F; BCS $CFA9` - skip when the slot is 31 or more.
+
+A record loads only when its packed bound byte satisfies `high nibble <= value <= low
+nibble` and the slot is below 31. On a pass, `$CFAC-$D005` stores the payload into the slot
+arrays `$7E:1127 + 2*slot` (word), `$7E:143E + slot` (byte), `$7E:145D + slot` (byte) and
+`$7E:147C + 2*slot` (word), and `$D009-$D043` stores a count at `$7E:A400 + slot*16` and
+copies that many bytes at `+1`. On a fail, `$CFA9` branches to `$D04A`, which skips the
+record: `INX` seven times, the length byte to `$98`, `TXA; CLC; ADC $98; TAX`, `BRL $FEAE`.
+`INC $7C` at `$D045` then `BRL $CF13` continues with the next slot.
+
+A header high byte of `$FF` ends the list and falls into `$CF1B`: when bit 7 of `$80` is
+clear, `$CF22-$CF59` rebuilds the 32-byte `$7E:1165` table (`AND #$B0` for indices below
+`$7C`, `AND #$F0` and `ORA #$40` from `$7C` to `$1E`), then returns `$7C` in A. A header high
+byte of `$FE` branches from `$CF60` to `$D065`, which runs the same nibble gate (`X = $7F`,
+`$7E:111C`, high nibble because `$FE` is even) and then, at `$D0AE-$D11D`, copies the previous
+slot's record forward (`$147A -> $147C`, `$143D -> $143E`, `$145C -> $145D`,
+`$7E:A3F0 -> $7E:A400`) instead of reading a fresh payload.
+
+Live in the JP ROM (frame 23170), `$7E:10C3 = $E0` (index 76, nibble 14) and `$7E:10CF = $01`
+(index 101, nibble 1). Both `$4C` records carry bound `$11` (range [1,1]) and were skipped;
+the `$65` record carries bound `$0F` (range [0,15]) and was loaded. The slot 6 result matches
+the record bytes at `$18:B555-$B55C`: `$7E:1133 = $1E`, `$7E:1463 = $41`,
+`$7E:1488-$1489 = $0B $0E` and `$7E:A460-$A461 = $01 $F3`. (`$1134` and `$1444` read `$0A` and
+`$1D` 200 frames later where the record carried `$0F` and `$1C`.) The read log at
+`$01:CF71`/`$01:D073` records `$18:10CF = $01` with X = `$32`.
+
+The EN ROM is byte-identical over the caller (`$01:BCDB`), the header reader (`$01:CF0D-$CF5C`,
+79 bytes) and the accessor/gate/copy/FE block (`$01:CF5C-$D120`, 452 bytes), so the gate
+transfers with the engine. That makes `$7E:10CF` a progress-tier nibble that gates one
+map-script record (index 100/101), not a standalone Frontier collapse stage counter.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition
