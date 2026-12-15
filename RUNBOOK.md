@@ -4019,6 +4019,25 @@ with X = `$036C` = 876 on the same frame. A count/log run recorded `$01:BEAC`,
 `$01:C0C4` and `$00:9F2A` once each before the field loaded. This confirms the route live;
 the other fourteen still have no proven launcher.
 
+**The other fourteen remain unproven.** A static launcher audit of the remaining
+high-bank switch sources (200, 252, 593, 803, 862, 891, 900, 974, 975, 979, 983, 984,
+986 and 992) found no literal route. Walking all 1020 non-empty command-pool spans
+(4514 blocks) for `$00-$03` switches and `$1B` pushes names none of the fifteen in
+either entry or tail blocks, and a scan of Table B at `$00:F000` finds no hit either.
+The direct `$9F2A` call sites resolve to fixed values or the map-record word as well:
+`$00:932C` loads X = `$0100` (256); `$00:9309`/`$9317`/`$9340` enter `$9F42` with
+X = 9, 10 and 11; `$00:9345` forwards the caller's X; and the three bank-1 `$00:980C`
+calls pass `$040C` (1036) at `$01:81D7`, `$0400` at `$01:8232` (which `$9F2A` clamps
+to 7), and `$15F0` in handler `$C0D6` (the map-record path above).
+
+One indirect route remains open. `$00:9818` enters `$9349`, which does `LDX $1990;
+JSR $9F2A`. Bank-`$1D` scripts reach it through the `$1D:D720` subroutine (CALL
+`03 18 98 00`) after storing `$1990`; 29 distinct decoded store-address sites feed
+`$1990` before such calls. Their only fixed values are `$00FF` (255), `$00EF` (239)
+and `$02EE` (750), none of the fourteen; the rest compute from page-`$13` and record
+fields, and no mapping to these entries has been proven. This is an unresolved
+indirect route, not a launcher.
+
 `$1B` also enters the high half directly. Of its 438 decoded pushes, 7 name in-range entries at
 or above `$036A`: four on entry blocks (410, 411 and 412 at `$1B:$8078`, `$80AB`, `$80D5` push
 936; 627 at `$1B:$AFB4` pushes 883) and three in tails (843 -> 886, 890 -> 925, 1009 -> 886).
