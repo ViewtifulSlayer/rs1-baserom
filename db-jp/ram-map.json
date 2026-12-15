@@ -1978,6 +1978,70 @@
       ]
     },
     {
+      "id": "symbol_coords_01_02",
+      "cpuAddress": "0x7E1133",
+      "wramOffset": 4403,
+      "width": 4,
+      "name": "Symbol map coordinates, symbols 1-2 (X,Y pairs)",
+      "kind": "map",
+      "meaning": "Head of the 48-byte map-symbol coordinate table at $7E:1133-$7E:1162: 24 slots of two bytes, X then Y, at +$02 stride. Live map-15 field values were in the 0x20-0x53 range, with the 12 leading pairs populated and the trailing 12 zero. The field code reads $1127,X and $1128,X (X = 12 reached $1133/$1134) and subtracts the party coordinates $7E:100B/$7E:100C to place the symbol on screen. The table sits inside the saved global block $7E:1000-$7E:11FB.",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x01:D860 (LDA $1127,X; the hit at X=12 read $7E:1133 = 0x40, then SBC $100B computes the X delta)",
+        "0x01:D938 (LDA $1128,X; the hit at X=12 read $7E:1134 = 0x47, then SBC $100C computes the Y delta)",
+        "0x01:94DC (CMP $1127,X against a packed position word; the hit at X=12 read $7E:1133-$7E:1134)"
+      ],
+      "verifiedBy": [
+        "Read live in JP map-15 field state rs1-jp-field-quiet-20261212.mss: 24 two-byte slots at $7E:1133-$7E:1162 held 12 populated pairs (0x40,0x47 through 0x53,0x30) and 12 zero pairs; the populated pairs changed between frame snapshots.",
+        "Read-breakpoint log during the same field state: 350 reads of $7E:1133-$7E:1134 in 120 idle frames, with hits at 0x01:D863 and 0x01:D93B (base $1127/$1128 plus X=12) and 0x01:94DF."
+      ],
+      "notes": [
+        "The 24-slot numbering and +$02 stride follow the SFC Cheat Wiki table; the live state populates only the first 12 slots.",
+        "The table starts at $7E:1133, so the final slot 24 pair is the tail row at $7E:115F-$7E:1162."
+      ]
+    },
+    {
+      "id": "symbol_coords_23_24",
+      "cpuAddress": "0x7E115F",
+      "wramOffset": 4447,
+      "width": 4,
+      "name": "Symbol map coordinates, symbols 23-24 (X,Y pairs)",
+      "kind": "map",
+      "meaning": "Tail of the same 24-slot map-symbol coordinate table: two final two-byte X/Y pairs at $7E:115F-$7E:1162. Both pairs read 00 00 in the map-15 field state, completing the 48-byte table that starts at $7E:1133.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Read 00 00 00 00 live at $7E:115F-$7E:1162 in JP map-15 field state rs1-jp-field-quiet-20261212.mss."
+      ],
+      "notes": [
+        "Anchor row for the tail of the table; the confirmed coordinate semantics and code refs are on symbol_coords_01_02."
+      ]
+    },
+    {
+      "id": "field_facing_speed",
+      "cpuAddress": "0x7E11A0",
+      "wramOffset": 4512,
+      "width": 1,
+      "name": "Field party facing and movement speed",
+      "kind": "mode",
+      "meaning": "One byte packing the party's field facing and movement speed. In live field values bit 7 (0x80) is set, the high-nibble low two bits are facing (0 down, 1 up, 2 right, 3 left), and the low nibble is speed (0 slow, 4 normal, 0xF fast): 0x84 down, 0x94 up, 0xA4 right, 0xB4 left at normal speed. The game rewrites facing on directional input while preserving the speed nibble. Recorded facing and speed tests: normal 36-frame right walk moved $7E:100B 0x40 -> 0x43; with the byte forced to 0xAF it moved 0x40 -> 0x49; with 0xA0 it moved 0x40 -> 0x41.",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x01:D2EC (LDA $11A0; BIT #$40, then checks vehicle $10FC)",
+        "0x01:D305 (LDA $11A0; BIT #$20 and #$10 route the facing branches)",
+        "0x01:D7AA (LDA $11A0; BIT #$0080 gates the branch before the facing code)",
+        "0x01:876E (LDA $11A0; AND #$0C, LSR A/LSR A converts the speed bits for the value at $07; $10FC vehicle sets a separate value)"
+      ],
+      "verifiedBy": [
+        "Live JP map-15 field state rs1-jp-field-quiet-20261212.mss: idle read 0x84; a 36-frame press of up wrote 0x94 and moved $7E:100C 0x24 -> 0x22, right wrote 0xA4 and moved $7E:100B 0x40 -> 0x43, left wrote 0xB4 and moved $7E:100B 0x40 -> 0x3D.",
+        "Speed-nibble differential on the same state: forcing $7E:11A0 to 0xAF and pressing right 36 frames kept 0xAF and moved $7E:100B 0x40 -> 0x49; forcing 0xA0 kept 0xA0 and moved $7E:100B 0x40 -> 0x41, against 0x43 at the normal 0x4 nibble.",
+        "Read-breakpoint log recorded 480 reads of $7E:11A0 during 120 idle field frames at 0x01:8771, 0x01:D2EF, 0x01:D7AD and 0x01:D308."
+      ],
+      "notes": [
+        "The SFC Cheat Wiki describes this as xy with facing 0-3 in x and speed 0/4/F in y; live field values show 0x80 set in the high nibble (8/9/A/B), so the facing is the high nibble minus 8.",
+        "Bit 6 (0x40) was also tested by 0x01:D2EC but was clear in every field value observed; its meaning is not assigned here."
+      ]
+    },
+    {
       "id": "map_number",
       "cpuAddress": "0x7E1681",
       "wramOffset": 5761,

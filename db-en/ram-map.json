@@ -1943,6 +1943,57 @@
       ]
     },
     {
+      "id": "symbol_coords_01_02",
+      "cpuAddress": "0x7E1133",
+      "wramOffset": 4403,
+      "width": 4,
+      "name": "Symbol map coordinates, symbols 1-2 (X,Y pairs)",
+      "kind": "map",
+      "meaning": "Head of the 48-byte map-symbol coordinate table at $7E:1133-$7E:1162: 24 slots of two bytes, X then Y, at +$02 stride. The JP map owns the live proof and symbol numbering; the table sits inside the saved global block $7E:1000-$7E:11FB.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#symbol_coords_01_02",
+      "jpEvidenceStatus": "confirmed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "Same $7E layout assumed from the shared party/global block until read live on the EN image."
+      ]
+    },
+    {
+      "id": "symbol_coords_23_24",
+      "cpuAddress": "0x7E115F",
+      "wramOffset": 4447,
+      "width": 4,
+      "name": "Symbol map coordinates, symbols 23-24 (X,Y pairs)",
+      "kind": "map",
+      "meaning": "Tail of the 24-slot map-symbol coordinate table: two final two-byte X/Y pairs at $7E:115F-$7E:1162, completing the 48-byte table that starts at $7E:1133.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#symbol_coords_23_24",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ]
+    },
+    {
+      "id": "field_facing_speed",
+      "cpuAddress": "0x7E11A0",
+      "wramOffset": 4512,
+      "width": 1,
+      "name": "Field party facing and movement speed",
+      "kind": "mode",
+      "meaning": "One byte packing the party's field facing and movement speed; the JP map owns the live facing/speed differential and shows 0x80 | (facing << 4) | speed with facing 0 down, 1 up, 2 right, 3 left and speed 0 slow, 4 normal, F fast.",
+      "evidenceStatus": "observed",
+      "transferOf": "db-jp/ram-map.json#field_facing_speed",
+      "jpEvidenceStatus": "confirmed",
+      "verifiedBy": [
+        "Transferred from the JP map; not read live on EN."
+      ],
+      "notes": [
+        "Bit 6 (0x40) and the fixed 0x80 high bit were recorded on JP only; treat the EN behavior as unverified until read live."
+      ]
+    },
+    {
       "id": "map_number",
       "cpuAddress": "0x7E1681",
       "wramOffset": 5761,
