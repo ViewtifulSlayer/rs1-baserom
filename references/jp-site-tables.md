@@ -876,9 +876,9 @@ records what the live Mesen2 audit on JP v1.1 established; only the two
 | `$7E:043C` | Down count | Party members knocked out | not supported |
 | `$7E:10CF` | Frontier collapse stage | Progress of the Frontier collapse event | unresolved |
 | `$7E:126F` | Battle disable | Page warns it can freeze on screen changes | not supported |
-| `$7E:13B4-$7E:13B5` | Post-battle gold | 16-bit reward value | unresolved |
-| `$7E:18F0` | Encounter enemy type | Enemy group identifier | unresolved |
-| `$7E:18F1` | Battle selector | `00`-`0D` normal, `0E`-`FF` event | unresolved |
+| `$7E:13B4-$7E:13B5` | Post-battle gold | 16-bit reward value | not supported |
+| `$7E:18F0` | Encounter enemy type | Enemy group identifier | not supported |
+| `$7E:18F1` | Battle selector | `00`-`0D` normal, `0E`-`FF` event | not supported |
 | `$7E:0013` | Body/strength growth | Same `+80h` record stride | unresolved conflict |
 | `$7E:0014` | Speed/dexterity growth | Conflicts with the mapped party-record state word | unresolved conflict |
 | `$7E:0015` | Intelligence/spirit growth | Same `+80h` record stride | unresolved conflict |
@@ -895,6 +895,26 @@ Notes on the two confirmed rows:
 - `$7E:11A0` is read at `$01:876E`, `$01:D2EC`, `$01:D305` and `$01:D7AA`,
   each testing a different bit (`$0C` mask, `$40`, `$20`/`$10`, `$80`), which
   matches the reported nibble split plus a fixed high bit.
+Resolved by the battle-state follow-up:
+
+- `$7E:18F0-$7E:18F1` is a 16-bit **sound track id**, not an enemy or battle
+  selector. `$01:9579` stores the word `$147C,X` (X = 2 x `$CE`) to direct
+  page `$F0`, which with DP `$1800` is `$18F0/$18F1`. `$147C` under DBR `$01`
+  mirrors WRAM `$7E:147C`, a table of paired ids (`0F91`-`0F94`, `034C`,
+  `034B`, `0E03`, `0E09`). The observed `09`/`0E` pair is the word `0E09`,
+  entries 14-17. The consumer is the dispatcher at `$01:C1AD`, which
+  range-checks the word against `0400`, `0500`, `0900` and `08FF`, calls
+  `$B6DD`, and tests `$F6` bit 7.
+- `$7E:13B4-$13B5` is a **block-copy buffer**, not gold. The loop at
+  `$00:E0DE` reads `$164E,X` (DBR 0, so WRAM `$7E:164E`) and writes through
+  the 24-bit pointer at direct page `$69`, which is aimed at `$13B4`. The
+  same pointer is read back at `$00:E475` into `$1651`-`$1653` and at
+  `$00:5EDC` into `$1649`.
+- `$7E:10CF` stays unresolved. In the Frontier world-map state it reads `01`
+  with map number `$1681 = 08`, but it took 0 reads and 0 writes across 700
+  idle frames and 170 frames of map scrolling. It also sits outside the
+  confirmed area-condition family at `$7E:109F-$10A8`.
+
 - `$7E:043C` and `$7E:126F` are the two leads the audit actively contradicts:
   `$043C` was never read or written across field and battle states, including
   with a party member down, and writing `$7B` to `$126F` did not stop a battle
