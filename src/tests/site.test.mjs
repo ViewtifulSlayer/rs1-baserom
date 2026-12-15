@@ -12,6 +12,17 @@ const CLI = join(PATHS.src, 'cli.mjs');
 const START = '<!-- site-metrics:start -->';
 const END = '<!-- site-metrics:end -->';
 const EOL = '\r\n';
+const WORD_NUMBERS = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10
+};
+
+function wordCount(html, pattern, label) {
+  const match = html.match(pattern);
+  assert.ok(match, `${label} is missing from docs/index.html`);
+  const value = WORD_NUMBERS[match[1].toLowerCase()];
+  assert.equal(typeof value, 'number', `${label} count must be a small number word, got "${match[1]}"`);
+  return value;
+}
 
 function runCli(args) {
   return spawnSync(process.execPath, [CLI, 'site', ...args], {
@@ -65,6 +76,19 @@ test('site metrics render the cards, both targets and the bank chart', () => {
   assert.ok(html.includes(`${percent(bank2.bodyBytes, 0x8000)}%`));
   assert.match(html, /class="bar" aria-hidden="true"/);
   assert.match(html, /bank-empty/);
+});
+
+test('landing-page family and proof counts match collectProgress()', () => {
+  const metrics = collectProgress();
+  const html = readFileSync(join(PATHS.root, 'docs', 'index.html'), 'utf8');
+  const families = wordCount(html, /<h3>([A-Za-z]+) families, byte for byte<\/h3>/, 'Text card families');
+  assert.equal(families, metrics.jp.families);
+  assert.equal(families, metrics.en.families);
+  assert.equal(families, metrics.jp.familiesRoundTrip);
+  assert.equal(families, metrics.en.familiesRoundTrip);
+
+  const proofs = wordCount(html, /All ([A-Za-z]+) proofs match\./, 'Text card proofs');
+  assert.equal(proofs, metrics.jp.familiesRoundTrip + metrics.en.familiesRoundTrip);
 });
 
 test('replaceSiteBlock preserves the surrounding page and its CRLF newlines', () => {

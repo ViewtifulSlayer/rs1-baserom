@@ -33,6 +33,23 @@ function makeTarget(overrides = {}) {
   };
 }
 
+const NUMBER_WORDS = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10
+};
+
+function numberWord(value, label) {
+  const parsed = NUMBER_WORDS[value.toLowerCase()];
+  assert.equal(typeof parsed, 'number', `${label} count must be a small number word, got "${value}"`);
+  return parsed;
+}
+
+function runbookSection(runbook, startHeading, endHeading, label) {
+  const start = runbook.indexOf(startHeading);
+  const end = runbook.indexOf(endHeading, start);
+  assert.ok(start !== -1 && end > start, `RUNBOOK ${label} section is missing`);
+  return runbook.slice(start, end);
+}
+
 test('bodyCoverage counts overlapping routine bodies once', () => {
   const entries = [
     { bank: 0, body: ['0x8000', '0x8010'] },
@@ -214,20 +231,12 @@ test('replaceProgressBlock refuses reversed markers', () => {
 
 test('RUNBOOK 4.6 summary counts match collectProgress()', () => {
   const runbook = readFileSync(join(PATHS.root, 'RUNBOOK.md'), 'utf8');
-  const start = runbook.indexOf('### 4.6 Data map: ROM, RAM and tables');
-  const end = runbook.indexOf('\n## 5.', start);
-  assert.ok(start !== -1 && end > start, 'RUNBOOK 4.6 section is missing');
-  const section = runbook.slice(start, end);
+  const section = runbookSection(runbook, '### 4.6 Data map: ROM, RAM and tables', '\n## 5.', '4.6');
   const metrics = collectProgress();
-  const words = {
-    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10
-  };
   const count = (pattern, label) => {
     const match = section.match(pattern);
     assert.ok(match, `RUNBOOK 4.6 ${label} summary is missing`);
-    const parsed = words[match[1].toLowerCase()];
-    assert.equal(typeof parsed, 'number', `RUNBOOK 4.6 ${label} count must be a small number word, got "${match[1]}"`);
-    return parsed;
+    return numberWord(match[1], `RUNBOOK 4.6 ${label}`);
   };
 
   assert.match(section, /Current totals are generated in the README progress table/);
@@ -239,5 +248,37 @@ test('RUNBOOK 4.6 summary counts match collectProgress()', () => {
   for (const target of [metrics.jp, metrics.en]) {
     assert.equal(families, target.families);
     assert.equal(families, target.familiesRoundTrip);
+  }
+});
+
+test('RUNBOOK 12 and 13 family counts match collectProgress()', () => {
+  const runbook = readFileSync(join(PATHS.root, 'RUNBOOK.md'), 'utf8');
+  const metrics = collectProgress();
+  const totalFamilies = metrics.jp.families + metrics.en.families;
+  const totalRoundTrip = metrics.jp.familiesRoundTrip + metrics.en.familiesRoundTrip;
+  const targets = [metrics.jp, metrics.en];
+
+  const decisions = runbookSection(runbook, '## 12. Open decisions', '\n## 13. First work sessions', '12');
+  const decision = decisions.match(/([A-Za-z]+) families\s+round-trip \(([A-Za-z]+) per target\)/);
+  assert.ok(decision, 'RUNBOOK 12 family summary is missing');
+  const decisionTotal = numberWord(decision[1], 'RUNBOOK 12 total family');
+  assert.equal(decisionTotal, totalFamilies);
+  assert.equal(decisionTotal, totalRoundTrip);
+  const decisionPerTarget = numberWord(decision[2], 'RUNBOOK 12 per-target family');
+  for (const target of targets) {
+    assert.equal(decisionPerTarget, target.families);
+    assert.equal(decisionPerTarget, target.familiesRoundTrip);
+  }
+
+  const sessions = runbookSection(runbook, '## 13. First work sessions', '\n## 14. Definition of done', '13');
+  const session = sessions.match(/([A-Za-z]+) families\s+across both targets \(([A-Za-z]+) per target\)/);
+  assert.ok(session, 'RUNBOOK 13 family summary is missing');
+  const sessionTotal = numberWord(session[1], 'RUNBOOK 13 total family');
+  assert.equal(sessionTotal, totalFamilies);
+  assert.equal(sessionTotal, totalRoundTrip);
+  const sessionPerTarget = numberWord(session[2], 'RUNBOOK 13 per-target family');
+  for (const target of targets) {
+    assert.equal(sessionPerTarget, target.families);
+    assert.equal(sessionPerTarget, target.familiesRoundTrip);
   }
 });
