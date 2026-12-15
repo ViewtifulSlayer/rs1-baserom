@@ -4263,8 +4263,26 @@ the command cursor:
 The supporting routines are `$C850` (random/current-direction step), `$C979`
 (deterministic current-direction step), `$CAF7` (toward-party step), the four phase
 helpers above, `$01:9661` (destination-tile passability), and `$00:8888` (the LCG).
-This is a static decode checked against the JP ROM bytes at `$C404-$C7FF`; no live
-`$01:C404` dispatch hit has been captured yet.
+The table words and all sixteen handler targets were checked against the JP ROM
+bytes at `$C404-$C7FF`.
+
+The table is confirmed live in the JP field state
+`artifacts/rs1-jp-field-quiet-20261212.mss` (map 15, `$1681 = 0F`, frame 25306).
+With log breakpoints on `$01:C3EF` (after the command load), `$01:C3FC` (the
+indirect dispatch), `$01:C797` (the `$F0-$F4` group) and `$01:C7B1` (the `$F3`
+branch), frames 25453-25461 logged 12 natural dispatches: every command byte at
+`$01:C3EF` was `$F4` with X at the slots 10-17 block-cursor offsets (`$A1`, `$B1`,
+`$C1`, `$D1`, `$E1`, `$F1`, `$101`, `$111`), `$01:C3FC` logged X = `$1E` (the `$F`
+high-nibble index) each time, and `$01:C797` logged all 12 entries. The `$01:C7B1`
+`$F3` branch had no natural hits; the vanilla slots 10-17 all carry `$F4`.
+
+Writing `$7E:A4A1` (slot 10's command byte) from `$F4` to `$F3` in emulator RAM
+produced a live `$F3` pass at frame 25468: `$01:C3EF` logged A = `$F3` with X =
+`$A1`, `$01:C3FC` logged X = `$1E`, `$01:C797` logged the F-group entry, and
+`$01:C7B1` logged A = `$F3`, X = `$1E`, K = 1, DBR = 1; it was the only `$01:C7B1`
+hit in that run. The state was then reloaded unmodified; slot 10's block at
+`$7E:A4A0` reads `01 F4 DD DD` again. This confirms `$F4` live and `$F3`
+synthetically; the remaining handler entries are still static-only.
 
 ## 6. Tier 2: Bugfix
 
