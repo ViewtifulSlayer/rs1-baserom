@@ -16,7 +16,7 @@ The full procedure is in [RUNBOOK.md](RUNBOOK.md). A human-readable overview, ge
 
 | Tier | State | What exists |
 |---|---|---|
-| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character table, 5 registered data tables per ROM, 832-entry JP / 354-entry EN routine index, 108-entry RAM map per ROM, 98-page Tiger manifest, 38-entry patch inventory |
+| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character table, 5 registered data tables per ROM, 832-entry JP / 354-entry EN routine index, 117-entry RAM map per ROM, 98-page Tiger manifest, 38-entry patch inventory |
 | 2 Bugfix | Contract only | `modules/fixes`, acceptance criteria, no patches |
 | 3 QoL | Contract only | `modules/qol`, optional Fated-parity randomizer contract |
 | 4 SFC Restoration | Contract only | Core, world and magic module contracts |
@@ -25,6 +25,8 @@ The full procedure is in [RUNBOOK.md](RUNBOOK.md). A human-readable overview, ge
 Tier 1 passes with both ROMs present. The gate checks preflight, extraction, byte-identical rebuild and verify, the character table at `0x0F2208` (stride 64, confidence 1), three text families per ROM that round-trip byte-identically, the 98-page Tiger manifest, the 38-entry patch inventory and a clean project check.
 
 Five tables per ROM are registered in `db-<target>/tables/index.json`, all confirmed: the character table, monster names, the 504-slot item/technique/location table, the 65 town blocks and the country/town symbols. The code and RAM maps are the partial surface: the JP code index covers 8 of 32 banks (6 with routine inventories, 2 classified as non-code), the EN index covers 6 of 48 and is transferred from JP rather than independently decoded, and each 117-entry RAM map still carries three mapping-debt questions (`gold_reader`, `event_rank_consumer`, `doradol_page_entry`). The learned-spell mask readers are identified: `$00:D7E3` builds each Magic page from the element byte, `$00:BFB8` gates the list on any mask byte being nonzero, and `$00:D5BE` skips an element page whose `+$30` max level or `+$3A` mask is zero (`$00:D7A3` tests the max byte first, so the mask is never read on a zero max). All ten elemental magic levels are display-confirmed: the eight that open in a normal save match `party_record0_levels_fire_wind` and its max twin, and writing the mask plus the pair forced the Dark and Evil pages, which read `Dark 11/11`, `Dark 42/11`, `Evil 22/22` and `Evil 11/22`; that closes `element_level_layout`. The party-record word at `+$14..+$15` and the battle status copy at `$7F:600C` are now recorded in both maps: `+$14..+$15` is an observed state word with no identified consumer (the `$00:D7A3` scan gates Magic pages on the `+$30` max level and `+$3A` mask, not `+$14`), and the battle HUD consumer at `$03:B87E` is observed, while the individual ailment-bit icons remain reported. The 62-slot party inventory at `$7E:101D-$7E:1098` is recorded with its saved copy at slot+0x081D, and the six formation bytes at `$7E:1687-$7E:168C` are recorded as pending 3x3 placements (80-88), not current positions. This closes `item_slot_durability` and `weapon_slot_persistence`: the `+$53` block is the weapon-slot array, saved at slot+0x3A..0x49 and restored on load. The global block now also records jewels at `$7E:1008`, a map id at `$7E:1009`, and the coordinate pair at `$7E:100B-$7E:100C`; the two unassigned bytes at `$7E:100A` and `$7E:100D` stay explicitly open. The `$7E:10FA` scenario byte is recorded as a saved cave-overlay mirror, not a live selector. The `$7E:109D-$10A8` region and area bitfields are recorded as one 16-bit region word and ten area bytes, and all ten bytes are confirmed by an eighty-case single-bit sweep: every named bit drew its record's tile pair and `+$0E` word, while the fifteen bits that drew nothing are exactly the bits whose country id and mask have no record, which is why the reference file calls them empty. Doradol's page is inert rather than missing: page `$80` is the engine's sentinel page at `$00:AEF4`, and the `$13:0E/$13:10` table bases it copies between are never published, so script 6 writes a byte onto itself.
+
+The map-screen layer is now recorded as well. The 16 four-byte records at `$19:8000` make maps 5-7 three more fake Ligaus alongside map 10: maps 5, 6, 7 and 10 all reuse Ligau's layout pointer `$A0B7`, carry `$198002` word zero and point to empty `$FF` label chains. `$198002` is the map-screen compass placement word, read once at `$00:EBD1`; map 15's `$0A05` places the 12-sprite cluster at X=72, Y=104, matching the live OAM shadow. `$7E:1681` is the active map id and Select-map page byte (`$00:E7CE` leaves the last viewed page in place), and `$7E:100B`/`$7E:100C` are the global map X/Y coordinates, confirmed by rightward and downward walks. The `$7E:109F = $0A` seen in early Frontier saves is a Weston + New Road state, not a safe mask. Doradol's map-9 block-2 record at `$19:819A` is resolved (`$80` parameter, kind `$06`), leaving how a kind-`$06` settlement is entered in normal play as the open `doradol_page_entry` question. On the script side, entry 876 is the one confirmed map-record launch among the fifteen high-bank switch sources; the other fourteen have no proven launcher.
 
 No B-side protagonist ID has been assigned. The confirmed 60-slot table has no free populated record for one.
 
@@ -130,7 +132,7 @@ db-common/      tiers, presets, schemas, character seed
 db-jp/          JP config, region map, RAM map, tables, code index, character locator, text map
 db-en/          EN config, region map, RAM map, tables, code index, character locator, text map
 modules/        one contract per module; no module is implemented yet
-references/     Tiger manifest, patch inventory, Fated behavior log, offset leads
+references/     Tiger manifest, patch inventory, Fated behavior log, offset leads, JP site tables, map tables, character blocks
 docs/           static GitHub Pages landing page with a generated metrics block
 src/lib/        ROM, region, module, pipeline, character, Tiger logic
 src/commands/   CLI command handlers
@@ -139,6 +141,14 @@ tools/ghidra/   bank slicing, entry-point harvest and JP-to-EN transfer
 ```
 
 Generated output goes to `extracted/`, `rebuilt/`, `build/` and `artifacts/`; all are gitignored.
+
+## Reference tables
+
+Local reference artifacts cited by the maps and runbook:
+
+- [references/jp-site-tables.md](references/jp-site-tables.md) - JP-sourced text glyphs, character graphics, gender/dominant hand, parents' occupations, magic proficiency, and item/equipment name tables.
+- [references/rs1-map-tables.md](references/rs1-map-tables.md) - region unlock PAR codes and map/area labels.
+- [references/RS1 Character Blocks.md](references/RS1%20Character%20Blocks.md) - party-slot record layouts.
 
 ## ROM policy
 

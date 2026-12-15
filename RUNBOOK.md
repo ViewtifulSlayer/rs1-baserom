@@ -91,7 +91,7 @@ Tiers are cumulative only through explicit presets. A Tier 5 build does not sile
 | `db-jp/` | JP config, region map, character locator, text map, RAM map, `tables/index.json`, `code/index.json` |
 | `db-en/` | EN config, region map, character locator, text map, RAM map, table index and a code index transferred from JP |
 | `modules/` | One `module.json` contract per module |
-| `references/` | Tiger manifest, patch inventory, Fated behavior log |
+| `references/` | Reference tables (JP site tables, map tables, character blocks), Tiger manifest, patch inventory, Fated behavior log, offset leads |
 | `src/` | Zero-dependency ESM toolchain |
 | `tools/ghidra/` | Ghidra bank slicer, entry-point mode table, Jython postscript |
 | `extracted/`, `rebuilt/`, `build/`, `artifacts/` | Generated, gitignored |
