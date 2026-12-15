@@ -4076,14 +4076,44 @@ and a forced `$15F0`:
   (986) fallthrough was not reached in the following 30 frames while the 985 job
   remained active.
 
-The synthetic job proves the handler mechanics only. A census of the decoded
-command-pool walks contains 302 `$1E` commands with no operand `$0C`; Table B at
-`$00:F000` has 3 `$1E` commands, none with operand `$0C`; the only raw `1E 0C` pair
-in banks `$1A`-`$1C` is `$1C:$C10D`, outside any decoded command, and no `1E 0C`
-pair occurs in `$00:F100`-`$FFFF`. No vanilla script is known to set `$15F0` to
-`$F0` or `$F4` before an event launch. That event path and the `$BE1B` variable
-store therefore remain unresolved; this is not a proven launcher for any of the
-fourteen.
+The synthetic job proves the handler mechanics only. A corrected command-pool walk
+(adding the one-byte operand of entry opcodes `$04-$0F`) covers 4421 blocks and
+301 `$1E` commands, none with operand `$0C`; Table B at `$00:F000` has 3 `$1E`
+commands, none with operand `$0C`; the only raw `1E 0C` pair in banks `$1A`-`$1C`
+is `$1C:$C10D`, outside any decoded command, and no `1E 0C` pair occurs in
+`$00:F100`-`$FFFF`.
+
+**The `$15F0` writer audit.** Vanilla scripts can write `$15F0 = $F0`/`$F4`,
+but only through command-pool entry opcode `$0F`, which is not an event-script
+launch. Of 661 entry commands `$04-$0F` in the pool, 39 carry operand `$F0` (37)
+or `$F4` (2; `$1A:$86D0` and `$1B:$C375`, both tail blocks); all 39 use opcode
+`$0F`. `$00:A17C` writes `$15F1 = $0F` and `$15F0 = $00F0`/`$00F4`, then
+`$01:BEAC` dispatches handler index 15, `$BEFC`. `$BEFC` takes `($15F0 >> 3)`
+through `$BF0D`; both `$F0` and `$F4` select index `$1E` -> `$BF54`. `$BF54`
+sends `$F0` to `$B6FF` (INIDISP fade loop) and `$F4` to `$B8BA` (color-math
+transition loop); both return through `$BFC7` (`STZ $F6; RTS`) without starting a
+script or writing `$1990`, `$13:B6`, or calling `$9F2A`/`$980C`.
+
+The actual script-12 launch paths do not supply `$F0`/`$F4`. Its eight kind-`$0C`
+map records use parameters `$78-$7F`, and none of the 65 map-block dispatch
+words has parameter `$F0` or `$F4`. Opcode `$0C` entry commands occur at 13 pool
+sites and 5 Table B sites, with none of the operands `$F0`/`$F4`; `$1E 0C` occurs
+zero times. The eight bank-`$1D` stores to `$15F0` resolve as `$8085` = `$0FFE`;
+`$80D1` = imm8 `$FF`; `$BA61` = `$0FF1`; `$BA76` = a word at `$13:96` from the
+3-byte table at `$09:BC00` (`$0500-$078D` for B6 `$60-$7F`); `$BE79` =
+`($13:B6 & $7F) + $0D00` (low byte `$00-$7F`); `$D51F` = `$08FF`; `$D7DA` =
+`$0FFE`; and `$8090` restores `$13:F7`, which `$1D:8061` saved from absolute
+`$15F0` at script `$0E` entry. None manufactures `$F0`/`$F4`.
+
+Direct code writers are bounded as well: `$01:860E-$01:864F` store fixed
+`$0FC0-$0FC3`; `$01:8CD8` stores `$0F90`; `$01:98D3` stores `$0F90-$0F9F`;
+`$00:E825`/`$00:E85C` and `$01:8146` copy map-queue words, whose static map
+records contain no `$F0`/`$F4`; `$01:8022` copies `$1009`. The only remaining
+bank-`$1D` reference to `$15F0` is the single read at `$1D:8064` in script `$0E`'s
+save block. No vanilla script or map-init path sets `$15F0` to `$F0`/`$F4`
+before an event launch; the city `$F0`/`$F4` branch remains synthetic-only.
+That event path and the `$BE1B` variable store therefore remain unresolved; this
+is not a proven launcher for any of the fourteen.
 
 `$1B` also enters the high half directly. Of its 438 decoded pushes, 7 name in-range entries at
 or above `$036A`: four on entry blocks (410, 411 and 412 at `$1B:$8078`, `$80AB`, `$80D5` push
