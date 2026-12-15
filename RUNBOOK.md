@@ -3213,7 +3213,7 @@ sources for that pair:
 
 | `$1684` bit 0 | Table | Pointer | Bank |
 |---|---|---|---|
-| clear | `$1C:A620`, two bytes per index (5.24.9) | offset, ORed with `$8000` | `$1A`, `$1B` if bit 15 set, `$1C`/`$1D` past index `$036A` |
+| clear | `$1C:A620`, two bytes per index (5.24.9) | offset, ORed with `$8000` | `$1A`, `$1B` if bit 15 set, `$1C` past index `$036A` |
 | set | `$7E:F000`, four bytes per index | `$F100 + word` | 0 |
 
 `$9F2A` sets the bit, so an indexed launch uses the WRAM table and a buffer at `$7E:F100`.
@@ -3776,16 +3776,27 @@ A06C  99 A0 12     STA $12A0,Y
   the one place where the raw pointer steps backward, so a single 32 KB pair cannot hold the
   chain, and with the split every step is monotonic. Bit 15 of the raw pointer picks the odd
   bank of the pair, so the pool is `$1A`, `$1B`, `$1C`.
-- The two callers pass different values in X, which matters. `$9FF7` - used by `$9F47` and by
-  `$1B` - passes the index, so the compare is exact there. `$A190`, the switch, passes the
-  one-byte operand, so `CPX $036A` can never carry and a switch always builds its job in the
-  `$1A`/`$1B` pair. 42 decoded switches target indices 874-1023, so the difference is
-  exercised somewhere; the census reads those entries from `$1C` because that is the only
-  placement where the chain stays monotonic. Whether the switch path really lands in `$1A`/
-  `$1B` for index 874 and up needs a live read of `$129E,Y` at `$A04C`, which this pass did
-  not take. A decoder should build the job from the index, not from the opcode and operand.
+- Both callers pass the same 16-bit index in X. `$9FF7` - used by `$9F47` and by `$1B` -
+  passes the index directly. `$A190`, the switch, does not hand over the one-byte operand:
+  `$A195` reads the operand and `$A198` stores it at `$1F`, `$A19A` pulls the opcode and
+  `$A19B` stores it at `$20`, then `$A19E LDX $1F` loads the word `(opcode << 8) | operand`
+  into X before `JSR $A01A`. `PLX` at `$A03C` restores
+  the index, so `CPX $1C` compares the full index against `$036A` on both paths and the
+  decoder's `index >= $036A` rule is the one the ROM uses.
+- A live read settles it. In the `rs1-jp-field-quiet` state, with job 0 pointed at a WRAM
+  stream and `$A190` entered with A = the opcode, X = Y = job*8 and D = `$1200`, stopping at
+  `$A04F` (one instruction after the `STA $129E,Y` at `$A04C`) gives:
 
-With that read, the pool census:
+| Switch | Operand | A at `$A04F` | X at `$A04F` | `$129E` | Job slot after `$A06C` |
+|---|---|---|---|---|---|
+| index `$0001` | `$00 $01` | `$1A` | `$0025` | `$1A` | ptr `$8025`, bank `$1A`, limit `$83B9` |
+| index `$0369` | `$03 $69` | `$1B` | `$FFEC` | `$1B` | ptr `$FFEC`, bank `$1B`, limit `$81A0` |
+| index `$036A` | `$03 $6A` | `$1C` | `$036A` | `$1C` | ptr `$81A0`, bank `$1C`, limit `$81AD` |
+
+  The X column shows the branch: below the split the handler overwrites X with the raw
+  pointer (`$A047 LDX $22`) to test its bit 15, while at and above the split X still holds
+  the index. Entry `$0369` is the last low entry and its span wraps from `$1B:FFEC` through
+  `$1B:FFFF` into `$1C:8000-$1C:819F`, which is where entry `$036A` starts. The census:
 
 | Measure | Value |
 |---|---|
