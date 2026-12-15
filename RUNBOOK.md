@@ -3359,10 +3359,25 @@ A17C  8D F0 15   STA $15F0
 A184  22 05 80 01 JSL $01:8005  ; -> BRL $01:BEAC
 ```
 
-`$01:BEAC` sets `D = $1800`, copies DP `$0C` (`$180C`) to `$2E`, and dispatches on
-`$15F0 & $0F` - the destination map - through the 16-word table at `$01:BE8C`:
+`$01:BEAC` sets `D = $1800`, copies DP `$0C` (`$180C`) to DP `$2E` (`$182E`), then loads
+`$15F0` as a 16-bit word, swaps bytes with `XBA`, masks the low nibble and indexes the
+16-word handler table at `$01:BE8C`:
 
-| Map | Handler | Map | Handler |
+```text
+BEBB  AD F0 15   LDA $15F0      ; low byte = $15F0, high byte = $15F1
+BEBE  EB         XBA            ; low byte becomes $15F1
+BEBF  29 0F 00   AND #$000F
+BEC2  0A         ASL A
+BEC3  AA         TAX
+BEC4  E2 20      SEP #$20
+BEC6  FC 8C BE   JSR ($BE8C,X)
+```
+
+The index is therefore `$15F1 & 0F` - the high byte that `$A176` stored as the opcode -
+not `$15F0 & 0F`. The `$A16B` operand byte in `$15F0` carries the destination map in its low
+nibble and the entry index in its high nibble:
+
+| `$15F1 & 0F` | Handler | `$15F1 & 0F` | Handler |
 |---|---|---|---|
 | 0-3 | `$C0C4` | 9, 10, 12 | `$C0FF` |
 | 4 | `$BEF7` | 11 | `$C0AA` |
@@ -3370,13 +3385,17 @@ A184  22 05 80 01 JSL $01:8005  ; -> BRL $01:BEAC
 | | | 14 | `$C11A` |
 | | | 15 | `$BEFC` |
 
-The handler runs, then the shared tail at `$BEC9` clears `$15F2`, reloads A from `$15F0` and
-`JSL`s `$00:982D` (slot 15, `$E612`). So a two-byte command enters any map by its label entry.
+`$BEC9` is only the return tail (`PLD; PLB; RTL`); each handler ends on its own. Handler
+`$BECC` (index 13) clears `$15F2`, calls `$00:982D` (slot 15, `$93E9` -> `JSR $E612`), then
+tests `$15F2` at `$BEEC`: if it is nonzero the handler returns without clearing `$F6`. The
+bank-1 loop at `$8144`/`$8149` copies `$18F0` to `$15F0` once and then re-enters `$01:BEAC`
+while `$F6` is nonzero, which is how a selected map record's parameter/kind word reaches this
+table.
 
-The kind in `$15F1` is write-only in the JP image. It is stored at `$A176`, `$E82C` and
-`$E863`, and a scan of every `F1 15` pair finds no reader; the single `77` hit at `$00:F846`
-is `ADC [$F1],Y` in data. The per-map handler decides what the entry looks like, and the kind
-is left for the record.
+The kind in `$15F1` is not write-only. It is stored at `$A176`, `$E82C` and `$E863`, and it
+is read as the high byte of every 16-bit load of `$15F0`: `$01:BEAC` and
+`$01:C0FF`/`$C12A` use `AND #$FF00; XBA`, while `$01:C0C4` loads the whole word with
+`LDX $15F0` to form `(kind << 8) | parameter`.
 
 #### 5.24.5 The `$40` sub-table
 
@@ -3968,7 +3987,8 @@ Sorted by source entry, so the repeated entries are the entries with two or thre
 switches. Six targets are named twice (940, 973, 992, 993, 995, 1015) and 906 three times (191,
 768 and 827, all tails); 973 is the only repeat named by two entry switches (252 and 983).
 Within the 17 entry switches only 920 and 996 are themselves targets (from 200 and 986); the
-other fifteen are not named by any entry-block switch or `$1B` push in the pool.
+other fifteen are not named by any entry-block switch or `$1B` push in the pool. One of them,
+876, is named by a map record (`$19:8396`, below).
 
 Following the 17 entry switches and the first block of each target gives 15 chains. Six end
 back outside `$1C`: 200 -> 920 -> 919 -> 64 (`$1A`) -> 67 (`$1A`) limit; 593 -> 895 -> 385
@@ -3979,6 +3999,17 @@ restart. The other nine stay inside `$1C`: 252 -> 973 and 983 -> 973 stop; 975 -
 892 and 992 -> 994 end at the limit; 876 -> 879 overruns, because the 4-byte span `06 12 40 4B`
 is a `$06` command followed by a `$40 4B` that needs three operand bytes. Entry 892's first
 block is 36 one-byte commands above `$4B` that run to the limit.
+
+**Entry 876 is launched by a map record.** Map 15's town/event pointer at `$198040[15]` is
+`$8346`; block 5 starts at `$19:8396` and reads
+`0E 02 12 11 96 A1 AE A1 FF FF FF FF FF FF 6C 03` (the `イスマス` label), so its parameter
+is `$6C` and its kind is `$03`. `$E7F7` writes that pair to `$15F0/$15F1` and sets `$15F2`;
+the bank-1 loop at `$8144`/`$8149` then re-enters `$01:BEAC`, whose `$15F1 & 0F` index selects
+handler `$C0C4`. That handler loads `$15F0` as a 16-bit `X = $036C = 876` and calls
+`JSL $00:980C` -> `$00:9345` (`JSR $9F2A; RTL`), launching command-pool entry 876 (starts at
+`$1C:$81C0`; its `$03 $6F` switch at `$81C3` is the 879 edge in the table above). This is
+the only map-record match among the fifteen; the other fourteen still have no proven
+launcher. This is static ROM evidence; no live map-screen selection trace for 876 is recorded.
 
 `$1B` also enters the high half directly. Of its 438 decoded pushes, 7 name in-range entries at
 or above `$036A`: four on entry blocks (410, 411 and 412 at `$1B:$8078`, `$80AB`, `$80D5` push
