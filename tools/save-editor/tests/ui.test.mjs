@@ -678,3 +678,73 @@ test('world tab shows named region and area unlock bits, presets, synchronized r
     cleanup();
   }
 });
+
+test('template roster tab shows all 23 saved template bodies read-only with decoded fields', async () => {
+  const { document, cleanup } = await mountApp();
+  try {
+    const tab = document.querySelector('button.tab[data-tab="templates"]');
+    assert.ok(tab, 'Template Roster tab button exists');
+    assert.equal(tab.textContent, 'Template Roster');
+    tab.click();
+    await waitFor(() => document.querySelectorAll('.template-card').length === 23, 'template roster cards');
+    assert.equal(tab.classList.contains('active'), true);
+    assert.equal(tab.getAttribute('aria-selected'), 'true');
+    assert.equal(
+      document.querySelectorAll('#editor-body input, #editor-body select, #editor-body textarea, #editor-body button').length,
+      0,
+      'template roster view must be read-only'
+    );
+    const summary = document.querySelector('.template-summary');
+    assert.match(summary.textContent, /23 templates/);
+    assert.match(summary.textContent, /slot\+0x01C8\.\.0x07E3/);
+    assert.match(summary.textContent, /0x44 bytes each/);
+    assert.match(summary.textContent, /Read-only/);
+
+    const cards = [...document.querySelectorAll('.template-card')];
+    cards.forEach((card, index) => {
+      assert.equal(Number(card.dataset.templateIndex), index);
+      assert.equal(Number(card.dataset.offset), 0x1C8 + index * 0x44);
+      assert.equal(card.querySelector('.template-card-head h4').textContent, `Template ${index + 1}`);
+      assert.equal(card.querySelector('.template-offset').textContent, `slot+0x${(0x1C8 + index * 0x44).toString(16).toUpperCase().padStart(4, '0')}`);
+      assert.equal(card.querySelectorAll('.template-stat').length, 8);
+      assert.equal(card.querySelectorAll('.template-magic-row').length, 5);
+    });
+
+    const card0 = cards[0];
+    assert.match(card0.textContent, /Albert/);
+    assert.match(card0.textContent, /ID 0x00 \(protagonist\)/);
+    assert.match(card0.textContent, /HP 50 \/ 682/);
+    assert.match(card0.textContent, /WP 0 \/ 71/);
+    assert.match(card0.textContent, /sex\/hand 0x40/);
+    assert.match(card0.textContent, /status 0x0000/);
+    assert.match(card0.textContent, /reserved 0x0441/);
+    assert.match(card0.textContent, /state gate 0x0500/);
+    assert.match(card0.textContent, /armor lead 0x67/);
+    assert.match(card0.textContent, /Strength\s*32/);
+    assert.match(card0.textContent, /Charisma\s*41/);
+    const magic0 = card0.querySelectorAll('.template-magic-row');
+    assert.equal(magic0[1].querySelector('.template-magic-element').textContent, 'Wind');
+    assert.equal(magic0[2].querySelector('.template-magic-element').textContent, 'Light');
+    assert.match(magic0[2].textContent, /5 \/ 99/);
+    assert.match(magic0[2].textContent, /mask 0x00/);
+    assert.match(card0.textContent, /Armor: Body 129/);
+    assert.match(card0.textContent, /aux 0x01/);
+    assert.match(card0.textContent, /Weapons: \[1\] 4/);
+    assert.match(card0.textContent, /uses 15/);
+
+    const magic10 = cards[10].querySelectorAll('.template-magic-row');
+    assert.match(cards[10].textContent, /Myriam/);
+    assert.equal(magic10[0].querySelector('.template-magic-element').textContent, 'Fire');
+    assert.match(magic10[0].textContent, /8 \/ 99/);
+    assert.match(magic10[0].textContent, /mask 0x01/);
+    assert.match(magic10[0].textContent, /Hellfire/);
+
+    assert.match(cards[22].textContent, /\(blank table slot\)/);
+    assert.match(cards[22].textContent, /ID 0x16/);
+    assert.match(cards[22].textContent, /HP 0 \/ 0/);
+    assert.match(cards[22].textContent, /Armor: none equipped/);
+    assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+  } finally {
+    cleanup();
+  }
+});

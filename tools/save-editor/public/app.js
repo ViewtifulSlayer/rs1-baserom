@@ -4,7 +4,7 @@ const STAT_LABELS = [
 ];
 const ARMOR_LABELS = ['Head', 'Body', 'Arms', 'Feet', 'Neck', 'Finger', 'Shield'];
 const ARMOR_OFFSETS = [0x2C, 0x2E, 0x30, 0x32, 0x34, 0x36, 0x38];
-const TABS = ['party', 'magic', 'inventory', 'world', 'raw'];
+const TABS = ['party', 'magic', 'inventory', 'world', 'templates', 'raw'];
 const SLOT_SIZE = 0xA00;
 const TEMPLATE_OFFSET = 0x1C8;
 const TEMPLATE_BODY_SIZE = 0x44;
@@ -608,6 +608,7 @@ function renderEditor() {
   if (state.tab === 'party') renderParty(container, slot);
   else if (state.tab === 'magic') renderMagic(container, slot);
   else if (state.tab === 'inventory') renderInventory(container, slot);
+  else if (state.tab === 'templates') renderTemplates(container, slot);
   else if (state.tab === 'raw') renderRaw(container, slot);
   else renderWorld(container, slot);
   dom.editorBody.append(container);
@@ -1976,6 +1977,124 @@ function renderRaw(container, slot) {
   table.append(thead, tbody);
   wrap.append(table);
   card.append(wrap);
+  container.append(card);
+}
+
+function renderTemplates(container, slot) {
+  const templates = Array.isArray(slot.model.templates) ? slot.model.templates : [];
+  const card = editorCard(
+    'Template roster - out-of-party characters (read-only)',
+    'The 23 saved character-template bodies at slot+0x1C8..0x7E3, one 0x44-byte body per template id 0..22 (packed record bytes +0x08..+0x4B, without the name span). These are the characters\' current out-of-party state in the save; names come from the 60-slot character table. This tab is read-only.'
+  );
+  if (!templates.length) {
+    card.append(el('p', 'empty-note', 'This slot model has no template roster.'));
+    container.append(card);
+    return;
+  }
+
+  const summary = el('div', 'template-summary');
+  summary.append(
+    el('span', 'pill ok', `${templates.length} templates`),
+    el('span', null, 'slot+0x01C8..0x07E3'),
+    el('span', null, '0x44 bytes each'),
+    el('span', null, 'Read-only')
+  );
+  card.append(summary);
+
+  const elements = (state.config && state.config.elements) || [];
+  const roster = el('div', 'template-roster');
+  templates.forEach((template, index) => {
+    const base = TEMPLATE_OFFSET + index * TEMPLATE_BODY_SIZE;
+    const character = characterFor(template.characterId);
+    const characterName = character && character.name ? character.name : '(blank table slot)';
+    const roleText = character && character.role ? ` (${character.role})` : '';
+    const article = el('article', 'template-card');
+    article.dataset.templateIndex = String(index);
+    article.dataset.offset = String(base);
+
+    const head = el('div', 'template-card-head');
+    const heading = el('div');
+    heading.append(el('h4', null, `Template ${index + 1}`));
+    const characterLine = el('p', 'template-character');
+    characterLine.append(
+      el('span', 'template-character-name', characterName),
+      el('span', 'template-character-id', `ID 0x${hex2(template.characterId)}${roleText}`)
+    );
+    heading.append(characterLine);
+    head.append(heading, el('span', 'template-offset', `slot+0x${hex4(base)}`));
+    article.append(head);
+
+    const vitals = el('div', 'template-vitals');
+    vitals.append(
+      el('span', 'template-vital', `HP ${template.hp} / ${template.maxHp}`),
+      el('span', 'template-vital', `WP ${template.wp} / ${template.maxWp}`)
+    );
+    article.append(vitals);
+    article.append(el(
+      'div',
+      'template-raw-fields',
+      `sex/hand 0x${hex2(template.sexHand)} · status 0x${hex4(template.statusWord)} · reserved 0x${hex4(template.reservedWord)} · state gate 0x${hex4(template.stateGate)} · armor lead 0x${hex2(template.armorLead)}`
+    ));
+
+    const statsSection = el('div', 'template-section');
+    statsSection.append(el('h5', null, 'Attributes'));
+    const statGrid = el('div', 'template-stats');
+    template.stats.forEach((value, statIndex) => {
+      const stat = el('div', 'template-stat');
+      stat.append(
+        el('span', 'template-stat-label', STAT_LABELS[statIndex] || `Stat ${statIndex + 1}`),
+        el('span', 'template-stat-value', String(value))
+      );
+      statGrid.append(stat);
+    });
+    statsSection.append(statGrid);
+    article.append(statsSection);
+
+    const magicSection = el('div', 'template-section');
+    magicSection.append(el('h5', null, 'Magic columns'));
+    const magicList = el('div', 'template-magic');
+    template.magic.forEach((magic, column) => {
+      const element = elements[column * 2 + (magic.stored ? 1 : 0)] || null;
+      const row = el('div', 'template-magic-row');
+      row.append(
+        el('span', 'template-magic-col', `Col ${column + 1}`),
+        el('span', 'template-magic-element', element ? element.name : `Element ${column * 2 + (magic.stored ? 1 : 0)}`),
+        el('span', 'template-magic-levels', `${magic.current} / ${magic.max}`),
+        el('span', 'template-magic-mask', `mask 0x${hex2(magic.mask)}`)
+      );
+      if (magic.mask) {
+        const spellNames = element && Array.isArray(element.spells)
+          ? element.spells.filter((spell) => (magic.mask & spell.bitMask) !== 0).map((spell) => spell.name)
+          : [];
+        row.append(el('span', 'template-magic-spells', spellNames.length ? spellNames.join(', ') : 'no matching spell names'));
+      }
+      magicList.append(row);
+    });
+    magicSection.append(magicList);
+    article.append(magicSection);
+
+    const equipmentSection = el('div', 'template-section');
+    equipmentSection.append(el('h5', null, 'Equipment'));
+    const equipment = el('div', 'template-equipment');
+    const armorParts = [];
+    template.armor.forEach((id, armorIndex) => {
+      if (id === 255) return;
+      const aux = template.armorAux[armorIndex];
+      armorParts.push(`${ARMOR_LABELS[armorIndex]} ${id} ${rawItemName(id)}${aux !== 255 ? ` (aux 0x${hex2(aux)})` : ''}`);
+    });
+    equipment.append(el('div', 'template-equipment-line', `Armor: ${armorParts.length ? armorParts.join('; ') : 'none equipped'}`));
+    const weaponParts = [];
+    template.weapons.forEach((weapon, weaponIndex) => {
+      if (weapon.id === 255) return;
+      weaponParts.push(`[${weaponIndex + 1}] ${weapon.id} ${rawItemName(weapon.id)} (uses ${weapon.uses})`);
+    });
+    equipment.append(el('div', 'template-equipment-line', `Weapons: ${weaponParts.length ? weaponParts.join('; ') : 'none equipped'}`));
+    equipmentSection.append(equipment);
+    article.append(equipmentSection);
+
+    roster.append(article);
+  });
+  card.append(roster);
   container.append(card);
 }
 
