@@ -15,11 +15,10 @@ import {
   parseSaveFile, replaceSlot, copySlotBytes, checksumInfo, SLOT_COUNT, SLOT_SIZE
 } from './save-format.mjs';
 import { areaNameEntry, areaNameSummary } from './area-names.mjs';
+import { IS_EMBEDDED } from './resources.mjs';
 
-const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(MODULE_DIR, '../..');
-const NAME_TABLE_PATH = path.join(REPO_ROOT, 'db-jp', 'item-technique-names.json');
-const GLYPH_TABLE_PATH = path.join(REPO_ROOT, 'db-jp', 'charset', 'rs1-kana-kanji.json');
+const NAME_TABLE_PATH = 'db-jp/item-technique-names.json';
+const GLYPH_TABLE_PATH = 'db-jp/charset/rs1-kana-kanji.json';
 
 class CliError extends Error {}
 
@@ -786,9 +785,9 @@ async function runPatch(options) {
   emitResult(result, options.json);
 }
 
-async function main() {
+export async function runCli(argv = process.argv.slice(2)) {
   try {
-    const options = parseArguments(process.argv.slice(2));
+    const options = parseArguments(argv);
     if (options.command === 'help') {
       console.log(HELP.trim());
       return;
@@ -808,5 +807,5 @@ async function main() {
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isMain) main();
+const isMain = !IS_EMBEDDED && process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) runCli();

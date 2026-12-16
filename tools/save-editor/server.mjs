@@ -8,17 +8,17 @@ import { loadCatalog } from './catalog.mjs';
 import {
   HttpError, copySlotFile, openSaveFile, saveSlotFile
 } from './save-io.mjs';
+import { IS_EMBEDDED, DEV_REPO_ROOT, assetBytes } from './resources.mjs';
 
-const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
-const PUBLIC_DIR = path.join(MODULE_DIR, 'public');
-const DEFAULT_REPO_ROOT = path.resolve(MODULE_DIR, '../..');
+const PUBLIC_DIR = path.join(DEV_REPO_ROOT, 'tools', 'save-editor', 'public');
+const DEFAULT_REPO_ROOT = IS_EMBEDDED ? process.cwd() : DEV_REPO_ROOT;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
 const STATIC_FILES = new Map([
-  ['/', { file: 'index.html', type: 'text/html; charset=utf-8' }],
-  ['/index.html', { file: 'index.html', type: 'text/html; charset=utf-8' }],
-  ['/app.js', { file: 'app.js', type: 'text/javascript; charset=utf-8' }],
-  ['/style.css', { file: 'style.css', type: 'text/css; charset=utf-8' }]
+  ['/', { file: 'index.html', asset: 'tools/save-editor/public/index.html', type: 'text/html; charset=utf-8' }],
+  ['/index.html', { file: 'index.html', asset: 'tools/save-editor/public/index.html', type: 'text/html; charset=utf-8' }],
+  ['/app.js', { file: 'app.js', asset: 'tools/save-editor/public/app.js', type: 'text/javascript; charset=utf-8' }],
+  ['/style.css', { file: 'style.css', asset: 'tools/save-editor/public/style.css', type: 'text/css; charset=utf-8' }]
 ]);
 
 function sendJson(res, status, payload) {
@@ -71,13 +71,23 @@ async function collectSaves(dir, root, output) {
 
 export function createEditorServer(options = {}) {
   const repoRoot = options.repoRoot ?? DEFAULT_REPO_ROOT;
-  const nameTablePath = options.nameTablePath ?? path.join(repoRoot, 'db-jp', 'item-technique-names.json');
-  const glyphTablePath = options.glyphTablePath ?? path.join(repoRoot, 'db-jp', 'charset', 'rs1-kana-kanji.json');
-  const artifactsDir = path.join(repoRoot, 'artifacts');
+  const defaultTables = IS_EMBEDDED
+    ? { nameTablePath: undefined, glyphTablePath: undefined, characterSeedPath: undefined }
+    : {
+        nameTablePath: path.join(repoRoot, 'db-jp', 'item-technique-names.json'),
+        glyphTablePath: path.join(repoRoot, 'db-jp', 'charset', 'rs1-kana-kanji.json'),
+        characterSeedPath: path.join(repoRoot, 'db-common', 'characters', 'seed.json')
+      };
+  const catalogOptions = {
+    nameTablePath: options.nameTablePath ?? defaultTables.nameTablePath,
+    glyphTablePath: options.glyphTablePath ?? defaultTables.glyphTablePath,
+    characterSeedPath: options.characterSeedPath ?? defaultTables.characterSeedPath
+  };
+  const artifactsDir = IS_EMBEDDED ? null : path.join(repoRoot, 'artifacts');
   const publicDir = options.publicDir ?? PUBLIC_DIR;
   let cachedConfig = null;
   const loadConfig = async () => {
-    if (!cachedConfig) cachedConfig = await loadCatalog({ nameTablePath, glyphTablePath });
+    if (!cachedConfig) cachedConfig = await loadCatalog(catalogOptions);
     return cachedConfig;
   };
 
@@ -88,7 +98,7 @@ export function createEditorServer(options = {}) {
       if (req.method === 'GET' && url.pathname === '/api/config') {
         const config = await loadConfig();
         const quickSaves = [];
-        await collectSaves(artifactsDir, repoRoot, quickSaves);
+        if (artifactsDir) await collectSaves(artifactsDir, repoRoot, quickSaves);
         quickSaves.sort((a, b) => a.path.localeCompare(b.path));
         sendJson(res, 200, { ok: true, ...config, quickSaves });
         return;
@@ -130,7 +140,7 @@ export function createEditorServer(options = {}) {
 
       if (req.method === 'GET' && STATIC_FILES.has(url.pathname)) {
         const spec = STATIC_FILES.get(url.pathname);
-        const bytes = await readFile(path.join(publicDir, spec.file));
+        const bytes = IS_EMBEDDED ? await assetBytes(spec.asset) : await readFile(path.join(publicDir, spec.file));
         res.writeHead(200, {
           'Content-Type': spec.type,
           'Content-Length': bytes.length,
@@ -228,9 +238,9 @@ function openBrowser(url) {
   }
 }
 
-async function main() {
+export async function runServer(argv = process.argv.slice(2)) {
   try {
-    const options = parseCliArgs(process.argv.slice(2));
+    const options = parseCliArgs(argv);
     if (options.help) {
       console.log(HELP.trim());
       return;
@@ -245,5 +255,5 @@ async function main() {
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isMain) main();
+const isMain = !IS_EMBEDDED && process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) runServer();

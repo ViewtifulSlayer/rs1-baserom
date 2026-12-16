@@ -4297,6 +4297,9 @@ data. It edits `.srm` files only; `.mss` savestates are not edited. The field-ma
 | `server.mjs` | Loopback-only web UI (`127.0.0.1`), `GET /api/config`, `POST /api/open`, `POST /api/save`, `POST /api/copy-slot` |
 | `cli.mjs` | Batch `inspect`, `patch`, and `copy` commands with human/JSON output |
 | `public/` | English browser UI (Party, Magic, Inventory, World & Flags, Template Roster, Raw Bytes) |
+| `resources.mjs`, `embedded-assets.mjs` | Asset access layer: repository files in development, generated in-memory base64 map in the SEA build |
+| `build-exe.mjs`, `sea-entry.mjs` | Node SEA packaging script and portable-exe entry point (server default; CLI `inspect`/`patch`/`copy`) |
+| `tests/exe-smoke.test.mjs` | Built-exe smoke test, run separately with `npm run test:save-editor-exe` |
 
 **Magic mask bit order (verified).** Each packed column at image `+0x1C/+0x21/+0x26`
 stores the active element's current level, max level and mask. Bit 7 of the current byte
@@ -4361,6 +4364,26 @@ the copied target and reported. Tests cover empty-target copy, active-target ref
 overwrite, same-slot and empty-source refusal, backup rollover, stale-hash rejection,
 dry-run, and slot isolation.
 
+**Portable Windows executable.** `npm run save-editor:build-exe` runs
+`tools/save-editor/build-exe.mjs`, which bundles `sea-entry.mjs` with esbuild into a
+CommonJS SEA entry and inlines the browser UI (`index.html`, `app.js`, `style.css`), the
+`db-jp` name table, the glyph table, the `db-common` character seed, and the area-name
+CSV as base64 assets. It bundles with esbuild, generates a Node SEA blob, copies the
+running `node.exe`, and injects the blob with postject (both packages are devDependencies).
+The output is
+`build/rs1-save-editor.exe` (about 90 MB on Node 24.21, x64; already covered by the
+project's ignored `build/` directory). Build on Windows because the script packages the
+local `node.exe`; `postject` prints a signature warning after injection and the resulting
+exe is unsigned. Run it from any directory: double-clicking starts the loopback editor
+and opens the browser, relative `.srm` paths resolve from the current working directory,
+and quick-save discovery under `artifacts/` is disabled because the portable exe has no
+repository tree. CLI commands work from the same binary (`rs1-save-editor.exe inspect
+save.srm --slot 1 --json`, `patch`, `copy`); `--help` shows server options, and
+`inspect --help` or `patch --help` shows CLI usage. `npm run test:save-editor-exe` copies
+the built exe to a temp directory and checks embedded static assets, `/api/config` tables,
+glyphs, characters, and area names, `/api/open` and `/api/save` on a temporary Hawk save
+with backup and checksum validation, and CLI JSON inspect.
+
 **Verification.** `npm run test:save-editor` runs 45 tests covering byte-for-byte round
 trips of all active `.srm` fixture slots, field/checksum validation, the 23 saved template
 bodies (parse, encode, validation, raw-view annotations, editable Template Roster cards,
@@ -4369,8 +4392,9 @@ mask decode against real EN masks, map/location bit metadata and presets, the 72
 JP/EN area-name table and save-screen area-label selector, API config/open/save/backups/409s and slot
 copy, CLI inspect/patch/copy, `--model` stdin, dry-run/no-change/invalid-edit behavior, and
 happy-dom UI tests of the item pickers, spell checkboxes, world/location bit controls,
-Template Roster editing and copy, and Raw Bytes tab. `npm run save-editor` starts the web
-app; `npm run save-editor:cli -- --help` shows the CLI usage.
+Template Roster editing and copy, and Raw Bytes tab. `npm run test:save-editor-exe` runs
+the portable-exe smoke test separately. `npm run save-editor` starts the web app;
+`npm run save-editor:cli -- --help` shows the CLI usage.
 
 ### 5.26 Global-block audit and the field-map word
 

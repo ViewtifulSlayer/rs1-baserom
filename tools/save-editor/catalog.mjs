@@ -1,8 +1,11 @@
 // Shared catalog metadata for the RS1 save editor (name table, spell bits, item categories).
 
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { AREA_NAMES } from './area-names.mjs';
+import { assetText } from './resources.mjs';
+
+const DEFAULT_NAME_TABLE_PATH = 'db-jp/item-technique-names.json';
+const DEFAULT_GLYPH_TABLE_PATH = 'db-jp/charset/rs1-kana-kanji.json';
 
 export const ELEMENT_NAMES = [
   'Fire', 'Water', 'Earth', 'Wind', 'Light',
@@ -332,7 +335,7 @@ export function decodeName(codes, glyphs) {
 async function loadCharacters(characterSeedPath) {
   if (!characterSeedPath) return [];
   try {
-    const doc = JSON.parse(await readFile(characterSeedPath, 'utf8'));
+    const doc = JSON.parse(await assetText(characterSeedPath));
     const records = new Map();
     for (const record of doc.records ?? []) {
       const id = typeof record.id === 'number' ? record.id : Number(record.id);
@@ -366,7 +369,7 @@ async function loadCharacters(characterSeedPath) {
 
 async function loadGlyphs(glyphTablePath) {
   try {
-    const glyphDoc = JSON.parse(await readFile(glyphTablePath, 'utf8'));
+    const glyphDoc = JSON.parse(await assetText(glyphTablePath));
     const toTable = (source) => {
       const table = Array(256).fill(null);
       for (const [key, value] of Object.entries(source ?? {})) {
@@ -388,8 +391,12 @@ async function loadGlyphs(glyphTablePath) {
   }
 }
 
-export async function loadCatalog({ nameTablePath, glyphTablePath, characterSeedPath }) {
-  const raw = await readFile(nameTablePath, 'utf8');
+export async function loadCatalog({
+  nameTablePath = DEFAULT_NAME_TABLE_PATH,
+  glyphTablePath = DEFAULT_GLYPH_TABLE_PATH,
+  characterSeedPath
+} = {}) {
+  const raw = await assetText(nameTablePath);
   const doc = JSON.parse(raw);
   if (!Array.isArray(doc.slots)) throw new Error('Name table is missing its slots array.');
 
@@ -423,7 +430,7 @@ export async function loadCatalog({ nameTablePath, glyphTablePath, characterSeed
 
   const glyphs = glyphTablePath ? await loadGlyphs(glyphTablePath) : null;
   const resolvedCharacterSeed = characterSeedPath ??
-    path.resolve(path.dirname(nameTablePath), '..', 'db-common', 'characters', 'seed.json');
+    path.join(path.dirname(nameTablePath), '..', 'db-common', 'characters', 'seed.json');
   const characters = await loadCharacters(resolvedCharacterSeed);
   return {
     itemCount: 255,

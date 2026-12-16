@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { AREA_NAME_OFFSET } from './save-format.mjs';
+import { assetTextSync } from './resources.mjs';
 
 // Save-screen area-name id persisted at slot+0x9A3 ($7E:11A3). The table
 // itself lives in ROM: JP $1C:ED40 (8 bytes per entry) and EN $21:B400
@@ -9,7 +9,7 @@ import { AREA_NAME_OFFSET } from './save-format.mjs';
 export { AREA_NAME_OFFSET };
 export const AREA_NAME_COUNT = 256;
 
-const CSV_PATH = new URL('./area-names.csv', import.meta.url);
+const AREA_NAMES_ASSET = 'tools/save-editor/area-names.csv';
 
 function parseCsvLine(line) {
   const fields = [];
@@ -42,7 +42,7 @@ function parseCsvLine(line) {
 }
 
 function loadAreaNames() {
-  const lines = readFileSync(CSV_PATH, 'utf8').split(/\r?\n/).filter((line) => line.length > 0);
+  const lines = assetTextSync(AREA_NAMES_ASSET).split(/\r?\n/).filter((line) => line.length > 0);
   const header = parseCsvLine(lines[0]);
   const entries = [];
   for (const line of lines.slice(1)) {
