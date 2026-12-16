@@ -9,6 +9,10 @@ export const PARTY_RECORD_COUNT = 6;
 export const CHARACTER_ID_OFFSET = 0x08;
 export const CHARACTER_TABLE_COUNT = 60;
 export const PARTY_COUNT_OFFSET = 0x99D;
+export const TEMPLATE_OFFSET = PARTY_RECORD_COUNT * RECORD_SIZE;
+export const TEMPLATE_BODY_SIZE = 0x44;
+export const TEMPLATE_COUNT = 23;
+export const TEMPLATE_PADDING_OFFSET = TEMPLATE_OFFSET + TEMPLATE_COUNT * TEMPLATE_BODY_SIZE;
 export const FIELD_MAP_WORD_MIN = 0x0500;
 export const FIELD_MAP_WORD_MAX = 0x08FF;
 export const VEHICLE_RECORDS_OFFSET = 0x80D;
@@ -115,9 +119,7 @@ export function checksumInfo(slot) {
   return { stored, computed, ok: stored === computed };
 }
 
-function parsePartyMember(slot, recordIndex) {
-  const base = recordIndex * RECORD_SIZE;
-  const name = Array.from(slot.subarray(base, base + 8));
+function parseMemberFields(slot, base) {
   const hp = readU16(slot, base + 0x0C);
   const maxHp = readU16(slot, base + 0x0E);
   const stats = Array.from(slot.subarray(base + 0x14, base + 0x1C));
@@ -142,7 +144,7 @@ function parsePartyMember(slot, recordIndex) {
     armorAux.push(slot[base + PACKED_ARMOR_AUX_OFFSET + index * 2]);
   }
   return {
-    name, characterId: slot[base + CHARACTER_ID_OFFSET],
+    characterId: slot[base + CHARACTER_ID_OFFSET],
     sexHand: slot[base + PACKED_SEX_HAND_OFFSET],
     statusWord: readU16(slot, base + PACKED_STATUS_OFFSET),
     hp, maxHp, wp: slot[base + 0x4B], maxWp: slot[base + 0x4A],
@@ -151,6 +153,17 @@ function parsePartyMember(slot, recordIndex) {
     stats, armor, armorLead: slot[base + PACKED_ARMOR_LEAD_OFFSET], armorAux,
     weapons, magic
   };
+}
+
+function parsePartyMember(slot, recordIndex) {
+  const base = recordIndex * RECORD_SIZE;
+  const name = Array.from(slot.subarray(base, base + 8));
+  return { name, ...parseMemberFields(slot, base) };
+}
+
+function parseTemplate(slot, templateIndex) {
+  const bodyStart = TEMPLATE_OFFSET + templateIndex * TEMPLATE_BODY_SIZE;
+  return parseMemberFields(slot, bodyStart - CHARACTER_ID_OFFSET);
 }
 
 function parseInventory(slot) {
@@ -212,6 +225,7 @@ export function parseSlot(slot, index = 1) {
   if (!markerOk) return result;
   result.model = {
     party: Array.from({ length: PARTY_RECORD_COUNT }, (_, recordIndex) => parsePartyMember(slot, recordIndex)),
+    templates: Array.from({ length: TEMPLATE_COUNT }, (_, templateIndex) => parseTemplate(slot, templateIndex)),
     inventory: parseInventory(slot),
     world: parseWorld(slot)
   };
@@ -231,11 +245,8 @@ export function parseSaveFile(bytes) {
   return { size: bytes.length, slots };
 }
 
-function validatePartyMember(member, recordIndex) {
-  const label = `Party member ${recordIndex + 1}`;
+function validateMemberFields(member, label) {
   requireObject(member, label);
-  requireArray(member.name, 8, `${label} name`);
-  member.name.forEach((value, index) => requireInt(value, 0, 255, `${label} name code ${index + 1}`));
   requireInt(member.characterId, 0, CHARACTER_TABLE_COUNT - 1, `${label} character ID`);
   requireInt(member.sexHand, 0, 255, `${label} sex/hand byte`);
   requireInt(member.statusWord, 0, 0xFFFF, `${label} status word`);
@@ -268,10 +279,24 @@ function validatePartyMember(member, recordIndex) {
   });
 }
 
+function validatePartyMember(member, recordIndex) {
+  const label = `Party member ${recordIndex + 1}`;
+  requireObject(member, label);
+  requireArray(member.name, 8, `${label} name`);
+  member.name.forEach((value, index) => requireInt(value, 0, 255, `${label} name code ${index + 1}`));
+  validateMemberFields(member, label);
+}
+
+function validateTemplate(template, templateIndex) {
+  validateMemberFields(template, `Template ${templateIndex + 1}`);
+}
+
 function validateModel(model) {
   requireObject(model, 'Slot model');
   requireArray(model.party, PARTY_RECORD_COUNT, 'Party');
   model.party.forEach((member, index) => validatePartyMember(member, index));
+  requireArray(model.templates, TEMPLATE_COUNT, 'Templates');
+  model.templates.forEach((template, index) => validateTemplate(template, index));
   requireArray(model.inventory, INVENTORY_SLOTS, 'Inventory');
   model.inventory.forEach((item, index) => {
     requireObject(item, `Inventory slot ${index + 1}`);
@@ -316,9 +341,7 @@ export function encodeSlot(originalSlot, model) {
   validateModel(model);
   const slot = new Uint8Array(originalSlot);
 
-  model.party.forEach((member, recordIndex) => {
-    const base = recordIndex * RECORD_SIZE;
-    member.name.forEach((value, index) => { slot[base + index] = value; });
+  const writeMemberFields = (base, member) => {
     slot[base + CHARACTER_ID_OFFSET] = member.characterId;
     slot[base + PACKED_SEX_HAND_OFFSET] = member.sexHand;
     writeU16(slot, base + PACKED_STATUS_OFFSET, member.statusWord);
@@ -345,6 +368,17 @@ export function encodeSlot(originalSlot, model) {
     });
     slot[base + 0x4A] = member.maxWp;
     slot[base + 0x4B] = member.wp;
+  };
+
+  model.party.forEach((member, recordIndex) => {
+    const base = recordIndex * RECORD_SIZE;
+    member.name.forEach((value, index) => { slot[base + index] = value; });
+    writeMemberFields(base, member);
+  });
+
+  model.templates.forEach((template, templateIndex) => {
+    const bodyStart = TEMPLATE_OFFSET + templateIndex * TEMPLATE_BODY_SIZE;
+    writeMemberFields(bodyStart - CHARACTER_ID_OFFSET, template);
   });
 
   model.inventory.forEach((item, index) => {

@@ -4285,17 +4285,17 @@ synthetically; the remaining handler entries are still static-only.
 `tools/save-editor/` holds a zero-runtime-dependency Node 20+ editor for `.srm` saves. It
 implements the packed save format documented in 5.13, 5.20 and 5.21 and never reads ROM
 data. It edits `.srm` files only; `.mss` savestates are not edited. The field-map word at
-`slot+0x809` (`$7E:1009/$100A`) is resolved in 5.26; the editor keeps its raw map-id byte and
-preserves bytes outside the modeled fields.
+`slot+0x809` (`$7E:1009/$100A`) is resolved in 5.26 and modeled as the 16-bit
+`world.mapWord`; the editor preserves bytes outside the modeled fields.
 
 | File | Role |
 |---|---|
-| `save-format.mjs` | Pure parser/encoder: 3 x `0xA00` slots, `CD CD` marker at `+0x9FE`, checksum at `+0x9FC` (16-bit LE word sum over `+0x000..+0x9FB`), 0x4C-byte party records, 62-slot inventory at `+0x81D`, global block at `+0x800`, and pure `copySlotBytes` slot copy |
+| `save-format.mjs` | Pure parser/encoder: 3 x `0xA00` slots, `CD CD` marker at `+0x9FE`, checksum at `+0x9FC` (16-bit LE word sum over `+0x000..+0x9FB`), 0x4C-byte party records, 23 0x44-byte template bodies at `+0x1C8..+0x7E3`, 62-slot inventory at `+0x81D`, global block at `+0x800`, and pure `copySlotBytes` slot copy |
 | `catalog.mjs` | Name-table loader, glyph decoder, spell-bit metadata, item-picker categories, and region/area unlock bit metadata with presets and broken-bit warnings |
 | `save-io.mjs` | Shared file operations: `.srm` path resolution, SHA-256 check, unique `.bak`/`.bak.N` backups, atomic temp-file + rename writes, checksum recalculation, and `copySlotFile` |
 | `server.mjs` | Loopback-only web UI (`127.0.0.1`), `GET /api/config`, `POST /api/open`, `POST /api/save`, `POST /api/copy-slot` |
 | `cli.mjs` | Batch `inspect`, `patch`, and `copy` commands with human/JSON output |
-| `public/` | English browser UI (Party, Magic, Inventory, World & Flags) |
+| `public/` | English browser UI (Party, Magic, Inventory, World & Flags, Raw Bytes) |
 
 **Magic mask bit order (verified).** Each packed column at image `+0x1C/+0x21/+0x26`
 stores the active element's current level, max level and mask. Bit 7 of the current byte
@@ -4355,12 +4355,13 @@ the copied target and reported. Tests cover empty-target copy, active-target ref
 overwrite, same-slot and empty-source refusal, backup rollover, stale-hash rejection,
 dry-run, and slot isolation.
 
-**Verification.** `npm run test:save-editor` runs 28 tests covering byte-for-byte round
-trips of all active `.srm` fixture slots, field/checksum validation, the verified mask
-decode against real EN masks, map/location bit metadata and presets, API config/open/save/
+**Verification.** `npm run test:save-editor` runs 39 tests covering byte-for-byte round
+trips of all active `.srm` fixture slots, field/checksum validation, the 23 saved template
+bodies (parse, encode, validation, and raw-view annotations), the verified mask decode
+against real EN masks, map/location bit metadata and presets, API config/open/save/
 backups/409s and slot copy, CLI inspect/patch/copy, `--model` stdin, dry-run/no-change/
-invalid-edit behavior, and happy-dom UI tests of the item pickers, spell checkboxes, and
-world/location bit controls. `npm run save-editor` starts the web app;
+invalid-edit behavior, and happy-dom UI tests of the item pickers, spell checkboxes,
+world/location bit controls, and Raw Bytes tab. `npm run save-editor` starts the web app;
 `npm run save-editor:cli -- --help` shows the CLI usage.
 
 ### 5.26 Global-block audit and the field-map word
@@ -4391,7 +4392,7 @@ states hold `$0762` / `$080C` with `$1681 = 08`; the EN/JP Valhalland captures h
 `$081D` with `$1681 = 0C`; the saved slots hold `$061A`, `$0707`, `$070D`, `$069D` and `$0600`.
 The Select viewer changes `$1681` to the viewed region and this word follows the party's
 field map instead. `$1009` is therefore the field map id, paired with `$100A` as its kind;
-the editor keeps `world.mapId` as the raw low byte and preserves `$100A` untouched.
+the editor models both bytes together as the 16-bit `world.mapWord` (5.25).
 
 **Verified unmodelled fields.** These bytes have static code plus save/live evidence:
 
@@ -4554,8 +4555,15 @@ dialogue gates are untested and may need matching script flags.
   leave an empty placeholder in the vacated last record (vanilla empty records are mostly
   zero with `+0x0B = 0x80` and `+0x0C..+0x0D = 0x0001`); decrement `partyCount` and the
   `$8ED` high nibble.
-- Model or annotate the 23 `0x44`-byte template bodies so the raw-bytes tab and the UI no
-  longer label `0x1C8..0x7E3` as an unmodeled gap.
+- **Editor modeling (implemented 2026-12-16 06:37:06 UTC).** `save-format.mjs` parses the 23
+template bodies as `model.templates[0..22]` using the same member-field schema as party
+records (without a name span), validates them on encode, and writes each field back at
+`slot+0x1C8 + id*0x44 + (packed_offset - 0x08)`. The Raw Bytes tab annotates each template
+body field by field (`Template 1 character ID` through `Template 23 WP`) and labels
+`0x7E4..0x7FF` as unused zero padding. `npm run test:save-editor` passes 39/39, including
+fixture template values (JP template 0: 50/56 HP and base stats; Hawk template 0: 50/682
+HP and grown stats), a template-body edit round-trip, validation ranges, and raw-view
+annotation checks.
 - Still open: live verification that a save-edited add/remove survives load, field menus,
   battles and a re-save; the identity of per-character story/recruit flags; template ids
   `0x17+`; and whether the WRAM template name spans are rebuilt on load by a non-JSR path.

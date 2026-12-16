@@ -6,6 +6,9 @@ const ARMOR_LABELS = ['Head', 'Body', 'Arms', 'Feet', 'Neck', 'Finger', 'Shield'
 const ARMOR_OFFSETS = [0x2C, 0x2E, 0x30, 0x32, 0x34, 0x36, 0x38];
 const TABS = ['party', 'magic', 'inventory', 'world', 'raw'];
 const SLOT_SIZE = 0xA00;
+const TEMPLATE_OFFSET = 0x1C8;
+const TEMPLATE_BODY_SIZE = 0x44;
+const TEMPLATE_COUNT = 23;
 
 const state = {
   config: null,
@@ -1783,11 +1786,57 @@ function buildRawAnnotations(bytes, slot) {
     add(base + 0x4B, 1, `${prefix} WP`, String(bytes[base + 0x4B]));
   }
 
+  for (let template = 0; template < TEMPLATE_COUNT; template += 1) {
+    const base = TEMPLATE_OFFSET + template * TEMPLATE_BODY_SIZE;
+    const prefix = `Template ${template + 1}`;
+    const characterId = bytes[base + 0x00];
+    const character = characterFor(characterId);
+    add(base + 0x00, 1, `${prefix} character ID`, `0x${hex2(characterId)} ${character && character.name ? character.name : '(blank table slot)'}`);
+    add(base + 0x01, 1, `${prefix} sex/hand byte`, `0x${hex2(bytes[base + 0x01])}`);
+    add(base + 0x02, 2, `${prefix} status word`, `0x${hex4(u16(base + 0x02))}`);
+    add(base + 0x04, 2, `${prefix} HP`, String(u16(base + 0x04)));
+    add(base + 0x06, 2, `${prefix} max HP`, String(u16(base + 0x06)));
+    add(base + 0x08, 2, `${prefix} reserved word`, `0x${hex4(u16(base + 0x08))}`);
+    add(base + 0x0A, 2, `${prefix} state gate word`, `0x${hex4(u16(base + 0x0A))}`);
+    const stats = Array.from(bytes.subarray(base + 0x0C, base + 0x14));
+    add(base + 0x0C, 8, `${prefix} stats`, stats.map((value, index) => `${STAT_LABELS[index]} ${value}`).join(', '));
+
+    const magicColumns = [];
+    for (let column = 0; column < 5; column += 1) {
+      const first = bytes[base + 0x14 + column];
+      const stored = (first & 0x80) ? 1 : 0;
+      const element = state.config && state.config.elements
+        ? state.config.elements[column * 2 + stored]
+        : null;
+      magicColumns.push(
+        `${element ? element.name : `Element ${column * 2 + stored}`} ` +
+        `${first & 0x7F}/${bytes[base + 0x19 + column]} mask 0x${hex2(bytes[base + 0x1E + column])}`
+      );
+    }
+    add(base + 0x14, 15, `${prefix} magic columns (current/max/mask)`, magicColumns.join('; '));
+    add(base + 0x23, 1, `${prefix} armor lead byte`, `0x${hex2(bytes[base + 0x23])}`);
+    const armor = ARMOR_LABELS.map((label, index) => {
+      const id = bytes[base + 0x24 + index * 2];
+      const aux = bytes[base + 0x25 + index * 2];
+      return `${label} ${id} ${rawItemName(id)} (aux 0x${hex2(aux)})`;
+    }).join('; ');
+    add(base + 0x24, 14, `${prefix} armor pairs (id, auxiliary)`, armor);
+    const weapons = [];
+    for (let weapon = 0; weapon < 8; weapon += 1) {
+      const id = bytes[base + 0x32 + weapon * 2];
+      const uses = bytes[base + 0x33 + weapon * 2];
+      weapons.push(`[${weapon + 1}] ${id} ${rawItemName(id)} uses ${uses}`);
+    }
+    add(base + 0x32, 16, `${prefix} weapon pairs (id, uses)`, weapons.join('; '));
+    add(base + 0x42, 1, `${prefix} max WP`, String(bytes[base + 0x42]));
+    add(base + 0x43, 1, `${prefix} WP`, String(bytes[base + 0x43]));
+  }
+
   add(
-    0x1C8,
-    0x800 - 0x1C8,
-    'Preserved / unmodeled bytes (0x01C8..0x07FF)',
-    'Gap between the six 0x4C-byte party records and the global block; not modeled by the editor and preserved on save.'
+    TEMPLATE_OFFSET + TEMPLATE_COUNT * TEMPLATE_BODY_SIZE,
+    0x800 - (TEMPLATE_OFFSET + TEMPLATE_COUNT * TEMPLATE_BODY_SIZE),
+    'Unused zero padding (0x07E4..0x07FF)',
+    'Span of 28 bytes between template 23 and the global block; always 00 in audited saves and preserved on save.'
   );
 
   add(0x800, 6, 'Formation cells (six members)', Array.from(bytes.subarray(0x800, 0x806)).join(', '));

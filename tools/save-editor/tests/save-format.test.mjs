@@ -15,6 +15,10 @@ import {
   ARMOR_OFFSETS,
   WEAPON_OFFSET,
   MAGIC_OFFSET,
+  TEMPLATE_OFFSET,
+  TEMPLATE_BODY_SIZE,
+  TEMPLATE_COUNT,
+  TEMPLATE_PADDING_OFFSET,
   FORMATION_OFFSET,
   AREA_CONDITION_OFFSET,
   AREA_CONDITION_COUNT,
@@ -125,6 +129,13 @@ test('parsed values match known JP and EN fixture data', () => {
   assert.ok(hawkSlot.model.inventory.some((item) => item.id === 21));
   assert.equal(hawkSlot.model.party[0].hp, 999);
   assert.equal(hawkSlot.model.party[0].maxHp, 999);
+  assert.equal(hawkSlot.model.templates.length, TEMPLATE_COUNT);
+  assert.deepEqual(hawkSlot.model.templates.map((template) => template.characterId), Array.from({ length: TEMPLATE_COUNT }, (_, index) => index));
+  assert.equal(hawkSlot.model.templates[0].hp, 50);
+  assert.equal(hawkSlot.model.templates[0].maxHp, 682);
+  assert.deepEqual(hawkSlot.model.templates[0].stats, [32, 42, 46, 36, 47, 46, 47, 41]);
+  assert.equal(hawkSlot.model.templates[0].magic[2].max, 99);
+  assert.equal(hawkSlot.model.templates[22].characterId, 22);
 
   const jp = parseSaveFile(readFileSync(JP_SRM));
   assert.equal(jp.slots[0].active, true);
@@ -135,6 +146,10 @@ test('parsed values match known JP and EN fixture data', () => {
   assert.equal(jp.slots[0].model.world.vehicleCompanion, 1);
   assert.equal(jp.slots[0].model.world.messageSpeed, 8);
   assert.equal(jp.slots[0].model.party[0].sexHand, 0x80);
+  assert.equal(jp.slots[0].model.templates[0].hp, 50);
+  assert.equal(jp.slots[0].model.templates[0].maxHp, 56);
+  assert.deepEqual(jp.slots[0].model.templates[0].stats, [4, 5, 4, 4, 5, 5, 5, 4]);
+  assert.equal(jp.slots[0].model.templates[0].magic[2].max, 6);
   assert.equal(jp.slots[0].model.inventory[0].id, 64);
   assert.equal(jp.slots[0].model.inventory[0].qty, 3);
   assert.equal(jp.slots[1].active, false);
@@ -328,6 +343,12 @@ test('inactive slots and invalid inputs are rejected', () => {
     (m) => { m.party[0].weapons[0].uses = -1; },
     (m) => { m.party[0].magic[0].stored = 2; },
     (m) => { m.party[0].magic[0].current = 128; },
+    (m) => { m.templates.pop(); },
+    (m) => { m.templates[0].characterId = 60; },
+    (m) => { m.templates[0].sexHand = 256; },
+    (m) => { m.templates[0].hp = 65536; },
+    (m) => { m.templates[0].armorAux.pop(); },
+    (m) => { m.templates[0].magic[0].mask = 256; },
     (m) => { m.inventory.pop(); },
     (m) => { m.inventory[0].qty = 256; },
     (m) => { m.world.formation[0] = 16; },
@@ -358,6 +379,65 @@ test('inactive slots and invalid inputs are rejected', () => {
   }
   assert.throws(() => encodeSlot(slotBytes, null), /must be an object/);
   assert.throws(() => encodeSlot(slotBytes, { ...model, party: [] }), /array of length 6/);
+  assert.throws(() => encodeSlot(slotBytes, { ...model, templates: [] }), /array of length 23/);
+});
+
+test('template bodies at slot+0x1C8 are modeled, encoded at their body offsets, and reparse', () => {
+  assert.equal(TEMPLATE_OFFSET, 0x1C8);
+  assert.equal(TEMPLATE_BODY_SIZE, 0x44);
+  assert.equal(TEMPLATE_COUNT, 23);
+  assert.equal(TEMPLATE_PADDING_OFFSET, 0x7E4);
+  const { slotBytes: original, model } = loadHawkSlot();
+  const templateIndex = 3;
+  const base = TEMPLATE_OFFSET + templateIndex * TEMPLATE_BODY_SIZE;
+  const template = model.templates[templateIndex];
+  template.characterId = 9;
+  template.sexHand = 0x80;
+  template.statusWord = 0x1234;
+  template.hp = 321;
+  template.maxHp = 654;
+  template.reservedWord = 0x1111;
+  template.stateGate = 0x2222;
+  template.stats = [1, 2, 3, 4, 5, 6, 7, 8];
+  template.magic[0] = { stored: 1, current: 42, max: 15, mask: 0xFF };
+  template.magic[4] = { stored: 0, current: 12, max: 34, mask: 0x56 };
+  template.armorLead = 0x22;
+  template.armor = [10, 20, 30, 40, 50, 60, 70];
+  template.armorAux = [1, 2, 3, 4, 5, 6, 7];
+  template.weapons[0] = { id: 12, uses: 34 };
+  template.weapons[7] = { id: 56, uses: 78 };
+  template.maxWp = 77;
+  template.wp = 66;
+
+  const encoded = encodeSlot(original, model);
+  assert.equal(encoded[base + 0x00], 9);
+  assert.equal(encoded[base + 0x01], 0x80);
+  assert.equal(readU16(encoded, base + 0x02), 0x1234);
+  assert.equal(readU16(encoded, base + 0x04), 321);
+  assert.equal(readU16(encoded, base + 0x06), 654);
+  assert.equal(readU16(encoded, base + 0x08), 0x1111);
+  assert.equal(readU16(encoded, base + 0x0A), 0x2222);
+  for (let index = 0; index < 8; index += 1) assert.equal(encoded[base + 0x0C + index], template.stats[index]);
+  assert.equal(encoded[base + 0x14], 0x80 | 42);
+  assert.equal(encoded[base + 0x19], 15);
+  assert.equal(encoded[base + 0x1E], 0xFF);
+  assert.equal(encoded[base + 0x14 + 4], 12);
+  assert.equal(encoded[base + 0x19 + 4], 34);
+  assert.equal(encoded[base + 0x1E + 4], 0x56);
+  assert.equal(encoded[base + 0x23], 0x22);
+  for (let index = 0; index < 7; index += 1) {
+    assert.equal(encoded[base + 0x24 + index * 2], template.armor[index]);
+    assert.equal(encoded[base + 0x25 + index * 2], template.armorAux[index]);
+  }
+  assert.equal(encoded[base + 0x32], 12);
+  assert.equal(encoded[base + 0x33], 34);
+  assert.equal(encoded[base + 0x32 + 14], 56);
+  assert.equal(encoded[base + 0x33 + 14], 78);
+  assert.equal(encoded[base + 0x42], 77);
+  assert.equal(encoded[base + 0x43], 66);
+  const reparsed = parseSlot(encoded, 1);
+  assert.deepEqual(reparsed.model.templates[templateIndex], template);
+  assert.deepEqual(reparsed.model.templates.filter((_, index) => index !== templateIndex), model.templates.filter((_, index) => index !== templateIndex));
 });
 
 test('replaceSlot only changes the target slot and validates slot numbers', () => {
