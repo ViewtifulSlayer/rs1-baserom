@@ -23,6 +23,7 @@ export const PREVIOUS_MAP_OFFSET = 0x91D;
 export const PREVIOUS_COORD_X_OFFSET = 0x91F;
 export const PREVIOUS_COORD_Y_OFFSET = 0x920;
 export const MESSAGE_SPEED_OFFSET = 0x922;
+export const AREA_NAME_OFFSET = 0x9A3;
 export const PACKED_SEX_HAND_OFFSET = 0x09;
 export const PACKED_STATUS_OFFSET = 0x0A;
 export const PACKED_RESERVED_OFFSET = 0x10;
@@ -202,6 +203,7 @@ function parseWorld(slot) {
     previousCoordX: slot[PREVIOUS_COORD_X_OFFSET],
     previousCoordY: slot[PREVIOUS_COORD_Y_OFFSET],
     messageSpeed: slot[MESSAGE_SPEED_OFFSET] & 0x0F,
+    areaNameId: slot[AREA_NAME_OFFSET],
     eventRank: readU16(slot, 0x925),
     facing: (slot[0x9A0] >> 4) & 0x03,
     speed: slot[0x9A0] & 0x0F
@@ -330,6 +332,7 @@ function validateModel(model) {
   requireInt(world.previousCoordX, 0, 255, 'Previous coordinate X');
   requireInt(world.previousCoordY, 0, 255, 'Previous coordinate Y');
   requireInt(world.messageSpeed, 0, 15, 'Message speed');
+  requireInt(world.areaNameId, 0, 255, 'Area-name id');
   requireInt(world.eventRank, 0, 0xFFFF, 'Event rank');
   requireInt(world.facing, 0, 3, 'Facing');
   requireInt(world.speed, 0, 15, 'Speed');
@@ -411,6 +414,7 @@ export function encodeSlot(originalSlot, model) {
   slot[PREVIOUS_COORD_X_OFFSET] = world.previousCoordX;
   slot[PREVIOUS_COORD_Y_OFFSET] = world.previousCoordY;
   slot[MESSAGE_SPEED_OFFSET] = (slot[MESSAGE_SPEED_OFFSET] & 0xF0) | (world.messageSpeed & 0x0F);
+  slot[AREA_NAME_OFFSET] = world.areaNameId;
   writeU16(slot, 0x925, world.eventRank);
   slot[0x9A0] = (slot[0x9A0] & 0xC0) | ((world.facing & 0x03) << 4) | (world.speed & 0x0F);
 

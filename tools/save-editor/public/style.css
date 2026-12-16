@@ -560,6 +560,30 @@ button:disabled {
   font-weight: 600;
 }
 
+.area-name-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 205px;
+}
+
+.area-name-select,
+.area-name-raw {
+  width: 100%;
+}
+
+.area-name-status {
+  display: block;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+
+.area-name-status.is-error {
+  color: var(--error);
+  font-weight: 600;
+}
+
 .raw-summary {
   display: flex;
   flex-wrap: wrap;

@@ -14,6 +14,7 @@ import {
 import {
   parseSaveFile, replaceSlot, copySlotBytes, checksumInfo, SLOT_COUNT, SLOT_SIZE
 } from './save-format.mjs';
+import { areaNameSummary } from './area-names.mjs';
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(MODULE_DIR, '../..');
@@ -41,6 +42,7 @@ Commands:
                                     --set world.regionUnlocked=0xFB1F
                                     --set world.areaConditions[0]=0xFF
                                     --set world.mapWord=0x0612
+                                    --set world.areaNameId=0x29
                                     --set party[0].hp=500
                                     --set party[0].magic[0].mask=0x07
                                     --set party[0].weapons[2].id=4
@@ -249,6 +251,7 @@ function formatSlot(slot, catalog) {
     `  Gold ${world.gold} | Jewels ${world.jewels} | Field map ${fieldMapSummary(world.mapWord)} | ` +
     `Coords ${world.coordX},${world.coordY} | Event ${world.eventRank} | Active ${world.partyCount}/6`
   );
+  lines.push(`  Area name (slot+0x9A3): ${areaNameSummary(world.areaNameId)}`);
   const vehicleName = CURRENT_VEHICLE_NAMES[world.currentVehicle] ?? `unknown (${world.currentVehicle})`;
   lines.push(
     `  Vehicle: ${vehicleName} (0x${hex2(world.currentVehicle)}) | Companion 0x${hex2(world.vehicleCompanion)} | ` +

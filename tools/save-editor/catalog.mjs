@@ -2,6 +2,7 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { AREA_NAMES } from './area-names.mjs';
 
 export const ELEMENT_NAMES = [
   'Fire', 'Water', 'Earth', 'Wind', 'Light',
@@ -436,6 +437,7 @@ export async function loadCatalog({ nameTablePath, glyphTablePath, characterSeed
     fieldMaps: FIELD_MAPS,
     fieldMapWordMin: FIELD_MAP_WORD_MIN,
     fieldMapWordMax: FIELD_MAP_WORD_MAX,
+    areaNames: AREA_NAMES,
     regionBits: REGION_UNLOCK_BITS,
     regionPresets: REGION_UNLOCK_PRESETS,
     areaConditionBytes: AREA_CONDITION_BYTES,

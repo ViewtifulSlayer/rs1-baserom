@@ -32,7 +32,8 @@ import {
   copySlotBytes,
   copyPartyMember,
   copyTemplateToPartyMember,
-  movePartyMember
+  movePartyMember,
+  AREA_NAME_OFFSET
 } from '../save-format.mjs';
 import {
   REGION_UNLOCK_BITS,
@@ -119,6 +120,7 @@ test('parsed values match known JP and EN fixture data', () => {
   assert.equal(hawkSlot.model.world.currentVehicle, 0);
   assert.equal(hawkSlot.model.world.vehicleCompanion, 0);
   assert.equal(hawkSlot.model.world.messageSpeed, 0);
+  assert.equal(hawkSlot.model.world.areaNameId, 0x2E);
   assert.equal(hawkSlot.model.world.previousMapWord, 0x0600);
   assert.equal(hawkSlot.model.world.previousCoordX, 63);
   assert.equal(hawkSlot.model.world.previousCoordY, 97);
@@ -146,6 +148,7 @@ test('parsed values match known JP and EN fixture data', () => {
   assert.equal(jp.slots[0].model.world.currentVehicle, 1);
   assert.equal(jp.slots[0].model.world.vehicleCompanion, 1);
   assert.equal(jp.slots[0].model.world.messageSpeed, 8);
+  assert.equal(jp.slots[0].model.world.areaNameId, 0x2B);
   assert.equal(jp.slots[0].model.party[0].sexHand, 0x80);
   assert.equal(jp.slots[0].model.templates[0].hp, 50);
   assert.equal(jp.slots[0].model.templates[0].maxHp, 56);
@@ -217,6 +220,7 @@ test('encodeSlot writes edited fields at their packed offsets and fixes checksum
   world.previousCoordX = 11;
   world.previousCoordY = 22;
   world.messageSpeed = 9;
+  world.areaNameId = 0x29;
   world.eventRank = 0x1234;
   world.facing = 2;
   world.speed = 9;
@@ -291,6 +295,7 @@ test('encodeSlot writes edited fields at their packed offsets and fixes checksum
   assert.equal(encoded[0x91F], 11);
   assert.equal(encoded[0x920], 22);
   assert.equal(encoded[0x922], (original[0x922] & 0xF0) | 9);
+  assert.equal(encoded[AREA_NAME_OFFSET], 0x29);
   assert.equal(readU16(encoded, 0x925), 0x1234);
   assert.equal(encoded[0x9A0], (original[0x9A0] & 0xC0) | (2 << 4) | 9);
 
@@ -370,6 +375,8 @@ test('inactive slots and invalid inputs are rejected', () => {
     (m) => { m.world.previousCoordX = 256; },
     (m) => { m.world.previousCoordY = 256; },
     (m) => { m.world.messageSpeed = 16; },
+    (m) => { m.world.areaNameId = 256; },
+    (m) => { m.world.areaNameId = -1; },
     (m) => { m.world.areaConditions.pop(); },
     (m) => { m.world.areaConditions[9] = 256; }
   ];

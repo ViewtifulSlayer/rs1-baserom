@@ -1,0 +1,73 @@
+id,label,en,jp
+0,melvir,Melvir,メルビル
+1,mazewood,Mazewood,迷いの森
+2,aurefont,Aurefont,ゴールドマイン
+3,loban,Loban,ローバーン
+4,bayre-plateau,Bayre Plateau,ベイルこうげん
+5,bruelle,Bruelle,ブルエーレ
+6,iron-rock,Iron Rock,アイアンロック
+7,pirates-coast,Pirates' Coast,パイレーツコースト
+8,coral-sea,Coral Sea,サンゴ海
+9,mask-isle,Mask Isle,マスク島
+10,kant-isle,Kant Isle,カント島
+11,godongo,Godongo,ゴドンゴ
+12,jungle,Jungle,ジャングル
+13,oapu,Oapu,ウェイプ
+14,jelton,Jelton,ジェルトン
+15,mt-tomae,Mt. Tomae,トマエ火山
+16,plains,Plains,そうげん
+17,jewel-beast,Jewel Beast,ジュエルビースト
+18,cave,Cave,どうくつ
+19,dungeon,Dungeon,ダンジョン
+20,ne-village,NE Village,ほくとうのむら
+21,north-village,North Village,きたのむら
+22,weston,Weston,ウエストエンド
+23,vampire,Vampire,バンパイア
+24,new-road,New Road,ニューロード
+25,south-estamir,South Estamir,みなみエスタミル
+26,copper-pass,Copper Pass,コパーとうげ
+27,tarmitta,Tarmitta,タルミッタ
+28,assassins-guild,Assassins' Guild,アサシンギルド
+29,lake-malar,Lake Malar,マラル{K37}
+30,mirsaburg,Mirsaburg,ミルザブール
+31,monsters,Monsters,モンスター
+32,weiserheim,Weiserheim,バイゼルハイム
+33,constance,Constance,コンスタンツ
+34,eugenstadt,Eugenstadt,オイゲンシュタット
+35,theodore,Theodore,テオドール
+36,valhalland,Valhalland,バルハラント
+37,northpoint,Northpoint,ノースポイント
+38,kaklim-desert,Kaklim Desert,カクラムさばく
+39,old-castle,Old Castle,オールドキャッスル
+40,uro,Uro,ウロ
+41,galessa-steppes,Galessa Steppes,ガレサステップ
+42,mt-scurve,Mt. Scurve,スカーブ山
+43,crystal-city,Crystal City,クリスタルシティ
+44,crystal-lake,Crystal Lake,クリスタルレイク
+45,altours,Altours,アルツール
+46,isthmus,Isthmus,イスマス
+47,yeoville,Yeoville,オービル
+48,great-pit,Great Pit,グレートピット
+49,isle-of-evil,Isle of Evil,魔の島
+50,water-d-temple,Water D. Temple,水竜の神殿
+51,underworld,Underworld,めいふ
+52,giants-village,Giants' Village,巨人のさと
+53,under-desert,Under Desert,さばくのちか
+54,twinmoon-temp,Twinmoon Temp.,月のしんでん
+55,silvers-cave,Silver's Cave,シルバーのどうくつ
+56,dinosaur-nest,Dinosaur Nest,きょうりゅうのす
+57,geckling-village,Geckling Village,ゲッコぞくのむら
+58,taralian-village,Taralian Village,タラールぞくのむら
+59,melvir-sewer,Melvir Sewer,メルビルげすい
+60,estamir-sewer,Estamir Sewer,エスタミルげすい
+61,sekhet-palace,Sekhet Palace,セケトきゅうでん
+62,gatos-village,Gato's Village,ガトのむら
+63,frozen-lake,Frozen Lake,とうけつこ
+64,west-cave,West Cave,にしのどうくつ
+65,south-cave,South Cave,みなみのどうくつ
+66,east-cave,East Cave,ひがしのどうくつ
+67,treasure-hole,Treasure Hole,ざいほうのあな
+68,north-estamir,North Estamir,きたエスタミル
+77,merchant-ship,Merchant Ship,しょうせん
+78,last-dungeon,Last Dungeon,ラストダンジョン
+79,final-trial,Final Trial,さいごのしれん

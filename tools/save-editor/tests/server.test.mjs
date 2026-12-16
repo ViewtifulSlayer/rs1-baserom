@@ -108,6 +108,12 @@ test('GET /api/config serves name tables, element spell lists, glyphs, and quick
     );
     assert.equal(json.fieldMaps.find((entry) => entry.word === 0x080C).name, 'Frontier');
     assert.equal(json.fieldMaps.find((entry) => entry.word === 0x081D).name, 'Valhalland');
+    assert.equal(json.areaNames.length, 72);
+    assert.deepEqual(
+      json.areaNames.find((entry) => entry.id === 0x2E),
+      { id: 0x2E, label: 'isthmus', en: 'Isthmus', jp: 'イスマス' }
+    );
+    assert.equal(json.areaNames.find((entry) => entry.id === 0x4E).en, 'Last Dungeon');
     assert.equal(json.regionBits.length, 16);
     assert.equal(json.regionBits[10].name, 'Ligau Isle (fake)');
     assert.equal(json.regionPresets.find((preset) => preset.id === 'safe').value, 0xFB1F);

@@ -358,6 +358,63 @@ test('world tab edits verified vehicle, previous-map, and message-speed fields a
   }
 });
 
+test('area-name selector offers the JP/EN table, validates raw ids, and reverts cleanly', async () => {
+  const { window, document, cleanup } = await mountApp();
+  try {
+    document.querySelector('button.tab[data-tab="world"]').click();
+    await waitFor(() => document.querySelectorAll('.area-byte-card').length === 10, 'world fields to render');
+
+    const select = () => document.querySelector('select[aria-label="Area name (save screen) named area"]');
+    const raw = () => document.querySelector('input[aria-label="Area name (save screen) raw id (0-255)"]');
+    const status = () => select().closest('.area-name-picker').querySelector('.area-name-status');
+    const saveButton = () => document.getElementById('save-btn');
+
+    assert.equal(select().options.length, 73, '72 named area entries plus the unlisted/raw option');
+    const optionTexts = [...select().options].map((option) => option.textContent);
+    assert.ok(optionTexts.includes('Melvir / メルビル - 0x00'));
+    assert.ok(optionTexts.includes('Crystal City / クリスタルシティ - 0x2B'));
+    assert.ok(optionTexts.includes('Last Dungeon / ラストダンジョン - 0x4E'));
+    assert.equal(select().value, '46');
+    assert.equal(raw().value, '46');
+    assert.match(status().textContent, /Verified area name: Isthmus \/ イスマス \(0x2E\)/);
+    assert.equal(saveButton().disabled, true);
+
+    selectOption(window, select(), 0x2B);
+    assert.equal(select().value, String(0x2B));
+    assert.equal(raw().value, '43');
+    assert.match(status().textContent, /Verified area name: Crystal City \/ クリスタルシティ \(0x2B\)/);
+    assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
+    assert.equal(saveButton().disabled, false);
+
+    setInput(window, raw(), 69);
+    assert.equal(select().value, 'custom');
+    assert.equal(raw().classList.contains('invalid'), false);
+    assert.match(status().textContent, /Blank area-name id 0x45/);
+
+    setInput(window, raw(), 80);
+    assert.equal(raw().classList.contains('invalid'), false);
+    assert.match(status().textContent, /Non-area name id 0x50/);
+
+    setInput(window, raw(), 256);
+    assert.equal(raw().classList.contains('invalid'), true);
+    assert.match(status().textContent, /Enter an area-name id between 0 and 255/);
+    assert.equal(saveButton().disabled, true);
+
+    document.getElementById('revert-btn').click();
+    await waitFor(() =>
+      document.querySelector('input[aria-label="Area name (save screen) raw id (0-255)"]').value === '46',
+      'area-name picker revert'
+    );
+    assert.equal(select().value, '46');
+    assert.equal(raw().classList.contains('invalid'), false);
+    assert.match(status().textContent, /Verified area name: Isthmus \/ イスマス \(0x2E\)/);
+    assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+    assert.equal(saveButton().disabled, true);
+  } finally {
+    cleanup();
+  }
+});
+
 test('field-map pickers offer verified names, validate raw hex, and sync current, previous, and vehicle words', async () => {
   const { window, document, cleanup } = await mountApp();
   try {
@@ -500,6 +557,9 @@ test('raw bytes tab shows a complete read-only annotated hex dump with a dirty n
     assert.match(rowAt(0x809).textContent, /Field-map word \(current location\)/);
     assert.match(rowAt(0x809).textContent, /0x061A \[unverified\]/);
     assert.match(rowAt(0x81D).textContent, /Inventory slots 1-8/);
+    assert.match(rowAt(0x9A3).textContent, /Area-name id \(save-screen location\)/);
+    assert.match(rowAt(0x9A3).textContent, /0x2E \[Isthmus \/ イスマス\]/);
+    assert.equal(Number(rowAt(0x9A3).dataset.length), 1);
     assert.match(rowAt(0x9FC).textContent, /Checksum/);
     assert.match(rowAt(0x9FC).textContent, /\(OK\)/);
     assert.match(rowAt(0x9FE).textContent, /Slot marker/);

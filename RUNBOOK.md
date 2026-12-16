@@ -4291,7 +4291,8 @@ data. It edits `.srm` files only; `.mss` savestates are not edited. The field-ma
 | File | Role |
 |---|---|
 | `save-format.mjs` | Pure parser/encoder: 3 x `0xA00` slots, `CD CD` marker at `+0x9FE`, checksum at `+0x9FC` (16-bit LE word sum over `+0x000..+0x9FB`), 0x4C-byte party records, 23 0x44-byte template bodies at `+0x1C8..+0x7E3`, 62-slot inventory at `+0x81D`, global block at `+0x800`, and pure `copySlotBytes` slot copy |
-| `catalog.mjs` | Name-table loader, glyph decoder, spell-bit metadata, item-picker categories, and region/area unlock bit metadata with presets and broken-bit warnings |
+| `catalog.mjs` | Name-table loader, glyph decoder, spell-bit metadata, item-picker categories, region/area unlock bit metadata, and the 72-entry JP/EN area-name table |
+| `area-names.mjs`, `area-names.csv` | Static JP/EN area-name table keyed by the save-screen area-name id at `slot+0x9A3` (see 5.29) |
 | `save-io.mjs` | Shared file operations: `.srm` path resolution, SHA-256 check, unique `.bak`/`.bak.N` backups, atomic temp-file + rename writes, checksum recalculation, and `copySlotFile` |
 | `server.mjs` | Loopback-only web UI (`127.0.0.1`), `GET /api/config`, `POST /api/open`, `POST /api/save`, `POST /api/copy-slot` |
 | `cli.mjs` | Batch `inspect`, `patch`, and `copy` commands with human/JSON output |
@@ -4357,16 +4358,16 @@ the copied target and reported. Tests cover empty-target copy, active-target ref
 overwrite, same-slot and empty-source refusal, backup rollover, stale-hash rejection,
 dry-run, and slot isolation.
 
-**Verification.** `npm run test:save-editor` runs 43 tests covering byte-for-byte round
+**Verification.** `npm run test:save-editor` runs 45 tests covering byte-for-byte round
 trips of all active `.srm` fixture slots, field/checksum validation, the 23 saved template
 bodies (parse, encode, validation, raw-view annotations, editable Template Roster cards,
 verified magic-column spell checkboxes, and the template-body copy action), the verified
-mask decode against real EN masks, map/location bit metadata and presets, API
-config/open/save/backups/409s and slot copy, CLI inspect/patch/copy, `--model` stdin,
-dry-run/no-change/invalid-edit behavior, and happy-dom UI tests of the item pickers, spell
-checkboxes, world/location bit controls, Template Roster editing and copy, and Raw Bytes
-tab. `npm run save-editor` starts the web app;
-`npm run save-editor:cli -- --help` shows the CLI usage.
+mask decode against real EN masks, map/location bit metadata and presets, the 72-entry
+JP/EN area-name table and area-name selector, API config/open/save/backups/409s and slot
+copy, CLI inspect/patch/copy, `--model` stdin, dry-run/no-change/invalid-edit behavior, and
+happy-dom UI tests of the item pickers, spell checkboxes, world/location bit controls,
+Template Roster editing and copy, and Raw Bytes tab. `npm run save-editor` starts the web
+app; `npm run save-editor:cli -- --help` shows the CLI usage.
 
 ### 5.26 Global-block audit and the field-map word
 
@@ -4411,6 +4412,7 @@ the editor models both bytes together as the 16-bit `world.mapWord` (5.25).
 | `+0x927..0x92E` | `$1127-$112E` | 8 | Four 16-bit vehicle X/Y coordinate cache words | Written from `$100B` at `$01:8466` with the same `(vehicle-1)*2` index. Matches the coordinate half of the four `$100D..$101C` records in 68/69 blocks; the exception is the mid-transition `rs1-mapb` state. |
 | `+0x933..0x962` | `$1133-$1162` | 48 | 24 map-symbol coordinate pairs (X,Y, 2 bytes each) | Confirmed in the RAM map by `$01:D860`/`$01:D938`/`$01:94DC` reads at base `$1127 + X` with X=12..58; values vary per slot and hold FF/00 sentinels. |
 | `+0x99D` | `$119D` | 1 | Active party member count | `$46` (`$C378`) inserts at slot `$119D` and `INC $119D`; `$47` (`$C2CB`) scans `$119D` records and `DEC $119D`. Also read by the event-rank path `$02:BF37/$02:BFBC`; observed 01-06 across the 69-block audit, and the saved fixtures read 1 or 6 and match the `$10ED` high nibble above. |
+| `+0x9A3` | `$11A3` | 1 | Save-screen area-name id | Main writer `$01:BC13` copies the map-header byte to `$11A3`; the script command `$66` handler at `$00:AB0C` reads it and indexes the JP `$1C:ED40` / EN `$21:B400` name table. Live EN save-screen check: `0x2B` shows Crystal City and `0x29` shows Galessa Steppes. `hawk-complete.srm` slot 1 holds `0x2E` (Isthmus); the JP fixture holds `0x2B` (Crystal City). See 5.29. |
 | `+0x9A1` | `$11A1` | 1 | Previous facing/speed byte | Copied from `$11A0` at `$01:BB19`, read at `$01:BB9C` and xor'd with `$10` before restoring `$11A0`. Observed saved values 04/14/84/94. |
 | `+0x8FA` | `$10FA` | 1 | Saved scenario mirror | Covered by the `$10FA` entry in the RAM map and 5.18; equals the party record scenario byte in the saves (03 Hawk, 04 Aisha, 00 Albert). |
 
@@ -4427,7 +4429,7 @@ unassigned or only statistically characterised; do not infer game semantics from
 | `+0x963..0x983` | `$1163-$1183` | 33 | Varying small values (00, 01, 04, 10, 20, 40, 80, 81, C0, etc.); likely bit/flag state but no direct absolute reference found. |
 | `+0x984..0x99C` | `$1184-$119C` | 25 | Constant `00` in all 69 blocks. |
 | `+0x99E..0x99F` | `$119E-$119F` | 2 | Varying; opaque. |
-| `+0x9A2..0x9AB`, `+0x9AD..0x9B5` | `$11A2-$11AB`, `$11AD-$11B5` | 19 | Mostly varying display/transition bytes. `$11A4` is written to PPU `$212C` at `$01:B9A2` and equals `1F` in ordinary field states vs `37` in the two Coral Sea ship captures; `$11A8` is `20` vs `02` there. `$11AE` is written from `$15E6` at `$01:BD7F` when a vehicle is active. The rest are opaque. |
+| `+0x9A2`, `+0x9A4..0x9AB`, `+0x9AD..0x9B5` | `$11A2`, `$11A4-$11AB`, `$11AD-$11B5` | 18 | Mostly varying display/transition bytes. `$11A4` is written to PPU `$212C` at `$01:B9A2` and equals `1F` in ordinary field states vs `37` in the two Coral Sea ship captures; `$11A8` is `20` vs `02` there. `$11AE` is written from `$15E6` at `$01:BD7F` when a vehicle is active. The rest are opaque (the `$11A3` gap is the area-name id above). |
 | `+0x9B6..0x9FB` | `$11B6-$11FB` | 70 | Constant `00` in all 69 blocks; tail of the copied block. |
 
 No checksum or slot-copy code changes were needed for this audit. The editor's byte-preserving
@@ -4719,6 +4721,44 @@ unexplained WRAM differences outside the listed fields. Any failure to load the 
 checksum/marker failure, missing sentinel bytes, or a re-saved body that differs is a failed
 verification. Run the EN pass first, then repeat the same steps on JP; record any step that
 cannot be completed as unverified rather than inferred.
+
+### 5.29 Save-screen area-name table and selector
+
+The save screen's displayed area name is the persisted byte at `slot+0x9A3` (`$7E:11A3`),
+not a derivation of the field-map word or coordinates. A live EN test changed this byte in a
+scratch save slot and switched the save-screen name between Crystal City (`0x2B`) and
+Galessa Steppes (`0x29`) without touching the map word or X/Y. Static code shows the main
+writer at `$01:BC13` (`LDA $8000,X; STA $11A3; INX`, a map-header/stream copy) and the
+`$00:AB0C` script-command `$66` handler reading the byte. Other screens would need to run
+that same command; a read callback on `$11A3` or breakpoint at `$00:AB0C` is still the
+direct way to confirm any additional reader.
+
+The name tables are fully located in both ROMs:
+
+| Target | Table | Repeat | Notes |
+|---|---|---:|---|
+| JP | ROM `$1C:ED40` (file `0xE6D40`) | 8 bytes | 256 entries, `0xFF`-terminated, decoded with `rs1-kana-kanji`; `$00:AB0C` computes `$ED40 + id * 8` |
+| EN | ROM `$21:B400` (file `0x10B400`) | 16 bytes | 256 entries, decoded with `ddst-latin`; EN `$00:AB0C` calls `$20:8AC0` (`ASL A; CLC; ADC #$B400; RTL`) so `id * 8` becomes `id * 16` |
+
+Place names occupy IDs `0x00..0x44` and `0x4D..0x4F` (72 names). IDs `0x45..0x4C` are
+blank in both ROMs; `0x50+` hold shared class/gender and spell-description strings in the
+same table and are not selectable as areas. Six JP entries end in a shared terminal tile
+(`0xF7`) in the ROM; `tools/save-editor/area-names.csv` stores their conventional full names
+(Pirates' Coast, Eugenstadt, Old Castle, Water D. Temple, Silver's Cave, Taralian Village).
+
+**Editor support.** `tools/save-editor/area-names.mjs` loads the static CSV (the editor still
+never reads ROM data at runtime), exposes `areaNameEntry`, `areaNameEnglish`,
+`areaNameJapanese`, `areaNameSummary`, and passes `areaNames` through `/api/config`.
+`save-format.mjs` models the byte as `world.areaNameId` (validated 0-255 and written at
+`slot+0x9A3`), and the Raw Bytes inspector annotates `0x9A3` with the current id and
+JP/EN name. The World & Flags tab adds an **Area name (save screen)** selector listing all
+72 names (`English / Japanese - 0xID`) plus an **Unlisted / raw id** option and a 0-255
+numeric input; blank IDs and non-area IDs are still editable and reported as such. The
+batch CLI prints `Area name (slot+0x9A3): ...` in human `inspect` output and accepts
+`--set world.areaNameId=0x29`. Tests cover the table, ROM-derived fixture ids
+(`hawk-complete.srm` `0x2E` Isthmus, JP fixture `0x2B` Crystal City), encode/validation,
+config serving, CLI output/patch validation, the Raw Bytes annotation, and UI
+selection/raw-input/revert behavior.
 
 ## 6. Tier 2: Bugfix
 

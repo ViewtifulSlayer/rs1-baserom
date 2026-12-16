@@ -1407,6 +1407,102 @@ function fieldMapField({ label, value, onChange, allowUnset = true, hint }) {
   return wrap;
 }
 
+function areaNameEntryFor(id) {
+  return configList('areaNames').find((entry) => entry.id === id) || null;
+}
+
+function areaNameOptionText(entry) {
+  return `${entry.en} / ${entry.jp} - 0x${hex2(entry.id)}`;
+}
+
+function areaNameStatusText(id) {
+  const entry = areaNameEntryFor(id);
+  const hex = `0x${hex2(id)}`;
+  if (entry) return `Verified area name: ${entry.en} / ${entry.jp} (${hex}).`;
+  if (id >= 0x45 && id <= 0x4C) return `Blank area-name id ${hex}; the save screen has no name for this id.`;
+  return `Non-area name id ${hex}; shared class or description string, saved as raw byte.`;
+}
+
+function createAreaNamePicker({ value, onChange, ariaLabel }) {
+  const wrap = el('div', 'area-name-picker');
+  const select = document.createElement('select');
+  select.className = 'area-name-select';
+  select.setAttribute('aria-label', `${ariaLabel} named area`);
+  const entries = configList('areaNames').slice().sort((a, b) => a.id - b.id);
+  const options = entries.map((entry) =>
+    `<option value="${entry.id}" title="slot+0x9A3 area-name id 0x${hex2(entry.id)}">${escapeHtml(areaNameOptionText(entry))}</option>`
+  );
+  options.push('<option value="custom">Unlisted / raw id</option>');
+  select.innerHTML = options.join('');
+
+  const rawInput = document.createElement('input');
+  rawInput.type = 'number';
+  rawInput.min = '0';
+  rawInput.max = '255';
+  rawInput.step = '1';
+  rawInput.inputMode = 'numeric';
+  rawInput.className = 'area-name-raw';
+  rawInput.setAttribute('aria-label', `${ariaLabel} raw id (0-255)`);
+  rawInput.title = 'Area-name id byte: 0-255 (0x00-0xFF)';
+  const status = el('small', 'area-name-status');
+  wrap.append(select, rawInput, status);
+
+  const syncSelect = (id) => {
+    select.value = areaNameEntryFor(id) ? String(id) : 'custom';
+  };
+  const setStatus = (text, isError = false) => {
+    status.textContent = text;
+    status.classList.toggle('is-error', isError);
+  };
+  const applyId = (id) => {
+    rawInput.classList.remove('invalid');
+    syncSelect(id);
+    setStatus(areaNameStatusText(id));
+    onChange(id);
+    markDirty();
+    updateSaveControls();
+  };
+
+  rawInput.addEventListener('input', () => {
+    const text = rawInput.value.trim();
+    const id = text === '' ? null : Number(text);
+    const valid = id !== null && Number.isInteger(id) && id >= 0 && id <= 255;
+    rawInput.classList.toggle('invalid', !valid);
+    if (!valid) {
+      setStatus('Enter an area-name id between 0 and 255 (0x00-0xFF).', true);
+      updateSaveControls();
+      return;
+    }
+    syncSelect(id);
+    setStatus(areaNameStatusText(id));
+    onChange(id);
+    markDirty();
+    updateSaveControls();
+  });
+  select.addEventListener('change', () => {
+    if (select.value === 'custom') {
+      rawInput.focus();
+      return;
+    }
+    const id = Number(select.value);
+    rawInput.value = String(id);
+    applyId(id);
+  });
+
+  rawInput.value = String(value);
+  syncSelect(value);
+  setStatus(areaNameStatusText(value));
+  return wrap;
+}
+
+function areaNameField({ label, value, onChange, hint }) {
+  const wrap = el('div', 'field');
+  wrap.append(el('span', null, label));
+  wrap.append(createAreaNamePicker({ value, onChange, ariaLabel: label }));
+  if (hint) wrap.append(el('small', null, hint));
+  return wrap;
+}
+
 function buildVehicleBlock(world) {
   const block = el('div', 'form-block');
   block.append(el('h4', null, 'Vehicle and travel (slot+0x80D..0x81C, 0x8FB..0x8FC)'));
@@ -1736,6 +1832,13 @@ function rawRegionSummary(word) {
   return `0x${hex4(word)}${names.length ? ` [${names.join(', ')}]` : ' (none)'}`;
 }
 
+function rawAreaNameText(id) {
+  const entry = areaNameEntryFor(id);
+  if (entry) return `0x${hex2(id)} [${entry.en} / ${entry.jp}]`;
+  if (id >= 0x45 && id <= 0x4C) return `0x${hex2(id)} [blank area-name id]`;
+  return `0x${hex2(id)} [non-area string id]`;
+}
+
 function rawVehicleName(id) {
   const names = configList('vehicleNames');
   return names[id] || `Unknown vehicle ${id}`;
@@ -1916,7 +2019,9 @@ function buildRawAnnotations(bytes, slot) {
     `0x${hex2(facingSpeed)} (facing ${(facingSpeed >> 4) & 0x03}, speed ${facingSpeed & 0x0F}, upper bits 0x${hex2(facingSpeed & 0xC0)} preserved)`
   );
   add(0x9A1, 1, 'Previous facing/speed mirror', `0x${hex2(bytes[0x9A1])}`);
-  add(0x9A2, 0x9B5 - 0x9A2 + 1, 'Opaque / mode-dependent display bytes', 'Varying transition/display state; preserved.');
+  add(0x9A2, 1, 'Opaque display byte ($11A2)', `0x${hex2(bytes[0x9A2])}`);
+  add(0x9A3, 1, 'Area-name id (save-screen location)', rawAreaNameText(bytes[0x9A3]));
+  add(0x9A4, 0x9B5 - 0x9A4 + 1, 'Opaque / mode-dependent display bytes', 'Varying transition/display state; preserved.');
   add(0x9B6, 0x9FB - 0x9B6 + 1, 'Constant zero tail ($11B6-$11FB)', 'Always 00 in all audited blocks; preserved.');
 
   let computed = 0;
@@ -2603,7 +2708,13 @@ function renderWorld(container, slot) {
       hint: 'slot+0x809..0x80A, 16-bit LE ($7E:1009-$100A). Choose a verified name or type raw hex 0x0500-0x08FF.'
     }),
     numberField({ label: 'Coordinate X', value: world.coordX, min: 0, max: 255, onChange: (next) => { world.coordX = next; }, hint: 'slot+0x80B (left/right)' }),
-    numberField({ label: 'Coordinate Y', value: world.coordY, min: 0, max: 255, onChange: (next) => { world.coordY = next; }, hint: 'slot+0x80C (up/down)' })
+    numberField({ label: 'Coordinate Y', value: world.coordY, min: 0, max: 255, onChange: (next) => { world.coordY = next; }, hint: 'slot+0x80C (up/down)' }),
+    areaNameField({
+      label: 'Area name (save screen)',
+      value: world.areaNameId,
+      onChange: (next) => { world.areaNameId = next; },
+      hint: 'slot+0x9A3 ($7E:11A3), 8-bit id. Shown on the save screen; independent of the field-map word and coordinates.'
+    })
   );
   positionBlock.append(positionGrid);
   card.append(positionBlock);
