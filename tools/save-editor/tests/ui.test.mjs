@@ -679,7 +679,7 @@ test('world tab shows named region and area unlock bits, presets, synchronized r
   }
 });
 
-test('template roster tab shows all 23 saved template bodies read-only with decoded fields', async () => {
+test('template roster tab shows all 23 saved template bodies with decoded fields and per-card edit controls', async () => {
   const { document, cleanup } = await mountApp();
   try {
     const tab = document.querySelector('button.tab[data-tab="templates"]');
@@ -690,15 +690,27 @@ test('template roster tab shows all 23 saved template bodies read-only with deco
     assert.equal(tab.classList.contains('active'), true);
     assert.equal(tab.getAttribute('aria-selected'), 'true');
     assert.equal(
-      document.querySelectorAll('#editor-body input, #editor-body select, #editor-body textarea, #editor-body button').length,
+      document.querySelectorAll('#editor-body input, #editor-body select, #editor-body textarea').length,
       0,
-      'template roster view must be read-only'
+      'closed roster cards must not expose form inputs'
+    );
+    const editButtons = [...document.querySelectorAll('.template-edit-btn')];
+    assert.equal(editButtons.length, 23);
+    editButtons.forEach((button, index) => {
+      assert.equal(button.textContent, 'Edit');
+      assert.equal(button.getAttribute('aria-label'), `Edit template ${index + 1}`);
+    });
+    assert.equal(
+      document.querySelectorAll('#editor-body input, #editor-body select, #editor-body textarea, #editor-body button').length,
+      23,
+      'only the 23 Edit buttons are controls while every card is closed'
     );
     const summary = document.querySelector('.template-summary');
     assert.match(summary.textContent, /23 templates/);
     assert.match(summary.textContent, /slot\+0x01C8\.\.0x07E3/);
     assert.match(summary.textContent, /0x44 bytes each/);
-    assert.match(summary.textContent, /Read-only/);
+    assert.match(summary.textContent, /Editable/);
+    assert.doesNotMatch(summary.textContent, /Read-only/);
 
     const cards = [...document.querySelectorAll('.template-card')];
     cards.forEach((card, index) => {
@@ -744,6 +756,157 @@ test('template roster tab shows all 23 saved template bodies read-only with deco
     assert.match(cards[22].textContent, /HP 0 \/ 0/);
     assert.match(cards[22].textContent, /Armor: none equipped/);
     assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+  } finally {
+    cleanup();
+  }
+});
+
+test('template roster edits individual out-of-party template bodies with validation, dirty state, and revert', async () => {
+  const { window, document, catalog, cleanup } = await mountApp();
+  try {
+    const tab = document.querySelector('button.tab[data-tab="templates"]');
+    tab.click();
+    await waitFor(() => document.querySelectorAll('.template-card').length === 23, 'template roster cards');
+
+    const card = (index) => document.querySelector(`.template-card[data-template-index="${index}"]`);
+    const editButton = (index) => card(index).querySelector('.template-edit-btn');
+    const input = (index, suffix) => document.querySelector(`input[aria-label="Template ${index + 1} ${suffix}"]`);
+    const select = (index, suffix) => document.querySelector(`select[aria-label="Template ${index + 1} ${suffix}"]`);
+
+    editButton(0).click();
+    await waitFor(() => card(0).querySelector('.template-editor'), 'template 1 editor');
+    assert.equal(card(0).classList.contains('is-editing'), true);
+    assert.equal(editButton(0).textContent, 'Done');
+    assert.equal(editButton(0).getAttribute('aria-label'), 'Finish editing template 1');
+    assert.equal(document.querySelectorAll('.template-editor').length, 1, 'only one template editor opens at a time');
+    assert.equal(card(1).querySelector('.template-editor'), null);
+    assert.match(document.querySelector('.template-summary').textContent, /Editing template 1/);
+    assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+
+    // Initial values from Hawk slot 1, template 1 (character id 0 / Albert).
+    assert.equal(select(0, 'character ID').value, '0');
+    assert.equal(input(0, 'sex/hand byte').value, '64');
+    assert.equal(input(0, 'status word').value, '0');
+    assert.equal(input(0, 'HP').value, '50');
+    assert.equal(input(0, 'max HP').value, '682');
+    assert.equal(input(0, 'WP').value, '0');
+    assert.equal(input(0, 'max WP').value, '71');
+    assert.equal(input(0, 'reserved word').value, '1089');
+    assert.equal(input(0, 'state gate word').value, '1280');
+    assert.equal(input(0, 'armor lead byte').value, '103');
+    assert.equal(input(0, 'Strength').value, '32');
+    assert.equal(input(0, 'Charisma').value, '41');
+    assert.equal(select(0, 'column 1 active element').value, '1');
+    assert.equal(select(0, 'column 3 active element').value, '0');
+    assert.equal(input(0, 'column 3 current level').value, '5');
+    assert.equal(input(0, 'column 3 max level').value, '99');
+    assert.equal(input(0, 'column 3 spell mask').value, '0');
+    assert.equal(select(0, 'Body armor item').value, '129');
+    assert.equal(input(0, 'Body armor auxiliary byte').value, '1');
+    assert.equal(select(0, 'Weapon 1 item').value, '4');
+    assert.equal(input(0, 'Weapon 1 uses or level').value, '15');
+    assert.equal(card(0).querySelectorAll('.template-editor .item-picker').length, 15, '7 armor and 8 weapon pickers');
+
+    setInput(window, input(0, 'HP'), 777);
+    setInput(window, input(0, 'max HP'), 888);
+    setInput(window, input(0, 'WP'), 33);
+    setInput(window, input(0, 'max WP'), 72);
+    setInput(window, input(0, 'sex/hand byte'), 65);
+    setInput(window, input(0, 'status word'), 0x1234);
+    setInput(window, input(0, 'reserved word'), 0x0011);
+    setInput(window, input(0, 'state gate word'), 0x0012);
+    setInput(window, input(0, 'armor lead byte'), 0x63);
+    setInput(window, input(0, 'Strength'), 50);
+    assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
+    assert.equal(document.getElementById('save-btn').disabled, false);
+
+    const magicRow = (column) => card(0).querySelectorAll('.template-edit-table')[0].querySelectorAll('tbody tr')[column];
+    const lightElement = catalog.elements[4];
+    const darkElement = catalog.elements[5];
+    setInput(window, input(0, 'column 3 spell mask'), 3);
+    assert.match(magicRow(2).querySelector('.template-magic-spells').textContent,
+      new RegExp(`${lightElement.spells[0].name}, ${lightElement.spells[1].name}`));
+    selectOption(window, select(0, 'column 3 active element'), 1);
+    assert.equal(select(0, 'column 3 active element').value, '1');
+    assert.match(magicRow(2).querySelector('.template-magic-spells').textContent,
+      new RegExp(`${darkElement.spells[0].name}, ${darkElement.spells[1].name}`));
+    assert.doesNotMatch(magicRow(2).querySelector('.template-magic-spells').textContent, new RegExp(lightElement.spells[0].name));
+    setInput(window, input(0, 'column 3 current level'), 8);
+    setInput(window, input(0, 'column 3 max level'), 55);
+
+    // Out-of-range values highlight the field and block Save until corrected.
+    setInput(window, input(0, 'column 3 spell mask'), 300);
+    assert.equal(input(0, 'column 3 spell mask').classList.contains('invalid'), true);
+    assert.equal(document.getElementById('save-btn').disabled, true);
+    assert.match(document.getElementById('dirty-indicator').textContent, /Fix highlighted fields/);
+    setInput(window, input(0, 'column 3 spell mask'), 3);
+    assert.equal(input(0, 'column 3 spell mask').classList.contains('invalid'), false);
+    assert.equal(document.getElementById('save-btn').disabled, false);
+
+    selectOption(window, select(0, 'Body armor item'), 130);
+    assert.equal(select(0, 'Body armor item').value, '130');
+    setInput(window, input(0, 'Body armor auxiliary byte'), 9);
+    selectOption(window, select(0, 'Weapon 1 item'), 5);
+    assert.equal(select(0, 'Weapon 1 item').value, '5');
+    setInput(window, input(0, 'Weapon 1 uses or level'), 20);
+
+    // Changing the character ID re-renders the card while keeping the editor open.
+    selectOption(window, select(0, 'character ID'), 1);
+    await waitFor(() => select(0, 'character ID')?.value === '1', 'template character ID re-render');
+    assert.ok(card(0).querySelector('.template-editor'));
+    assert.equal(card(0).querySelector('.template-character-name').textContent, 'Jamil');
+    assert.equal(input(0, 'HP').value, '777');
+    assert.equal(select(0, 'column 3 active element').value, '1');
+    assert.equal(select(0, 'Body armor item').value, '130');
+
+    editButton(0).click();
+    await waitFor(() => !card(0).querySelector('.template-editor'), 'template 1 editor close');
+    assert.equal(editButton(0).textContent, 'Edit');
+    assert.equal(editButton(0).getAttribute('aria-label'), 'Edit template 1');
+    assert.equal(document.querySelectorAll('.template-editor').length, 0);
+    assert.equal(card(0).querySelector('.template-character-name').textContent, 'Jamil');
+    assert.match(card(0).textContent, /ID 0x01 \(protagonist\)/);
+    assert.match(card(0).textContent, /HP 777 \/ 888/);
+    assert.match(card(0).textContent, /WP 33 \/ 72/);
+    assert.match(card(0).textContent, /sex\/hand 0x41/);
+    assert.match(card(0).textContent, /status 0x1234/);
+    assert.match(card(0).textContent, /reserved 0x0011/);
+    assert.match(card(0).textContent, /state gate 0x0012/);
+    assert.match(card(0).textContent, /armor lead 0x63/);
+    assert.match(card(0).textContent, /Strength\s*50/);
+    const summaryMagic = card(0).querySelectorAll('.template-magic-row');
+    assert.equal(summaryMagic[2].querySelector('.template-magic-element').textContent, 'Dark');
+    assert.match(summaryMagic[2].textContent, /8 \/ 55/);
+    assert.match(summaryMagic[2].textContent, /mask 0x03/);
+    assert.match(summaryMagic[2].textContent, new RegExp(darkElement.spells[0].name));
+    assert.match(card(0).textContent, /Body 130/);
+    assert.match(card(0).textContent, /aux 0x09/);
+    assert.match(card(0).textContent, /Weapons: \[1\] 5/);
+    assert.match(card(0).textContent, /uses 20/);
+    assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
+    assert.equal(document.getElementById('save-btn').disabled, false);
+
+    // A different card can be edited independently.
+    editButton(10).click();
+    await waitFor(() => card(10).querySelector('.template-editor'), 'template 11 editor');
+    assert.equal(card(10).querySelector('.template-character-name').textContent, 'Myriam');
+    assert.equal(select(10, 'column 1 active element').value, '0');
+    assert.equal(input(10, 'column 1 max level').value, '99');
+    assert.equal(input(10, 'column 1 spell mask').value, '1');
+    editButton(10).click();
+    await waitFor(() => !card(10).querySelector('.template-editor'), 'template 11 editor close');
+
+    document.getElementById('revert-btn').click();
+    await waitFor(() => /HP 50 \/ 682/.test(card(0).textContent), 'template revert');
+    assert.equal(card(0).querySelector('.template-character-name').textContent, 'Albert');
+    assert.match(card(0).textContent, /WP 0 \/ 71/);
+    assert.match(card(0).textContent, /Strength\s*32/);
+    assert.match(card(0).textContent, /status 0x0000/);
+    assert.match(card(0).textContent, /Body 129/);
+    assert.match(card(0).querySelectorAll('.template-magic-row')[2].textContent, /mask 0x00/);
+    assert.equal(document.querySelectorAll('.template-editor').length, 0);
+    assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+    assert.equal(document.getElementById('save-btn').disabled, true);
   } finally {
     cleanup();
   }

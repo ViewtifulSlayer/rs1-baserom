@@ -4355,13 +4355,13 @@ the copied target and reported. Tests cover empty-target copy, active-target ref
 overwrite, same-slot and empty-source refusal, backup rollover, stale-hash rejection,
 dry-run, and slot isolation.
 
-**Verification.** `npm run test:save-editor` runs 40 tests covering byte-for-byte round
+**Verification.** `npm run test:save-editor` runs 41 tests covering byte-for-byte round
 trips of all active `.srm` fixture slots, field/checksum validation, the 23 saved template
-bodies (parse, encode, validation, raw-view annotations, and the read-only Template Roster
-tab), the verified mask decode against real EN masks, map/location bit metadata and
+bodies (parse, encode, validation, raw-view annotations, and editable Template Roster
+cards), the verified mask decode against real EN masks, map/location bit metadata and
 presets, API config/open/save/backups/409s and slot copy, CLI inspect/patch/copy, `--model`
 stdin, dry-run/no-change/invalid-edit behavior, and happy-dom UI tests of the item pickers,
-spell checkboxes, world/location bit controls, Template Roster, and Raw Bytes tab. `npm run save-editor` starts the web app;
+spell checkboxes, world/location bit controls, Template Roster editing, and Raw Bytes tab. `npm run save-editor` starts the web app;
 `npm run save-editor:cli -- --help` shows the CLI usage.
 
 ### 5.26 Global-block audit and the field-map word
@@ -4561,13 +4561,25 @@ records (without a name span), validates them on encode, and writes each field b
 `slot+0x1C8 + id*0x44 + (packed_offset - 0x08)`. The Raw Bytes tab annotates each template
 body field by field (`Template 1 character ID` through `Template 23 WP`) and labels
 `0x7E4..0x7FF` as unused zero padding. The **Template Roster** tab (`data-tab="templates"`)
-presents all 23 templates as read-only cards with the decoded character name/id/role,
-offset, HP/WP, raw record words, labeled attributes, active-element magic columns with
-spell names for nonzero masks, and equipped armor/weapons; it contains no editable
-controls. `npm run test:save-editor` passes 40/40, including fixture template values (JP
-template 0: 50/56 HP and base stats; Hawk template 0: 50/682 HP and grown stats), a
-template-body edit round-trip, validation ranges, raw-view annotation checks, and a
-happy-dom Template Roster test covering all 23 cards, decoded fields, and read-only state.
+presents all 23 templates as cards with the decoded character name/id/role, offset,
+HP/WP, raw record words, labeled attributes, active-element magic columns with spell names
+for nonzero masks, and equipped armor/weapons. Each card has an **Edit** button that opens
+an inline editor for that individual 0x44-byte body and switches to **Done**; only one card
+is edited at a time. The editor exposes every modeled template field: character ID,
+sex/hand, status word, HP/max HP, WP/max WP, reserved word, state gate, all eight stats,
+five magic columns (active element, current, max, mask with live matched spell names), armor
+lead, seven armor item pickers with auxiliary bytes, and eight weapon item pickers with
+uses, using the same item-picker search/category controls and numeric validation as the
+Party and Magic tabs. Edits patch `slot.model.templates[index]` directly, mark the selected
+slot dirty, and flow through the existing Save changes path (checksum recalculation plus
+`.bak` backup) or Revert; Done closes the editor without discarding unsaved edits. The
+editing card spans the roster grid width and keeps the per-template offset display.
+`npm run test:save-editor` passes 41/41, including fixture template values (JP template 0:
+50/56 HP and base stats; Hawk template 0: 50/682 HP and grown stats), a template-body edit
+round-trip, validation ranges, raw-view annotation checks, a happy-dom Template Roster test
+covering all 23 cards and decoded fields, and a Template Roster editing test covering
+per-card Edit/Done, field edits across every category, live spell-name and character-ID
+re-renders, invalid-value blocking, a second template card, dirty state, and Revert.
 - Still open: live verification that a save-edited add/remove survives load, field menus,
   battles and a re-save; the identity of per-character story/recruit flags; template ids
   `0x17+`; and whether the WRAM template name spans are rebuilt on load by a non-JSR path.

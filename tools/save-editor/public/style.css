@@ -651,6 +651,38 @@ button:disabled {
   min-width: 0;
 }
 
+.template-card.is-editing {
+  grid-column: 1 / -1;
+  background: #fff;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.template-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.template-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.template-edit-table {
+  width: 100%;
+}
+
+.template-edit-table .template-magic-spells {
+  display: block;
+  flex-basis: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .template-card-head {
   display: flex;
   align-items: flex-start;

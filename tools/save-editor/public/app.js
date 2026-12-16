@@ -23,6 +23,7 @@ const state = {
   selectedSlot: 0,
   selectedMember: 0,
   selectedMagicMember: 0,
+  editingTemplate: null,
   tab: 'party',
   dirty: false,
   busy: false
@@ -390,6 +391,10 @@ function applyOpened(data, options = {}) {
   state.selectedSlot = activeSlot ? activeSlot.index : 0;
   state.selectedMember = activeSlot && options.member !== undefined ? clampMember(options.member) : 0;
   state.selectedMagicMember = activeSlot && options.magicMember !== undefined ? clampMember(options.magicMember) : 0;
+  const templateOption = Number.isInteger(options.editingTemplate)
+    && options.editingTemplate >= 0 && options.editingTemplate < TEMPLATE_COUNT
+    ? options.editingTemplate : null;
+  state.editingTemplate = activeSlot ? templateOption : null;
   state.tab = activeSlot && TABS.includes(options.tab) ? options.tab : 'party';
 
   dom.quickSelect.value = '';
@@ -443,6 +448,7 @@ function selectSlot(index) {
   state.selectedSlot = index;
   state.selectedMember = 0;
   state.selectedMagicMember = 0;
+  state.editingTemplate = null;
   renderSlots();
   renderEditor();
   updateSaveControls();
@@ -481,7 +487,8 @@ async function saveChanges() {
     slotNumber: slot.index,
     tab: state.tab,
     member: state.selectedMember,
-    magicMember: state.selectedMagicMember
+    magicMember: state.selectedMagicMember,
+    editingTemplate: state.editingTemplate
   };
   setBusy(true);
   try {
@@ -529,7 +536,8 @@ async function copySelectedSlot() {
     slotNumber: targetSlot,
     tab: state.tab,
     member: state.selectedMember,
-    magicMember: state.selectedMagicMember
+    magicMember: state.selectedMagicMember,
+    editingTemplate: state.editingTemplate
   };
   setBusy(true);
   try {
@@ -657,10 +665,10 @@ function numberInput({ value, min, max, onChange, ariaLabel, title }) {
   return input;
 }
 
-function numberField({ label, value, min, max, onChange, hint }) {
+function numberField({ label, value, min, max, onChange, hint, ariaLabel }) {
   const wrap = el('label', 'field');
   wrap.append(el('span', null, label));
-  wrap.append(numberInput({ value, min, max, onChange, ariaLabel: label }));
+  wrap.append(numberInput({ value, min, max, onChange, ariaLabel: ariaLabel || label }));
   if (hint) wrap.append(el('small', null, hint));
   return wrap;
 }
@@ -1980,11 +1988,299 @@ function renderRaw(container, slot) {
   container.append(card);
 }
 
+function renderTemplateEditor(article, slot, template, index, elements) {
+  const prefix = `Template ${index + 1}`;
+  const base = TEMPLATE_OFFSET + index * TEMPLATE_BODY_SIZE;
+  const editor = el('div', 'template-editor');
+
+  const identityBlock = el('div', 'form-block');
+  identityBlock.append(el('h4', null, 'Identity and record words'));
+  const identityGrid = el('div', 'field-grid compact');
+  const idWrap = el('label', 'field');
+  idWrap.append(el('span', null, 'Character ID (0-59)'));
+  const idInfo = el('small');
+  const updateIdInfo = () => {
+    const entry = characterFor(template.characterId);
+    idInfo.textContent = entry
+      ? `${entry.hex} ${entry.name || '(blank table slot)'}${entry.role ? ` | ${entry.role}` : ''}`
+      : 'Unknown character ID';
+  };
+  const idSelect = createSelect(characterOptionsHtml(), template.characterId, (value) => {
+    template.characterId = value;
+    renderEditor();
+  }, `${prefix} character ID`);
+  idSelect.title = 'Template body+0x00 (packed record +0x08); names come from the 60-slot character table';
+  updateIdInfo();
+  idWrap.append(idSelect, idInfo);
+  identityGrid.append(
+    idWrap,
+    numberField({
+      label: 'Sex/hand byte (0-255)',
+      ariaLabel: `${prefix} sex/hand byte`,
+      value: template.sexHand,
+      min: 0,
+      max: 255,
+      onChange: (value) => { template.sexHand = value; },
+      hint: 'body+0x01'
+    }),
+    numberField({
+      label: 'Status word (0-65535)',
+      ariaLabel: `${prefix} status word`,
+      value: template.statusWord,
+      min: 0,
+      max: 65535,
+      onChange: (value) => { template.statusWord = value; },
+      hint: 'body+0x02..0x03, 16-bit LE'
+    }),
+    numberField({
+      label: 'Reserved word (0-65535)',
+      ariaLabel: `${prefix} reserved word`,
+      value: template.reservedWord,
+      min: 0,
+      max: 65535,
+      onChange: (value) => { template.reservedWord = value; },
+      hint: 'body+0x08..0x09, 16-bit LE'
+    }),
+    numberField({
+      label: 'State gate word (0-65535)',
+      ariaLabel: `${prefix} state gate word`,
+      value: template.stateGate,
+      min: 0,
+      max: 65535,
+      onChange: (value) => { template.stateGate = value; },
+      hint: 'body+0x0A..0x0B, 16-bit LE'
+    }),
+    numberField({
+      label: 'Armor lead byte (0-255)',
+      ariaLabel: `${prefix} armor lead byte`,
+      value: template.armorLead,
+      min: 0,
+      max: 255,
+      onChange: (value) => { template.armorLead = value; },
+      hint: 'body+0x23'
+    })
+  );
+  identityBlock.append(identityGrid);
+  editor.append(identityBlock);
+
+  const vitalBlock = el('div', 'form-block');
+  vitalBlock.append(el('h4', null, 'Vitals'));
+  const vitals = el('div', 'field-grid');
+  vitals.append(
+    numberField({
+      label: 'HP',
+      ariaLabel: `${prefix} HP`,
+      value: template.hp,
+      min: 0,
+      max: 65535,
+      onChange: (value) => { template.hp = value; },
+      hint: 'body+0x04..0x05, 16-bit LE'
+    }),
+    numberField({
+      label: 'Max HP',
+      ariaLabel: `${prefix} max HP`,
+      value: template.maxHp,
+      min: 0,
+      max: 65535,
+      onChange: (value) => { template.maxHp = value; },
+      hint: 'body+0x06..0x07, 16-bit LE'
+    }),
+    numberField({
+      label: 'WP',
+      ariaLabel: `${prefix} WP`,
+      value: template.wp,
+      min: 0,
+      max: 255,
+      onChange: (value) => { template.wp = value; },
+      hint: 'body+0x43'
+    }),
+    numberField({
+      label: 'Max WP',
+      ariaLabel: `${prefix} max WP`,
+      value: template.maxWp,
+      min: 0,
+      max: 255,
+      onChange: (value) => { template.maxWp = value; },
+      hint: 'body+0x42'
+    })
+  );
+  vitalBlock.append(vitals);
+  editor.append(vitalBlock);
+
+  const statBlock = el('div', 'form-block');
+  statBlock.append(el('h4', null, 'Attributes'));
+  const stats = el('div', 'field-grid compact');
+  template.stats.forEach((value, statIndex) => {
+    const statLabel = STAT_LABELS[statIndex] || `Stat ${statIndex + 1}`;
+    stats.append(numberField({
+      label: statLabel,
+      ariaLabel: `${prefix} ${statLabel}`,
+      value,
+      min: 0,
+      max: 255,
+      onChange: (next) => { template.stats[statIndex] = next; },
+      hint: `body+0x${hex2(0x0C + statIndex)}`
+    }));
+  });
+  statBlock.append(stats);
+  editor.append(statBlock);
+
+  const magicBlock = el('div', 'form-block');
+  magicBlock.append(el('h4', null, 'Magic columns (body+0x14..0x22)'));
+  const magicWrap = el('div', 'table-wrap');
+  const magicTable = el('table', 'magic-table template-edit-table');
+  const magicHead = document.createElement('thead');
+  magicHead.innerHTML = '<tr><th>Column</th><th>Active element</th><th>Current (0-127)</th><th>Max (0-255)</th><th>Mask (0-255)</th><th>Matched spells</th></tr>';
+  const magicBody = document.createElement('tbody');
+  template.magic.forEach((magic, column) => {
+    const row = el('tr');
+    const columnCell = el('td');
+    columnCell.append(
+      el('div', null, `Column ${column + 1}`),
+      el('div', 'slot-detail', `body+0x${hex2(0x14 + column)} current, +0x${hex2(0x19 + column)} max, +0x${hex2(0x1E + column)} mask`)
+    );
+    const firstElement = elements[column * 2];
+    const secondElement = elements[column * 2 + 1];
+    const elementOptions = `<option value="0">${escapeHtml(firstElement ? firstElement.name : `Element ${column * 2}`)}</option>` +
+      `<option value="1">${escapeHtml(secondElement ? secondElement.name : `Element ${column * 2 + 1}`)}</option>`;
+    const elementCell = el('td');
+    const currentCell = el('td');
+    const maxCell = el('td');
+    const maskCell = el('td');
+    const spellsCell = el('td');
+    const spellText = el('span', 'template-magic-spells');
+    spellsCell.append(spellText);
+    const updateSpellText = () => {
+      const element = elements[column * 2 + (magic.stored ? 1 : 0)];
+      const names = element && Array.isArray(element.spells)
+        ? element.spells.filter((spell) => (magic.mask & spell.bitMask) !== 0).map((spell) => spell.name)
+        : [];
+      spellText.textContent = names.length ? names.join(', ') : 'no spells selected';
+    };
+    elementCell.append(createSelect(elementOptions, magic.stored, (value) => {
+      magic.stored = value;
+      updateSpellText();
+    }, `${prefix} column ${column + 1} active element`));
+    currentCell.append(numberInput({
+      value: magic.current,
+      min: 0,
+      max: 127,
+      ariaLabel: `${prefix} column ${column + 1} current level`,
+      onChange: (value) => { magic.current = value; }
+    }));
+    maxCell.append(numberInput({
+      value: magic.max,
+      min: 0,
+      max: 255,
+      ariaLabel: `${prefix} column ${column + 1} max level`,
+      onChange: (value) => { magic.max = value; }
+    }));
+    maskCell.append(numberInput({
+      value: magic.mask,
+      min: 0,
+      max: 255,
+      ariaLabel: `${prefix} column ${column + 1} spell mask`,
+      onChange: (value) => {
+        magic.mask = value;
+        updateSpellText();
+      }
+    }));
+    updateSpellText();
+    row.append(columnCell, elementCell, currentCell, maxCell, maskCell, spellsCell);
+    magicBody.append(row);
+  });
+  magicTable.append(magicHead, magicBody);
+  magicWrap.append(magicTable);
+  magicBlock.append(
+    magicWrap,
+    el('p', 'hint-text', 'Bit 7 of the current byte selects the paired element. Bit i of the mask maps to the i-th spell of the active element in verified name-table order; matched spells update as the mask or element changes.')
+  );
+  editor.append(magicBlock);
+
+  const armorBlock = el('div', 'form-block');
+  armorBlock.append(el('h4', null, 'Armor (seven ID/auxiliary pairs, body+0x24..0x31)'));
+  const armorWrap = el('div', 'table-wrap');
+  const armorTable = el('table', 'weapons-table template-edit-table');
+  const armorHead = document.createElement('thead');
+  armorHead.innerHTML = '<tr><th>Armor slot</th><th>Item</th><th>Auxiliary byte (0-255)</th></tr>';
+  const armorBody = document.createElement('tbody');
+  template.armor.forEach((armorId, armorIndex) => {
+    const armorLabel = ARMOR_LABELS[armorIndex] || `Armor ${armorIndex + 1}`;
+    const row = el('tr');
+    const labelCell = el('td');
+    labelCell.append(
+      el('div', null, armorLabel),
+      el('div', 'slot-detail', `body+0x${hex2(0x24 + armorIndex * 2)} item, +0x${hex2(0x25 + armorIndex * 2)} aux`)
+    );
+    const itemCell = el('td');
+    itemCell.append(createItemPicker({
+      value: armorId,
+      onChange: (value) => { template.armor[armorIndex] = value; },
+      ariaLabel: `${prefix} ${armorLabel} armor item`
+    }));
+    const auxCell = el('td');
+    auxCell.append(numberInput({
+      value: template.armorAux[armorIndex],
+      min: 0,
+      max: 255,
+      ariaLabel: `${prefix} ${armorLabel} armor auxiliary byte`,
+      onChange: (value) => { template.armorAux[armorIndex] = value; }
+    }));
+    row.append(labelCell, itemCell, auxCell);
+    armorBody.append(row);
+  });
+  armorTable.append(armorHead, armorBody);
+  armorWrap.append(armorTable);
+  armorBlock.append(armorWrap);
+  editor.append(armorBlock);
+
+  const weaponBlock = el('div', 'form-block');
+  weaponBlock.append(el('h4', null, 'Weapons (eight ID/uses pairs, body+0x32..0x41)'));
+  const weaponWrap = el('div', 'table-wrap');
+  const weaponTable = el('table', 'weapons-table template-edit-table');
+  const weaponHead = document.createElement('thead');
+  weaponHead.innerHTML = '<tr><th>Weapon slot</th><th>Weapon item</th><th>Uses / level (0-255)</th></tr>';
+  const weaponBody = document.createElement('tbody');
+  template.weapons.forEach((weapon, weaponIndex) => {
+    const row = el('tr');
+    const labelCell = el('td');
+    labelCell.append(
+      el('div', null, `Weapon ${weaponIndex + 1}`),
+      el('div', 'slot-detail', `body+0x${hex2(0x32 + weaponIndex * 2)} item, +0x${hex2(0x33 + weaponIndex * 2)} uses`)
+    );
+    const itemCell = el('td');
+    itemCell.append(createItemPicker({
+      value: weapon.id,
+      onChange: (value) => { weapon.id = value; },
+      ariaLabel: `${prefix} Weapon ${weaponIndex + 1} item`
+    }));
+    const usesCell = el('td');
+    usesCell.append(numberInput({
+      value: weapon.uses,
+      min: 0,
+      max: 255,
+      ariaLabel: `${prefix} Weapon ${weaponIndex + 1} uses or level`,
+      onChange: (value) => { weapon.uses = value; }
+    }));
+    row.append(labelCell, itemCell, usesCell);
+    weaponBody.append(row);
+  });
+  weaponTable.append(weaponHead, weaponBody);
+  weaponWrap.append(weaponTable);
+  weaponBlock.append(weaponWrap);
+  editor.append(weaponBlock);
+
+  editor.append(el('p', 'hint-text',
+    `Edits patch the 0x44-byte template body at slot+0x${hex4(base)} and mark slot ${slot.index} dirty. ` +
+    'Save changes writes the slot with a recalculated checksum and a backup; Done closes this editor without discarding unsaved edits, and Revert restores the last loaded values.'));
+  article.append(editor);
+}
+
 function renderTemplates(container, slot) {
   const templates = Array.isArray(slot.model.templates) ? slot.model.templates : [];
   const card = editorCard(
-    'Template roster - out-of-party characters (read-only)',
-    'The 23 saved character-template bodies at slot+0x1C8..0x7E3, one 0x44-byte body per template id 0..22 (packed record bytes +0x08..+0x4B, without the name span). These are the characters\' current out-of-party state in the save; names come from the 60-slot character table. This tab is read-only.'
+    'Template roster - out-of-party characters',
+    'The 23 saved character-template bodies at slot+0x1C8..0x7E3, one 0x44-byte body per template id 0..22 (packed record bytes +0x08..+0x4B, without the name span). These are the characters\' current out-of-party state in the save; names come from the 60-slot character table. Use Edit on a card to patch that template body; edits mark the slot dirty and are written only with Save changes.'
   );
   if (!templates.length) {
     card.append(el('p', 'empty-note', 'This slot model has no template roster.'));
@@ -1997,8 +2293,11 @@ function renderTemplates(container, slot) {
     el('span', 'pill ok', `${templates.length} templates`),
     el('span', null, 'slot+0x01C8..0x07E3'),
     el('span', null, '0x44 bytes each'),
-    el('span', null, 'Read-only')
+    el('span', 'pill ok', 'Editable')
   );
+  if (state.editingTemplate !== null) {
+    summary.append(el('span', 'pill warn', `Editing template ${state.editingTemplate + 1}`));
+  }
   card.append(summary);
 
   const elements = (state.config && state.config.elements) || [];
@@ -2008,7 +2307,8 @@ function renderTemplates(container, slot) {
     const character = characterFor(template.characterId);
     const characterName = character && character.name ? character.name : '(blank table slot)';
     const roleText = character && character.role ? ` (${character.role})` : '';
-    const article = el('article', 'template-card');
+    const editing = state.editingTemplate === index;
+    const article = el('article', `template-card${editing ? ' is-editing' : ''}`);
     article.dataset.templateIndex = String(index);
     article.dataset.offset = String(base);
 
@@ -2021,8 +2321,34 @@ function renderTemplates(container, slot) {
       el('span', 'template-character-id', `ID 0x${hex2(template.characterId)}${roleText}`)
     );
     heading.append(characterLine);
-    head.append(heading, el('span', 'template-offset', `slot+0x${hex4(base)}`));
+    const actions = el('div', 'template-card-actions');
+    actions.append(el('span', 'template-offset', `slot+0x${hex4(base)}`));
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'mini-btn template-edit-btn';
+    editButton.textContent = editing ? 'Done' : 'Edit';
+    editButton.disabled = state.busy;
+    editButton.setAttribute('aria-label', editing
+      ? `Finish editing template ${index + 1}`
+      : `Edit template ${index + 1}`);
+    editButton.title = editing
+      ? 'Close the editor; unsaved edits stay in the slot model until Save or Revert'
+      : `Edit template ${index + 1} at slot+0x${hex4(base)}`;
+    editButton.addEventListener('click', () => {
+      if (state.busy) return;
+      state.editingTemplate = editing ? null : index;
+      renderEditor();
+      updateSaveControls();
+    });
+    actions.append(editButton);
+    head.append(heading, actions);
     article.append(head);
+
+    if (editing) {
+      renderTemplateEditor(article, slot, template, index, elements);
+      roster.append(article);
+      return;
+    }
 
     const vitals = el('div', 'template-vitals');
     vitals.append(
