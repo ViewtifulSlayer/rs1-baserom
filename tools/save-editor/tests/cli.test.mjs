@@ -104,7 +104,7 @@ test('inspect prints readable and JSON summaries for real EN and JP saves', () =
   assert.match(human.stdout, /Slot 1: active \| checksum OK/);
   assert.match(human.stdout, /Gold 5294 \| Jewels 1 \| Field map 0x061A \[unverified\]/);
   assert.match(human.stdout, /Active 6\/6/);
-  assert.match(human.stdout, /Area name \(slot\+0x9A3\): Isthmus \/ イスマス \(0x2E\)/);
+  assert.match(human.stdout, /Save-screen area label \(slot\+0x9A3, display only\): Isthmus \/ イスマス \(0x2E\)/);
   assert.match(human.stdout, /Character 1:/);
   assert.match(human.stdout, /Hawk \(ID 0x03\)/);
   assert.match(human.stdout, /Magic: /);
@@ -466,7 +466,7 @@ test('member-record copy via model stdin and verified travel fields patch, valid
     assert.match(human.stdout, /Vehicle: Ship \(0x03\) \| Companion 0x03 \| Message speed 9/);
     assert.match(human.stdout, /Previous field map: 0x0762 \[Frontier \(EN map-screen state\)\] at \(56,78\)/);
     assert.match(human.stdout, /Vehicle records: \[0\] 0x0612 \[Crystal City \(field state\)\]@\(12,34\);/);
-    assert.match(human.stdout, /Area name \(slot\+0x9A3\): Galessa Steppes \/ ガレサステップ \(0x29\)/);
+    assert.match(human.stdout, /Save-screen area label \(slot\+0x9A3, display only\): Galessa Steppes \/ ガレサステップ \(0x29\)/);
     const labelled = runCli(['inspect', savePath, '--slot', '1', '--json']);
     assert.equal(labelled.status, 0, labelled.stderr);
     const labelledJson = JSON.parse(labelled.stdout);
@@ -487,7 +487,7 @@ test('member-record copy via model stdin and verified travel fields patch, valid
       ['world.vehicleRecords[0].mapWord=0x04FF', /Vehicle record 1 field-map word must be 0 \(unset\) or a 16-bit field-map word between 0x0500 and 0x08FF/],
       ['world.previousMapWord=0x0900', /Previous field-map word must be 0 \(unset\) or a 16-bit field-map word between 0x0500 and 0x08FF/],
       ['world.messageSpeed=16', /Message speed must be an integer between 0 and 15/],
-      ['world.areaNameId=256', /Area-name id must be an integer between 0 and 255/],
+      ['world.areaNameId=256', /Save-screen area label id must be an integer between 0 and 255/],
       ['world.currentVehicle=5', /Current vehicle must be an integer between 0 and 4/],
       ['party[3].armorAux[0]=256', /Party member 4 Head armor auxiliary byte must be an integer between 0 and 255/]
     ];

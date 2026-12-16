@@ -363,18 +363,18 @@ test('slot cards and editor summary show decoded area names and the area-name se
   try {
     const slotCards = [...document.querySelectorAll('#slot-list .slot-card')];
     assert.equal(slotCards.length, 3);
-    assert.match(slotCards[0].textContent, /Area: Isthmus \/ イスマス \(0x2E\)/);
-    assert.match(slotCards[1].textContent, /Area: Last Dungeon \/ ラストダンジョン \(0x4E\)/);
-    assert.match(slotCards[2].textContent, /Area: Last Dungeon \/ ラストダンジョン \(0x4E\)/);
+    assert.match(slotCards[0].textContent, /Save-screen label: Isthmus \/ イスマス \(0x2E\)/);
+    assert.match(slotCards[1].textContent, /Save-screen label: Last Dungeon \/ ラストダンジョン \(0x4E\)/);
+    assert.match(slotCards[2].textContent, /Save-screen label: Last Dungeon \/ ラストダンジョン \(0x4E\)/);
     const summaryArea = () => document.getElementById('slot-summary-area');
-    assert.ok(summaryArea(), 'editor summary bar has an area-name span');
-    assert.match(summaryArea().textContent, /^Area: Isthmus \/ イスマス \(0x2E\)$/);
+    assert.ok(summaryArea(), 'editor summary bar has a save-screen label span');
+    assert.match(summaryArea().textContent, /^Save-screen label: Isthmus \/ イスマス \(0x2E\)$/);
 
     document.querySelector('button.tab[data-tab="world"]').click();
     await waitFor(() => document.querySelectorAll('.area-byte-card').length === 10, 'world fields to render');
 
-    const select = () => document.querySelector('select[aria-label="Area name (save screen) named area"]');
-    const raw = () => document.querySelector('input[aria-label="Area name (save screen) raw id (0-255)"]');
+    const select = () => document.querySelector('select[aria-label="Save-screen area label (display only) named id"]');
+    const raw = () => document.querySelector('input[aria-label="Save-screen area label (display only) raw id (0-255)"]');
     const status = () => select().closest('.area-name-picker').querySelector('.area-name-status');
     const saveButton = () => document.getElementById('save-btn');
 
@@ -385,43 +385,44 @@ test('slot cards and editor summary show decoded area names and the area-name se
     assert.ok(optionTexts.includes('Last Dungeon / ラストダンジョン - 0x4E'));
     assert.equal(select().value, '46');
     assert.equal(raw().value, '46');
-    assert.match(status().textContent, /Verified area name: Isthmus \/ イスマス \(0x2E\)/);
+    assert.match(status().textContent, /Display-only save-screen label: Isthmus \/ イスマス \(0x2E\)/);
+    assert.match(status().textContent, /Does not change location/);
     assert.equal(saveButton().disabled, true);
 
     selectOption(window, select(), 0x2B);
     assert.equal(select().value, String(0x2B));
     assert.equal(raw().value, '43');
-    assert.match(status().textContent, /Verified area name: Crystal City \/ クリスタルシティ \(0x2B\)/);
-    assert.match(summaryArea().textContent, /^Area: Crystal City \/ クリスタルシティ \(0x2B\)$/);
+    assert.match(status().textContent, /Display-only save-screen label: Crystal City \/ クリスタルシティ \(0x2B\)/);
+    assert.match(summaryArea().textContent, /^Save-screen label: Crystal City \/ クリスタルシティ \(0x2B\)$/);
     assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
     assert.equal(saveButton().disabled, false);
 
     setInput(window, raw(), 69);
     assert.equal(select().value, 'custom');
     assert.equal(raw().classList.contains('invalid'), false);
-    assert.match(status().textContent, /Blank area-name id 0x45/);
-    assert.match(summaryArea().textContent, /^Area: blank area-name id 0x45$/);
+    assert.match(status().textContent, /Blank save-screen label id 0x45/);
+    assert.match(summaryArea().textContent, /^Save-screen label: blank save-screen label id 0x45$/);
 
     setInput(window, raw(), 80);
     assert.equal(raw().classList.contains('invalid'), false);
-    assert.match(status().textContent, /Non-area name id 0x50/);
-    assert.match(summaryArea().textContent, /^Area: non-area name id 0x50$/);
+    assert.match(status().textContent, /Non-area string id 0x50/);
+    assert.match(summaryArea().textContent, /^Save-screen label: non-area string id 0x50$/);
 
     setInput(window, raw(), 256);
     assert.equal(raw().classList.contains('invalid'), true);
-    assert.match(status().textContent, /Enter an area-name id between 0 and 255/);
-    assert.match(summaryArea().textContent, /^Area: non-area name id 0x50$/);
+    assert.match(status().textContent, /Enter a save-screen label id between 0 and 255/);
+    assert.match(summaryArea().textContent, /^Save-screen label: non-area string id 0x50$/);
     assert.equal(saveButton().disabled, true);
 
     document.getElementById('revert-btn').click();
     await waitFor(() =>
-      document.querySelector('input[aria-label="Area name (save screen) raw id (0-255)"]').value === '46',
+      document.querySelector('input[aria-label="Save-screen area label (display only) raw id (0-255)"]').value === '46',
       'area-name picker revert'
     );
     assert.equal(select().value, '46');
     assert.equal(raw().classList.contains('invalid'), false);
-    assert.match(status().textContent, /Verified area name: Isthmus \/ イスマス \(0x2E\)/);
-    assert.match(summaryArea().textContent, /^Area: Isthmus \/ イスマス \(0x2E\)$/);
+    assert.match(status().textContent, /Display-only save-screen label: Isthmus \/ イスマス \(0x2E\)/);
+    assert.match(summaryArea().textContent, /^Save-screen label: Isthmus \/ イスマス \(0x2E\)$/);
     assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
     assert.equal(saveButton().disabled, true);
   } finally {
@@ -571,7 +572,7 @@ test('raw bytes tab shows a complete read-only annotated hex dump with a dirty n
     assert.match(rowAt(0x809).textContent, /Field-map word \(current location\)/);
     assert.match(rowAt(0x809).textContent, /0x061A \[unverified\]/);
     assert.match(rowAt(0x81D).textContent, /Inventory slots 1-8/);
-    assert.match(rowAt(0x9A3).textContent, /Area-name id \(save-screen location\)/);
+    assert.match(rowAt(0x9A3).textContent, /Save-screen area label id \(display only\)/);
     assert.match(rowAt(0x9A3).textContent, /0x2E \[Isthmus \/ イスマス\]/);
     assert.equal(Number(rowAt(0x9A3).dataset.length), 1);
     assert.match(rowAt(0x9FC).textContent, /Checksum/);

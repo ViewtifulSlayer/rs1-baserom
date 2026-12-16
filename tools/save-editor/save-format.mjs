@@ -332,7 +332,7 @@ function validateModel(model) {
   requireInt(world.previousCoordX, 0, 255, 'Previous coordinate X');
   requireInt(world.previousCoordY, 0, 255, 'Previous coordinate Y');
   requireInt(world.messageSpeed, 0, 15, 'Message speed');
-  requireInt(world.areaNameId, 0, 255, 'Area-name id');
+  requireInt(world.areaNameId, 0, 255, 'Save-screen area label id');
   requireInt(world.eventRank, 0, 0xFFFF, 'Event rank');
   requireInt(world.facing, 0, 3, 'Facing');
   requireInt(world.speed, 0, 15, 'Speed');

@@ -253,7 +253,7 @@ function formatSlot(slot, catalog) {
     `  Gold ${world.gold} | Jewels ${world.jewels} | Field map ${fieldMapSummary(world.mapWord)} | ` +
     `Coords ${world.coordX},${world.coordY} | Event ${world.eventRank} | Active ${world.partyCount}/6`
   );
-  lines.push(`  Area name (slot+0x9A3): ${areaNameSummary(world.areaNameId)}`);
+  lines.push(`  Save-screen area label (slot+0x9A3, display only): ${areaNameSummary(world.areaNameId)}`);
   const vehicleName = CURRENT_VEHICLE_NAMES[world.currentVehicle] ?? `unknown (${world.currentVehicle})`;
   lines.push(
     `  Vehicle: ${vehicleName} (0x${hex2(world.currentVehicle)}) | Companion 0x${hex2(world.vehicleCompanion)} | ` +

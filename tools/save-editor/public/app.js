@@ -582,7 +582,7 @@ function renderSlots() {
       if (slot.model) {
         const world = slot.model.world;
         button.append(el('span', 'slot-detail', `Gold ${fmtInt(world.gold)} | Event ${world.eventRank} | Field map 0x${hex4(world.mapWord)}`));
-        button.append(el('span', 'slot-detail', `Area: ${areaNameSummaryText(world.areaNameId)}`));
+        button.append(el('span', 'slot-detail', `Save-screen label: ${areaNameSummaryText(world.areaNameId)}`));
       }
       button.append(el('span', 'slot-detail', checksum.ok
         ? `Stored ${'0x' + hex4(checksum.stored)} = computed ${'0x' + hex4(checksum.computed)}`
@@ -624,7 +624,7 @@ function renderEditor() {
 }
 
 function summaryAreaNameText(id) {
-  return `Area: ${areaNameSummaryText(id)}`;
+  return `Save-screen label: ${areaNameSummaryText(id)}`;
 }
 
 function updateSummaryAreaName(id) {
@@ -1430,23 +1430,23 @@ function areaNameOptionText(entry) {
 function areaNameStatusText(id) {
   const entry = areaNameEntryFor(id);
   const hex = `0x${hex2(id)}`;
-  if (entry) return `Verified area name: ${entry.en} / ${entry.jp} (${hex}).`;
-  if (id >= 0x45 && id <= 0x4C) return `Blank area-name id ${hex}; the save screen has no name for this id.`;
-  return `Non-area name id ${hex}; shared class or description string, saved as raw byte.`;
+  if (entry) return `Display-only save-screen label: ${entry.en} / ${entry.jp} (${hex}). Does not change location.`;
+  if (id >= 0x45 && id <= 0x4C) return `Blank save-screen label id ${hex}; the save screen has no name for this id.`;
+  return `Non-area string id ${hex}; shared class or description string (display only).`;
 }
 
 function areaNameSummaryText(id) {
   const entry = areaNameEntryFor(id);
   if (entry) return `${entry.en} / ${entry.jp} (0x${hex2(id)})`;
-  if (id >= 0x45 && id <= 0x4C) return `blank area-name id 0x${hex2(id)}`;
-  return `non-area name id 0x${hex2(id)}`;
+  if (id >= 0x45 && id <= 0x4C) return `blank save-screen label id 0x${hex2(id)}`;
+  return `non-area string id 0x${hex2(id)}`;
 }
 
 function createAreaNamePicker({ value, onChange, ariaLabel }) {
   const wrap = el('div', 'area-name-picker');
   const select = document.createElement('select');
   select.className = 'area-name-select';
-  select.setAttribute('aria-label', `${ariaLabel} named area`);
+  select.setAttribute('aria-label', `${ariaLabel} named id`);
   const entries = configList('areaNames').slice().sort((a, b) => a.id - b.id);
   const options = entries.map((entry) =>
     `<option value="${entry.id}" title="slot+0x9A3 area-name id 0x${hex2(entry.id)}">${escapeHtml(areaNameOptionText(entry))}</option>`
@@ -1462,7 +1462,7 @@ function createAreaNamePicker({ value, onChange, ariaLabel }) {
   rawInput.inputMode = 'numeric';
   rawInput.className = 'area-name-raw';
   rawInput.setAttribute('aria-label', `${ariaLabel} raw id (0-255)`);
-  rawInput.title = 'Area-name id byte: 0-255 (0x00-0xFF)';
+  rawInput.title = 'Save-screen label id byte: 0-255 (0x00-0xFF); display only';
   const status = el('small', 'area-name-status');
   wrap.append(select, rawInput, status);
 
@@ -1488,7 +1488,7 @@ function createAreaNamePicker({ value, onChange, ariaLabel }) {
     const valid = id !== null && Number.isInteger(id) && id >= 0 && id <= 255;
     rawInput.classList.toggle('invalid', !valid);
     if (!valid) {
-      setStatus('Enter an area-name id between 0 and 255 (0x00-0xFF).', true);
+      setStatus('Enter a save-screen label id between 0 and 255 (0x00-0xFF).', true);
       updateSaveControls();
       return;
     }
@@ -2039,7 +2039,7 @@ function buildRawAnnotations(bytes, slot) {
   );
   add(0x9A1, 1, 'Previous facing/speed mirror', `0x${hex2(bytes[0x9A1])}`);
   add(0x9A2, 1, 'Opaque display byte ($11A2)', `0x${hex2(bytes[0x9A2])}`);
-  add(0x9A3, 1, 'Area-name id (save-screen location)', rawAreaNameText(bytes[0x9A3]));
+  add(0x9A3, 1, 'Save-screen area label id (display only)', rawAreaNameText(bytes[0x9A3]));
   add(0x9A4, 0x9B5 - 0x9A4 + 1, 'Opaque / mode-dependent display bytes', 'Varying transition/display state; preserved.');
   add(0x9B6, 0x9FB - 0x9B6 + 1, 'Constant zero tail ($11B6-$11FB)', 'Always 00 in all audited blocks; preserved.');
 
@@ -2729,10 +2729,10 @@ function renderWorld(container, slot) {
     numberField({ label: 'Coordinate X', value: world.coordX, min: 0, max: 255, onChange: (next) => { world.coordX = next; }, hint: 'slot+0x80B (left/right)' }),
     numberField({ label: 'Coordinate Y', value: world.coordY, min: 0, max: 255, onChange: (next) => { world.coordY = next; }, hint: 'slot+0x80C (up/down)' }),
     areaNameField({
-      label: 'Area name (save screen)',
+      label: 'Save-screen area label (display only)',
       value: world.areaNameId,
       onChange: (next) => { world.areaNameId = next; updateSummaryAreaName(next); },
-      hint: 'slot+0x9A3 ($7E:11A3), 8-bit id. Shown on the save screen; independent of the field-map word and coordinates.'
+      hint: 'slot+0x9A3 ($7E:11A3), 8-bit label id. Printed by the $66 text command as the save-screen area name; does not change the field-map word, coordinates, or party location.'
     })
   );
   positionBlock.append(positionGrid);
