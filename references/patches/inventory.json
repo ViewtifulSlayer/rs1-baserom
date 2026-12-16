@@ -728,6 +728,79 @@
         "Retained as the record of a page prediction that lost to the ROM. Do not delete it if the entry timing is later re-measured; supersede it with a new entry.",
         "Recorded in RUNBOOK.md section 5.11."
       ]
+    },
+    {
+      "id": "design-inventory-sort",
+      "name": "Inventory sort and manual item moves",
+      "sourceType": "design",
+      "category": "qol",
+      "tier": 3,
+      "evidenceStatus": "design",
+      "decision": "record",
+      "summary": "Add an item-menu Sort action and manual item movement for the 62-slot party inventory. Ordering would be stored only as the existing item pairs at $7E:101D-$7E:1098, so the save format stays vanilla-compatible; a placeholder or control row must not consume a real slot or behave like a usable item in unpatched ROMs.",
+      "romEvidence": "The 62 two-byte slots at $7E:101D-$7E:1098 (item id, quantity; 0xFF marks empty) are copied whole to slot+0x081D by the final MVN at $00:8654. The menu skips empty slots when drawing but the backing array is static. The item-menu list/cursor handlers, the sort key, and a synthetic menu row versus a real dummy slot are unmapped.",
+      "releaseLabel": "QoL",
+      "refs": [
+        "projects/current/rs1-baserom/RUNBOOK.md",
+        "projects/current/rs1-baserom/db-en/ram-map.json",
+        "projects/current/rs1-baserom/db-jp/ram-map.json",
+        "library/sessions/current/20261216-01.md"
+      ],
+      "notes": [
+        "Recorded from the user's 2026-12-16 design note; not implemented.",
+        "Sorting reorders existing id/quantity pairs in WRAM; the order persists on the next normal save without a new save field.",
+        "A literal dummy item in a spare slot would cost one of 62 slots and need vanilla-safe name and behavior; prefer a synthetic menu row unless that tradeoff is chosen deliberately.",
+        "Map the item-menu list/cursor handlers and choose the sort key (name-table id vs category/name) before a patch.",
+        "Tracked in modules/qol as qol.inventory-sort."
+      ]
+    },
+    {
+      "id": "design-inventory-compaction",
+      "name": "Inventory compaction after removals",
+      "sourceType": "design",
+      "category": "qol",
+      "tier": 3,
+      "evidenceStatus": "design",
+      "decision": "record",
+      "summary": "Compact the 62 static inventory slots after an item is consumed, sold or removed so holes close and new items append at the end instead of filling the first empty slot. Vanilla clears slots in place and fills the first 0xFF pair, so compaction changes ordering and must be a separate opt-in capability.",
+      "romEvidence": "Vanilla inventory slots are static at $7E:101D-$7E:1098 and use 0xFF as the empty marker; the menu draws a compacted-looking list by skipping empty slots. Observed empty pairs read FF FF. The insert, consume, sell, chest and event-grant routines that write the first 0xFF slot still need mapping.",
+      "releaseLabel": "QoL",
+      "refs": [
+        "projects/current/rs1-baserom/RUNBOOK.md",
+        "projects/current/rs1-baserom/db-en/ram-map.json",
+        "projects/current/rs1-baserom/db-jp/ram-map.json",
+        "library/sessions/current/20261216-01.md"
+      ],
+      "notes": [
+        "Recorded from the user's 2026-12-16 design note; not implemented.",
+        "Keep compaction separate from sorting so players can choose vanilla first-empty fill or end-append behavior.",
+        "Preserve id/quantity pairs and define trailing empty pairs (observed FF FF); audit every item-removal and item-grant path before shifting.",
+        "Tracked in modules/qol as qol.inventory-compact."
+      ]
+    },
+    {
+      "id": "design-weapon-slot-sort",
+      "name": "Manual weapon-slot ordering for the battle page",
+      "sourceType": "design",
+      "category": "qol",
+      "tier": 3,
+      "evidenceStatus": "design",
+      "decision": "record",
+      "summary": "Allow the eight weapon slots in each party record to be reordered so the battle page shows the player's preferred loadout order without repeated equip/unequip cycles. Each +$53/+$54 pair is a weapon id and uses/level byte, so reordering existing pairs preserves vanilla save compatibility.",
+      "romEvidence": "The eight two-byte weapon pairs at party-record +$53..+$62 are saved at slot+0x3A..0x49 by the 33-byte tail copy at $00:86A5 and restored on load; the party-record stride is $80. The battle-page order reader and any separate equipped-index state are not yet mapped.",
+      "releaseLabel": "QoL",
+      "refs": [
+        "projects/current/rs1-baserom/RUNBOOK.md",
+        "projects/current/rs1-baserom/db-en/ram-map.json",
+        "projects/current/rs1-baserom/db-jp/ram-map.json",
+        "library/sessions/current/20261216-01.md"
+      ],
+      "notes": [
+        "Recorded from the user's 2026-12-16 design note; not implemented.",
+        "Reorder both bytes of each pair together so the weapon id and uses/level travel with the slot; confirm whether equipment references or battle selection cache slot indices.",
+        "Earlier SaGa games exposed manual weapon ordering; treat that as design motivation, not as a technical guarantee for SFC RS1.",
+        "Tracked in modules/qol as qol.weapon-sort."
+      ]
     }
   ]
 }

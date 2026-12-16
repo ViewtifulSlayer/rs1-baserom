@@ -4507,8 +4507,27 @@ Every fix needs:
 - Encounter toggle.
 - Text speed.
 - Debug warp, excluded from release presets.
+- Inventory sorting and manual item moves (`qol.inventory-sort`).
+- Optional inventory compaction after removals (`qol.inventory-compact`), separate from sorting because vanilla fills the first empty slot.
+- Manual ordering of the eight weapon slots (`qol.weapon-sort`) for the battle-page loadout.
 
 Each is a separate capability and can be selected independently. All default off in Restoration and Expansion.
+
+### 7.1.1 Inventory and weapon ordering leads (design only)
+
+The 2026-12-16 design notes recorded in `modules/qol/module.json` and
+`references/patches/inventory.json` add three Tier 3 leads: inventory sorting plus manual item
+moves, optional inventory compaction, and manual weapon-slot ordering. They are design-only
+and have no patches.
+
+The inventory array at `$7E:101D-$7E:1098` (5.20) and the eight weapon pairs at party-record
+`+$53..+$62` (5.21) are already copied verbatim by the normal save path (`$00:8654` and the
+`+$44` tail), so reordering existing pairs needs no save-format change and remains loadable by
+vanilla. The open questions are tracked in the module's `mappingDebt`: item-menu list/cursor
+handlers, a synthetic Sort row versus a real dummy slot (a dummy slot would cost one of the 62
+positions and needs vanilla-safe behavior), the sort key, every first-`0xFF` insert/removal path
+for compaction, and the battle-page order reader plus any equipped-index state. Trailing empty
+pairs read `FF FF` in the observed fixtures.
 
 ### 7.2 Fated parity targets
 
@@ -4524,6 +4543,7 @@ Fated Respinner is a reference for behavior, not a code source:
 - No QoL change alters event movement, encounter tables or reward rates.
 - Each toggle is documented in the build report.
 - Debug warp never ships in a release preset.
+- Inventory and weapon ordering preserve vanilla save layout and slot contents; sorting, compaction and weapon ordering remain opt-in and off by default.
 
 ## 8. Tier 4: SFC Restoration
 

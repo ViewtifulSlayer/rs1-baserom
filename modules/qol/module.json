@@ -3,17 +3,22 @@
   "tier": 3,
   "releaseLabel": "QoL",
   "status": "planned",
-  "summary": "Optional convenience: dash, encounter toggle, text speed, debug warp. Balance stays vanilla.",
+  "summary": "Optional convenience: dash, encounter toggle, text speed, debug warp, inventory sorting/compaction, and weapon-slot ordering. Balance stays vanilla.",
   "requires": ["fixes"],
   "recommends": [],
-  "provides": ["qol.core", "qol.dash", "qol.encounter-toggle", "qol.text-speed", "qol.debug-warp"],
+  "provides": ["qol.core", "qol.dash", "qol.encounter-toggle", "qol.text-speed", "qol.debug-warp", "qol.inventory-sort", "qol.inventory-compact", "qol.weapon-sort"],
   "conflicts": [],
   "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
   "mappingDebt": [
     "Dash needs the movement speed write and the NPC catch-up behavior documented before a patch.",
     "Encounter toggle needs the step accumulator and encounter-check entry point.",
     "Text speed needs the text delay constant, not a blanket frame skip.",
-    "Debug warp is a developer aid and must be excluded from release presets."
+    "Debug warp is a developer aid and must be excluded from release presets.",
+    "Inventory sorting and manual moves need the item-menu list/cursor handlers for the 62 two-byte slots at $7E:101D-$7E:1098 and a defined sort key (name-table id vs category/name) before a patch.",
+    "Decide whether the Sort control is a synthetic menu row or a repurposed action; a dummy item in a real slot would cost one of the 62 slots and must be safe in vanilla saves and unsellable, unusable and undroppable.",
+    "Inventory compaction must audit every insert, consume, sell, chest and event-grant path that writes the first 0xFF slot, preserve id/quantity pairs, and define trailing empty pairs (observed FF FF).",
+    "Weapon ordering needs the battle-page loadout reader and the field equip/unequip handlers for the eight record +$53..+$62 pairs; preserve each pair's uses/level byte and confirm whether any separate equipped-index state exists.",
+    "Both ordering features operate only on existing WRAM arrays and rely on the normal save paths ($7E:1000-$11FB and the per-record +$44 tail), so no new save field is expected unless sort mode or manual state must persist outside the arrays."
   ],
   "patches": [],
   "evidence": [
@@ -31,11 +36,32 @@
         "https://ff5central.com/romhacks/romancing-saga-fated-respinner-unveiled-on-super-famicom/",
         "https://romhackplaza.org/romhacks/romancing-saga-fated-super-nintendo-romhack"
       ]
+    },
+    {
+      "claim": "The 62-slot item inventory at $7E:101D-$7E:1098 and the eight weapon pairs at party-record +$53..+$62 are already copied verbatim by the normal save path, so reordering existing pairs needs no save-format change.",
+      "status": "confirmed",
+      "refs": [
+        "projects/current/rs1-baserom/RUNBOOK.md",
+        "projects/current/rs1-baserom/db-en/ram-map.json",
+        "projects/current/rs1-baserom/db-jp/ram-map.json"
+      ]
+    },
+    {
+      "claim": "Inventory slots are static: consuming or selling clears a slot in place, the next item fills the first 0xFF slot, and the menu only looks compacted because the draw skips empty slots.",
+      "status": "confirmed",
+      "refs": [
+        "projects/current/rs1-baserom/RUNBOOK.md",
+        "projects/current/rs1-baserom/db-en/ram-map.json"
+      ]
     }
   ],
   "acceptance": [
     "Each QoL toggle defaults off in the restoration and expansion presets.",
     "No QoL change alters stat growth, drop rates, gold yield or enemy stats.",
-    "Dash does not desynchronize event movement or NPC scripts."
+    "Dash does not desynchronize event movement or NPC scripts.",
+    "Inventory sorting and manual moves preserve every item id, quantity and slot count and remain loadable by a vanilla ROM; no new save field is required.",
+    "The Sort control does not consume a real inventory slot, and no dummy row can be sold, used, dropped or equipped in a vanilla-compatible save.",
+    "Compaction preserves item ids/quantities, fills trailing slots with the vanilla empty-pair encoding, and is separately toggleable from sorting.",
+    "Weapon sorting changes only the eight battle-page pairs of the selected character, preserves both bytes of each pair, and matches the battle-page display order."
   ]
 }
