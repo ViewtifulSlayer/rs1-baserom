@@ -62,6 +62,7 @@ async function mountApp() {
     window,
     document,
     catalog,
+    openData,
     cleanup() {
       const bannerClose = document.getElementById('banner-close');
       if (bannerClose) bannerClose.click();
@@ -140,6 +141,366 @@ test('item pickers search, filter by category, pin the current item, and drive d
     assert.ok(swordIds.length > 0, 'sword items exist');
     assert.ok([...inventorySelect.options].some((option) => swordIds.includes(Number(option.value))));
     assert.match(inventoryPickers[0].querySelector('.item-picker-count').textContent, new RegExp(`^${swordIds.length} match`));
+  } finally {
+    cleanup();
+  }
+});
+
+test('party tab edits character IDs and active count and marks placeholder records', async () => {
+  const { window, document, cleanup } = await mountApp();
+  try {
+    const countSelect = () => document.querySelector('select[aria-label="Active party member count"]');
+    const idSelect = () => document.querySelector('select[aria-label="Character ID"]');
+    const memberButtons = () => [...document.querySelectorAll('.member-selector .member-btn')];
+
+    assert.equal(countSelect().value, '6');
+    assert.equal(idSelect().value, '3');
+    assert.equal(memberButtons().length, 6);
+    assert.match(memberButtons()[0].textContent, /Hawk/);
+    assert.equal(memberButtons()[0].classList.contains('empty'), false);
+    assert.equal(idSelect().options.length, 60);
+    assert.match(idSelect().options[0].textContent, /Albert/);
+
+    selectOption(window, idSelect(), 0);
+    assert.equal(idSelect().value, '0');
+    assert.match(memberButtons()[0].textContent, /Albert/);
+    assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
+
+    document.getElementById('revert-btn').click();
+    await waitFor(() => idSelect().value === '3', 'character ID revert');
+    assert.match(memberButtons()[0].textContent, /Hawk/);
+    assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+
+    selectOption(window, countSelect(), 2);
+    await waitFor(() => memberButtons()[2].classList.contains('empty'), 'placeholder member markers');
+    assert.equal(document.querySelectorAll('.member-selector .member-btn.empty').length, 4);
+    assert.match(memberButtons()[2].textContent, /\(empty\)/);
+    assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
+
+    selectOption(window, countSelect(), 6);
+    assert.equal(document.querySelectorAll('.member-selector .member-btn.empty').length, 0);
+  } finally {
+    cleanup();
+  }
+});
+
+test('party member copy clones the full record, syncs the formation cell, and drives dirty/revert state', async () => {
+  const { window, document, cleanup } = await mountApp();
+  try {
+    const memberButtons = () => [...document.querySelectorAll('.member-selector .member-btn')];
+    const cellOf = (index) => Number(memberButtons()[index].querySelector('.member-cell').textContent.replace(/^cell\s+/, ''));
+    const sourceSelect = () => document.querySelector('select[aria-label="Copy member source"]');
+    const targetSelect = () => document.querySelector('select[aria-label="Copy member target"]');
+    const formationBox = () => document.querySelector('input[aria-label="Copy formation cell"]');
+    const copyButton = () => document.getElementById('copy-member-btn');
+    const hpInput = () => document.querySelector('input[aria-label="HP"]');
+
+    assert.equal(memberButtons().length, 6);
+    assert.match(memberButtons()[0].textContent, /Hawk/);
+    assert.match(memberButtons()[2].textContent, /Sif/);
+    const sourceCell = cellOf(0);
+    const targetCell = cellOf(2);
+    assert.notEqual(sourceCell, targetCell);
+
+    // Change Hawk's HP first so the copy proves deeper record fields travel too.
+    setInput(window, hpInput(), 4321);
+    assert.equal(hpInput().value, '4321');
+
+    formationBox().checked = false;
+    selectOption(window, sourceSelect(), 0);
+    selectOption(window, targetSelect(), 2);
+    copyButton().click();
+    await waitFor(() => document.querySelector('select[aria-label="Character ID"]').value === '3', 'first member copy to render target');
+    assert.match(document.getElementById('banner-text').textContent, /Copied full record #1 to #3 without changing the formation cell/);
+    assert.match(memberButtons()[2].textContent, /Hawk/);
+    assert.equal(cellOf(2), targetCell, 'formation cell stays untouched when the checkbox is off');
+    assert.equal(hpInput().value, '4321');
+    assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
+
+    document.getElementById('revert-btn').click();
+    await waitFor(() => document.getElementById('copy-member-btn') && memberButtons()[2].textContent.includes('Sif'), 'member copy revert');
+    assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+    assert.equal(cellOf(2), targetCell);
+
+    selectOption(window, sourceSelect(), 0);
+    selectOption(window, targetSelect(), 2);
+    formationBox().checked = true;
+    copyButton().click();
+    await waitFor(() => document.querySelector('select[aria-label="Character ID"]').value === '3', 'second member copy to render target');
+    assert.match(document.getElementById('banner-text').textContent, /Copied full record #1 to #3 with its formation cell/);
+    assert.equal(cellOf(2), sourceCell, 'formation cell copies when the checkbox is on');
+    assert.equal(document.getElementById('dirty-indicator').textContent !== 'No changes', true);
+  } finally {
+    cleanup();
+  }
+});
+
+test('party order reorder moves records with formation cells and respects the active party count', async () => {
+  const { window, document, cleanup } = await mountApp();
+  try {
+    const rows = () => [...document.querySelectorAll('.party-order-row')];
+    const rowName = (index) => rows()[index].querySelector('.party-order-name').textContent;
+    const rowCell = (index) => rows()[index].querySelector('.party-order-cell').textContent;
+    const names = () => rows().map((_, index) => rowName(index));
+    const cells = () => rows().map((_, index) => rowCell(index));
+    const idSelect = () => document.querySelector('select[aria-label="Character ID"]');
+    const countSelect = () => document.querySelector('select[aria-label="Active party member count"]');
+    const moveButton = (memberNumber, direction) =>
+      rows()[memberNumber - 1].querySelector(`button[aria-label="Move member ${memberNumber} ${direction}"]`);
+
+    assert.equal(rows().length, 6);
+    assert.deepEqual(names(), ['Hawk', 'Guella-Ha', 'Sif', 'Claudia', 'Aisha', 'Barbara']);
+    assert.deepEqual(cells(), ['cell 0', 'cell 1', 'cell 3', 'cell 6', 'cell 7', 'cell 5']);
+    assert.equal(moveButton(1, 'up').disabled, true);
+    assert.equal(moveButton(6, 'down').disabled, true);
+    assert.equal(moveButton(2, 'down').disabled, false);
+
+    moveButton(2, 'down').click();
+    await waitFor(() => rowName(2) === 'Guella-Ha', 'Guella-Ha move down');
+    assert.deepEqual(names(), ['Hawk', 'Sif', 'Guella-Ha', 'Claudia', 'Aisha', 'Barbara']);
+    assert.deepEqual(cells(), ['cell 0', 'cell 3', 'cell 1', 'cell 6', 'cell 7', 'cell 5']);
+    assert.match(document.getElementById('banner-text').textContent, /Moved #2 Guella-Ha to position #3 with formation cell 1/);
+    assert.equal(idSelect().value, '11');
+    assert.equal(document.querySelectorAll('.member-selector .member-btn')[2].classList.contains('active'), true);
+    assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
+    assert.equal(moveButton(3, 'down').disabled, false);
+    assert.equal(moveButton(2, 'up').disabled, false);
+
+    document.getElementById('revert-btn').click();
+    await waitFor(() => rowName(1) === 'Guella-Ha', 'party order revert');
+    assert.deepEqual(names(), ['Hawk', 'Guella-Ha', 'Sif', 'Claudia', 'Aisha', 'Barbara']);
+    assert.deepEqual(cells(), ['cell 0', 'cell 1', 'cell 3', 'cell 6', 'cell 7', 'cell 5']);
+    assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+
+    selectOption(window, countSelect(), 3);
+    await waitFor(() => rows().length === 3, 'reorder rows to follow active count');
+    assert.deepEqual(names(), ['Hawk', 'Guella-Ha', 'Sif']);
+    assert.equal(moveButton(3, 'down').disabled, true);
+    assert.equal(moveButton(1, 'up').disabled, true);
+    assert.equal(moveButton(1, 'down').disabled, false);
+
+    moveButton(3, 'up').click();
+    await waitFor(() => rowName(1) === 'Sif', 'Sif move up');
+    assert.deepEqual(names(), ['Hawk', 'Sif', 'Guella-Ha']);
+    assert.deepEqual(cells(), ['cell 0', 'cell 3', 'cell 1']);
+    assert.equal(idSelect().value, '7');
+    assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
+
+    selectOption(window, countSelect(), 6);
+    await waitFor(() => rows().length === 6, 'reorder rows restored to full count');
+    assert.deepEqual(names(), ['Hawk', 'Sif', 'Guella-Ha', 'Claudia', 'Aisha', 'Barbara']);
+    assert.deepEqual(cells(), ['cell 0', 'cell 3', 'cell 1', 'cell 6', 'cell 7', 'cell 5']);
+  } finally {
+    cleanup();
+  }
+});
+
+test('world tab edits verified vehicle, previous-map, and message-speed fields and reverts them', async () => {
+  const { window, document, cleanup } = await mountApp();
+  try {
+    document.querySelector('button.tab[data-tab="world"]').click();
+    await waitFor(() => document.querySelectorAll('.area-byte-card').length === 10, 'world fields to render');
+
+    const fields = () => ({
+      vehicle: document.querySelector('select[aria-label="Current vehicle"]'),
+      companion: document.querySelector('input[aria-label="Vehicle companion"]'),
+      record1Map: document.querySelector('input[aria-label="Vehicle record 1 field-map word raw hex"]'),
+      record1X: document.querySelector('input[aria-label="Vehicle record 1 coordinate X"]'),
+      record1Y: document.querySelector('input[aria-label="Vehicle record 1 coordinate Y"]'),
+      record3Map: document.querySelector('input[aria-label="Vehicle record 3 field-map word raw hex"]'),
+      prevMap: document.querySelector('input[aria-label="Previous field-map word raw hex"]'),
+      prevX: document.querySelector('input[aria-label="Previous X"]'),
+      prevY: document.querySelector('input[aria-label="Previous Y"]'),
+      messageSpeed: document.querySelector('input[aria-label="Message speed"]')
+    });
+
+    let f = fields();
+    assert.equal(f.vehicle.value, '0');
+    assert.deepEqual([...f.vehicle.options].map((option) => option.value), ['0', '1', '2', '3', '4']);
+    assert.equal(f.vehicle.options[3].textContent, 'Ship (03)');
+    assert.equal(f.companion.value, '0');
+    assert.equal(f.record1Map.value, '0x0000');
+    assert.equal(f.record3Map.value, '0x06E5');
+    assert.equal(f.prevMap.value, '0x0600');
+    assert.equal(f.prevX.value, '63');
+    assert.equal(f.prevY.value, '97');
+    assert.equal(f.messageSpeed.value, '0');
+
+    selectOption(window, f.vehicle, 3);
+    setInput(window, f.companion, 3);
+    setInput(window, f.record1Map, '0x0612');
+    setInput(window, f.record1X, 12);
+    setInput(window, f.record1Y, 34);
+    setInput(window, f.prevMap, '0x0762');
+    setInput(window, f.prevX, 56);
+    setInput(window, f.prevY, 78);
+    setInput(window, f.messageSpeed, 9);
+    assert.equal(f.vehicle.value, '3');
+    assert.equal(f.record1Map.value, '0x0612');
+    assert.equal(f.messageSpeed.value, '9');
+    assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
+
+    document.getElementById('revert-btn').click();
+    await waitFor(() => document.querySelector('input[aria-label="Message speed"]') && document.querySelector('input[aria-label="Message speed"]').value === '0', 'world fields revert');
+    f = fields();
+    assert.equal(f.vehicle.value, '0');
+    assert.equal(f.companion.value, '0');
+    assert.equal(f.record1Map.value, '0x0000');
+    assert.equal(f.record1X.value, '0');
+    assert.equal(f.record1Y.value, '0');
+    assert.equal(f.prevMap.value, '0x0600');
+    assert.equal(f.prevX.value, '63');
+    assert.equal(f.prevY.value, '97');
+    assert.equal(f.messageSpeed.value, '0');
+    assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+  } finally {
+    cleanup();
+  }
+});
+
+test('field-map pickers offer verified names, validate raw hex, and sync current, previous, and vehicle words', async () => {
+  const { window, document, cleanup } = await mountApp();
+  try {
+    document.querySelector('button.tab[data-tab="world"]').click();
+    await waitFor(() => document.querySelectorAll('.area-byte-card').length === 10, 'world fields to render');
+
+    const currentSelect = () => document.querySelector('select[aria-label="Field-map word (location) named field map"]');
+    const currentRaw = () => document.querySelector('input[aria-label="Field-map word (location) raw hex"]');
+    const currentStatus = () => currentSelect().closest('.field-map-picker').querySelector('.field-map-status');
+    const previousSelect = () => document.querySelector('select[aria-label="Previous field-map word named field map"]');
+    const previousRaw = () => document.querySelector('input[aria-label="Previous field-map word raw hex"]');
+    const previousStatus = () => previousSelect().closest('.field-map-picker').querySelector('.field-map-status');
+    const vehicleSelect = (number) => document.querySelector(`select[aria-label="Vehicle record ${number} field-map word named field map"]`);
+    const vehicleRaw = (number) => document.querySelector(`input[aria-label="Vehicle record ${number} field-map word raw hex"]`);
+    const saveButton = () => document.getElementById('save-btn');
+
+    assert.equal(currentRaw().value, '0x061A');
+    assert.equal(currentSelect().value, 'custom');
+    assert.match(currentStatus().textContent, /Unverified field-map word 0x061A/);
+    const optionTexts = [...currentSelect().options].map((option) => option.textContent);
+    assert.ok(optionTexts.includes('Crystal City (field state) - 0x0612'));
+    assert.ok(optionTexts.includes('Frontier (EN map-screen state) - 0x0762'));
+    assert.ok(optionTexts.includes('Frontier (JP map-screen state) - 0x080C'));
+    assert.ok(optionTexts.includes('Valhalland (EN capture) - 0x07A3'));
+    assert.ok(optionTexts.includes('Valhalland (JP capture) - 0x081D'));
+    assert.equal(optionTexts.some((text) => text.startsWith('Unset')), false, 'current map word cannot be unset');
+    assert.equal(previousSelect().options[0].textContent, 'Unset - 0x0000');
+    assert.equal(previousRaw().value, '0x0600');
+    assert.equal(previousSelect().value, 'custom');
+    assert.equal(vehicleRaw(1).value, '0x0000');
+    assert.equal(vehicleSelect(1).value, '0');
+    assert.equal(vehicleRaw(2).value, '0x0000');
+    assert.equal(vehicleRaw(3).value, '0x06E5');
+    assert.equal(vehicleSelect(3).value, 'custom');
+    assert.equal(vehicleRaw(4).value, '0x0800');
+    assert.equal(vehicleSelect(4).value, String(0x0800));
+    assert.equal(saveButton().disabled, true);
+
+    selectOption(window, currentSelect(), 0x0612);
+    assert.equal(currentRaw().value, '0x0612');
+    assert.equal(currentSelect().value, String(0x0612));
+    assert.match(currentStatus().textContent, /Verified: Crystal City \(field state\) - 0x0612/);
+    assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
+    assert.equal(saveButton().disabled, false);
+
+    setInput(window, currentRaw(), '0x04FF');
+    assert.equal(currentRaw().classList.contains('invalid'), true);
+    assert.match(currentStatus().textContent, /Enter a 16-bit hex word in 0x0500-0x08FF/);
+    assert.equal(saveButton().disabled, true);
+    assert.equal(document.getElementById('revert-btn').disabled, false);
+
+    setInput(window, currentRaw(), '0x069D');
+    assert.equal(currentRaw().classList.contains('invalid'), false);
+    assert.equal(currentSelect().value, 'custom');
+    assert.match(currentStatus().textContent, /Unverified field-map word 0x069D/);
+    assert.equal(saveButton().disabled, false);
+
+    setInput(window, currentRaw(), '0707');
+    assert.equal(currentRaw().classList.contains('invalid'), false);
+    assert.equal(currentSelect().value, 'custom');
+    assert.match(currentStatus().textContent, /Unverified field-map word 0x0707/);
+
+    selectOption(window, previousSelect(), 0);
+    assert.equal(previousRaw().value, '0x0000');
+    assert.match(previousStatus().textContent, /Unset \(0x0000\)/);
+    setInput(window, previousRaw(), '0x0762');
+    assert.equal(previousSelect().value, String(0x0762));
+    assert.match(previousStatus().textContent, /Verified: Frontier \(EN map-screen state\) - 0x0762/);
+
+    selectOption(window, vehicleSelect(1), 0x081D);
+    assert.equal(vehicleRaw(1).value, '0x081D');
+    assert.match(
+      vehicleSelect(1).options[vehicleSelect(1).selectedIndex].textContent,
+      /Valhalland \(JP capture\) - 0x081D/
+    );
+
+    setInput(window, previousRaw(), 'garbage');
+    assert.equal(previousRaw().classList.contains('invalid'), true);
+
+    document.getElementById('revert-btn').click();
+    await waitFor(() =>
+      document.querySelector('input[aria-label="Field-map word (location) raw hex"]').value === '0x061A',
+      'field map picker revert'
+    );
+    assert.equal(currentSelect().value, 'custom');
+    assert.equal(previousRaw().value, '0x0600');
+    assert.equal(previousSelect().value, 'custom');
+    assert.equal(vehicleRaw(1).value, '0x0000');
+    assert.equal(vehicleSelect(1).value, '0');
+    assert.equal(vehicleSelect(4).value, String(0x0800));
+    assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+    assert.equal(saveButton().disabled, true);
+  } finally {
+    cleanup();
+  }
+});
+
+test('raw bytes tab shows a complete read-only annotated hex dump with a dirty notice', async () => {
+  const { window, document, openData, cleanup } = await mountApp();
+  try {
+    document.querySelector('button.tab[data-tab="raw"]').click();
+    await waitFor(() => document.querySelectorAll('.raw-bytes-table tbody tr').length > 0, 'raw inspector table');
+    const table = document.querySelector('.raw-bytes-table');
+    assert.ok(table);
+    assert.equal(
+      document.querySelectorAll('#editor-body input, #editor-body select, #editor-body textarea, #editor-body button').length,
+      0,
+      'raw bytes tab must be read-only'
+    );
+    const rows = [...table.querySelectorAll('tbody tr')];
+    assert.ok(rows.length > 150);
+    const hex = rows.map((row) => row.querySelector('.raw-hex').textContent.replace(/\s+/g, '')).join('');
+    assert.equal(hex, openData.slots[0].rawHex);
+    let cursor = 0;
+    for (const row of rows) {
+      assert.equal(Number(row.dataset.offset), cursor);
+      cursor += Number(row.dataset.length);
+    }
+    assert.equal(cursor, 0xA00);
+    const rowAt = (offset) => rows.find((row) => Number(row.dataset.offset) === offset);
+
+    assert.match(rowAt(0).textContent, /Character 1 name codes/);
+    assert.match(rowAt(8).textContent, /Character 1 character ID/);
+    assert.match(rowAt(8).textContent, /Hawk/);
+    assert.match(rowAt(0x1C8).textContent, /Preserved \/ unmodeled bytes/);
+    assert.equal(Number(rowAt(0x1C8).dataset.length), 16);
+    assert.match(rowAt(0x800).textContent, /Formation cells \(six members\)/);
+    assert.match(rowAt(0x800).textContent, /0, 1, 3, 6, 7, 5/);
+    assert.match(rowAt(0x809).textContent, /Field-map word \(current location\)/);
+    assert.match(rowAt(0x809).textContent, /0x061A \[unverified\]/);
+    assert.match(rowAt(0x81D).textContent, /Inventory slots 1-8/);
+    assert.match(rowAt(0x9FC).textContent, /Checksum/);
+    assert.match(rowAt(0x9FC).textContent, /\(OK\)/);
+    assert.match(rowAt(0x9FE).textContent, /Slot marker/);
+    assert.match(rowAt(0x9FE).textContent, /CD CD \(valid CD CD marker\)/);
+    assert.equal(document.querySelector('.raw-dirty-note'), null);
+
+    document.querySelector('button.tab[data-tab="world"]').click();
+    await waitFor(() => document.querySelector('input[aria-label="Gold"]'), 'world tab to edit before raw dirty check');
+    setInput(window, document.querySelector('input[aria-label="Gold"]'), 6000);
+    document.querySelector('button.tab[data-tab="raw"]').click();
+    await waitFor(() => document.querySelector('.raw-dirty-note'), 'raw dirty notice');
+    assert.match(document.querySelector('.raw-dirty-note').textContent, /Unsaved edits exist/);
   } finally {
     cleanup();
   }

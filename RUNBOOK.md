@@ -1031,11 +1031,11 @@ Span 4 is a 33-byte tail, and the eight weapon slots at `+$53..+$62` are inside 
 2026-12-13 save/reload differential wrote `2A 09 2B 07` to `$7E:0053`, saved, and read it
 at `slot+0x3A`, which proves the tail and the 0x4C-byte packed record.
 
-Loop 1 runs 7 records from `$0000` (`LDX #$0000`, counter `#$0006`). Loop 2 runs 24 records
-from `$030A` at the same source stride, copying span 2, the `$8702` pack and the
-33-byte tail, but not the name span. Both loops call `$8702` between spans.
-`SaveSlot_Write` has a second `JSR $8702` at `$86C9` for a separate 23-block loop; it is
-not this record block. The record call is not a no-op, and it is not a fixed even-offset
+Loop 1 runs 6 records from `$0000` (`LDX #$0000`, counter `#$0006`; six iterations,
+records 0-5, destination `slot+0x000..0x1C7`). Loop 2 runs 23 records from `$030A`
+(counter `#$0017`, destination `slot+0x1C8..0x7E3`): the character-template bodies,
+copying span 2, the `$8702` pack and the 33-byte tail, but not the name span. The
+`JSR $8702` at `$86C9` is loop 2's per-record packer call, not a separate block. The record call is not a no-op, and it is not a fixed even-offset
 transpose. For each column `i = 0..4`, the packer
 forms a primary triple `a = rec[+$26+2i]`, `b = rec[+$30+2i]`, `c = rec[+$3A+2i]` and a
 secondary triple `a' = rec[+$27+2i]`, `b' = rec[+$31+2i]`, `c' = rec[+$3B+2i]`. If
@@ -1077,15 +1077,12 @@ display-confirmed, the six level rows are `confirmed` in both maps, and `element
 is closed. The spell values on those pages scaled with the current level, so that column is
 computed, not stored.
 
-Loop 1's seventh record (`$0300`) and loop 2's first (`$030A`) overlap across the whole
-packed body: loop 2 starts at the span-2 boundary and packs the same span 2, five-column
-pack and tail again. That is what the code does, not a transcription slip.
-
-The seven party records occupy 0x4C packed bytes each (`8 + 20 + 15 + 33`), which the saved
+The six party records occupy 0x4C packed bytes each (`8 + 20 + 15 + 33`), which the saved
 slot confirms: record 0's weapon block sits at `slot+0x3A..0x49` and record 1's name begins
-at `slot+0x0A4C`. A final `MVN` copies 508 bytes from
-`$1000..$11FB` to `slot+0x0800`, and the checksum plus `$CDCD` marker go to `slot+0x09FC`
-and `slot+0x09FE`.
+at `slot+0x4C`. Loop 2 writes 23 body-only records of `0x44` bytes each (`20 + 15 + 33`)
+at `slot+0x1C8..0x7E3`; `slot+0x7E4..0x7FF` is never written and reads zero (5.28).
+A final `MVN` copies 508 bytes from `$1000..$11FB` to `slot+0x0800`, and the checksum plus
+`$CDCD` marker go to `slot+0x09FC` and `slot+0x09FE`.
 
 **The record-1 stat block is inside a saved span.** `$7E:0096` is record 1 (`$80` base) at
 `+0x16`, the first of the eight stats `+0x16..+0x1D`, inside span 2 (`+0x0A..+0x1D`). With
@@ -3687,8 +3684,9 @@ those for the body to run at all. `$1375` is never written.
 
 `$C378` takes one operand, calls `$CCDE($119D)` for the slot, and branches:
 
-- operand `>= $17`: `$C412(operand - $17)` rebuilds that existing record into the slot
-- operand `< $17`: `MVN` copies `$80` bytes from `$0300 + $1C` to the slot
+- operand `>= $17`: `$C412(operand - $17)` rebuilds that character-table record into the slot
+- operand `< $17`: `$CCDE(operand)` forms `operand * $80` and `MVN` copies 128 bytes from
+  `$0300 + operand*$80` to the slot at `$119D * $80`
 
 It then walks the 9-byte ordering table at `$C3E9` (`00 03 06 01 04 07 02 05 08`) against
 `$1000,X`, stores the first entry that is not already there at `$1000 + ($119D & $0F)`, and
@@ -4403,10 +4401,11 @@ the editor keeps `world.mapId` as the raw low byte and preserves `$100A` untouch
 | `+0x8FB` | `$10FB` | 1 | Vehicle companion byte | Shares both writers with `$10FC` (`$01:8452/$01:8455`, `$01:C065/$01:C068`); read at `$01:8E63`. Equal to `$10FC` in 66/69 blocks; the three vehicle-4 captures hold `$10FB = 00`, `$10FC = 04`. |
 | `+0x8FC` | `$10FC` | 1 | Current vehicle: 00 walk, 01 horse, 02 wagon, 03 ship, 04 Lady Luck | `$01:8267`, `$01:8764`, `$01:8C9F`, `$01:BD6E`, `$01:D2F3`; observed 0, 1, 2 and 4 in the fixtures. |
 | `+0x91D..0x920` | `$111D-$1120` | 4 | Previous field-map word and coordinates | Saved from `$1009-$100C` by `$01:BB0B..$01:BB16`, restored by `$01:BB66..$01:BB8F` during a map transition. |
+| `+0x8ED` bits 4-7 | `$10ED` | 1 nibble | Script-side party/recruit count (nibble index `$A0` in the `$109D` table) | Script VM `$2A A0`/`$2B A0` (`$00:A6AA`/`$00:A6C4`) increments/decrements this nibble; 40 of 67 roster-edit commands pair with it; equals `+0x99D` in all active fixture slots: `hawk-complete.srm` 6 (`0x60`), JP and EN early saves 1 (`0x10`). |
 | `+0x922` | `$1122` | 1 | Message speed, low nibble (00 fastest, 0F slowest) | `$00:C5E6` masks it with `0F`; observed 00, 01 and 08 in the fixtures. |
 | `+0x927..0x92E` | `$1127-$112E` | 8 | Four 16-bit vehicle X/Y coordinate cache words | Written from `$100B` at `$01:8466` with the same `(vehicle-1)*2` index. Matches the coordinate half of the four `$100D..$101C` records in 68/69 blocks; the exception is the mid-transition `rs1-mapb` state. |
 | `+0x933..0x962` | `$1133-$1162` | 48 | 24 map-symbol coordinate pairs (X,Y, 2 bytes each) | Confirmed in the RAM map by `$01:D860`/`$01:D938`/`$01:94DC` reads at base `$1127 + X` with X=12..58; values vary per slot and hold FF/00 sentinels. |
-| `+0x99D` | `$119D` | 1 | Event/counter byte | Incremented by `$00:C3CF` while writing `$1000 + ($119D & 0F)`, read by the event-rank path `$02:BF37/$02:BFBC`; observed 01-06. |
+| `+0x99D` | `$119D` | 1 | Active party member count | `$46` (`$C378`) inserts at slot `$119D` and `INC $119D`; `$47` (`$C2CB`) scans `$119D` records and `DEC $119D`. Also read by the event-rank path `$02:BF37/$02:BFBC`; observed 01-06 across the 69-block audit, and the saved fixtures read 1 or 6 and match the `$10ED` high nibble above. |
 | `+0x9A1` | `$11A1` | 1 | Previous facing/speed byte | Copied from `$11A0` at `$01:BB19`, read at `$01:BB9C` and xor'd with `$10` before restoring `$11A0`. Observed saved values 04/14/84/94. |
 | `+0x8FA` | `$10FA` | 1 | Saved scenario mirror | Covered by the `$10FA` entry in the RAM map and 5.18; equals the party record scenario byte in the saves (03 Hawk, 04 Aisha, 00 Albert). |
 
@@ -4416,7 +4415,7 @@ unassigned or only statistically characterised; do not infer game semantics from
 | Slot offset | WRAM | Bytes | Observation across 69 blocks |
 |---|---|---:|---|
 | `+0x899..0x89C` | `$1099-$109C` | 4 | Constant `FF` in all 69 blocks; immediately after the 62-slot inventory but no direct code reference found. |
-| `+0x8A9..0x8F9` | `$10A9-$10F9` | 81 | Varying story/progress state, 2-56 nonzero bytes per block; no stable field semantics beyond the `$10F8` good-deed lead from external JP lists (not independently verified here). |
+| `+0x8A9..0x8F9` | `$10A9-$10F9` | 81 | Varying story/progress state, 2-56 nonzero bytes per block. `$10ED` high nibble is the verified script roster count above; the rest has no stable field semantics beyond the `$10F8` good-deed lead from external JP lists (not independently verified here). |
 | `+0x8FD..0x91C` | `$10FD-$111C` | 32 | Varying flags, opaque. |
 | `+0x921`, `+0x923..0x924` | `$1121`, `$1123-$1124` | 3 | Varying bytes between message speed and event rank; opaque. |
 | `+0x92F..0x932` | `$112F-$1132` | 4 | Constant `00` in all 69 blocks. |
@@ -4468,6 +4467,98 @@ enabled broken bit; JSON output carries `regionUnlocked` and `areaConditions` di
 and save round-trips of the new fields, CLI patch/inspect paths with warning output, and
 happy-dom UI coverage of all 16 region checkboxes, all 10 area cards (80 checkboxes), raw-input
 synchronization, presets, broken-bit warnings, dirty state, and Revert.
+
+### 5.28 Template roster, party count and add/remove research
+
+Research only; no add/remove feature was implemented. This records what the save format
+and the roster handlers already provide for adding or removing party members.
+
+**The save carries the character-template roster.** `SaveSlot_Write` (`$00:8654`) runs two
+packed loops before the global `MVN`. Loop 1 copies the six party records: 6 iterations
+from `$0000`, stride `$80`, full `0x4C` images, destination `slot+0x000..0x1C7`. Loop 2
+runs 23 iterations (`#$0017`) from `$030A` (template record `+$0A`), stride `$80`, and
+writes the packed body without the 8-byte name span: span 2 (20 bytes) + `$8702` pack (15)
++ tail (33). Destination is `slot+0x1C8 + id*0x44` for ids `0x00..0x16`
+(`slot+0x1C8..0x7E3`). `slot+0x7E4..0x7FF` is never written and reads zero. This corrects
+5.13's earlier seven-party-record / 24-overlapping-record reading, which came from
+treating the loop counters as inclusive.
+
+| Body offset | Packed-record offset | Content |
+|---|---|---|
+| `+0x00` | `+0x08` | character/template id (matches `$7E:000A + n*$80` for the party) |
+| `+0x01` | `+0x09` | sex/hand byte (`$1E:A208` record byte 0) |
+| `+0x02..+0x03` | `+0x0A..+0x0B` | zero |
+| `+0x04..+0x05` | `+0x0C..+0x0D` | current HP (`$1E:A209` word) |
+| `+0x06..+0x07` | `+0x0E..+0x0F` | max HP (`$C412` stores the same word at WRAM `+$0E` and `+$10`; it grows later) |
+| `+0x08..+0x13` | `+0x10..+0x1B` | 12 bytes from `$1E:A20B` (parents, unknown, base stat row) |
+| `+0x14..+0x22` | `+0x1C..+0x2A` | the five packed magic/spell columns |
+| `+0x23..+0x43` | `+0x2B..+0x4B` | 33-byte tail (weapon slots at `+0x3A..+0x49`) |
+
+The template bodies are current state, not just base recruitment stats. The JP early save
+has template 0 (`id 0x00`) at 50/56 HP and base stats `04 05 04 04 05 05 05 04`; the Hawk
+endgame save has the same template at 50/682 HP and `20 2a 2e 24 2f 2e 2f 29`, with growth
+across the other ids too. Ids `0x00..0x16` are the 23 records `$45`/`$C412` builds from the
+60-slot character table at `$1E:A208` (protagonists `0x00..0x07`, subcharacters
+`0x08..0x15`, blank `0x16`); ids `0x17` and above are not in the saved template array and
+use the `$C412(operand - $17)` rebuild path when inserted by `$46`.
+
+The 8-byte name span (`packed +0x00..+0x07`) is not stored in the template area. `$C412`
+builds it from `$1C:E140 + id*8`, which is the name source for a template inserted by `$46`.
+An editor adding a member from a template body therefore has to supply the name codes
+separately (the existing name data or the ROM table).
+
+**Party count.** `$7E:119D` (saved at `slot+0x99D`, modeled as `world.partyCount`) is the
+engine's active-party count. `$46` (`$C378`) copies the template into slot
+`$119D` (`$CCDE($119D)` = `$119D * $80`), stores the first unused formation cell from the
+preference order at `$C3E9` (`00 03 06 01 04 07 02 05 08`) at `$1000 + ($119D & 0F)`, then
+`INC $119D`. `$47` (`$C2CB`) scans `$000A,X` with stride `$80` over `$119D` records, shifts
+`$1000-$1005` down and clears `$1005`, writes the outgoing record back to its template
+(`$0300 + id*$80` when id `< $17`), compacts records above the hole, and `DEC $119D`. The
+`$1000-$1005` array is the formation-cell list (the editor's `world.formation`), not a
+character-order list; `$C3E9` is the free-cell preference order.
+
+**Script-side count (`$A0` nibble).** In the script VM, `$2A`/`$2B`
+(`$00:A6AA`/`$00:A6C4`) increment/decrement the 4-bit nibble at index `$A0` of the
+256-byte table based at `$109D`. `$A0` is even, so the target is the high nibble of
+`$109D + ($A0 >> 1)` = `$10ED` (saved at `slot+0x8ED` bits 4-7). Forty of the 67
+`$40 46`/`$40 47` roster-edit commands in the command pool are immediately paired with
+`$2A A0` or `$2B A0`, and the scripts treat that nibble as their party count. In every
+active fixture slot it equals `$119D`:
+
+| Fixture | `slot+0x99D` | `slot+0x8ED` high nibble |
+|---|---:|---:|
+| `hawk-complete.srm` slots 0-2 | 6 | 6 (`0x60`) |
+| `rs1-jp-save-20261208.srm` slot 0 | 1 | 1 (`0x10`) |
+| `rs1-en-saved-slot2-20261208.srm` slots 0-1 | 1 | 1 (`0x10`) |
+| `rs1-en-save-restored-20261208.srm` slots 0-1 | 1 | 1 (`0x10`) |
+
+Any add/remove edit must update both `slot+0x99D` and the `$8ED` high nibble; changing
+`world.partyCount` alone would desync the engine and script counts.
+
+**Recruitment flags.** No per-character recruitment bitfield has been found in the save.
+The only verified recruit/party bookkeeping is `$119D` and the `$A0` nibble. The remaining
+unmapped nibble table (`slot+0x8A9..0x99C`) and the opaque progress bytes likely hold
+quest/recruit gates, but no nibble or bit can be attributed to a character from the current
+data; that needs script/log analysis. A save-edited recruit should satisfy the engine's own
+roster paths (record, formation, `$119D`, `$10ED`), but story scenes, NPC removal and
+dialogue gates are untested and may need matching script flags.
+
+**What an add/remove edit would need (design, not implemented).**
+
+- Add: require `partyCount < 6`; build record `partyCount` from the template body at
+  `slot+0x1C8 + id*0x44` and prepend the 8-byte name span; set `formation[partyCount]` to
+  the first unused cell from `[0,3,6,1,4,7,2,5,8]` (or a chosen cell); increment
+  `partyCount` and the `$8ED` high nibble.
+- Remove: find the member by `characterId`; copy its `+0x08..+0x4B` body back to
+  `slot+0x1C8 + id*0x44` for ids `< 0x17`; shift later records and formation cells down;
+  leave an empty placeholder in the vacated last record (vanilla empty records are mostly
+  zero with `+0x0B = 0x80` and `+0x0C..+0x0D = 0x0001`); decrement `partyCount` and the
+  `$8ED` high nibble.
+- Model or annotate the 23 `0x44`-byte template bodies so the raw-bytes tab and the UI no
+  longer label `0x1C8..0x7E3` as an unmodeled gap.
+- Still open: live verification that a save-edited add/remove survives load, field menus,
+  battles and a re-save; the identity of per-character story/recruit flags; template ids
+  `0x17+`; and whether the WRAM template name spans are rebuilt on load by a non-JSR path.
 
 ## 6. Tier 2: Bugfix
 

@@ -6,6 +6,25 @@ export const SLOT_SIZE = 0xA00;
 export const MIN_FILE_SIZE = SLOT_COUNT * SLOT_SIZE; // 0x1E00
 export const RECORD_SIZE = 0x4C;
 export const PARTY_RECORD_COUNT = 6;
+export const CHARACTER_ID_OFFSET = 0x08;
+export const CHARACTER_TABLE_COUNT = 60;
+export const PARTY_COUNT_OFFSET = 0x99D;
+export const FIELD_MAP_WORD_MIN = 0x0500;
+export const FIELD_MAP_WORD_MAX = 0x08FF;
+export const VEHICLE_RECORDS_OFFSET = 0x80D;
+export const VEHICLE_RECORD_COUNT = 4;
+export const VEHICLE_COMPANION_OFFSET = 0x8FB;
+export const CURRENT_VEHICLE_OFFSET = 0x8FC;
+export const PREVIOUS_MAP_OFFSET = 0x91D;
+export const PREVIOUS_COORD_X_OFFSET = 0x91F;
+export const PREVIOUS_COORD_Y_OFFSET = 0x920;
+export const MESSAGE_SPEED_OFFSET = 0x922;
+export const PACKED_SEX_HAND_OFFSET = 0x09;
+export const PACKED_STATUS_OFFSET = 0x0A;
+export const PACKED_RESERVED_OFFSET = 0x10;
+export const PACKED_STATE_GATE_OFFSET = 0x12;
+export const PACKED_ARMOR_LEAD_OFFSET = 0x2B;
+export const PACKED_ARMOR_AUX_OFFSET = 0x2D;
 export const INVENTORY_OFFSET = 0x81D;
 export const INVENTORY_SLOTS = 62;
 export const GLOBAL_OFFSET = 0x800;
@@ -53,6 +72,17 @@ function requireArray(value, length, label) {
 function requireInt(value, min, max, label) {
   if (!Number.isInteger(value) || value < min || value > max) {
     fail(`${label} must be an integer between ${min} and ${max}.`);
+  }
+  return value;
+}
+
+function requireFieldMapWord(value, label, { allowUnset = true } = {}) {
+  const valid = Number.isInteger(value) && (
+    (allowUnset && value === 0) ||
+    (value >= FIELD_MAP_WORD_MIN && value <= FIELD_MAP_WORD_MAX)
+  );
+  if (!valid) {
+    fail(`${label} must be ${allowUnset ? '0 (unset) or ' : ''}a 16-bit field-map word between 0x0500 and 0x08FF.`);
   }
   return value;
 }
@@ -107,9 +137,19 @@ function parsePartyMember(slot, recordIndex) {
       mask: slot[base + MAGIC_OFFSET + MAGIC_COLUMN_STRIDE * 2 + column]
     };
   });
+  const armorAux = [];
+  for (let index = 0; index < ARMOR_OFFSETS.length; index += 1) {
+    armorAux.push(slot[base + PACKED_ARMOR_AUX_OFFSET + index * 2]);
+  }
   return {
-    name, hp, maxHp, wp: slot[base + 0x4B], maxWp: slot[base + 0x4A],
-    stats, armor, weapons, magic
+    name, characterId: slot[base + CHARACTER_ID_OFFSET],
+    sexHand: slot[base + PACKED_SEX_HAND_OFFSET],
+    statusWord: readU16(slot, base + PACKED_STATUS_OFFSET),
+    hp, maxHp, wp: slot[base + 0x4B], maxWp: slot[base + 0x4A],
+    reservedWord: readU16(slot, base + PACKED_RESERVED_OFFSET),
+    stateGate: readU16(slot, base + PACKED_STATE_GATE_OFFSET),
+    stats, armor, armorLead: slot[base + PACKED_ARMOR_LEAD_OFFSET], armorAux,
+    weapons, magic
   };
 }
 
@@ -123,26 +163,52 @@ function parseInventory(slot) {
 }
 
 function parseWorld(slot) {
+  const vehicleRecords = [];
+  for (let index = 0; index < VEHICLE_RECORD_COUNT; index += 1) {
+    const base = VEHICLE_RECORDS_OFFSET + index * 4;
+    vehicleRecords.push({
+      mapWord: readU16(slot, base),
+      coordX: slot[base + 2],
+      coordY: slot[base + 3]
+    });
+  }
   return {
     formation: Array.from(slot.subarray(FORMATION_OFFSET, FORMATION_OFFSET + FORMATION_COUNT)),
+    partyCount: slot[PARTY_COUNT_OFFSET],
     gold: readU16(slot, 0x806),
     jewels: slot[0x808],
-    mapId: slot[0x809],
+    mapWord: readU16(slot, 0x809),
     coordX: slot[0x80B],
     coordY: slot[0x80C],
+    vehicleRecords,
+    vehicleCompanion: slot[VEHICLE_COMPANION_OFFSET],
+    currentVehicle: slot[CURRENT_VEHICLE_OFFSET],
     regionUnlocked: readU16(slot, 0x89D),
     areaConditions: Array.from(slot.subarray(AREA_CONDITION_OFFSET, AREA_CONDITION_OFFSET + AREA_CONDITION_COUNT)),
+    previousMapWord: readU16(slot, PREVIOUS_MAP_OFFSET),
+    previousCoordX: slot[PREVIOUS_COORD_X_OFFSET],
+    previousCoordY: slot[PREVIOUS_COORD_Y_OFFSET],
+    messageSpeed: slot[MESSAGE_SPEED_OFFSET] & 0x0F,
     eventRank: readU16(slot, 0x925),
     facing: (slot[0x9A0] >> 4) & 0x03,
     speed: slot[0x9A0] & 0x0F
   };
 }
 
+function slotToHex(slot) {
+  const digits = '0123456789ABCDEF';
+  let out = '';
+  for (let index = 0; index < slot.length; index += 1) {
+    out += digits[slot[index] >> 4] + digits[slot[index] & 0x0F];
+  }
+  return out;
+}
+
 export function parseSlot(slot, index = 1) {
   if (!slot || slot.length !== SLOT_SIZE) fail(`Slot ${index} must be exactly ${SLOT_SIZE} bytes.`);
   const markerOk = slotMarkerOk(slot);
   const checksum = checksumInfo(slot);
-  const result = { index, active: markerOk, markerOk, checksum, model: null };
+  const result = { index, active: markerOk, markerOk, checksum, model: null, rawHex: slotToHex(slot) };
   if (!markerOk) return result;
   result.model = {
     party: Array.from({ length: PARTY_RECORD_COUNT }, (_, recordIndex) => parsePartyMember(slot, recordIndex)),
@@ -170,10 +236,18 @@ function validatePartyMember(member, recordIndex) {
   requireObject(member, label);
   requireArray(member.name, 8, `${label} name`);
   member.name.forEach((value, index) => requireInt(value, 0, 255, `${label} name code ${index + 1}`));
+  requireInt(member.characterId, 0, CHARACTER_TABLE_COUNT - 1, `${label} character ID`);
+  requireInt(member.sexHand, 0, 255, `${label} sex/hand byte`);
+  requireInt(member.statusWord, 0, 0xFFFF, `${label} status word`);
   requireInt(member.hp, 0, 0xFFFF, `${label} HP`);
   requireInt(member.maxHp, 0, 0xFFFF, `${label} max HP`);
+  requireInt(member.reservedWord, 0, 0xFFFF, `${label} reserved word`);
+  requireInt(member.stateGate, 0, 0xFFFF, `${label} state gate word`);
   requireInt(member.wp, 0, 255, `${label} WP`);
   requireInt(member.maxWp, 0, 255, `${label} max WP`);
+  requireInt(member.armorLead, 0, 255, `${label} armor lead byte`);
+  requireArray(member.armorAux, ARMOR_LABELS.length, `${label} armor auxiliary bytes`);
+  member.armorAux.forEach((value, index) => requireInt(value, 0, 255, `${label} ${ARMOR_LABELS[index]} armor auxiliary byte`));
   requireArray(member.stats, 8, `${label} stats`);
   member.stats.forEach((value, index) => requireInt(value, 0, 255, `${label} ${STAT_LABELS[index]}`));
   requireArray(member.armor, ARMOR_LABELS.length, `${label} armor`);
@@ -207,16 +281,30 @@ function validateModel(model) {
   const world = requireObject(model.world, 'World block');
   requireArray(world.formation, FORMATION_COUNT, 'Formation');
   world.formation.forEach((value, index) => requireInt(value, 0, 15, `Formation member ${index + 1} cell`));
+  requireInt(world.partyCount, 0, PARTY_RECORD_COUNT, 'Active party member count');
   requireInt(world.gold, 0, 0xFFFF, 'Gold');
   requireInt(world.jewels, 0, 255, 'Jewels');
-  requireInt(world.mapId, 0, 255, 'Map ID');
+  requireFieldMapWord(world.mapWord, 'Field-map word', { allowUnset: false });
   requireInt(world.coordX, 0, 255, 'Coordinate X');
   requireInt(world.coordY, 0, 255, 'Coordinate Y');
+  requireArray(world.vehicleRecords, VEHICLE_RECORD_COUNT, 'Vehicle records');
+  world.vehicleRecords.forEach((record, index) => {
+    requireObject(record, `Vehicle record ${index + 1}`);
+    requireFieldMapWord(record.mapWord, `Vehicle record ${index + 1} field-map word`);
+    requireInt(record.coordX, 0, 255, `Vehicle record ${index + 1} coordinate X`);
+    requireInt(record.coordY, 0, 255, `Vehicle record ${index + 1} coordinate Y`);
+  });
+  requireInt(world.vehicleCompanion, 0, 255, 'Vehicle companion byte');
+  requireInt(world.currentVehicle, 0, 4, 'Current vehicle');
   requireInt(world.regionUnlocked, 0, 0xFFFF, 'Unlocked-region word');
   requireArray(world.areaConditions, AREA_CONDITION_COUNT, 'Area conditions');
   world.areaConditions.forEach((value, index) => {
     requireInt(value, 0, 255, `Area condition byte ${index + 1}`);
   });
+  requireFieldMapWord(world.previousMapWord, 'Previous field-map word');
+  requireInt(world.previousCoordX, 0, 255, 'Previous coordinate X');
+  requireInt(world.previousCoordY, 0, 255, 'Previous coordinate Y');
+  requireInt(world.messageSpeed, 0, 15, 'Message speed');
   requireInt(world.eventRank, 0, 0xFFFF, 'Event rank');
   requireInt(world.facing, 0, 3, 'Facing');
   requireInt(world.speed, 0, 15, 'Speed');
@@ -231,10 +319,19 @@ export function encodeSlot(originalSlot, model) {
   model.party.forEach((member, recordIndex) => {
     const base = recordIndex * RECORD_SIZE;
     member.name.forEach((value, index) => { slot[base + index] = value; });
+    slot[base + CHARACTER_ID_OFFSET] = member.characterId;
+    slot[base + PACKED_SEX_HAND_OFFSET] = member.sexHand;
+    writeU16(slot, base + PACKED_STATUS_OFFSET, member.statusWord);
     writeU16(slot, base + 0x0C, member.hp);
     writeU16(slot, base + 0x0E, member.maxHp);
+    writeU16(slot, base + PACKED_RESERVED_OFFSET, member.reservedWord);
+    writeU16(slot, base + PACKED_STATE_GATE_OFFSET, member.stateGate);
     member.stats.forEach((value, index) => { slot[base + 0x14 + index] = value; });
     member.armor.forEach((value, index) => { slot[base + ARMOR_OFFSETS[index]] = value; });
+    slot[base + PACKED_ARMOR_LEAD_OFFSET] = member.armorLead;
+    member.armorAux.forEach((value, index) => {
+      slot[base + PACKED_ARMOR_AUX_OFFSET + index * 2] = value;
+    });
     member.weapons.forEach((weapon, index) => {
       const weaponBase = base + WEAPON_OFFSET + index * 2;
       slot[weaponBase] = weapon.id;
@@ -258,15 +355,28 @@ export function encodeSlot(originalSlot, model) {
 
   const world = model.world;
   world.formation.forEach((value, index) => { slot[FORMATION_OFFSET + index] = value; });
+  slot[PARTY_COUNT_OFFSET] = world.partyCount;
   writeU16(slot, 0x806, world.gold);
   slot[0x808] = world.jewels;
-  slot[0x809] = world.mapId;
+  writeU16(slot, 0x809, world.mapWord);
   slot[0x80B] = world.coordX;
   slot[0x80C] = world.coordY;
+  world.vehicleRecords.forEach((record, index) => {
+    const base = VEHICLE_RECORDS_OFFSET + index * 4;
+    writeU16(slot, base, record.mapWord);
+    slot[base + 2] = record.coordX;
+    slot[base + 3] = record.coordY;
+  });
+  slot[VEHICLE_COMPANION_OFFSET] = world.vehicleCompanion;
+  slot[CURRENT_VEHICLE_OFFSET] = world.currentVehicle;
   writeU16(slot, 0x89D, world.regionUnlocked);
   world.areaConditions.forEach((value, index) => {
     slot[AREA_CONDITION_OFFSET + index] = value;
   });
+  writeU16(slot, PREVIOUS_MAP_OFFSET, world.previousMapWord);
+  slot[PREVIOUS_COORD_X_OFFSET] = world.previousCoordX;
+  slot[PREVIOUS_COORD_Y_OFFSET] = world.previousCoordY;
+  slot[MESSAGE_SPEED_OFFSET] = (slot[MESSAGE_SPEED_OFFSET] & 0xF0) | (world.messageSpeed & 0x0F);
   writeU16(slot, 0x925, world.eventRank);
   slot[0x9A0] = (slot[0x9A0] & 0xC0) | ((world.facing & 0x03) << 4) | (world.speed & 0x0F);
 
@@ -287,6 +397,34 @@ export function replaceSlot(bytes, slotNumber, model) {
   const encoded = encodeSlot(originalSlot, model);
   output.set(encoded, start);
   return output;
+}
+
+export function copyPartyMember(model, sourceIndex, targetIndex, { copyFormation = true } = {}) {
+  requireObject(model, 'Slot model');
+  requireArray(model.party, PARTY_RECORD_COUNT, 'Party');
+  const world = requireObject(model.world, 'World block');
+  requireArray(world.formation, FORMATION_COUNT, 'Formation');
+  requireInt(sourceIndex, 0, PARTY_RECORD_COUNT - 1, 'Source member');
+  requireInt(targetIndex, 0, PARTY_RECORD_COUNT - 1, 'Target member');
+  if (sourceIndex === targetIndex) fail('Source and target members must be different.');
+  model.party[targetIndex] = JSON.parse(JSON.stringify(model.party[sourceIndex]));
+  if (copyFormation) world.formation[targetIndex] = world.formation[sourceIndex];
+  return model;
+}
+
+export function movePartyMember(model, fromIndex, toIndex) {
+  requireObject(model, 'Slot model');
+  requireArray(model.party, PARTY_RECORD_COUNT, 'Party');
+  const world = requireObject(model.world, 'World block');
+  requireArray(world.formation, FORMATION_COUNT, 'Formation');
+  requireInt(fromIndex, 0, PARTY_RECORD_COUNT - 1, 'Source position');
+  requireInt(toIndex, 0, PARTY_RECORD_COUNT - 1, 'Target position');
+  if (fromIndex === toIndex) fail('Source and target positions must be different.');
+  const [member] = model.party.splice(fromIndex, 1);
+  model.party.splice(toIndex, 0, member);
+  const [cell] = world.formation.splice(fromIndex, 1);
+  world.formation.splice(toIndex, 0, cell);
+  return model;
 }
 
 export function copySlotBytes(bytes, sourceSlot, targetSlot) {

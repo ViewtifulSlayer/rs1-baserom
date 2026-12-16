@@ -57,6 +57,7 @@ test('inspect prints readable and JSON summaries for real EN and JP saves', () =
   assert.equal(allJson.hash.length, 64);
   assert.deepEqual(allJson.slots.map((slot) => slot.active), [true, true, true]);
   assert.equal(allJson.slots[0].model.world.gold, 5294);
+  assert.equal(allJson.slots[0].rawHex.length, SLOT_SIZE * 2);
 
   const one = runCli(['inspect', HAWK_SRM, '--slot', '2', '--json']);
   assert.equal(one.status, 0, one.stderr);
@@ -69,8 +70,10 @@ test('inspect prints readable and JSON summaries for real EN and JP saves', () =
   const human = runCli(['inspect', HAWK_SRM]);
   assert.equal(human.status, 0, human.stderr);
   assert.match(human.stdout, /Slot 1: active \| checksum OK/);
-  assert.match(human.stdout, /Gold 5294 \| Jewels 1 \| Map 26/);
+  assert.match(human.stdout, /Gold 5294 \| Jewels 1 \| Field map 0x061A \[unverified\]/);
+  assert.match(human.stdout, /Active 6\/6/);
   assert.match(human.stdout, /Character 1:/);
+  assert.match(human.stdout, /Hawk \(ID 0x03\)/);
   assert.match(human.stdout, /Magic: /);
   assert.match(human.stdout, /Inventory \(7 non-empty\):/);
   assert.match(human.stdout, /Slot 3: active/);
@@ -81,6 +84,38 @@ test('inspect prints readable and JSON summaries for real EN and JP saves', () =
   assert.deepEqual(jpJson.slots.map((slot) => slot.active), [true, false, false]);
   assert.equal(jpJson.slots[1].model, null);
   assert.equal(jpJson.slots[0].model.inventory[0].id, 64);
+});
+
+test('party character IDs and active member count patch and inspect with validation', async () => {
+  await withTempSave(JP_SRM, async ({ savePath }) => {
+    const patched = runCli([
+      'patch', savePath, '--slot', '1',
+      '--set', 'world.partyCount=2',
+      '--set', 'party[0].characterId=3',
+      '--json'
+    ]);
+    assert.equal(patched.status, 0, patched.stderr);
+    const result = JSON.parse(patched.stdout);
+    assert.equal(result.changes.find((change) => change.path === 'world.partyCount').after, 2);
+    assert.equal(result.changes.find((change) => change.path === 'party[0].characterId').after, 3);
+    const parsed = parseSaveFile(await readFile(savePath));
+    assert.equal(parsed.slots[0].model.world.partyCount, 2);
+    assert.equal(parsed.slots[0].model.party[0].characterId, 3);
+    assert.equal(parsed.slots[0].checksum.ok, true);
+
+    const human = runCli(['inspect', savePath, '--slot', '1']);
+    assert.equal(human.status, 0, human.stderr);
+    assert.match(human.stdout, /Active 2\/6/);
+    assert.match(human.stdout, /Hawk \(ID 0x03\)/);
+
+    const badCount = runCli(['patch', savePath, '--slot', '1', '--set', 'world.partyCount=7']);
+    assert.notEqual(badCount.status, 0);
+    assert.match(badCount.stderr, /Active party member count must be an integer between 0 and 6/);
+
+    const badCharacter = runCli(['patch', savePath, '--slot', '1', '--set', 'party[0].characterId=60']);
+    assert.notEqual(badCharacter.status, 0);
+    assert.match(badCharacter.stderr, /character ID must be an integer between 0 and 59/);
+  });
 });
 
 test('patch applies --set edits in place with backup, checksum recalculation, and slot isolation', async () => {
@@ -304,6 +339,112 @@ test('region-unlock and area-condition paths patch and inspect with names and br
     const tooLarge = runCli(['patch', savePath, '--slot', '1', '--set', 'world.areaConditions[9]=256']);
     assert.notEqual(tooLarge.status, 0);
     assert.match(tooLarge.stderr, /Area condition byte 10 must be an integer between 0 and 255/);
+  });
+});
+
+test('member-record copy via model stdin and verified travel fields patch, validate, and inspect', async () => {
+  await withTempSave(HAWK_SRM, async ({ savePath }) => {
+    const inspected = runCli(['inspect', savePath, '--slot', '1', '--json']);
+    assert.equal(inspected.status, 0, inspected.stderr);
+    const doc = JSON.parse(inspected.stdout);
+    const source = JSON.parse(JSON.stringify(doc.slot.model.party[0]));
+    doc.slot.model.party[2] = source;
+    doc.slot.model.world.formation[2] = doc.slot.model.world.formation[0];
+
+    const copied = runCli(['patch', savePath, '--slot', '1', '--model', '-', '--json'], {
+      input: JSON.stringify(doc)
+    });
+    assert.equal(copied.status, 0, copied.stderr);
+    const copiedResult = JSON.parse(copied.stdout);
+    assert.equal(copiedResult.checksumAfter.ok, true);
+    const copiedPaths = new Set(copiedResult.changes.map((change) => change.path));
+    assert.ok(copiedPaths.has('party[2].characterId'), 'copied target record fields should be reported as changed');
+    assert.ok(copiedPaths.has('party[2].name[0]'), 'copied target name bytes should be reported as changed');
+    assert.equal(copiedPaths.has('party[0].characterId'), false, 'source record must not change');
+
+    const copiedBytes = await readFile(savePath);
+    assert.deepEqual(
+      copiedBytes.subarray(0x98, 0x98 + 0x4C),
+      copiedBytes.subarray(0, 0x4C),
+      'target packed record #3 should match source record #1 byte-for-byte'
+    );
+    assert.equal(copiedBytes[0x802], copiedBytes[0x800], 'formation cell 3 should match cell 1');
+    const afterCopy = parseSaveFile(copiedBytes).slots[0];
+    assert.deepEqual(afterCopy.model.party[2], afterCopy.model.party[0]);
+    assert.equal(afterCopy.model.world.formation[2], afterCopy.model.world.formation[0]);
+    assert.equal(afterCopy.checksum.ok, true);
+
+    const patched = runCli([
+      'patch', savePath, '--slot', '1',
+      '--set', 'world.mapWord=0x0612',
+      '--set', 'world.vehicleRecords[0].mapWord=0x0612',
+      '--set', 'world.vehicleRecords[0].coordX=12',
+      '--set', 'world.vehicleRecords[0].coordY=34',
+      '--set', 'world.vehicleCompanion=3',
+      '--set', 'world.currentVehicle=3',
+      '--set', 'world.previousMapWord=0x0762',
+      '--set', 'world.previousCoordX=56',
+      '--set', 'world.previousCoordY=78',
+      '--set', 'world.messageSpeed=9',
+      '--set', 'party[3].sexHand=0x80',
+      '--set', 'party[3].statusWord=0x1234',
+      '--set', 'party[3].reservedWord=0x5678',
+      '--set', 'party[3].stateGate=0x9ABC',
+      '--set', 'party[3].armorLead=0x22',
+      '--set', 'party[3].armorAux[0]=9',
+      '--json'
+    ]);
+    assert.equal(patched.status, 0, patched.stderr);
+    const patchResult = JSON.parse(patched.stdout);
+    assert.equal(patchResult.checksumAfter.ok, true);
+    assert.ok(patchResult.changes.some((change) =>
+      change.path === 'world.mapWord' && change.before === 0x061A && change.after === 0x0612));
+    assert.ok(patchResult.changes.some((change) =>
+      change.path === 'world.vehicleRecords[0].mapWord' && change.before === 0 && change.after === 0x0612));
+    assert.ok(patchResult.changes.some((change) =>
+      change.path === 'world.previousMapWord' && change.before === 0x0600 && change.after === 0x0762));
+
+    const parsed = parseSaveFile(await readFile(savePath)).slots[0];
+    assert.equal(parsed.checksum.ok, true);
+    assert.equal(parsed.model.world.mapWord, 0x0612);
+    assert.deepEqual(parsed.model.world.vehicleRecords[0], { mapWord: 0x0612, coordX: 12, coordY: 34 });
+    assert.equal(parsed.model.world.vehicleCompanion, 3);
+    assert.equal(parsed.model.world.currentVehicle, 3);
+    assert.equal(parsed.model.world.previousMapWord, 0x0762);
+    assert.equal(parsed.model.world.previousCoordX, 56);
+    assert.equal(parsed.model.world.previousCoordY, 78);
+    assert.equal(parsed.model.world.messageSpeed, 9);
+    assert.equal(parsed.model.party[3].sexHand, 0x80);
+    assert.equal(parsed.model.party[3].statusWord, 0x1234);
+    assert.equal(parsed.model.party[3].reservedWord, 0x5678);
+    assert.equal(parsed.model.party[3].stateGate, 0x9ABC);
+    assert.equal(parsed.model.party[3].armorLead, 0x22);
+    assert.equal(parsed.model.party[3].armorAux[0], 9);
+
+    const human = runCli(['inspect', savePath, '--slot', '1']);
+    assert.equal(human.status, 0, human.stderr);
+    assert.match(human.stdout, /Field map 0x0612 \[Crystal City \(field state\)\]/);
+    assert.match(human.stdout, /Vehicle: Ship \(0x03\) \| Companion 0x03 \| Message speed 9/);
+    assert.match(human.stdout, /Previous field map: 0x0762 \[Frontier \(EN map-screen state\)\] at \(56,78\)/);
+    assert.match(human.stdout, /Vehicle records: \[0\] 0x0612 \[Crystal City \(field state\)\]@\(12,34\);/);
+
+    const beforeFailures = await readFile(savePath);
+    const failures = [
+      ['world.mapWord=0x04FF', /Field-map word must be a 16-bit field-map word between 0x0500 and 0x08FF/],
+      ['world.mapWord=0x0900', /Field-map word must be a 16-bit field-map word between 0x0500 and 0x08FF/],
+      ['world.mapWord=0', /Field-map word must be a 16-bit field-map word between 0x0500 and 0x08FF/],
+      ['world.vehicleRecords[0].mapWord=0x04FF', /Vehicle record 1 field-map word must be 0 \(unset\) or a 16-bit field-map word between 0x0500 and 0x08FF/],
+      ['world.previousMapWord=0x0900', /Previous field-map word must be 0 \(unset\) or a 16-bit field-map word between 0x0500 and 0x08FF/],
+      ['world.messageSpeed=16', /Message speed must be an integer between 0 and 15/],
+      ['world.currentVehicle=5', /Current vehicle must be an integer between 0 and 4/],
+      ['party[3].armorAux[0]=256', /Party member 4 Head armor auxiliary byte must be an integer between 0 and 255/]
+    ];
+    for (const [assignment, pattern] of failures) {
+      const failed = runCli(['patch', savePath, '--slot', '1', '--set', assignment]);
+      assert.notEqual(failed.status, 0, `${assignment} should be rejected`);
+      assert.match(failed.stderr, pattern);
+    }
+    assert.deepEqual(await readFile(savePath), beforeFailures, 'failed patches must not modify the save');
   });
 });
 

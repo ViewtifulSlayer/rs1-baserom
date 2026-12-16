@@ -4,7 +4,7 @@ const STAT_LABELS = [
 ];
 const ARMOR_LABELS = ['Head', 'Body', 'Arms', 'Feet', 'Neck', 'Finger', 'Shield'];
 const ARMOR_OFFSETS = [0x2C, 0x2E, 0x30, 0x32, 0x34, 0x36, 0x38];
-const TABS = ['party', 'magic', 'inventory', 'world'];
+const TABS = ['party', 'magic', 'inventory', 'world', 'raw'];
 const SLOT_SIZE = 0xA00;
 
 const state = {
@@ -285,6 +285,22 @@ function populateQuickSaves(saves) {
   state.hasQuickSaves = saves.length > 0;
 }
 
+function characterList() {
+  return state.config && Array.isArray(state.config.characters) ? state.config.characters : [];
+}
+
+function characterFor(id) {
+  return characterList().find((entry) => entry.id === id) || null;
+}
+
+function characterOptionsHtml() {
+  return characterList().map((entry) => {
+    const name = entry.name || '(blank table slot)';
+    const role = entry.role ? ` (${entry.role})` : '';
+    return `<option value="${entry.id}">0x${hex2(entry.id)} - ${escapeHtml(name)}${escapeHtml(role)}</option>`;
+  }).join('');
+}
+
 function buildItemCatalog() {
   const names = (state.config && state.config.names) || [];
   const entries = [];
@@ -554,7 +570,7 @@ function renderSlots() {
       button.append(el('span', `slot-status ${checksum.ok ? 'ok' : 'warn'}`, checksum.ok ? 'Checksum OK' : 'Checksum mismatch'));
       if (slot.model) {
         const world = slot.model.world;
-        button.append(el('span', 'slot-detail', `Gold ${fmtInt(world.gold)} | Event ${world.eventRank} | Map ${world.mapId}`));
+        button.append(el('span', 'slot-detail', `Gold ${fmtInt(world.gold)} | Event ${world.eventRank} | Field map 0x${hex4(world.mapWord)}`));
       }
       button.append(el('span', 'slot-detail', checksum.ok
         ? `Stored ${'0x' + hex4(checksum.stored)} = computed ${'0x' + hex4(checksum.computed)}`
@@ -589,6 +605,7 @@ function renderEditor() {
   if (state.tab === 'party') renderParty(container, slot);
   else if (state.tab === 'magic') renderMagic(container, slot);
   else if (state.tab === 'inventory') renderInventory(container, slot);
+  else if (state.tab === 'raw') renderRaw(container, slot);
   else renderWorld(container, slot);
   dom.editorBody.append(container);
 }
@@ -737,16 +754,29 @@ function itemField({ label, value, onChange, hint, ariaLabel }) {
   return wrap;
 }
 
+function memberDisplayName(slot, index) {
+  const member = slot.model.party[index];
+  const inRoster = index < slot.model.world.partyCount;
+  if (!inRoster) return '(empty)';
+  const character = characterFor(member.characterId);
+  return (character && character.name) || decodeName(member.name) || '(blank)';
+}
+
 function buildMemberSelector(selectedIndex, onSelect, slot) {
   const wrap = el('div', 'member-selector');
+  const partyCount = slot.model.world.partyCount;
   slot.model.party.forEach((member, index) => {
+    const inRoster = index < partyCount;
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = `member-btn${index === selectedIndex ? ' active' : ''}`;
+    button.className = `member-btn${index === selectedIndex ? ' active' : ''}${inRoster ? '' : ' empty'}`;
     button.append(el('span', 'member-num', `#${index + 1}`));
-    const decoded = decodeName(member.name);
-    button.append(el('span', 'member-name', decoded || '(blank)'));
-    button.title = `Character record ${index} at slot+0x${hex4(index * 0x4C)}`;
+    button.append(el('span', 'member-name', memberDisplayName(slot, index)));
+    button.append(el('span', 'member-cell', `cell ${slot.model.world.formation[index]}`));
+    const character = characterFor(member.characterId);
+    button.title = `Character record ${index} at slot+0x${hex4(index * 0x4C)} | ` +
+      `character ID 0x${hex2(member.characterId)} ${character && character.name ? character.name : '(blank)'} | ` +
+      `formation cell ${slot.model.world.formation[index]}`;
     button.addEventListener('click', () => {
       if (state.busy || index === selectedIndex) return;
       onSelect(index);
@@ -756,18 +786,201 @@ function buildMemberSelector(selectedIndex, onSelect, slot) {
   return wrap;
 }
 
+function copyMemberRecordInModel(model, sourceIndex, targetIndex, copyFormation) {
+  model.party[targetIndex] = JSON.parse(JSON.stringify(model.party[sourceIndex]));
+  if (copyFormation) model.world.formation[targetIndex] = model.world.formation[sourceIndex];
+}
+
+function movePartyMemberInModel(model, fromIndex, toIndex) {
+  if (fromIndex === toIndex) return;
+  const [member] = model.party.splice(fromIndex, 1);
+  model.party.splice(toIndex, 0, member);
+  const [cell] = model.world.formation.splice(fromIndex, 1);
+  model.world.formation.splice(toIndex, 0, cell);
+}
+
+function buildPartyOrderBlock(slot) {
+  const world = slot.model.world;
+  const block = el('div', 'form-block party-order-block');
+  block.append(el('h4', null, 'Party order (records and formation cells move together)'));
+  const count = world.partyCount;
+  if (count < 2) {
+    block.append(el('p', 'hint-text', count === 0
+      ? 'No active party members to reorder. Raise the active member count above to enable ordering.'
+      : 'At least two active party members are needed to reorder the party.'));
+    return block;
+  }
+  const list = el('div', 'party-order-list');
+  for (let index = 0; index < count; index += 1) {
+    const member = slot.model.party[index];
+    const row = el('div', 'party-order-row');
+    row.dataset.memberIndex = String(index);
+    row.append(el('span', 'party-order-position', `#${index + 1}`));
+    row.append(el('span', 'party-order-name', memberDisplayName(slot, index)));
+    row.append(el('span', 'party-order-cell', `cell ${world.formation[index]}`));
+    const character = characterFor(member.characterId);
+    row.append(el('span', 'party-order-id', `ID 0x${hex2(member.characterId)}${character && character.name ? ` ${character.name}` : ''}`));
+
+    const actions = el('span', 'party-order-actions');
+    const makeMoveButton = (label, delta, disabled) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'mini-btn';
+      button.textContent = label;
+      button.setAttribute('aria-label', `Move member ${index + 1} ${label.toLowerCase()}`);
+      button.disabled = disabled;
+      button.addEventListener('click', () => {
+        const targetIndex = index + delta;
+        if (targetIndex < 0 || targetIndex >= world.partyCount) return;
+        const name = memberDisplayName(slot, index);
+        const cell = world.formation[index];
+        movePartyMemberInModel(slot.model, index, targetIndex);
+        state.selectedMember = targetIndex;
+        markDirty();
+        renderEditor();
+        showBanner(
+          `Moved #${index + 1} ${name} to position #${targetIndex + 1} with formation cell ${cell}. ` +
+          'This is an unsaved edit; Revert restores the previous order.',
+          'info',
+          5000
+        );
+      });
+      return button;
+    };
+    actions.append(
+      makeMoveButton('Up', -1, index === 0),
+      makeMoveButton('Down', 1, index >= count - 1)
+    );
+    row.append(actions);
+    list.append(row);
+  }
+  block.append(
+    list,
+    el('p', 'hint-text', 'Up/Down reorders active party records 0 to the active count minus one. Each packed 0x4C-byte record moves together with its formation cell at slot+0x800..0x805; placeholder records beyond the active count keep their positions.')
+  );
+  return block;
+}
+
+function buildMemberCopyBlock(slot) {
+  const block = el('div', 'form-block member-copy-block');
+  block.append(el('h4', null, 'Copy full packed member record'));
+  const grid = el('div', 'field-grid compact');
+  const optionHtml = slot.model.party.map((_, index) =>
+    `<option value="${index}">#${index + 1} ${escapeHtml(memberDisplayName(slot, index))} [cell ${slot.model.world.formation[index]}]</option>`).join('');
+
+  const sourceWrap = el('label', 'field');
+  sourceWrap.append(el('span', null, 'Copy from member'));
+  const sourceSelect = document.createElement('select');
+  sourceSelect.innerHTML = optionHtml;
+  sourceSelect.value = String(state.selectedMember);
+  sourceSelect.setAttribute('aria-label', 'Copy member source');
+  sourceWrap.append(sourceSelect);
+
+  const targetWrap = el('label', 'field');
+  targetWrap.append(el('span', null, 'To member'));
+  const targetSelect = document.createElement('select');
+  targetSelect.innerHTML = optionHtml;
+  targetSelect.value = String((state.selectedMember + 1) % slot.model.party.length);
+  targetSelect.setAttribute('aria-label', 'Copy member target');
+  targetWrap.append(targetSelect);
+
+  grid.append(sourceWrap, targetWrap);
+  const actionRow = el('div', 'copy-row');
+  const formationLabel = el('label', 'checkbox-inline');
+  const formationCheckbox = document.createElement('input');
+  formationCheckbox.type = 'checkbox';
+  formationCheckbox.checked = true;
+  formationCheckbox.setAttribute('aria-label', 'Copy formation cell');
+  formationLabel.append(formationCheckbox, el('span', null, 'Copy formation cell too'));
+
+  const copyButton = document.createElement('button');
+  copyButton.type = 'button';
+  copyButton.className = 'mini-btn';
+  copyButton.id = 'copy-member-btn';
+  copyButton.textContent = 'Copy member';
+  copyButton.addEventListener('click', () => {
+    const sourceIndex = Number(sourceSelect.value);
+    const targetIndex = Number(targetSelect.value);
+    if (!Number.isInteger(sourceIndex) || !Number.isInteger(targetIndex) || sourceIndex === targetIndex) {
+      showBanner('Choose different source and target members.', 'error');
+      return;
+    }
+    const copyFormation = formationCheckbox.checked;
+    copyMemberRecordInModel(slot.model, sourceIndex, targetIndex, copyFormation);
+    state.selectedMember = targetIndex;
+    markDirty();
+    renderEditor();
+    showBanner(
+      `Copied full record #${sourceIndex + 1} to #${targetIndex + 1}` +
+      `${copyFormation ? ' with its formation cell' : ' without changing the formation cell'}. ` +
+      'This is an unsaved edit; Revert restores the previous record.',
+      'info',
+      6000
+    );
+  });
+  actionRow.append(formationLabel, copyButton);
+  block.append(grid, actionRow, el('p', 'hint-text',
+    'Copies all 0x4C packed record bytes (name, identity, HP/WP, stats, equipment, magic, and preserved bytes) to the target member. The active member count is unchanged; use the roster count above if the target should become active.'));
+  return block;
+}
+
 function renderParty(container, slot) {
+  const world = slot.model.world;
   container.append(buildMemberSelector(state.selectedMember, (index) => {
     state.selectedMember = index;
     renderEditor();
   }, slot));
 
+  const rosterBlock = el('div', 'form-block');
+  rosterBlock.append(el('h4', null, 'Active party roster'));
+  const rosterGrid = el('div', 'field-grid compact');
+  const countOptions = Array.from({ length: 7 }, (_, count) =>
+    `<option value="${count}">${count} member${count === 1 ? '' : 's'}</option>`).join('');
+  const countWrap = el('label', 'field');
+  countWrap.append(el('span', null, 'Active member count (0-6)'));
+  const countSelect = createSelect(countOptions, world.partyCount, (value) => {
+    world.partyCount = value;
+    renderEditor();
+  }, 'Active party member count');
+  countWrap.append(countSelect, el('small', null, 'slot+0x99D ($7E:119D). Records at or beyond this count are placeholders.'));
+  rosterGrid.append(countWrap);
+  rosterBlock.append(rosterGrid, el('p', 'hint-text',
+    `The six packed records are the active party order slots. Records 0-${Math.max(0, world.partyCount - 1)} are active; records at or beyond the count are placeholders.`));
+  container.append(rosterBlock);
+  container.append(buildPartyOrderBlock(slot));
+  container.append(buildMemberCopyBlock(slot));
+
   const member = slot.model.party[state.selectedMember];
   const recordOffset = state.selectedMember * 0x4C;
+  const memberCharacter = characterFor(member.characterId);
+  const activeNote = state.selectedMember >= world.partyCount ? ' (placeholder beyond active count)' : '';
   const card = editorCard(
-    `Character ${state.selectedMember + 1}`,
+    `Character ${state.selectedMember + 1}${memberCharacter && memberCharacter.name ? ` - ${memberCharacter.name}` : ''}${activeNote}`,
     `Packed record ${state.selectedMember} at slot+0x${hex4(recordOffset)} (0x4C bytes). Uses the field mapping recovered from rmsg_v122 and RUNBOOK 5.13.`
   );
+
+  const identityBlock = el('div', 'form-block');
+  identityBlock.append(el('h4', null, 'Character identity (record +0x08)'));
+  const identityGrid = el('div', 'field-grid compact');
+  const identityWrap = el('label', 'field');
+  identityWrap.append(el('span', null, 'Character ID (0-59)'));
+  const identityInfo = el('small');
+  const updateIdentityInfo = () => {
+    const entry = characterFor(member.characterId);
+    identityInfo.textContent = entry
+      ? `${entry.hex} ${entry.name || '(blank table slot)'}${entry.role ? ` | ${entry.role}` : ''}`
+      : 'Unknown character ID';
+  };
+  const identitySelect = createSelect(characterOptionsHtml(), member.characterId, (value) => {
+    member.characterId = value;
+    renderEditor();
+  }, 'Character ID');
+  identitySelect.title = 'Character table slot at packed record +0x08 (WRAM record +0x0A)'; 
+  updateIdentityInfo();
+  identityWrap.append(identitySelect, identityInfo);
+  identityGrid.append(identityWrap);
+  identityBlock.append(identityGrid);
+  card.append(identityBlock);
 
   const nameBlock = el('div', 'form-block');
   nameBlock.append(el('h4', null, 'Name codes (record +0x00..0x07)'));
@@ -1058,6 +1271,218 @@ function configList(key) {
   return state.config && Array.isArray(state.config[key]) ? state.config[key] : [];
 }
 
+function fieldMapEntryFor(word) {
+  return configList('fieldMaps').find((entry) => entry.word === word) || null;
+}
+
+function fieldMapOptionText(entry) {
+  return `${entry.name}${entry.qualifier ? ` (${entry.qualifier})` : ''} - 0x${hex4(entry.word)}`;
+}
+
+function fieldMapStatusText(word, allowUnset) {
+  if (allowUnset && word === 0) return 'Unset (0x0000).';
+  const entry = fieldMapEntryFor(word);
+  if (entry) {
+    return `Verified: ${entry.name}${entry.qualifier ? ` (${entry.qualifier})` : ''} - 0x${hex4(word)}.` +
+      (entry.note ? ` ${entry.note}` : '');
+  }
+  return `Unverified field-map word 0x${hex4(word)}; saved as raw hex.`;
+}
+
+function createFieldMapPicker({ value, onChange, ariaLabel, allowUnset = true }) {
+  const min = Number.isInteger(state.config && state.config.fieldMapWordMin)
+    ? state.config.fieldMapWordMin : 0x0500;
+  const max = Number.isInteger(state.config && state.config.fieldMapWordMax)
+    ? state.config.fieldMapWordMax : 0x08FF;
+  const wrap = el('div', 'field-map-picker');
+  const select = document.createElement('select');
+  select.className = 'field-map-select';
+  select.setAttribute('aria-label', `${ariaLabel} named field map`);
+  const entries = configList('fieldMaps').slice().sort((a, b) => a.word - b.word);
+  const options = [];
+  if (allowUnset) options.push('<option value="0">Unset - 0x0000</option>');
+  for (const entry of entries) {
+    if (entry.word === 0) continue;
+    options.push(`<option value="${entry.word}" title="${escapeHtml(entry.note || '')}">${escapeHtml(fieldMapOptionText(entry))}</option>`);
+  }
+  options.push('<option value="custom">Unverified / raw hex</option>');
+  select.innerHTML = options.join('');
+
+  const rawInput = document.createElement('input');
+  rawInput.type = 'text';
+  rawInput.className = 'field-map-raw';
+  rawInput.autocomplete = 'off';
+  rawInput.spellcheck = false;
+  rawInput.setAttribute('aria-label', `${ariaLabel} raw hex`);
+  rawInput.placeholder = allowUnset ? '0x0000 or 0x0500-0x08FF' : '0x0500-0x08FF';
+  rawInput.title = allowUnset
+    ? '16-bit field-map word: 0x0000 (unset) or 0x0500-0x08FF'
+    : '16-bit field-map word: 0x0500-0x08FF';
+  const status = el('small', 'field-map-status');
+  wrap.append(select, rawInput, status);
+
+  const validWord = (word) => Number.isInteger(word) &&
+    ((allowUnset && word === 0) || (word >= min && word <= max));
+  const syncSelect = (word) => {
+    if (allowUnset && word === 0) {
+      select.value = '0';
+    } else if (fieldMapEntryFor(word)) {
+      select.value = String(word);
+    } else {
+      select.value = 'custom';
+    }
+  };
+  const setStatus = (text, isError = false) => {
+    status.textContent = text;
+    status.classList.toggle('is-error', isError);
+  };
+  const applyWord = (word) => {
+    rawInput.classList.remove('invalid');
+    syncSelect(word);
+    setStatus(fieldMapStatusText(word, allowUnset));
+    onChange(word);
+    markDirty();
+    updateSaveControls();
+  };
+  const parseRaw = (text) => {
+    const cleaned = text.trim();
+    if (!/^(?:0x)?[0-9a-f]{1,4}$/i.test(cleaned)) return null;
+    return Number.parseInt(cleaned.replace(/^0x/i, ''), 16);
+  };
+
+  rawInput.addEventListener('input', () => {
+    const word = parseRaw(rawInput.value);
+    const valid = word !== null && validWord(word);
+    rawInput.classList.toggle('invalid', !valid);
+    if (!valid) {
+      setStatus(
+        allowUnset
+          ? `Enter a 16-bit hex word in 0x0500-0x08FF or 0x0000 (unset). Range is 0x${hex4(min)}-0x${hex4(max)}.`
+          : `Enter a 16-bit hex word in 0x${hex4(min)}-0x${hex4(max)}.`,
+        true
+      );
+      updateSaveControls();
+      return;
+    }
+    syncSelect(word);
+    setStatus(fieldMapStatusText(word, allowUnset));
+    onChange(word);
+    markDirty();
+    updateSaveControls();
+  });
+  select.addEventListener('change', () => {
+    if (select.value === 'custom') {
+      rawInput.focus();
+      return;
+    }
+    const word = Number(select.value);
+    if (!validWord(word)) return;
+    rawInput.value = `0x${hex4(word)}`;
+    applyWord(word);
+  });
+
+  rawInput.value = `0x${hex4(value)}`;
+  syncSelect(value);
+  setStatus(fieldMapStatusText(value, allowUnset));
+  return wrap;
+}
+
+function fieldMapField({ label, value, onChange, allowUnset = true, hint }) {
+  const wrap = el('div', 'field');
+  wrap.append(el('span', null, label));
+  wrap.append(createFieldMapPicker({ value, onChange, ariaLabel: label, allowUnset }));
+  if (hint) wrap.append(el('small', null, hint));
+  return wrap;
+}
+
+function buildVehicleBlock(world) {
+  const block = el('div', 'form-block');
+  block.append(el('h4', null, 'Vehicle and travel (slot+0x80D..0x81C, 0x8FB..0x8FC)'));
+  const names = configList('vehicleNames');
+  const grid = el('div', 'field-grid');
+
+  const vehicleWrap = el('label', 'field');
+  vehicleWrap.append(el('span', null, 'Current vehicle (slot+0x8FC)'));
+  const vehicleOptions = (names.length ? names : ['Walk', 'Horse', 'Wagon', 'Ship', 'Lady Luck'])
+    .map((name, id) => `<option value="${id}">${escapeHtml(name)} (${id.toString(16).toUpperCase().padStart(2, '0')})</option>`)
+    .join('');
+  const vehicleSelect = createSelect(vehicleOptions, world.currentVehicle, (value) => {
+    world.currentVehicle = value;
+  }, 'Current vehicle');
+  vehicleSelect.title = 'slot+0x8FC ($7E:10FC): 00 walk, 01 horse, 02 wagon, 03 ship, 04 Lady Luck';
+  vehicleWrap.append(vehicleSelect, el('small', null, 'slot+0x8FC ($7E:10FC)'));
+  grid.append(vehicleWrap, numberField({
+    label: 'Vehicle companion',
+    value: world.vehicleCompanion,
+    min: 0,
+    max: 255,
+    onChange: (value) => { world.vehicleCompanion = value; },
+    hint: 'slot+0x8FB ($7E:10FB); observed equal to current vehicle in 66/69 audited blocks'
+  }));
+  block.append(grid);
+
+  const tableWrap = el('div', 'table-wrap');
+  const table = el('table', 'vehicle-table');
+  const thead = document.createElement('thead');
+  thead.innerHTML = '<tr><th>Stored vehicle record</th><th>Field-map word (0x0500-0x08FF or 0)</th><th>X</th><th>Y</th></tr>';
+  const tbody = document.createElement('tbody');
+  world.vehicleRecords.forEach((record, index) => {
+    const row = el('tr');
+    const labelCell = el('td');
+    labelCell.append(el('div', null, `Vehicle ${index + 1}`), el('div', 'slot-detail', `slot+0x${hex4(0x80D + index * 4)}`));
+    const wordCell = el('td');
+    wordCell.append(createFieldMapPicker({
+      value: record.mapWord,
+      onChange: (value) => { record.mapWord = value; },
+      ariaLabel: `Vehicle record ${index + 1} field-map word`,
+      allowUnset: true
+    }));
+    const xCell = el('td');
+    xCell.append(numberInput({
+      value: record.coordX,
+      min: 0,
+      max: 255,
+      ariaLabel: `Vehicle record ${index + 1} coordinate X`,
+      onChange: (value) => { record.coordX = value; }
+    }));
+    const yCell = el('td');
+    yCell.append(numberInput({
+      value: record.coordY,
+      min: 0,
+      max: 255,
+      ariaLabel: `Vehicle record ${index + 1} coordinate Y`,
+      onChange: (value) => { record.coordY = value; }
+    }));
+    row.append(labelCell, wordCell, xCell, yCell);
+    tbody.append(row);
+  });
+  table.append(thead, tbody);
+  tableWrap.append(table);
+  block.append(tableWrap, el('p', 'hint-text',
+    'Four 4-byte vehicle records (16-bit field-map word, X, Y). Unused records are zero; the initializer writes 0x08FE sentinels. All four are preserved and editable.'));
+  return block;
+}
+
+function buildPreviousMapBlock(world) {
+  const block = el('div', 'form-block');
+  block.append(el('h4', null, 'Previous field-map and coordinates (slot+0x91D..0x920)'));
+  const grid = el('div', 'field-grid');
+  grid.append(
+    fieldMapField({
+      label: 'Previous field-map word',
+      value: world.previousMapWord,
+      onChange: (next) => { world.previousMapWord = next; },
+      allowUnset: true,
+      hint: 'slot+0x91D..0x91E, 16-bit LE; restored during a map transition'
+    }),
+    numberField({ label: 'Previous X', value: world.previousCoordX, min: 0, max: 255, onChange: (next) => { world.previousCoordX = next; }, hint: 'slot+0x91F' }),
+    numberField({ label: 'Previous Y', value: world.previousCoordY, min: 0, max: 255, onChange: (next) => { world.previousCoordY = next; }, hint: 'slot+0x920' })
+  );
+  block.append(grid, el('p', 'hint-text',
+    'Saved from the current field-map word and coordinates at $01:BB0B..$01:BB16 and restored by $01:BB66..$01:BB8F on a map transition.'));
+  return block;
+}
+
 function buildRegionUnlockBlock(world) {
   const block = el('div', 'form-block bit-section');
   block.append(el('h4', null, 'Unlocked world maps (slot+0x89D, $7E:109D-$109E)'));
@@ -1278,6 +1703,233 @@ function buildAreaConditionBlock(world) {
   return block;
 }
 
+function rawItemName(id) {
+  if (id === 255) return 'Empty';
+  const names = (state.config && state.config.names) || [];
+  const entry = id < names.length ? names[id] : null;
+  return entry && (entry.en || entry.jp) ? (entry.en || entry.jp) : `Item ${id}`;
+}
+
+function rawMapWordText(word) {
+  if (word === 0) return '0x0000 (unset)';
+  const entry = fieldMapEntryFor(word);
+  if (!entry) return `0x${hex4(word)} [unverified]`;
+  return `0x${hex4(word)} [${entry.name}${entry.qualifier ? ` (${entry.qualifier})` : ''}]`;
+}
+
+function rawRegionSummary(word) {
+  const names = configList('regionBits')
+    .filter((entry) => (word & entry.mask) !== 0)
+    .map((entry) => entry.name);
+  return `0x${hex4(word)}${names.length ? ` [${names.join(', ')}]` : ' (none)'}`;
+}
+
+function rawVehicleName(id) {
+  const names = configList('vehicleNames');
+  return names[id] || `Unknown vehicle ${id}`;
+}
+
+function buildRawAnnotations(bytes, slot) {
+  const annotations = [];
+  const add = (offset, length, label, detail = '') => annotations.push({ offset, length, label, detail });
+  const u16 = (offset) => bytes[offset] | (bytes[offset + 1] << 8);
+
+  for (let record = 0; record < 6; record += 1) {
+    const base = record * 0x4C;
+    const prefix = `Character ${record + 1}`;
+    const nameCodes = Array.from(bytes.subarray(base, base + 8));
+    const decodedName = decodeName(nameCodes);
+    add(base, 8, `${prefix} name codes`, decodedName ? `decoded: ${decodedName}` : '(blank name bytes)');
+    const characterId = bytes[base + 0x08];
+    const character = characterFor(characterId);
+    add(base + 0x08, 1, `${prefix} character ID`, `0x${hex2(characterId)} ${character && character.name ? character.name : '(blank table slot)'}`);
+    add(base + 0x09, 1, `${prefix} sex/hand byte`, `0x${hex2(bytes[base + 0x09])}`);
+    add(base + 0x0A, 2, `${prefix} status word`, `0x${hex4(u16(base + 0x0A))}`);
+    add(base + 0x0C, 2, `${prefix} HP`, String(u16(base + 0x0C)));
+    add(base + 0x0E, 2, `${prefix} max HP`, String(u16(base + 0x0E)));
+    add(base + 0x10, 2, `${prefix} reserved word`, `0x${hex4(u16(base + 0x10))}`);
+    add(base + 0x12, 2, `${prefix} state gate word`, `0x${hex4(u16(base + 0x12))}`);
+    const stats = Array.from(bytes.subarray(base + 0x14, base + 0x1C));
+    add(base + 0x14, 8, `${prefix} stats`, stats.map((value, index) => `${STAT_LABELS[index]} ${value}`).join(', '));
+
+    const magicColumns = [];
+    for (let column = 0; column < 5; column += 1) {
+      const first = bytes[base + 0x1C + column];
+      const stored = (first & 0x80) ? 1 : 0;
+      const element = state.config && state.config.elements
+        ? state.config.elements[column * 2 + stored]
+        : null;
+      magicColumns.push(
+        `${element ? element.name : `Element ${column * 2 + stored}`} ` +
+        `${first & 0x7F}/${bytes[base + 0x21 + column]} mask 0x${hex2(bytes[base + 0x26 + column])}`
+      );
+    }
+    add(base + 0x1C, 15, `${prefix} magic columns (current/max/mask)`, magicColumns.join('; '));
+    add(base + 0x2B, 1, `${prefix} armor lead byte`, `0x${hex2(bytes[base + 0x2B])}`);
+    const armor = ARMOR_LABELS.map((label, index) => {
+      const id = bytes[base + 0x2C + index * 2];
+      const aux = bytes[base + 0x2D + index * 2];
+      return `${label} ${id} ${rawItemName(id)} (aux 0x${hex2(aux)})`;
+    }).join('; ');
+    add(base + 0x2C, 14, `${prefix} armor pairs (id, auxiliary)`, armor);
+    const weapons = [];
+    for (let weapon = 0; weapon < 8; weapon += 1) {
+      const id = bytes[base + 0x3A + weapon * 2];
+      const uses = bytes[base + 0x3A + weapon * 2 + 1];
+      weapons.push(`[${weapon + 1}] ${id} ${rawItemName(id)} uses ${uses}`);
+    }
+    add(base + 0x3A, 16, `${prefix} weapon pairs (id, uses)`, weapons.join('; '));
+    add(base + 0x4A, 1, `${prefix} max WP`, String(bytes[base + 0x4A]));
+    add(base + 0x4B, 1, `${prefix} WP`, String(bytes[base + 0x4B]));
+  }
+
+  add(
+    0x1C8,
+    0x800 - 0x1C8,
+    'Preserved / unmodeled bytes (0x01C8..0x07FF)',
+    'Gap between the six 0x4C-byte party records and the global block; not modeled by the editor and preserved on save.'
+  );
+
+  add(0x800, 6, 'Formation cells (six members)', Array.from(bytes.subarray(0x800, 0x806)).join(', '));
+  add(0x806, 2, 'Gold', String(u16(0x806)));
+  add(0x808, 1, 'Jewels', String(bytes[0x808]));
+  add(0x809, 2, 'Field-map word (current location)', rawMapWordText(u16(0x809)));
+  add(0x80B, 1, 'Coordinate X (left/right)', String(bytes[0x80B]));
+  add(0x80C, 1, 'Coordinate Y (up/down)', String(bytes[0x80C]));
+  for (let vehicle = 0; vehicle < 4; vehicle += 1) {
+    const base = 0x80D + vehicle * 4;
+    add(
+      base, 4, `Vehicle record ${vehicle + 1}`,
+      `${rawMapWordText(u16(base))} at (${bytes[base + 2]}, ${bytes[base + 3]})`
+    );
+  }
+  for (let startSlot = 0; startSlot < 62; startSlot += 8) {
+    const count = Math.min(8, 62 - startSlot);
+    const offset = 0x81D + startSlot * 2;
+    const items = [];
+    for (let slotIndex = 0; slotIndex < count; slotIndex += 1) {
+      const id = bytes[offset + slotIndex * 2];
+      const qty = bytes[offset + slotIndex * 2 + 1];
+      if (id !== 255) {
+        items.push(`slot ${startSlot + slotIndex + 1}: ${id} ${rawItemName(id)} x${qty}`);
+      }
+    }
+    add(
+      offset, count * 2,
+      `Inventory slots ${startSlot + 1}-${startSlot + count}`,
+      items.length ? items.join('; ') : '(all empty)'
+    );
+  }
+  add(0x899, 4, 'Constant FF padding ($1099-$109C)', 'Always FF in all audited blocks; preserved.');
+  add(0x89D, 2, 'Unlocked world maps', rawRegionSummary(u16(0x89D)));
+  add(
+    0x89F, 10, 'Location / area unlock bits (ten country bytes)',
+    Array.from(bytes.subarray(0x89F, 0x8A9)).map((value) => hex2(value)).join(' ')
+  );
+  add(0x8A9, 0x8F9 - 0x8A9 + 1, 'Opaque story/progress bytes ($10A9-$10F9)', 'Varying state; semantics not mapped. Preserved.');
+  add(0x8FA, 1, 'Saved scenario mirror', `0x${hex2(bytes[0x8FA])}`);
+  add(0x8FB, 1, 'Vehicle companion byte', `0x${hex2(bytes[0x8FB])}`);
+  add(0x8FC, 1, 'Current vehicle', `${rawVehicleName(bytes[0x8FC])} (0x${hex2(bytes[0x8FC])})`);
+  add(0x8FD, 0x91C - 0x8FD + 1, 'Opaque varying flags ($10FD-$111C)', 'Preserved.');
+  add(0x91D, 2, 'Previous field-map word', rawMapWordText(u16(0x91D)));
+  add(0x91F, 1, 'Previous coordinate X', String(bytes[0x91F]));
+  add(0x920, 1, 'Previous coordinate Y', String(bytes[0x920]));
+  add(0x921, 1, 'Opaque byte ($1121)', `0x${hex2(bytes[0x921])}`);
+  add(
+    0x922, 1, 'Message speed',
+    `0x${hex2(bytes[0x922])} (low nibble ${bytes[0x922] & 0x0F}; high nibble 0x${hex2(bytes[0x922] & 0xF0)} preserved)`
+  );
+  add(0x923, 2, 'Opaque bytes ($1123-$1124)', `${hex2(bytes[0x923])} ${hex2(bytes[0x924])}`);
+  add(0x925, 2, 'Event rank', String(u16(0x925)));
+  const vehicleCoords = [];
+  for (let vehicle = 0; vehicle < 4; vehicle += 1) {
+    vehicleCoords.push(`(${bytes[0x927 + vehicle * 2]},${bytes[0x928 + vehicle * 2]})`);
+  }
+  add(0x927, 8, 'Vehicle coordinate cache (4 x X,Y pairs)', vehicleCoords.join(' '));
+  add(0x92F, 4, 'Constant zero padding ($112F-$1132)', 'Always 00 in all audited blocks; preserved.');
+  add(0x933, 48, 'Map-symbol coordinates (24 x X,Y pairs)', 'Often FF/00 sentinels; preserved.');
+  add(0x963, 0x983 - 0x963 + 1, 'Opaque bit/flag state ($1163-$1183)', 'Varying small values; semantics not mapped. Preserved.');
+  add(0x984, 0x99C - 0x984 + 1, 'Constant zero padding ($1184-$119C)', 'Always 00 in all audited blocks; preserved.');
+  add(0x99D, 1, 'Active party member count', `${bytes[0x99D]} of 6`);
+  add(0x99E, 2, 'Opaque bytes ($119E-$119F)', `${hex2(bytes[0x99E])} ${hex2(bytes[0x99F])}`);
+  const facingSpeed = bytes[0x9A0];
+  add(
+    0x9A0, 1, 'Facing and speed byte',
+    `0x${hex2(facingSpeed)} (facing ${(facingSpeed >> 4) & 0x03}, speed ${facingSpeed & 0x0F}, upper bits 0x${hex2(facingSpeed & 0xC0)} preserved)`
+  );
+  add(0x9A1, 1, 'Previous facing/speed mirror', `0x${hex2(bytes[0x9A1])}`);
+  add(0x9A2, 0x9B5 - 0x9A2 + 1, 'Opaque / mode-dependent display bytes', 'Varying transition/display state; preserved.');
+  add(0x9B6, 0x9FB - 0x9B6 + 1, 'Constant zero tail ($11B6-$11FB)', 'Always 00 in all audited blocks; preserved.');
+
+  let computed = 0;
+  for (let offset = 0; offset < 0x9FC; offset += 2) {
+    computed = (computed + (bytes[offset] | (bytes[offset + 1] << 8))) & 0xFFFF;
+  }
+  const stored = u16(0x9FC);
+  add(
+    0x9FC, 2, 'Checksum (16-bit LE word sum over 0x000..0x9FB)',
+    `stored 0x${hex4(stored)}, computed 0x${hex4(computed)} (${stored === computed ? 'OK' : 'MISMATCH; fixed on save'})`
+  );
+  add(0x9FE, 2, 'Slot marker', `${hex2(bytes[0x9FE])} ${hex2(bytes[0x9FF])}${bytes[0x9FE] === 0xCD && bytes[0x9FF] === 0xCD ? ' (valid CD CD marker)' : ' (missing CD CD marker)'}`);
+  return annotations;
+}
+
+function renderRaw(container, slot) {
+  const card = editorCard(
+    `Raw bytes - slot ${slot.index} (read-only)`,
+    `Read-only annotated hex view of the selected slot. Slot base file offset 0x${hex4((slot.index - 1) * SLOT_SIZE)}. Bytes reflect the slot as last loaded/saved; unsaved edits are not reflected until Save writes them.`
+  );
+  if (state.dirty) {
+    card.append(el('p', 'raw-dirty-note', 'Unsaved edits exist in this slot. These bytes show the last loaded or saved state; save or revert to refresh this inspector.'));
+  }
+  const summary = el('div', 'raw-summary');
+  summary.append(
+    el('span', 'pill ' + (slot.checksum.ok ? 'ok' : 'warn'), slot.checksum.ok ? 'Checksum OK' : 'Checksum mismatch'),
+    el('span', null, `stored 0x${hex4(slot.checksum.stored)} / computed 0x${hex4(slot.checksum.computed)}`),
+    el('span', null, `${slot.rawHex.length / 2} bytes (0x0000..0x09FF)`)
+  );
+  card.append(summary);
+
+  const bytes = new Uint8Array(slot.rawHex.length / 2);
+  for (let index = 0; index < bytes.length; index += 1) {
+    bytes[index] = Number.parseInt(slot.rawHex.slice(index * 2, index * 2 + 2), 16);
+  }
+  const annotations = buildRawAnnotations(bytes, slot);
+  const wrap = el('div', 'raw-table-wrap');
+  const table = el('table', 'raw-bytes-table');
+  const thead = document.createElement('thead');
+  thead.innerHTML = '<tr><th>Slot offset</th><th>Len</th><th>Raw bytes (hex)</th><th>Annotation</th></tr>';
+  const tbody = document.createElement('tbody');
+  for (const annotation of annotations) {
+    for (let start = annotation.offset; start < annotation.offset + annotation.length; start += 16) {
+      const end = Math.min(annotation.offset + annotation.length, start + 16);
+      const length = end - start;
+      const row = el('tr', 'raw-byte-row');
+      row.dataset.offset = String(start);
+      row.dataset.length = String(length);
+      row.append(el('td', 'raw-offset', length === 1 ? `0x${hex4(start)}` : `0x${hex4(start)}..0x${hex4(end - 1)}`));
+      row.append(el('td', 'raw-length', String(length)));
+      const hexBytes = Array.from(bytes.subarray(start, end)).map((value) => hex2(value)).join(' ');
+      row.append(el('td', 'raw-hex', hexBytes));
+      const annotationCell = el('td', 'raw-annotation');
+      annotationCell.append(el(
+        'span',
+        'raw-annotation-label',
+        start > annotation.offset ? `${annotation.label} (continued)` : annotation.label
+      ));
+      if (annotation.detail && start === annotation.offset) {
+        annotationCell.append(el('span', 'raw-annotation-detail', annotation.detail));
+      }
+      row.append(annotationCell);
+      tbody.append(row);
+    }
+  }
+  table.append(thead, tbody);
+  wrap.append(table);
+  card.append(wrap);
+  container.append(card);
+}
+
 function renderWorld(container, slot) {
   const world = slot.model.world;
   const card = editorCard(
@@ -1307,13 +1959,21 @@ function renderWorld(container, slot) {
   positionGrid.append(
     numberField({ label: 'Gold', value: world.gold, min: 0, max: 65535, onChange: (next) => { world.gold = next; }, hint: 'slot+0x806, 16-bit LE' }),
     numberField({ label: 'Jewels', value: world.jewels, min: 0, max: 255, onChange: (next) => { world.jewels = next; }, hint: 'slot+0x808' }),
-    numberField({ label: 'Map ID', value: world.mapId, min: 0, max: 255, onChange: (next) => { world.mapId = next; }, hint: 'slot+0x809 (low byte of the $1009/$100A field-map word; kind at +0x80A preserved)' }),
+    fieldMapField({
+      label: 'Field-map word (location)',
+      value: world.mapWord,
+      allowUnset: false,
+      onChange: (next) => { world.mapWord = next; },
+      hint: 'slot+0x809..0x80A, 16-bit LE ($7E:1009-$100A). Choose a verified name or type raw hex 0x0500-0x08FF.'
+    }),
     numberField({ label: 'Coordinate X', value: world.coordX, min: 0, max: 255, onChange: (next) => { world.coordX = next; }, hint: 'slot+0x80B (left/right)' }),
     numberField({ label: 'Coordinate Y', value: world.coordY, min: 0, max: 255, onChange: (next) => { world.coordY = next; }, hint: 'slot+0x80C (up/down)' })
   );
   positionBlock.append(positionGrid);
   card.append(positionBlock);
 
+  card.append(buildVehicleBlock(world));
+  card.append(buildPreviousMapBlock(world));
   card.append(buildRegionUnlockBlock(world));
   card.append(buildAreaConditionBlock(world));
 
@@ -1322,6 +1982,7 @@ function renderWorld(container, slot) {
   const flagGrid = el('div', 'field-grid');
   flagGrid.append(
     numberField({ label: 'Event rank', value: world.eventRank, min: 0, max: 65535, onChange: (next) => { world.eventRank = next; }, hint: 'slot+0x925, 16-bit LE' }),
+    numberField({ label: 'Message speed', value: world.messageSpeed, min: 0, max: 15, onChange: (next) => { world.messageSpeed = next; }, hint: 'slot+0x922 low nibble (00 fastest, 0F slowest); upper nibble is preserved' }),
     numberField({ label: 'Facing', value: world.facing, min: 0, max: 3, onChange: (next) => { world.facing = next; }, hint: 'slot+0x9A0 bits 4-5' }),
     numberField({ label: 'Speed', value: world.speed, min: 0, max: 15, onChange: (next) => { world.speed = next; }, hint: 'slot+0x9A0 bits 0-3' })
   );

@@ -1,11 +1,83 @@
 // Shared catalog metadata for the RS1 save editor (name table, spell bits, item categories).
 
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 
 export const ELEMENT_NAMES = [
   'Fire', 'Water', 'Earth', 'Wind', 'Light',
   'Dark', 'Evil', 'Spirit', 'Sorcery', 'Mirage'
 ];
+
+export const CURRENT_VEHICLE_NAMES = ['Walk', 'Horse', 'Wagon', 'Ship', 'Lady Luck'];
+
+// Verified 16-bit field-map words ($1009/$100A, indexed by (word - $0500) * 4
+// at $19:E800) plus sentinel words observed in the audited fixtures. Only names
+// stated by RUNBOOK 5.26 are listed; all other valid words stay raw hex.
+export const FIELD_MAP_WORD_MIN = 0x0500;
+export const FIELD_MAP_WORD_MAX = 0x08FF;
+export const FIELD_MAPS = [
+  {
+    word: 0x0612,
+    name: 'Crystal City',
+    qualifier: 'field state',
+    note: 'Crystal City field states hold 0x0612 with $1681 = 0F (RUNBOOK 5.26).'
+  },
+  {
+    word: 0x0762,
+    name: 'Frontier',
+    qualifier: 'EN map-screen state',
+    note: 'EN Frontier map-screen state holds 0x0762 with $1681 = 08 (RUNBOOK 5.26).'
+  },
+  {
+    word: 0x080C,
+    name: 'Frontier',
+    qualifier: 'JP map-screen state',
+    note: 'JP Frontier map-screen state holds 0x080C with $1681 = 08 (RUNBOOK 5.26).'
+  },
+  {
+    word: 0x07A3,
+    name: 'Valhalland',
+    qualifier: 'EN capture',
+    note: 'EN Valhalland capture holds 0x07A3 with $1681 = 0C (RUNBOOK 5.26).'
+  },
+  {
+    word: 0x081D,
+    name: 'Valhalland',
+    qualifier: 'JP capture',
+    note: 'JP Valhalland capture holds 0x081D with $1681 = 0C (RUNBOOK 5.26).'
+  },
+  {
+    word: 0x0800,
+    name: 'Unused vehicle sentinel',
+    qualifier: 'observed at 127,127',
+    note: 'Hawk slot 3 stores 0x0800 at (127,127) as an unused vehicle-record sentinel.'
+  },
+  {
+    word: 0x08FE,
+    name: 'Vehicle init sentinel',
+    qualifier: 'initializer value',
+    note: 'The initializer at $01:82B6 writes 0x08FE and (0x38+i, 0x40) to all four vehicle records.'
+  }
+];
+
+export function fieldMapFor(word) {
+  return FIELD_MAPS.find((entry) => entry.word === word) ?? null;
+}
+
+export function fieldMapName(word) {
+  const entry = fieldMapFor(word);
+  if (!entry) return null;
+  return entry.qualifier ? `${entry.name} (${entry.qualifier})` : entry.name;
+}
+
+export function fieldMapSummary(word) {
+  const hex4 = (value) => value.toString(16).toUpperCase().padStart(4, '0');
+  if (word === 0) return 'unset (0x0000)';
+  const name = fieldMapName(word);
+  return name
+    ? `0x${hex4(word)} [${name}]`
+    : `0x${hex4(word)} [unverified]`;
+}
 
 // The packed record stores one element per column; the active element's mask byte
 // uses bit i for the i-th spell in ascending name-table order (verified against the
@@ -256,6 +328,41 @@ export function decodeName(codes, glyphs) {
   return parts.join('');
 }
 
+async function loadCharacters(characterSeedPath) {
+  if (!characterSeedPath) return [];
+  try {
+    const doc = JSON.parse(await readFile(characterSeedPath, 'utf8'));
+    const records = new Map();
+    for (const record of doc.records ?? []) {
+      const id = typeof record.id === 'number' ? record.id : Number(record.id);
+      if (!Number.isInteger(id) || id < 0 || id > 59) continue;
+      records.set(id, {
+        id,
+        hex: `0x${id.toString(16).toUpperCase().padStart(2, '0')}`,
+        name: record.nameEn ?? null,
+        jp: record.nameJp ?? null,
+        aliases: Array.isArray(record.aliases) ? record.aliases : [],
+        role: record.role ?? null,
+        evidenceStatus: record.evidenceStatus ?? null,
+        empty: !record.nameEn
+      });
+    }
+    const count = 60;
+    return Array.from({ length: count }, (_, id) => records.get(id) ?? {
+      id,
+      hex: `0x${id.toString(16).toUpperCase().padStart(2, '0')}`,
+      name: null,
+      jp: null,
+      aliases: [],
+      role: 'blank',
+      evidenceStatus: 'confirmed',
+      empty: true
+    });
+  } catch {
+    return [];
+  }
+}
+
 async function loadGlyphs(glyphTablePath) {
   try {
     const glyphDoc = JSON.parse(await readFile(glyphTablePath, 'utf8'));
@@ -280,7 +387,7 @@ async function loadGlyphs(glyphTablePath) {
   }
 }
 
-export async function loadCatalog({ nameTablePath, glyphTablePath }) {
+export async function loadCatalog({ nameTablePath, glyphTablePath, characterSeedPath }) {
   const raw = await readFile(nameTablePath, 'utf8');
   const doc = JSON.parse(raw);
   if (!Array.isArray(doc.slots)) throw new Error('Name table is missing its slots array.');
@@ -314,6 +421,9 @@ export async function loadCatalog({ nameTablePath, glyphTablePath }) {
   }));
 
   const glyphs = glyphTablePath ? await loadGlyphs(glyphTablePath) : null;
+  const resolvedCharacterSeed = characterSeedPath ??
+    path.resolve(path.dirname(nameTablePath), '..', 'db-common', 'characters', 'seed.json');
+  const characters = await loadCharacters(resolvedCharacterSeed);
   return {
     itemCount: 255,
     spellStart: SPELL_SLOT_BASE,
@@ -321,6 +431,11 @@ export async function loadCatalog({ nameTablePath, glyphTablePath }) {
     names,
     elements,
     itemCategories: ITEM_CATEGORIES,
+    characters,
+    vehicleNames: CURRENT_VEHICLE_NAMES,
+    fieldMaps: FIELD_MAPS,
+    fieldMapWordMin: FIELD_MAP_WORD_MIN,
+    fieldMapWordMax: FIELD_MAP_WORD_MAX,
     regionBits: REGION_UNLOCK_BITS,
     regionPresets: REGION_UNLOCK_PRESETS,
     areaConditionBytes: AREA_CONDITION_BYTES,

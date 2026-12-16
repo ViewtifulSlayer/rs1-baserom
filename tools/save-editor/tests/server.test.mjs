@@ -89,6 +89,25 @@ test('GET /api/config serves name tables, element spell lists, glyphs, and quick
       assert.ok(json.names[id].category, `item ${id} should have a category`);
     }
     assert.equal(json.itemCategories.length, 7);
+    assert.equal(json.characters.length, 60);
+    assert.equal(json.characters[0].name, 'Albert');
+    assert.equal(json.characters[3].name, 'Hawk');
+    assert.equal(json.characters[11].name, 'Guella-Ha');
+    assert.equal(json.characters[59].empty, true);
+    assert.equal(json.fieldMaps.length, 7);
+    assert.equal(json.fieldMapWordMin, 0x0500);
+    assert.equal(json.fieldMapWordMax, 0x08FF);
+    assert.deepEqual(
+      json.fieldMaps.find((entry) => entry.word === 0x0612),
+      {
+        word: 0x0612,
+        name: 'Crystal City',
+        qualifier: 'field state',
+        note: 'Crystal City field states hold 0x0612 with $1681 = 0F (RUNBOOK 5.26).'
+      }
+    );
+    assert.equal(json.fieldMaps.find((entry) => entry.word === 0x080C).name, 'Frontier');
+    assert.equal(json.fieldMaps.find((entry) => entry.word === 0x081D).name, 'Valhalland');
     assert.equal(json.regionBits.length, 16);
     assert.equal(json.regionBits[10].name, 'Ligau Isle (fake)');
     assert.equal(json.regionPresets.find((preset) => preset.id === 'safe').value, 0xFB1F);
@@ -141,6 +160,11 @@ test('POST /api/open parses both EN and JP .srm files', async () => {
     assert.equal(en.json.slots.length, 3);
     assert.deepEqual(en.json.slots.map((slot) => slot.active), [true, true, true]);
     assert.equal(en.json.slots[0].model.world.gold, 5294);
+    assert.equal(en.json.slots[0].rawHex.length, SLOT_SIZE * 2);
+    assert.equal(en.json.slots[0].rawHex.slice(0x809 * 2, 0x80B * 2), '1A06');
+    assert.equal(en.json.slots[0].model.world.partyCount, 6);
+    assert.equal(en.json.slots[0].model.world.mapWord, 0x061A);
+    assert.equal(en.json.slots[0].model.party[0].characterId, 3);
     assert.equal(en.json.slots[0].checksum.ok, true);
 
     const jp = await postJson(url, '/api/open', { path: 'artifacts/rs1-jp-save-20261208.srm' });
@@ -165,11 +189,29 @@ test('POST /api/save edits one slot in place, recalculates checksum, and writes 
     const model = clone(slot1.model);
     model.world.gold = 1234;
     model.world.jewels = 7;
+    model.world.mapWord = 0x0612;
     model.world.regionUnlocked = 0x1234;
     model.world.areaConditions[1] = 0x2A;
+    model.world.partyCount = 4;
+    model.world.currentVehicle = 3;
+    model.world.vehicleCompanion = 3;
+    model.world.vehicleRecords[0] = { mapWord: 0x0612, coordX: 12, coordY: 34 };
+    model.world.previousMapWord = 0x0762;
+    model.world.previousCoordX = 56;
+    model.world.previousCoordY = 78;
+    model.world.messageSpeed = 9;
+    model.party[0].characterId = 0;
+    model.party[0].sexHand = 0x80;
+    model.party[0].statusWord = 0x1234;
+    model.party[0].reservedWord = 0x5678;
+    model.party[0].stateGate = 0x9ABC;
+    model.party[0].armorLead = 0x22;
+    model.party[0].armorAux[0] = 9;
     model.party[0].hp = 777;
     model.party[0].stats[0] = 88;
     model.party[0].magic[0] = { stored: 1, current: 42, max: 15, mask: 0xFF };
+    model.party[2] = clone(model.party[0]);
+    model.world.formation[2] = model.world.formation[0];
     model.inventory[0] = { id: 64, qty: 9 };
 
     const saved = await postJson(url, '/api/save', {
@@ -198,9 +240,32 @@ test('POST /api/save edits one slot in place, recalculates checksum, and writes 
     const reparsed = parseSaveFile(savedBytes);
     assert.equal(reparsed.slots[0].model.world.gold, 1234);
     assert.equal(reparsed.slots[0].model.world.jewels, 7);
+    assert.equal(reparsed.slots[0].model.world.mapWord, 0x0612);
     assert.equal(reparsed.slots[0].model.world.regionUnlocked, 0x1234);
     assert.equal(reparsed.slots[0].model.world.areaConditions[1], 0x2A);
+    assert.equal(reparsed.slots[0].model.world.currentVehicle, 3);
+    assert.equal(reparsed.slots[0].model.world.vehicleCompanion, 3);
+    assert.deepEqual(reparsed.slots[0].model.world.vehicleRecords[0], { mapWord: 0x0612, coordX: 12, coordY: 34 });
+    assert.equal(reparsed.slots[0].model.world.previousMapWord, 0x0762);
+    assert.equal(reparsed.slots[0].model.world.previousCoordX, 56);
+    assert.equal(reparsed.slots[0].model.world.previousCoordY, 78);
+    assert.equal(reparsed.slots[0].model.world.messageSpeed, 9);
+    assert.equal(reparsed.slots[0].model.world.partyCount, 4);
+    assert.equal(reparsed.slots[0].model.party[0].characterId, 0);
+    assert.equal(reparsed.slots[0].model.party[0].sexHand, 0x80);
+    assert.equal(reparsed.slots[0].model.party[0].statusWord, 0x1234);
+    assert.equal(reparsed.slots[0].model.party[0].reservedWord, 0x5678);
+    assert.equal(reparsed.slots[0].model.party[0].stateGate, 0x9ABC);
+    assert.equal(reparsed.slots[0].model.party[0].armorLead, 0x22);
+    assert.equal(reparsed.slots[0].model.party[0].armorAux[0], 9);
     assert.equal(reparsed.slots[0].model.party[0].hp, 777);
+    assert.deepEqual(reparsed.slots[0].model.party[2], reparsed.slots[0].model.party[0]);
+    assert.equal(reparsed.slots[0].model.world.formation[2], reparsed.slots[0].model.world.formation[0]);
+    assert.deepEqual(
+      savedBytes.subarray(0x98, 0x98 + 0x4C),
+      savedBytes.subarray(0, 0x4C),
+      'copied member record should match its source byte-for-byte'
+    );
     assert.equal(reparsed.slots[0].model.inventory[0].id, 64);
     assert.equal(reparsed.slots[0].model.inventory[0].qty, 9);
     assert.equal(reparsed.slots[0].checksum.ok, true);

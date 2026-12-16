@@ -25,7 +25,9 @@ import {
   parseSaveFile,
   encodeSlot,
   replaceSlot,
-  copySlotBytes
+  copySlotBytes,
+  copyPartyMember,
+  movePartyMember
 } from '../save-format.mjs';
 import {
   REGION_UNLOCK_BITS,
@@ -103,8 +105,22 @@ test('parsed values match known JP and EN fixture data', () => {
   assert.equal(hawkSlot.model.world.gold, 5294);
   assert.equal(hawkSlot.model.world.eventRank, 3356);
   assert.equal(hawkSlot.model.world.jewels, 1);
-  assert.equal(hawkSlot.model.world.mapId, 26);
+  assert.equal(hawkSlot.model.world.mapWord, 0x061A);
+  assert.equal(hawkSlot.rawHex.length, SLOT_SIZE * 2);
+  assert.equal(hawkSlot.rawHex, Buffer.from(readFileSync(HAWK_SRM).subarray(0, SLOT_SIZE)).toString('hex').toUpperCase());
   assert.deepEqual(hawkSlot.model.world.formation, [0, 1, 3, 6, 7, 5]);
+  assert.equal(hawkSlot.model.world.partyCount, 6);
+  assert.deepEqual(hawkSlot.model.party.map((member) => member.characterId), [3, 11, 7, 5, 4, 6]);
+  assert.equal(hawkSlot.model.world.currentVehicle, 0);
+  assert.equal(hawkSlot.model.world.vehicleCompanion, 0);
+  assert.equal(hawkSlot.model.world.messageSpeed, 0);
+  assert.equal(hawkSlot.model.world.previousMapWord, 0x0600);
+  assert.equal(hawkSlot.model.world.previousCoordX, 63);
+  assert.equal(hawkSlot.model.world.previousCoordY, 97);
+  assert.deepEqual(hawkSlot.model.world.vehicleRecords[2], { mapWord: 0x06E5, coordX: 50, coordY: 89 });
+  assert.deepEqual(hawkSlot.model.world.vehicleRecords[3], { mapWord: 0x0800, coordX: 127, coordY: 127 });
+  assert.equal(hawkSlot.model.party[0].sexHand, 0);
+  assert.equal(hawkSlot.model.party[0].statusWord, 0);
   assert.equal(hawkSlot.model.inventory[0].id, 255);
   assert.ok(hawkSlot.model.inventory.some((item) => item.id === 21));
   assert.equal(hawkSlot.model.party[0].hp, 999);
@@ -113,6 +129,12 @@ test('parsed values match known JP and EN fixture data', () => {
   const jp = parseSaveFile(readFileSync(JP_SRM));
   assert.equal(jp.slots[0].active, true);
   assert.equal(jp.slots[0].model.world.gold, 10);
+  assert.equal(jp.slots[0].model.world.partyCount, 1);
+  assert.equal(jp.slots[0].model.party[0].characterId, 4);
+  assert.equal(jp.slots[0].model.world.currentVehicle, 1);
+  assert.equal(jp.slots[0].model.world.vehicleCompanion, 1);
+  assert.equal(jp.slots[0].model.world.messageSpeed, 8);
+  assert.equal(jp.slots[0].model.party[0].sexHand, 0x80);
   assert.equal(jp.slots[0].model.inventory[0].id, 64);
   assert.equal(jp.slots[0].model.inventory[0].qty, 3);
   assert.equal(jp.slots[1].active, false);
@@ -136,10 +158,17 @@ test('encodeSlot writes edited fields at their packed offsets and fixes checksum
 
   const member = model.party[0];
   member.name = [65, 66, 67, 68, 69, 0, 0, 0];
+  member.characterId = 5;
+  member.sexHand = 0x80;
+  member.statusWord = 0x1234;
   member.hp = 1234;
   member.maxHp = 4321;
+  member.reservedWord = 0x5678;
+  member.stateGate = 0x9ABC;
   member.stats = [11, 22, 33, 44, 55, 66, 77, 88];
   member.armor = [1, 2, 3, 4, 5, 6, 7];
+  member.armorLead = 0x22;
+  member.armorAux = [9, 8, 7, 6, 5, 4, 3];
   member.weapons[0] = { id: 4, uses: 9 };
   member.weapons[7] = { id: 42, uses: 200 };
   member.maxWp = 111;
@@ -152,13 +181,26 @@ test('encodeSlot writes edited fields at their packed offsets and fixes checksum
 
   const world = model.world;
   world.formation = [8, 7, 6, 5, 4, 3];
+  world.partyCount = 4;
   world.gold = 54321;
   world.jewels = 12;
-  world.mapId = 77;
+  world.mapWord = 0x0762;
   world.coordX = 120;
   world.coordY = 45;
+  world.vehicleRecords = [
+    { mapWord: 0x0612, coordX: 10, coordY: 20 },
+    { mapWord: 0, coordX: 0, coordY: 0 },
+    { mapWord: 0x0762, coordX: 30, coordY: 40 },
+    { mapWord: 0x08FE, coordX: 0x38, coordY: 0x40 }
+  ];
+  world.vehicleCompanion = 2;
+  world.currentVehicle = 3;
   world.regionUnlocked = 0xABCD;
   world.areaConditions = [0xFF, 0x37, 0xEF, 0x7F, 0x1F, 0xFF, 0x1F, 0x1F, 0x6F, 0xF0];
+  world.previousMapWord = 0x0762;
+  world.previousCoordX = 11;
+  world.previousCoordY = 22;
+  world.messageSpeed = 9;
   world.eventRank = 0x1234;
   world.facing = 2;
   world.speed = 9;
@@ -172,14 +214,23 @@ test('encodeSlot writes edited fields at their packed offsets and fixes checksum
 
   const base = 0;
   assert.deepEqual(Array.from(encoded.subarray(base, base + 8)), member.name);
+  assert.equal(encoded[base + 0x08], 5);
+  assert.equal(encoded[base + 0x09], 0x80);
+  assert.equal(readU16(encoded, base + 0x0A), 0x1234);
   assert.equal(readU16(encoded, base + 0x0C), 1234);
   assert.equal(readU16(encoded, base + 0x0E), 4321);
+  assert.equal(readU16(encoded, base + 0x10), 0x5678);
+  assert.equal(readU16(encoded, base + 0x12), 0x9ABC);
+  assert.equal(encoded[base + 0x2B], 0x22);
+  for (let index = 0; index < 7; index += 1) {
+    assert.equal(encoded[base + 0x2D + index * 2], member.armorAux[index]);
+  }
   for (let index = 0; index < 8; index += 1) {
     assert.equal(encoded[base + 0x14 + index], member.stats[index]);
   }
   for (let index = 0; index < ARMOR_OFFSETS.length; index += 1) {
     assert.equal(encoded[base + ARMOR_OFFSETS[index]], member.armor[index]);
-    assert.equal(encoded[base + ARMOR_OFFSETS[index] + 1], original[base + ARMOR_OFFSETS[index] + 1]);
+    assert.equal(encoded[base + ARMOR_OFFSETS[index] + 1], member.armorAux[index]);
   }
   assert.equal(encoded[base + WEAPON_OFFSET], 4);
   assert.equal(encoded[base + WEAPON_OFFSET + 1], 9);
@@ -199,20 +250,35 @@ test('encodeSlot writes edited fields at their packed offsets and fixes checksum
   assert.equal(encoded[INVENTORY_OFFSET + inventoryIndex * 2 + 1], 99);
 
   assert.deepEqual(Array.from(encoded.subarray(FORMATION_OFFSET, FORMATION_OFFSET + 6)), world.formation);
+  assert.equal(encoded[0x99D], 4);
   assert.equal(readU16(encoded, 0x806), 54321);
   assert.equal(encoded[0x808], 12);
-  assert.equal(encoded[0x809], 77);
-  assert.equal(encoded[0x80A], original[0x80A]);
+  assert.equal(encoded[0x809], 0x62);
+  assert.equal(encoded[0x80A], 0x07);
+  assert.equal(readU16(encoded, 0x809), 0x0762);
   assert.equal(encoded[0x80B], 120);
   assert.equal(encoded[0x80C], 45);
+  for (let index = 0; index < 4; index += 1) {
+    const record = world.vehicleRecords[index];
+    const recordBase = 0x80D + index * 4;
+    assert.equal(readU16(encoded, recordBase), record.mapWord);
+    assert.equal(encoded[recordBase + 2], record.coordX);
+    assert.equal(encoded[recordBase + 3], record.coordY);
+  }
+  assert.equal(encoded[0x8FB], 2);
+  assert.equal(encoded[0x8FC], 3);
   assert.equal(readU16(encoded, 0x89D), 0xABCD);
   for (let index = 0; index < AREA_CONDITION_COUNT; index += 1) {
     assert.equal(encoded[AREA_CONDITION_OFFSET + index], world.areaConditions[index]);
   }
+  assert.equal(readU16(encoded, 0x91D), 0x0762);
+  assert.equal(encoded[0x91F], 11);
+  assert.equal(encoded[0x920], 22);
+  assert.equal(encoded[0x922], (original[0x922] & 0xF0) | 9);
   assert.equal(readU16(encoded, 0x925), 0x1234);
   assert.equal(encoded[0x9A0], (original[0x9A0] & 0xC0) | (2 << 4) | 9);
 
-  for (const offset of [0x08, 0x09, 0x0A, 0x0B, 0x10, 0x11, 0x12, 0x13, 0x2B, 0x39, 0x80A]) {
+  for (const offset of [0x899, 0x921, 0x923, 0x924, 0x9A1]) {
     assert.equal(encoded[offset], original[offset], `unmodelled byte 0x${offset.toString(16)} should be preserved`);
   }
 });
@@ -247,6 +313,14 @@ test('inactive slots and invalid inputs are rejected', () => {
 
   const { slotBytes, model } = loadHawkSlot();
   const badCases = [
+    (m) => { m.party[0].characterId = 60; },
+    (m) => { m.party[0].sexHand = 256; },
+    (m) => { m.party[0].statusWord = 65536; },
+    (m) => { m.party[0].reservedWord = -1; },
+    (m) => { m.party[0].stateGate = 65536; },
+    (m) => { m.party[0].armorLead = 256; },
+    (m) => { m.party[0].armorAux.pop(); },
+    (m) => { m.party[0].armorAux[0] = 256; },
     (m) => { m.party[0].hp = 65536; },
     (m) => { m.party[0].name = [1, 2]; },
     (m) => { m.party[0].stats = [0, 0, 0, 0, 0, 0, 0, 256]; },
@@ -257,9 +331,23 @@ test('inactive slots and invalid inputs are rejected', () => {
     (m) => { m.inventory.pop(); },
     (m) => { m.inventory[0].qty = 256; },
     (m) => { m.world.formation[0] = 16; },
+    (m) => { m.world.partyCount = 7; },
+    (m) => { m.world.mapWord = 0; },
+    (m) => { m.world.mapWord = 0x04FF; },
+    (m) => { m.world.mapWord = 0x0900; },
+    (m) => { m.world.mapWord = 0x10000; },
     (m) => { m.world.gold = 65536; },
     (m) => { m.world.facing = 4; },
     (m) => { m.world.speed = 16; },
+    (m) => { m.world.vehicleRecords.pop(); },
+    (m) => { m.world.vehicleRecords[0].mapWord = 0x04FF; },
+    (m) => { m.world.vehicleRecords[0].coordX = 256; },
+    (m) => { m.world.vehicleCompanion = 256; },
+    (m) => { m.world.currentVehicle = 5; },
+    (m) => { m.world.previousMapWord = 0x0900; },
+    (m) => { m.world.previousCoordX = 256; },
+    (m) => { m.world.previousCoordY = 256; },
+    (m) => { m.world.messageSpeed = 16; },
     (m) => { m.world.areaConditions.pop(); },
     (m) => { m.world.areaConditions[9] = 256; }
   ];
@@ -337,6 +425,57 @@ test('copySlotBytes copies complete slots, repairs checksums, and rejects invali
   assert.throws(() => copySlotBytes(bytes, 0, 2), /between 1 and 3/);
   assert.throws(() => copySlotBytes(bytes, 1, 4), /between 1 and 3/);
   assert.throws(() => copySlotBytes(new Uint8Array(10), 1, 2), /at least/);
+});
+
+test('copyPartyMember copies the complete 0x4C packed record and keeps the formation cell in sync', () => {
+  const { slotBytes: original, model } = loadHawkSlot();
+  copyPartyMember(model, 0, 1, { copyFormation: true });
+  assert.deepEqual(model.party[1], model.party[0]);
+  assert.equal(model.world.formation[1], model.world.formation[0]);
+
+  const encoded = encodeSlot(original, model);
+  assert.deepEqual(
+    Array.from(encoded.subarray(0x4C, 0x98)),
+    Array.from(encoded.subarray(0x00, 0x4C)),
+    'target packed record should equal the source record byte-for-byte'
+  );
+
+  const withoutFormation = clone(model);
+  const originalFormation = [...withoutFormation.world.formation];
+  copyPartyMember(withoutFormation, 0, 2, { copyFormation: false });
+  assert.deepEqual(withoutFormation.party[2], withoutFormation.party[0]);
+  assert.equal(withoutFormation.world.formation[2], originalFormation[2]);
+
+  assert.throws(() => copyPartyMember(clone(model), 0, 0), /must be different/);
+  assert.throws(() => copyPartyMember(clone(model), 0, 6), /between 0 and 5/);
+  assert.throws(() => copyPartyMember(clone(model), -1, 2), /between 0 and 5/);
+});
+
+test('movePartyMember reorders packed records together with their formation cells', () => {
+  const { slotBytes: original, model } = loadHawkSlot();
+  const originalIds = model.party.map((member) => member.characterId);
+  const originalFormation = [...model.world.formation];
+  assert.deepEqual(originalIds, [3, 11, 7, 5, 4, 6]);
+  assert.deepEqual(originalFormation, [0, 1, 3, 6, 7, 5]);
+
+  movePartyMember(model, 1, 4);
+  assert.deepEqual(model.party.map((member) => member.characterId), [3, 7, 5, 4, 11, 6]);
+  assert.deepEqual(model.world.formation, [0, 3, 6, 7, 1, 5]);
+
+  const encoded = encodeSlot(original, model);
+  const reparsed = parseSlot(encoded, 1);
+  assert.equal(reparsed.checksum.ok, true);
+  assert.deepEqual(reparsed.model.party, model.party);
+  assert.deepEqual(reparsed.model.world.formation, model.world.formation);
+
+  movePartyMember(model, 4, 1);
+  assert.deepEqual(model.party.map((member) => member.characterId), originalIds);
+  assert.deepEqual(model.party.map((member) => member.name), loadHawkSlot().model.party.map((member) => member.name));
+  assert.deepEqual(model.world.formation, originalFormation);
+
+  assert.throws(() => movePartyMember(clone(model), 0, 0), /must be different/);
+  assert.throws(() => movePartyMember(clone(model), 0, 6), /between 0 and 5/);
+  assert.throws(() => movePartyMember(clone(model), -1, 2), /between 0 and 5/);
 });
 
 test('map and location bit metadata matches RUNBOOK 5.23 masks, presets, and broken-bit warnings', () => {

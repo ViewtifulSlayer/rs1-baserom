@@ -4,8 +4,9 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  loadCatalog, decodeName, ELEMENT_NAMES,
-  AREA_CONDITION_BYTES, areaBitNamesFor, regionNamesFor, areaWarningsFor
+  loadCatalog, decodeName, ELEMENT_NAMES, CURRENT_VEHICLE_NAMES,
+  AREA_CONDITION_BYTES, areaBitNamesFor, regionNamesFor, areaWarningsFor,
+  fieldMapName, fieldMapSummary
 } from './catalog.mjs';
 import {
   HttpError, copySlotFile, openSaveFile, readSaveFile, resolveInputPath, saveSlotFile, sha256
@@ -39,6 +40,7 @@ Commands:
                                     --set world.gold=9999
                                     --set world.regionUnlocked=0xFB1F
                                     --set world.areaConditions[0]=0xFF
+                                    --set world.mapWord=0x0612
                                     --set party[0].hp=500
                                     --set party[0].magic[0].mask=0x07
                                     --set party[0].weapons[2].id=4
@@ -226,6 +228,12 @@ function characterName(codes, catalog) {
   return decodeName(codes, catalog.glyphs) || '(blank)';
 }
 
+function characterTableName(id, catalog) {
+  const entry = catalog && Array.isArray(catalog.characters) ? catalog.characters[id] : null;
+  if (entry && entry.name) return `${entry.name} (ID 0x${hex2(id)})`;
+  return `ID 0x${hex2(id)}`;
+}
+
 function formatSlot(slot, catalog) {
   if (!slot.active || !slot.model) {
     return `Slot ${slot.index}: empty (missing CD CD marker at +0x9FE)`;
@@ -238,9 +246,25 @@ function formatSlot(slot, catalog) {
     `(stored 0x${hex4(checksum.stored)}, computed 0x${hex4(checksum.computed)})`
   );
   lines.push(
-    `  Gold ${world.gold} | Jewels ${world.jewels} | Map ${world.mapId} | ` +
-    `Coords ${world.coordX},${world.coordY} | Event ${world.eventRank}`
+    `  Gold ${world.gold} | Jewels ${world.jewels} | Field map ${fieldMapSummary(world.mapWord)} | ` +
+    `Coords ${world.coordX},${world.coordY} | Event ${world.eventRank} | Active ${world.partyCount}/6`
   );
+  const vehicleName = CURRENT_VEHICLE_NAMES[world.currentVehicle] ?? `unknown (${world.currentVehicle})`;
+  lines.push(
+    `  Vehicle: ${vehicleName} (0x${hex2(world.currentVehicle)}) | Companion 0x${hex2(world.vehicleCompanion)} | ` +
+    `Message speed ${world.messageSpeed}`
+  );
+  lines.push(
+    `  Previous field map: ${fieldMapSummary(world.previousMapWord)} at ` +
+    `(${world.previousCoordX},${world.previousCoordY})`
+  );
+  const vehicleRecords = world.vehicleRecords
+    .map((record, index) => {
+      const name = fieldMapName(record.mapWord);
+      return `[${index}] 0x${hex4(record.mapWord)}${name ? ` [${name}]` : ''}@(${record.coordX},${record.coordY})`;
+    })
+    .join('; ');
+  lines.push(`  Vehicle records: ${vehicleRecords}`);
   const regionNames = regionNamesFor(world.regionUnlocked);
   lines.push(
     `  Region unlocks: 0x${hex4(world.regionUnlocked)} ` +
@@ -264,6 +288,7 @@ function formatSlot(slot, catalog) {
     });
     lines.push(
       `  Character ${index + 1}: ${characterName(member.name, catalog)} | ` +
+      `${characterTableName(member.characterId, catalog)} | ` +
       `HP ${member.hp}/${member.maxHp} | WP ${member.wp}/${member.maxWp}`
     );
     lines.push(`    Magic: ${magic.join('; ')}`);

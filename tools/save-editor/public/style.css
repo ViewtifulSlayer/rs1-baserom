@@ -491,6 +491,139 @@ button:disabled {
   font-size: 0.85rem;
 }
 
+.party-order-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.party-order-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.32rem 0.55rem;
+  border: 1px solid #e1e7f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 0.85rem;
+}
+
+.party-order-position {
+  font-weight: 700;
+  min-width: 1.6rem;
+}
+
+.party-order-name {
+  min-width: 9rem;
+  font-weight: 600;
+}
+
+.party-order-cell,
+.party-order-id {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+
+.party-order-actions {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.field-map-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 205px;
+}
+
+.field-map-select,
+.field-map-raw {
+  width: 100%;
+}
+
+.field-map-raw {
+  font-family: var(--mono);
+}
+
+.field-map-status {
+  display: block;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.3;
+}
+
+.field-map-status.is-error {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.raw-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-family: var(--mono);
+}
+
+.raw-dirty-note {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #ecd48a;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 0.82rem;
+}
+
+.raw-table-wrap {
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid #e1e7f0;
+  border-radius: 8px;
+}
+
+.raw-bytes-table {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.raw-bytes-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f1f5f9;
+}
+
+.raw-offset,
+.raw-length,
+.raw-hex {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.raw-hex {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  min-width: 18rem;
+}
+
+.raw-annotation-label {
+  display: block;
+  font-weight: 600;
+}
+
+.raw-annotation-detail {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  margin-top: 0.1rem;
+}
+
 .member-name {
   font-size: 0.85rem;
   opacity: 0.9;
