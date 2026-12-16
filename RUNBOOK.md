@@ -4281,6 +4281,71 @@ hit in that run. The state was then reloaded unmodified; slot 10's block at
 `$7E:A4A0` reads `01 F4 DD DD` again. This confirms `$F4` live and `$F3`
 synthetically; the remaining handler entries are still static-only.
 
+### 5.25 Standalone save editor and batch CLI
+
+`tools/save-editor/` holds a zero-runtime-dependency Node 20+ editor for `.srm` saves. It
+implements the packed save format documented in 5.13, 5.20 and 5.21 and never reads ROM
+data. It edits `.srm` files only; `.mss` savestates are not edited. The map id at
+`slot+0x809` still needs the transition differential noted in 5.21, and bytes outside the
+modeled fields are preserved.
+
+| File | Role |
+|---|---|
+| `save-format.mjs` | Pure parser/encoder: 3 x `0xA00` slots, `CD CD` marker at `+0x9FE`, checksum at `+0x9FC` (16-bit LE word sum over `+0x000..+0x9FB`), 0x4C-byte party records, 62-slot inventory at `+0x81D`, global block at `+0x800` |
+| `catalog.mjs` | Name-table loader, glyph decoder, spell-bit metadata and item-picker categories |
+| `save-io.mjs` | Shared file operations: `.srm` path resolution, SHA-256 check, unique `.bak`/`.bak.N` backups, atomic temp-file + rename writes, checksum recalculation |
+| `server.mjs` | Loopback-only web UI (`127.0.0.1`), `GET /api/config`, `POST /api/open`, `POST /api/save` |
+| `cli.mjs` | Batch `inspect` and `patch` commands with human/JSON output |
+| `public/` | English browser UI (Party, Magic, Inventory, World & Flags) |
+
+**Magic mask bit order (verified).** Each packed column at image `+0x1C/+0x21/+0x26`
+stores the active element's current level, max level and mask. Bit 7 of the current byte
+selects the second element of the pair `(Fire, Water)`, `(Earth, Wind)`, `(Light, Dark)`,
+`(Evil, Spirit)`, `(Sorcery, Mirage)`. For the active element, bit `i` (`0x01` = bit 0)
+selects the `i`-th spell in ascending name-table order, slot `256 + element * 8 + i`.
+This was verified against the EN single-bit screenshots `artifacts/spellbits-fire-00`
+through `spellbits-fire-07-20261213.png` (Hellfire, Fire Weapon, Self-Immolation,
+Fireball, Elemental, Fire Wall, Phoenix, Incinerate), `spellbits-evil-00/07` (Poison
+Gas/Death Hand), `spellbits-water-07` (Healing Water, Strength Water, Rain Call) and
+`spell-masks-guella-wind-20261213.png` (Ice Javelin). Real EN masks in
+`artifacts/en-saves/hawk-complete.srm` fit the same table (Water `0x07`, Fire `0xFF`,
+Earth `0xFF`, Light `0x01`, Spirit `0x0F`/`0xFF`, Sorcery `0xFF`, Mirage `0xFF`). The
+Magic tab exposes the bits as checkboxes synchronized with the numeric mask; changing
+the active element reuses the same mask byte for the paired element. As in 5.13/5.21, a
+game page is only drawn when both the element's max level and its mask are nonzero.
+
+**Item pickers.** Armor, weapon and inventory pickers embed a search box (English name,
+Japanese name, or item ID) and a coarse category filter. These categories are UI filters
+over documented name-table ID ranges, not new per-item type data:
+
+| Category | Item IDs |
+|---|---|
+| Weapons & Shields | 0-41 |
+| Techniques & Enemy Skills | 42-63, 90-127 |
+| Items & Consumables | 64-89 |
+| Armor & Accessories | 128-176 |
+| Locations, Labels & Other | 177-223, 240-254 |
+| Gems & Key Items | 224-239 |
+| Empty | 255 |
+
+**Batch CLI.** `node tools/save-editor/cli.mjs inspect <save.srm> [--slot 1-3] [--json]`
+validates slots and prints a readable summary or JSON. `--slot N --json` returns
+`{ok, path, size, hash, slotNumber, slot}` and can be passed back to
+`patch --model -`. `patch <save.srm> --slot 1-3 (--set <path>=<value> ... | --model <file|->)`
+accepts numeric leaf paths such as `world.gold=9999`, `party[0].hp=500`,
+`party[0].magic[0].mask=0x07`, `party[0].weapons[2].id=4` or `inventory[0].id=64`.
+`--expect-sha256 <hash>` rejects a changed file, `--dry-run` validates and reports
+changed fields without writing or creating a backup, and `--json` emits the machine
+readable result. A patch that changes no fields skips the write and backup. Real writes
+use the same active-slot check, checksum recalculation, `.bak`/`.bak.N` backup and atomic
+replace as the web UI. The UI footer points at `node tools/save-editor/cli.mjs --help`.
+
+**Verification.** `npm run test:save-editor` runs 20 tests covering byte-for-byte round
+trips of all active `.srm` fixture slots, field/checksum validation, the verified mask
+decode against real EN masks, API config/open/save/backups/409s, and CLI inspect/patch,
+`--model` stdin, dry-run/no-change/invalid-edit behavior. `npm run save-editor` starts the
+web app; `npm run save-editor:cli -- --help` shows the CLI usage.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition
@@ -4604,6 +4669,8 @@ Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, 
 | `ghidra:bank` | Yes | `artifacts/ghidra/` |
 | `ghidra:index` | No | `db-<target>/code/index.json` |
 | `ghidra:transfer` | No | `db-<target>/code/index.json` |
+| `save-editor` (`tools/save-editor/server.mjs`) | No | Browser UI; writes one `.srm` slot in place with `.bak` backup |
+| `save-editor:cli inspect` / `patch` (`tools/save-editor/cli.mjs`) | No | Summary/JSON; `patch` writes one `.srm` slot in place with `.bak` backup |
 
 ## Appendix B: character ID summary
 
