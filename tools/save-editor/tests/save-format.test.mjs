@@ -288,3 +288,23 @@ test('packed record size and inventory constants cover the full slot', () => {
   assert.equal(INVENTORY_SLOTS, 62);
   assert.equal(INVENTORY_OFFSET + INVENTORY_SLOTS * 2 - 1, 0x898);
 });
+
+test('real EN save masks decode to the expected spells under the verified ascending bit order', () => {
+  const names = JSON.parse(readFileSync(path.join(REPO_ROOT, 'db-jp', 'item-technique-names.json'), 'utf8')).slots;
+  const spellsForMask = (element, mask) => Array.from({ length: 8 }, (_, bit) => (
+    mask & (1 << bit) ? names[256 + element * 8 + bit].en : null
+  )).filter(Boolean);
+
+  const hawk = parseSaveFile(readFileSync(HAWK_SRM));
+  const party = hawk.slots[0].model.party;
+
+  assert.equal(party[0].magic[0].stored, 1);
+  assert.deepEqual(spellsForMask(1, party[0].magic[0].mask), ['Healing Water', 'Strength Water', 'Rain Call']);
+  assert.equal(party[5].magic[0].stored, 0);
+  assert.deepEqual(spellsForMask(0, party[5].magic[0].mask), [
+    'Hellfire', 'Fire Weapon', 'Self-Immolation', 'Fireball',
+    'Elemental', 'Fire Wall', 'Phoenix', 'Incinerate'
+  ]);
+  assert.deepEqual(spellsForMask(6, 0x01), ['Poison Gas']);
+  assert.deepEqual(spellsForMask(6, 0x80), ['Death Hand']);
+});

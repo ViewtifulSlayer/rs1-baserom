@@ -72,7 +72,23 @@ test('GET /api/config serves name tables, element spell lists, glyphs, and quick
     assert.equal(json.elements[0].name, 'Fire');
     assert.equal(json.elements[0].spells.length, 8);
     assert.equal(json.elements[0].spells[0].id, 256);
+    assert.equal(json.elements[0].spells[0].bit, 0);
+    assert.equal(json.elements[0].spells[0].bitMask, 1);
     assert.equal(json.elements[0].spells[0].name, 'Hellfire');
+    assert.equal(json.elements[0].spells[7].bit, 7);
+    assert.equal(json.elements[0].spells[7].name, 'Incinerate');
+    assert.equal(json.elements[1].spells[2].name, 'Rain Call');
+    assert.equal(json.elements[6].spells[0].name, 'Poison Gas');
+    assert.equal(json.elements[6].spells[7].name, 'Death Hand');
+    assert.equal(json.names[0].category, 'weapons');
+    assert.equal(json.names[64].category, 'items');
+    assert.equal(json.names[134].category, 'armor');
+    assert.equal(json.names[230].category, 'keyItems');
+    assert.equal(json.names[255].category, 'empty');
+    for (let id = 0; id <= 255; id += 1) {
+      assert.ok(json.names[id].category, `item ${id} should have a category`);
+    }
+    assert.equal(json.itemCategories.length, 7);
     assert.ok(Array.isArray(json.glyphs.kana));
     assert.equal(json.glyphs.kana.length, 256);
     assert.equal(json.glyphs.kanji.length, 256);

@@ -174,6 +174,7 @@ main {
 }
 
 input[type="text"],
+input[type="search"],
 input[type="number"],
 select {
   width: 100%;
@@ -188,6 +189,7 @@ select {
 }
 
 input[type="text"]:focus,
+input[type="search"]:focus,
 input[type="number"]:focus,
 select:focus {
   outline: 2px solid #8fb1ea;
@@ -524,6 +526,10 @@ button:disabled {
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
 }
 
+.field-grid.picker-grid {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
 .name-editor {
   display: grid;
   grid-template-columns: repeat(8, minmax(62px, 1fr));
@@ -617,8 +623,44 @@ td.offset {
   white-space: nowrap;
 }
 
-.weapons-table select,
-.inventory-table select {
+.item-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.item-picker-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.item-picker-controls input[type="search"] {
+  flex: 1 1 105px;
+  min-width: 90px;
+  min-height: 1.9rem;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.82rem;
+}
+
+.item-picker-category {
+  flex: 1 1 125px;
+  min-width: 110px;
+  min-height: 1.9rem;
+  padding: 0.25rem 0.35rem;
+  font-size: 0.8rem;
+}
+
+.item-picker-count {
+  flex: 1 1 auto;
+  color: var(--muted);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.item-picker-select {
   min-width: 180px;
 }
 
@@ -648,23 +690,62 @@ td.offset {
   padding-bottom: 0.25rem;
 }
 
-.spell-reference {
-  font-size: 0.8rem;
+.spell-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.3rem;
+}
+
+.spell-list-title {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.spell-check-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.mini-btn {
+  min-height: 1.55rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.72rem;
+}
+
+.spell-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(180px, 1fr));
+  gap: 0.16rem 0.7rem;
+}
+
+.spell-check {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.spell-check input {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.spell-bit {
+  font-family: var(--mono);
+  font-size: 0.72rem;
   color: var(--muted);
 }
 
-.spell-reference summary {
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.spell-reference ol {
-  margin: 0.35rem 0 0;
-  padding-left: 1.25rem;
-}
-
-.spell-reference li {
-  white-space: nowrap;
+.spell-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .magic-table td {
@@ -703,8 +784,11 @@ footer p {
     justify-content: flex-end;
   }
 
-  .weapons-table select,
-  .inventory-table select {
+  .item-picker-select {
     min-width: 140px;
+  }
+
+  .spell-checks {
+    grid-template-columns: 1fr;
   }
 }

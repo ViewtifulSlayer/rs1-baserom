@@ -9,7 +9,8 @@ const SLOT_SIZE = 0xA00;
 
 const state = {
   config: null,
-  itemOptionsHtml: '',
+  itemEntries: [],
+  itemCategoryOptionsHtml: '<option value="all">All categories</option>',
   hasQuickSaves: false,
   path: '',
   hash: '',
@@ -212,22 +213,31 @@ function populateQuickSaves(saves) {
   state.hasQuickSaves = saves.length > 0;
 }
 
-function buildItemOptionsHtml() {
-  const parts = [];
-  const names = state.config.names || [];
+function buildItemCatalog() {
+  const names = (state.config && state.config.names) || [];
+  const entries = [];
   for (let id = 0; id <= 255; id += 1) {
     const entry = id < names.length ? names[id] : null;
-    let label;
-    let title = '';
-    if (id === 255) {
-      label = '255 - Empty (0xFF)';
-      title = 'Inventory empty marker';
-    } else {
-      const name = entry && (entry.en || entry.jp) ? (entry.en || entry.jp) : '(unnamed)';
-      label = `${id} - ${name}`;
-      if (entry && entry.jp) title = entry.jp;
-    }
-    parts.push(`<option value="${id}" title="${escapeHtml(title)}">${escapeHtml(label)}</option>`);
+    const empty = id === 255;
+    const name = empty
+      ? 'Empty (0xFF)'
+      : (entry && (entry.en || entry.jp) ? (entry.en || entry.jp) : '(unnamed)');
+    entries.push({
+      id,
+      label: `${id} - ${name}`,
+      jp: empty ? 'Inventory empty marker' : (entry && entry.jp ? entry.jp : ''),
+      category: empty ? 'empty' : ((entry && entry.category) || 'locations'),
+      search: `${id} ${entry && entry.en ? entry.en : ''} ${entry && entry.jp ? entry.jp : ''}`.toLowerCase()
+    });
+  }
+  state.itemEntries = entries;
+}
+
+function buildCategoryOptionsHtml() {
+  const categories = (state.config && state.config.itemCategories) || [];
+  const parts = ['<option value="all">All categories</option>'];
+  for (const category of categories) {
+    parts.push(`<option value="${escapeHtml(category.id)}">${escapeHtml(category.label)}</option>`);
   }
   return parts.join('');
 }
@@ -527,10 +537,76 @@ function createSelect(optionsHtml, value, onChange, ariaLabel) {
   return select;
 }
 
-function selectField({ label, value, optionsHtml, onChange, hint }) {
-  const wrap = el('label', 'field');
+function createItemPicker({ value, onChange, ariaLabel }) {
+  const wrap = el('div', 'item-picker');
+  const controls = el('div', 'item-picker-controls');
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.placeholder = 'Search item or ID';
+  search.autocomplete = 'off';
+  search.spellcheck = false;
+  search.title = 'Filter by English name, Japanese name, or item ID';
+  search.setAttribute('aria-label', `${ariaLabel} search`);
+  const category = document.createElement('select');
+  category.className = 'item-picker-category';
+  category.innerHTML = state.itemCategoryOptionsHtml;
+  category.value = 'all';
+  category.title = 'Filter by item category';
+  category.setAttribute('aria-label', `${ariaLabel} category`);
+  const count = el('span', 'item-picker-count');
+  controls.append(search, category, count);
+  const select = document.createElement('select');
+  select.className = 'item-picker-select';
+  select.setAttribute('aria-label', ariaLabel);
+  wrap.append(controls, select);
+
+  let currentValue = value;
+  const applyFilter = () => {
+    const tokens = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const selectedCategory = category.value;
+    const matches = state.itemEntries.filter((entry) => {
+      if (selectedCategory !== 'all' && entry.category !== selectedCategory) return false;
+      return tokens.every((token) => entry.search.includes(token));
+    });
+    const options = [];
+    const current = state.itemEntries.find((entry) => entry.id === currentValue);
+    if (current && !matches.some((entry) => entry.id === currentValue)) {
+      options.push(`<option value="${current.id}" title="${escapeHtml(current.jp)}">${escapeHtml(current.label)} (current)</option>`);
+    }
+    for (const entry of matches) {
+      options.push(`<option value="${entry.id}" title="${escapeHtml(entry.jp)}">${escapeHtml(entry.label)}</option>`);
+    }
+    if (!options.length) {
+      options.push(`<option value="${currentValue}">${currentValue} (current)</option>`);
+    }
+    select.innerHTML = options.join('');
+    select.value = String(currentValue);
+    count.textContent = matches.length
+      ? `${matches.length} match${matches.length === 1 ? '' : 'es'}`
+      : 'No matches';
+  };
+  search.addEventListener('input', applyFilter);
+  category.addEventListener('change', applyFilter);
+  select.addEventListener('change', () => {
+    currentValue = Number(select.value);
+    onChange(currentValue);
+    markDirty();
+  });
+  applyFilter();
+  if (select.value !== String(currentValue)) {
+    const fallback = document.createElement('option');
+    fallback.value = String(currentValue);
+    fallback.textContent = `${currentValue} (custom)`;
+    select.append(fallback);
+    select.value = String(currentValue);
+  }
+  return wrap;
+}
+
+function itemField({ label, value, onChange, hint, ariaLabel }) {
+  const wrap = el('div', 'field');
   wrap.append(el('span', null, label));
-  wrap.append(createSelect(optionsHtml, value, onChange, label));
+  wrap.append(createItemPicker({ value, onChange, ariaLabel: ariaLabel || label }));
   if (hint) wrap.append(el('small', null, hint));
   return wrap;
 }
@@ -626,14 +702,14 @@ function renderParty(container, slot) {
 
   const armorBlock = el('div', 'form-block');
   armorBlock.append(el('h4', null, 'Armor (even bytes of record +0x2C..0x38)'));
-  const armor = el('div', 'field-grid');
+  const armor = el('div', 'field-grid picker-grid');
   ARMOR_LABELS.forEach((label, index) => {
-    armor.append(selectField({
+    armor.append(itemField({
       label,
       value: member.armor[index],
-      optionsHtml: state.itemOptionsHtml,
       onChange: (next) => { member.armor[index] = next; },
-      hint: `record +0x${hex2(ARMOR_OFFSETS[index])}`
+      hint: `record +0x${hex2(ARMOR_OFFSETS[index])}`,
+      ariaLabel: `${label} armor item`
     }));
   });
   armorBlock.append(armor);
@@ -651,7 +727,11 @@ function renderParty(container, slot) {
     const labelCell = el('td');
     labelCell.append(el('div', null, `Weapon ${index + 1}`), el('div', 'slot-detail', `record +0x${hex2(0x3A + index * 2)}`));
     const itemCell = el('td');
-    itemCell.append(createSelect(state.itemOptionsHtml, weapon.id, (value) => { weapon.id = value; }, `Weapon ${index + 1} item`));
+    itemCell.append(createItemPicker({
+      value: weapon.id,
+      onChange: (value) => { weapon.id = value; },
+      ariaLabel: `Weapon ${index + 1} item`
+    }));
     const usesCell = el('td');
     usesCell.append(numberInput({
       value: weapon.uses,
@@ -671,19 +751,6 @@ function renderParty(container, slot) {
   container.append(card);
 }
 
-function buildSpellReference(elementInfo) {
-  const details = el('details', 'spell-reference');
-  const summary = document.createElement('summary');
-  summary.textContent = `${elementInfo.name} (8 name-table slots)`;
-  details.append(summary);
-  const list = document.createElement('ol');
-  for (const spell of elementInfo.spells) {
-    list.append(el('li', null, `${spell.name} [slot ${spell.id}]`));
-  }
-  details.append(list);
-  return details;
-}
-
 function renderMagic(container, slot) {
   container.append(buildMemberSelector(state.selectedMagicMember, (index) => {
     state.selectedMagicMember = index;
@@ -693,12 +760,12 @@ function renderMagic(container, slot) {
   const member = slot.model.party[state.selectedMagicMember];
   const card = editorCard(
     `Magic - Character ${state.selectedMagicMember + 1}`,
-    'Five packed columns at record +0x1C..+0x2A: current, max, and spell mask per column. Bit 7 of the current byte selects the second element in the pair.'
+    'Five packed columns at record +0x1C..+0x2A: current, max, and spell mask per column. Bit 7 of the current byte selects the second element in the pair. Each column stores one active element; the mask checkboxes use the verified order bit i = the i-th spell of the active element in name-table order.'
   );
   const tableWrap = el('div', 'table-wrap');
   const table = el('table', 'magic-table');
   const thead = document.createElement('thead');
-  thead.innerHTML = '<tr><th>Column</th><th>Active element</th><th>Current (0-127)</th><th>Max (0-255)</th><th>Mask (0-255)</th><th>Element spell reference</th></tr>';
+  thead.innerHTML = '<tr><th>Column</th><th>Active element</th><th>Current (0-127)</th><th>Max (0-255)</th><th>Mask (0-255)</th><th>Spells (verified bit order)</th></tr>';
   const tbody = document.createElement('tbody');
 
   for (let column = 0; column < 5; column += 1) {
@@ -713,15 +780,71 @@ function renderMagic(container, slot) {
     const elementOptions = `<option value="0">${escapeHtml(firstElement.name)}</option><option value="1">${escapeHtml(secondElement.name)}</option>`;
     const elementCell = el('td');
     const spellCell = el('td');
-    const updateSpells = () => {
-      spellCell.innerHTML = '';
-      spellCell.append(buildSpellReference(magic.stored === 0 ? firstElement : secondElement));
+    let maskInput = null;
+
+    const updateCheckboxStates = () => {
+      for (const checkbox of spellCell.querySelectorAll('input[type="checkbox"]')) {
+        checkbox.checked = Boolean(magic.mask & (1 << Number(checkbox.dataset.bit)));
+      }
     };
+    const setMask = (nextMask) => {
+      magic.mask = nextMask & 0xFF;
+      if (maskInput) {
+        maskInput.value = String(magic.mask);
+        maskInput.classList.remove('invalid');
+      }
+      updateCheckboxStates();
+      markDirty();
+      updateSaveControls();
+    };
+    const buildSpellChecks = (elementInfo) => {
+      spellCell.innerHTML = '';
+      const head = el('div', 'spell-list-head');
+      head.append(el('span', 'spell-list-title', `${elementInfo.name} spells`));
+      const actions = el('span', 'spell-check-actions');
+      const allButton = el('button', 'mini-btn', 'All');
+      allButton.type = 'button';
+      allButton.title = 'Check all eight spells (mask 0xFF)';
+      allButton.addEventListener('click', () => setMask(0xFF));
+      const noneButton = el('button', 'mini-btn', 'None');
+      noneButton.type = 'button';
+      noneButton.title = 'Clear all eight spells (mask 0x00)';
+      noneButton.addEventListener('click', () => setMask(0));
+      actions.append(allButton, noneButton);
+      head.append(actions);
+      const list = el('div', 'spell-checks');
+      for (const spell of elementInfo.spells) {
+        const label = el('label', 'spell-check');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.dataset.bit = String(spell.bit);
+        checkbox.checked = Boolean(magic.mask & spell.bitMask);
+        checkbox.setAttribute('aria-label', `${elementInfo.name} bit ${spell.bit}: ${spell.name}`);
+        checkbox.addEventListener('change', () => {
+          let nextMask = 0;
+          for (const box of spellCell.querySelectorAll('input[type="checkbox"]')) {
+            if (box.checked) nextMask |= 1 << Number(box.dataset.bit);
+          }
+          setMask(nextMask);
+        });
+        label.title = `Bit ${spell.bit} (0x${hex2(spell.bitMask)}) = slot ${spell.id}${spell.jp ? ' | ' + spell.jp : ''}`;
+        label.append(
+          checkbox,
+          el('span', 'spell-bit', `0x${hex2(spell.bitMask)}`),
+          el('span', 'spell-name', spell.name)
+        );
+        list.append(label);
+      }
+      spellCell.append(head, list);
+    };
+    const updateSpells = () => {
+      buildSpellChecks(magic.stored === 0 ? firstElement : secondElement);
+    };
+
     elementCell.append(createSelect(elementOptions, magic.stored, (value) => {
       magic.stored = value;
       updateSpells();
     }, `Column ${column + 1} active element`));
-    updateSpells();
 
     const currentCell = el('td');
     currentCell.append(numberInput({
@@ -740,13 +863,19 @@ function renderMagic(container, slot) {
       onChange: (value) => { magic.max = value; }
     }));
     const maskCell = el('td');
-    maskCell.append(numberInput({
+    maskInput = numberInput({
       value: magic.mask,
       min: 0,
       max: 255,
       ariaLabel: `Column ${column + 1} spell mask`,
-      onChange: (value) => { magic.mask = value; }
-    }));
+      onChange: (value) => {
+        magic.mask = value;
+        updateCheckboxStates();
+      }
+    });
+    maskInput.title = 'Raw mask byte; kept in sync with the spell checkboxes';
+    maskCell.append(maskInput);
+    updateSpells();
 
     row.append(columnCell, elementCell, currentCell, maxCell, maskCell, spellCell);
     tbody.append(row);
@@ -755,7 +884,7 @@ function renderMagic(container, slot) {
   table.append(thead, tbody);
   tableWrap.append(table);
   card.append(tableWrap);
-  card.append(el('p', 'hint-text', 'The current byte is written as 0x80 | current when the second element of a pair is selected. Mask 0xFF = all eight spells of the active element.'));
+  card.append(el('p', 'hint-text', 'Mask 0xFF = all eight spells. The numeric mask and checkboxes stay in sync. The verified order is bit i (0x01 = bit 0) = the i-th spell in the active element\'s list; switching the active element reuses the same mask byte for its paired element.'));
   container.append(card);
 }
 
@@ -775,7 +904,11 @@ function renderInventory(container, slot) {
     row.append(el('td', 'slot-number', String(index + 1)));
     row.append(el('td', 'offset', `0x${hex4(0x81D + index * 2)}`));
     const itemCell = el('td');
-    itemCell.append(createSelect(state.itemOptionsHtml, item.id, (value) => { item.id = value; }, `Inventory slot ${index + 1} item`));
+    itemCell.append(createItemPicker({
+      value: item.id,
+      onChange: (value) => { item.id = value; },
+      ariaLabel: `Inventory slot ${index + 1} item`
+    }));
     row.append(itemCell);
     const qtyCell = el('td');
     qtyCell.append(numberInput({
@@ -863,7 +996,8 @@ async function init() {
       throw new Error((data && data.error) || `Could not load configuration (HTTP ${response.status}).`);
     }
     state.config = data;
-    state.itemOptionsHtml = buildItemOptionsHtml();
+    buildItemCatalog();
+    state.itemCategoryOptionsHtml = buildCategoryOptionsHtml();
     populateQuickSaves(data.quickSaves || []);
   } catch (error) {
     showBanner(`Startup error: ${error.message}`, 'error');

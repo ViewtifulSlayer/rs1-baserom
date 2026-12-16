@@ -1,0 +1,127 @@
+// Filesystem operations shared by the HTTP server and the batch CLI.
+
+import { readFile, stat, writeFile, rename, unlink } from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import {
+  parseSaveFile, replaceSlot, checksumInfo, SLOT_COUNT, SLOT_SIZE, MIN_FILE_SIZE
+} from './save-format.mjs';
+
+export class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function sha256(buffer) {
+  return crypto.createHash('sha256').update(buffer).digest('hex');
+}
+
+export function resolveInputPath(input, baseDir) {
+  if (typeof input !== 'string' || !input.trim()) throw new HttpError(400, 'A .srm file path is required.');
+  const cleaned = input.trim();
+  const resolved = path.isAbsolute(cleaned) ? path.normalize(cleaned) : path.resolve(baseDir, cleaned);
+  if (!resolved.toLowerCase().endsWith('.srm')) throw new HttpError(400, 'Only .srm save files are supported.');
+  return resolved;
+}
+
+export async function readSaveFile(resolved) {
+  let info;
+  try {
+    info = await stat(resolved);
+  } catch (error) {
+    if (error.code === 'ENOENT') throw new HttpError(404, `File not found: ${resolved}`);
+    throw new HttpError(400, `Cannot access file: ${error.message}`);
+  }
+  if (!info.isFile()) throw new HttpError(400, 'The selected path is not a regular file.');
+  const buffer = await readFile(resolved);
+  if (buffer.length < MIN_FILE_SIZE) {
+    throw new HttpError(400, `Save file must be at least ${MIN_FILE_SIZE} bytes (0x1E00).`);
+  }
+  return buffer;
+}
+
+export function openPayload(resolved, buffer) {
+  let parsed;
+  try {
+    parsed = parseSaveFile(buffer);
+  } catch (error) {
+    throw new HttpError(400, error.message);
+  }
+  return {
+    ok: true,
+    path: resolved,
+    hash: sha256(buffer),
+    size: buffer.length,
+    slots: parsed.slots
+  };
+}
+
+export async function openSaveFile(input, baseDir) {
+  const resolved = resolveInputPath(input, baseDir);
+  const buffer = await readSaveFile(resolved);
+  return openPayload(resolved, buffer);
+}
+
+export async function createBackup(filePath, originalBytes) {
+  for (let index = 0; ; index += 1) {
+    const candidate = `${filePath}${index === 0 ? '.bak' : `.bak.${index}`}`;
+    try {
+      await writeFile(candidate, originalBytes, { flag: 'wx' });
+      return candidate;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw new HttpError(500, `Could not create backup: ${error.message}`);
+    }
+  }
+}
+
+export async function atomicWrite(filePath, bytes) {
+  const tempPath = path.join(path.dirname(filePath), `.${path.basename(filePath)}.${process.pid}.${Date.now()}.tmp`);
+  try {
+    await writeFile(tempPath, bytes, { flag: 'wx' });
+    await rename(tempPath, filePath);
+  } catch (error) {
+    try { await unlink(tempPath); } catch { /* temp file may not exist */ }
+    throw new HttpError(500, `Could not write save file: ${error.message}`);
+  }
+}
+
+export async function saveSlotFile({ path: inputPath, baseDir, hash, slotNumber, model }) {
+  const resolved = resolveInputPath(inputPath, baseDir);
+  const expectedHash = typeof hash === 'string' ? hash.toLowerCase() : '';
+  if (!/^[0-9a-f]{64}$/.test(expectedHash)) throw new HttpError(400, 'A valid file hash is required.');
+  if (!Number.isInteger(slotNumber) || slotNumber < 1 || slotNumber > SLOT_COUNT) {
+    throw new HttpError(400, `Slot number must be between 1 and ${SLOT_COUNT}.`);
+  }
+  const currentBuffer = await readSaveFile(resolved);
+  if (sha256(currentBuffer) !== expectedHash) {
+    throw new HttpError(409, 'The file changed on disk since it was opened. Re-open it before saving.');
+  }
+  const start = (slotNumber - 1) * SLOT_SIZE;
+  const originalSlot = currentBuffer.subarray(start, start + SLOT_SIZE);
+  if (originalSlot[0x9FE] !== 0xCD || originalSlot[0x9FF] !== 0xCD) {
+    throw new HttpError(400, `Slot ${slotNumber} is empty or invalid and cannot be edited.`);
+  }
+  const checksumBefore = checksumInfo(originalSlot);
+  let nextBuffer;
+  try {
+    nextBuffer = Buffer.from(replaceSlot(currentBuffer, slotNumber, model));
+  } catch (error) {
+    throw new HttpError(400, error.message);
+  }
+  const checksumAfter = checksumInfo(nextBuffer.subarray(start, start + SLOT_SIZE));
+  const backupPath = await createBackup(resolved, currentBuffer);
+  await atomicWrite(resolved, nextBuffer);
+  return {
+    ok: true,
+    path: resolved,
+    slotNumber,
+    hash: sha256(nextBuffer),
+    size: nextBuffer.length,
+    checksumBefore,
+    checksumAfter,
+    backupPath,
+    slots: parseSaveFile(nextBuffer).slots
+  };
+}

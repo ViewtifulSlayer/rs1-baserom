@@ -1,19 +1,18 @@
 #!/usr/bin/env node
 import http from 'node:http';
-import { readFile, readdir, stat, writeFile, rename, unlink } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { loadCatalog } from './catalog.mjs';
 import {
-  parseSaveFile, replaceSlot, checksumInfo, SLOT_COUNT, SLOT_SIZE, MIN_FILE_SIZE
-} from './save-format.mjs';
+  HttpError, openSaveFile, saveSlotFile
+} from './save-io.mjs';
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(MODULE_DIR, 'public');
 const DEFAULT_REPO_ROOT = path.resolve(MODULE_DIR, '../..');
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
-const ELEMENT_NAMES = ['Fire', 'Water', 'Earth', 'Wind', 'Light', 'Dark', 'Evil', 'Spirit', 'Sorcery', 'Mirage'];
 
 const STATIC_FILES = new Map([
   ['/', { file: 'index.html', type: 'text/html; charset=utf-8' }],
@@ -21,17 +20,6 @@ const STATIC_FILES = new Map([
   ['/app.js', { file: 'app.js', type: 'text/javascript; charset=utf-8' }],
   ['/style.css', { file: 'style.css', type: 'text/css; charset=utf-8' }]
 ]);
-
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-
-function sha256(buffer) {
-  return crypto.createHash('sha256').update(buffer).digest('hex');
-}
 
 function sendJson(res, status, payload) {
   const body = JSON.stringify(payload);
@@ -63,79 +51,6 @@ async function readJsonBody(req) {
   return parsed;
 }
 
-function resolveInputPath(input, repoRoot) {
-  if (typeof input !== 'string' || !input.trim()) throw new HttpError(400, 'A .srm file path is required.');
-  const cleaned = input.trim();
-  const resolved = path.isAbsolute(cleaned) ? path.normalize(cleaned) : path.resolve(repoRoot, cleaned);
-  if (!resolved.toLowerCase().endsWith('.srm')) throw new HttpError(400, 'Only .srm save files are supported.');
-  return resolved;
-}
-
-async function readSaveFile(resolved) {
-  let info;
-  try {
-    info = await stat(resolved);
-  } catch (error) {
-    if (error.code === 'ENOENT') throw new HttpError(404, `File not found: ${resolved}`);
-    throw new HttpError(400, `Cannot access file: ${error.message}`);
-  }
-  if (!info.isFile()) throw new HttpError(400, 'The selected path is not a regular file.');
-  const buffer = await readFile(resolved);
-  if (buffer.length < MIN_FILE_SIZE) {
-    throw new HttpError(400, `Save file must be at least ${MIN_FILE_SIZE} bytes (0x1E00).`);
-  }
-  return buffer;
-}
-
-function createConfigLoader(nameTablePath, glyphTablePath) {
-  let cached = null;
-  return async function loadConfig() {
-    if (cached) return cached;
-    const raw = await readFile(nameTablePath, 'utf8');
-    const doc = JSON.parse(raw);
-    if (!Array.isArray(doc.slots)) throw new Error('Name table is missing its slots array.');
-    const names = doc.slots.map((slot) => ({
-      id: slot.slot,
-      en: slot.en ?? null,
-      jp: slot.text ?? null
-    }));
-    const elements = ELEMENT_NAMES.map((name, element) => ({
-      id: element,
-      name,
-      column: Math.floor(element / 2),
-      parity: element % 2,
-      spells: Array.from({ length: 8 }, (_, index) => {
-        const id = 256 + element * 8 + index;
-        return { id, name: names[id]?.en ?? `Unused slot ${id}` };
-      })
-    }));
-    let glyphs = null;
-    try {
-      const glyphDoc = JSON.parse(await readFile(glyphTablePath, 'utf8'));
-      const toTable = (source) => {
-        const table = Array(256).fill(null);
-        for (const [key, value] of Object.entries(source ?? {})) {
-          const code = Number(key);
-          if (Number.isInteger(code) && code >= 0 && code <= 255 && typeof value === 'string') {
-            table[code] = value;
-          }
-        }
-        return table;
-      };
-      glyphs = {
-        kana: toTable(glyphDoc.kana),
-        digits: toTable(glyphDoc.digits),
-        kanji: toTable(glyphDoc.kanji),
-        prefix: glyphDoc.prefix ?? '0x3F, followed by one kanji index'
-      };
-    } catch {
-      glyphs = null;
-    }
-    cached = { itemCount: 255, spellStart: 256, spellCount: 80, names, elements, glyphs };
-    return cached;
-  };
-}
-
 async function collectSaves(dir, root, output) {
   let entries;
   try {
@@ -154,87 +69,17 @@ async function collectSaves(dir, root, output) {
   }
 }
 
-async function openPayload(resolved, buffer) {
-  const parsed = parseSaveFile(buffer);
-  return {
-    ok: true,
-    path: resolved,
-    hash: sha256(buffer),
-    size: buffer.length,
-    slots: parsed.slots
-  };
-}
-
-async function createBackup(filePath, originalBytes) {
-  for (let index = 0; ; index += 1) {
-    const candidate = `${filePath}${index === 0 ? '.bak' : `.bak.${index}`}`;
-    try {
-      await writeFile(candidate, originalBytes, { flag: 'wx' });
-      return candidate;
-    } catch (error) {
-      if (error.code !== 'EEXIST') throw new HttpError(500, `Could not create backup: ${error.message}`);
-    }
-  }
-}
-
-async function atomicWrite(filePath, bytes) {
-  const tempPath = path.join(path.dirname(filePath), `.${path.basename(filePath)}.${process.pid}.${Date.now()}.tmp`);
-  try {
-    await writeFile(tempPath, bytes, { flag: 'wx' });
-    await rename(tempPath, filePath);
-  } catch (error) {
-    try { await unlink(tempPath); } catch { /* temp file may not exist */ }
-    throw new HttpError(500, `Could not write save file: ${error.message}`);
-  }
-}
-
-async function saveRequest(body, repoRoot) {
-  const resolved = resolveInputPath(body.path, repoRoot);
-  const expectedHash = typeof body.hash === 'string' ? body.hash.toLowerCase() : '';
-  if (!/^[0-9a-f]{64}$/.test(expectedHash)) throw new HttpError(400, 'A valid file hash is required.');
-  const slotNumber = body.slotNumber;
-  if (!Number.isInteger(slotNumber) || slotNumber < 1 || slotNumber > SLOT_COUNT) {
-    throw new HttpError(400, `Slot number must be between 1 and ${SLOT_COUNT}.`);
-  }
-  const currentBuffer = await readSaveFile(resolved);
-  if (sha256(currentBuffer) !== expectedHash) {
-    throw new HttpError(409, 'The file changed on disk since it was opened. Re-open it before saving.');
-  }
-  const start = (slotNumber - 1) * SLOT_SIZE;
-  const originalSlot = currentBuffer.subarray(start, start + SLOT_SIZE);
-  if (originalSlot[0x9FE] !== 0xCD || originalSlot[0x9FF] !== 0xCD) {
-    throw new HttpError(400, `Slot ${slotNumber} is empty or invalid and cannot be edited.`);
-  }
-  const checksumBefore = checksumInfo(originalSlot);
-  let nextBuffer;
-  try {
-    nextBuffer = Buffer.from(replaceSlot(currentBuffer, slotNumber, body.model));
-  } catch (error) {
-    throw new HttpError(400, error.message);
-  }
-  const checksumAfter = checksumInfo(nextBuffer.subarray(start, start + SLOT_SIZE));
-  const backupPath = await createBackup(resolved, currentBuffer);
-  await atomicWrite(resolved, nextBuffer);
-  return {
-    ok: true,
-    path: resolved,
-    slotNumber,
-    hash: sha256(nextBuffer),
-    size: nextBuffer.length,
-    checksumBefore,
-    checksumAfter,
-    backupPath,
-    slots: parseSaveFile(nextBuffer).slots
-  };
-}
-
 export function createEditorServer(options = {}) {
   const repoRoot = options.repoRoot ?? DEFAULT_REPO_ROOT;
   const nameTablePath = options.nameTablePath ?? path.join(repoRoot, 'db-jp', 'item-technique-names.json');
   const glyphTablePath = options.glyphTablePath ?? path.join(repoRoot, 'db-jp', 'charset', 'rs1-kana-kanji.json');
   const artifactsDir = path.join(repoRoot, 'artifacts');
   const publicDir = options.publicDir ?? PUBLIC_DIR;
-  const loadConfig = createConfigLoader(nameTablePath, glyphTablePath);
+  let cachedConfig = null;
+  const loadConfig = async () => {
+    if (!cachedConfig) cachedConfig = await loadCatalog({ nameTablePath, glyphTablePath });
+    return cachedConfig;
+  };
 
   return http.createServer(async (req, res) => {
     try {
@@ -251,19 +96,20 @@ export function createEditorServer(options = {}) {
 
       if (req.method === 'POST' && url.pathname === '/api/open') {
         const body = await readJsonBody(req);
-        const resolved = resolveInputPath(body.path, repoRoot);
-        const buffer = await readSaveFile(resolved);
-        try {
-          sendJson(res, 200, await openPayload(resolved, buffer));
-        } catch (error) {
-          throw new HttpError(400, error.message);
-        }
+        const result = await openSaveFile(body.path, repoRoot);
+        sendJson(res, 200, result);
         return;
       }
 
       if (req.method === 'POST' && url.pathname === '/api/save') {
         const body = await readJsonBody(req);
-        const result = await saveRequest(body, repoRoot);
+        const result = await saveSlotFile({
+          path: body.path,
+          baseDir: repoRoot,
+          hash: body.hash,
+          slotNumber: body.slotNumber,
+          model: body.model
+        });
         sendJson(res, 200, result);
         return;
       }
