@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalog } from './catalog.mjs';
 import {
-  HttpError, openSaveFile, saveSlotFile
+  HttpError, copySlotFile, openSaveFile, saveSlotFile
 } from './save-io.mjs';
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -109,6 +109,20 @@ export function createEditorServer(options = {}) {
           hash: body.hash,
           slotNumber: body.slotNumber,
           model: body.model
+        });
+        sendJson(res, 200, result);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/copy-slot') {
+        const body = await readJsonBody(req);
+        const result = await copySlotFile({
+          path: body.path,
+          baseDir: repoRoot,
+          hash: body.hash,
+          sourceSlot: body.sourceSlot,
+          targetSlot: body.targetSlot,
+          overwrite: body.overwrite === true
         });
         sendJson(res, 200, result);
         return;

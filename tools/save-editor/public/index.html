@@ -47,6 +47,18 @@
         <p>Each slot is <code>0xA00</code> bytes. A slot is editable only when its <code>CD CD</code> marker at <code>+0x9FE</code> is present.</p>
       </div>
       <div id="slot-list" class="slot-list"></div>
+      <div id="copy-controls" class="copy-row">
+        <label class="field" for="copy-source">
+          <span>Copy from slot</span>
+          <select id="copy-source"></select>
+        </label>
+        <label class="field" for="copy-target">
+          <span>To slot</span>
+          <select id="copy-target"></select>
+        </label>
+        <button id="copy-btn" type="button" disabled>Copy slot</button>
+        <span id="copy-note" class="hint-text">Copies a slot in full, recalculates its checksum, and writes a backup first.</span>
+      </div>
       <p id="no-slots-note" class="empty-note" hidden>No editable slots found: none of the three slots contains the <code>CD CD</code> marker.</p>
     </section>
 

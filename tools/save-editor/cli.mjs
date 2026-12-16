@@ -3,12 +3,15 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadCatalog, decodeName, ELEMENT_NAMES } from './catalog.mjs';
 import {
-  HttpError, openSaveFile, readSaveFile, resolveInputPath, saveSlotFile, sha256
+  loadCatalog, decodeName, ELEMENT_NAMES,
+  AREA_CONDITION_BYTES, areaBitNamesFor, regionNamesFor, areaWarningsFor
+} from './catalog.mjs';
+import {
+  HttpError, copySlotFile, openSaveFile, readSaveFile, resolveInputPath, saveSlotFile, sha256
 } from './save-io.mjs';
 import {
-  parseSaveFile, replaceSlot, checksumInfo, SLOT_COUNT, SLOT_SIZE
+  parseSaveFile, replaceSlot, copySlotBytes, checksumInfo, SLOT_COUNT, SLOT_SIZE
 } from './save-format.mjs';
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -24,6 +27,7 @@ Usage:
   node tools/save-editor/cli.mjs inspect <save.srm> [--slot <1-3>] [--json]
   node tools/save-editor/cli.mjs patch <save.srm> --slot <1-3>
         (--set <path>=<value> ... | --model <json-file|-> ...) [options]
+  node tools/save-editor/cli.mjs copy <save.srm> --from <1-3> --to <1-3> [options]
 
 Commands:
   inspect   Validate slots and print a human summary or machine-readable JSON.
@@ -33,6 +37,8 @@ Commands:
             <save.srm>.bak backup (then .bak.1, .bak.2, ...).
             --set <path>=<value>  Set a numeric leaf field (repeatable). Examples:
                                     --set world.gold=9999
+                                    --set world.regionUnlocked=0xFB1F
+                                    --set world.areaConditions[0]=0xFF
                                     --set party[0].hp=500
                                     --set party[0].magic[0].mask=0x07
                                     --set party[0].weapons[2].id=4
@@ -41,6 +47,14 @@ Commands:
                                   Inspect --slot N --json output is accepted directly.
             --expect-sha256 <h>   Require the current file to have this SHA-256.
             --dry-run             Validate and report changes without writing or backing up.
+            --json                Print a machine-readable result.
+  copy      Copy the complete source slot into the target slot, preserving unmodeled
+            bytes and recalculating the destination checksum. A backup is written first.
+            --from <n>            Source slot (must be active).
+            --to <n>              Target slot; active targets require --overwrite.
+            --overwrite           Allow replacing an active target slot.
+            --expect-sha256 <h>   Require the current file to have this SHA-256.
+            --dry-run             Validate and report the copy without writing or backing up.
             --json                Print a machine-readable result.
 
 Global options:
@@ -54,8 +68,8 @@ function parseArguments(argv) {
   if (argv.length === 0) return { command: 'help' };
   if (argv[0] === '--help' || argv[0] === '-h') return { command: 'help' };
   const command = argv[0];
-  if (command !== 'inspect' && command !== 'patch') {
-    throw new CliError(`Unknown command: ${command}. Use inspect or patch.`);
+  if (command !== 'inspect' && command !== 'patch' && command !== 'copy') {
+    throw new CliError(`Unknown command: ${command}. Use inspect, patch, or copy.`);
   }
   const options = {
     command,
@@ -65,7 +79,10 @@ function parseArguments(argv) {
     slot: null,
     sets: [],
     model: null,
-    expectSha256: null
+    expectSha256: null,
+    fromSlot: null,
+    toSlot: null,
+    overwrite: false
   };
 
   const readValue = (index, flag) => {
@@ -86,6 +103,31 @@ function parseArguments(argv) {
     if (arg === '--dry-run') {
       options.dryRun = true;
       index += 1;
+      continue;
+    }
+    if (arg === '--overwrite') {
+      options.overwrite = true;
+      index += 1;
+      continue;
+    }
+    if (arg === '--from' || arg.startsWith('--from=')) {
+      const read = readValue(index, '--from');
+      const slot = Number(read.value);
+      if (!Number.isInteger(slot) || slot < 1 || slot > SLOT_COUNT) {
+        throw new CliError(`--from must be an integer from 1 to ${SLOT_COUNT}.`);
+      }
+      options.fromSlot = slot;
+      index = read.next;
+      continue;
+    }
+    if (arg === '--to' || arg.startsWith('--to=')) {
+      const read = readValue(index, '--to');
+      const slot = Number(read.value);
+      if (!Number.isInteger(slot) || slot < 1 || slot > SLOT_COUNT) {
+        throw new CliError(`--to must be an integer from 1 to ${SLOT_COUNT}.`);
+      }
+      options.toSlot = slot;
+      index = read.next;
       continue;
     }
     if (arg === '--slot' || arg.startsWith('--slot=')) {
@@ -124,17 +166,33 @@ function parseArguments(argv) {
   if (options.positionals.length !== 1) {
     throw new CliError(`Expected exactly one .srm file path for ${command}; got ${options.positionals.length}.`);
   }
+  if (options.expectSha256 !== null && command !== 'inspect' && !/^[0-9a-f]{64}$/i.test(options.expectSha256)) {
+    throw new CliError('--expect-sha256 must be a 64-character hex SHA-256 digest.');
+  }
   if (command === 'inspect') {
-    if (options.sets.length > 0 || options.model !== null || options.dryRun || options.expectSha256 !== null) {
-      throw new CliError('--set, --model, --dry-run, and --expect-sha256 are only valid with patch.');
+    if (
+      options.sets.length > 0 || options.model !== null || options.dryRun ||
+      options.expectSha256 !== null || options.fromSlot !== null || options.toSlot !== null || options.overwrite
+    ) {
+      throw new CliError('--set, --model, --dry-run, --expect-sha256, --from, --to, and --overwrite are only valid with patch or copy.');
     }
-  } else {
+  } else if (command === 'patch') {
     if (options.slot === null) throw new CliError('patch requires --slot <1-3>.');
     if (options.sets.length === 0 && options.model === null) {
       throw new CliError('patch requires at least one --set <path>=<value> or --model <file|->.');
     }
-    if (options.expectSha256 !== null && !/^[0-9a-f]{64}$/i.test(options.expectSha256)) {
-      throw new CliError('--expect-sha256 must be a 64-character hex SHA-256 digest.');
+    if (options.fromSlot !== null || options.toSlot !== null || options.overwrite) {
+      throw new CliError('--from, --to, and --overwrite are only valid with copy.');
+    }
+  } else {
+    if (options.fromSlot === null || options.toSlot === null) {
+      throw new CliError('copy requires --from <1-3> and --to <1-3>.');
+    }
+    if (options.fromSlot === options.toSlot) {
+      throw new CliError('copy --from and --to must be different slots.');
+    }
+    if (options.slot !== null || options.sets.length > 0 || options.model !== null) {
+      throw new CliError('--slot, --set, and --model are only valid with patch or inspect.');
     }
   }
   return options;
@@ -183,6 +241,22 @@ function formatSlot(slot, catalog) {
     `  Gold ${world.gold} | Jewels ${world.jewels} | Map ${world.mapId} | ` +
     `Coords ${world.coordX},${world.coordY} | Event ${world.eventRank}`
   );
+  const regionNames = regionNamesFor(world.regionUnlocked);
+  lines.push(
+    `  Region unlocks: 0x${hex4(world.regionUnlocked)} ` +
+    (regionNames.length ? `[${regionNames.join(', ')}]` : '(none)')
+  );
+  for (const definition of AREA_CONDITION_BYTES) {
+    const value = world.areaConditions[definition.index];
+    const names = areaBitNamesFor(definition.index, value);
+    lines.push(
+      `  Area 0x${hex4(definition.wram)} (slot+0x${hex4(definition.offset)}) ${definition.name}: ` +
+      `0x${hex2(value)} ` + (names.length ? `[${names.join(', ')}]` : '(none)')
+    );
+  }
+  for (const entry of areaWarningsFor(world.areaConditions)) {
+    lines.push(`  WARNING: ${entry.name} is enabled: ${entry.warning}`);
+  }
   slot.model.party.forEach((member, index) => {
     const magic = member.magic.map((column, columnIndex) => {
       const element = ELEMENT_NAMES[columnIndex * 2 + column.stored];
@@ -408,6 +482,108 @@ function emitResult(result, asJson) {
   else console.log(formatPatchResult(result));
 }
 
+function formatCopyResult(result) {
+  const lines = [];
+  const verb = result.dryRun ? 'would copy' : 'copied';
+  if (result.dryRun) {
+    lines.push(`Dry run: slot ${result.sourceSlot} ${verb} to slot ${result.targetSlot} in ${result.path} (no file written):`);
+  } else {
+    lines.push(`Copied slot ${result.sourceSlot} to slot ${result.targetSlot} in ${result.path}:`);
+  }
+  if (result.overwritten) lines.push(`  Target slot ${result.targetSlot} was active and overwritten.`);
+  if (result.sourceChecksum && !result.sourceChecksum.ok) {
+    lines.push(`  Source checksum was invalid (stored 0x${hex4(result.sourceChecksum.stored)}, computed 0x${hex4(result.sourceChecksum.computed)}); repaired in target.`);
+  }
+  if (result.backupPath) lines.push(`Backup: ${result.backupPath}`);
+  if (result.checksumBefore && result.checksumAfter) {
+    lines.push(
+      `Target checksum: stored 0x${hex4(result.checksumBefore.stored)} -> 0x${hex4(result.checksumAfter.stored)} ` +
+      `(${result.checksumAfter.ok ? 'verified' : 'MISMATCH'})`
+    );
+  }
+  lines.push(`SHA-256: ${result.hashBefore} -> ${result.hashAfter}`);
+  return lines.join('\n');
+}
+
+function emitCopyResult(result, asJson) {
+  if (asJson) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  else console.log(formatCopyResult(result));
+}
+
+async function runCopy(options) {
+  const resolved = resolveInputPath(options.positionals[0], process.cwd());
+  const buffer = await readSaveFile(resolved);
+  const hashBefore = sha256(buffer);
+  if (options.expectSha256 !== null && hashBefore !== options.expectSha256.toLowerCase()) {
+    throw new HttpError(409, 'The file hash does not match --expect-sha256; nothing was written.');
+  }
+  let parsed;
+  try {
+    parsed = parseSaveFile(buffer);
+  } catch (error) {
+    throw new CliError(error.message);
+  }
+  const source = parsed.slots[options.fromSlot - 1];
+  if (!source.active) {
+    throw new CliError(`Source slot ${options.fromSlot} is empty or invalid and cannot be copied.`);
+  }
+  const target = parsed.slots[options.toSlot - 1];
+  if (target.active && !options.overwrite) {
+    throw new CliError(`Target slot ${options.toSlot} is active; pass --overwrite to replace it.`);
+  }
+  const start = (options.toSlot - 1) * SLOT_SIZE;
+  let nextBuffer;
+  try {
+    nextBuffer = Buffer.from(copySlotBytes(buffer, options.fromSlot, options.toSlot));
+  } catch (error) {
+    throw new CliError(error.message);
+  }
+  const checksumAfter = checksumInfo(nextBuffer.subarray(start, start + SLOT_SIZE));
+  let result;
+  if (options.dryRun) {
+    result = {
+      ok: true,
+      changed: true,
+      dryRun: true,
+      path: resolved,
+      sourceSlot: options.fromSlot,
+      targetSlot: options.toSlot,
+      overwritten: target.active,
+      hashBefore,
+      hashAfter: sha256(nextBuffer),
+      sourceChecksum: source.checksum,
+      checksumBefore: target.checksum,
+      checksumAfter,
+      backupPath: null
+    };
+  } else {
+    const saved = await copySlotFile({
+      path: resolved,
+      baseDir: process.cwd(),
+      hash: hashBefore,
+      sourceSlot: options.fromSlot,
+      targetSlot: options.toSlot,
+      overwrite: options.overwrite
+    });
+    result = {
+      ok: true,
+      changed: true,
+      dryRun: false,
+      path: saved.path,
+      sourceSlot: saved.sourceSlot,
+      targetSlot: saved.targetSlot,
+      overwritten: saved.overwritten,
+      hashBefore: saved.hashBefore,
+      hashAfter: saved.hash,
+      sourceChecksum: saved.sourceChecksum,
+      checksumBefore: saved.checksumBefore,
+      checksumAfter: saved.checksumAfter,
+      backupPath: saved.backupPath
+    };
+  }
+  emitCopyResult(result, options.json);
+}
+
 async function runPatch(options) {
   const resolved = resolveInputPath(options.positionals[0], process.cwd());
   const buffer = await readSaveFile(resolved);
@@ -512,6 +688,10 @@ async function main() {
     }
     if (options.command === 'inspect') {
       await runInspect(options);
+      return;
+    }
+    if (options.command === 'copy') {
+      await runCopy(options);
       return;
     }
     await runPatch(options);

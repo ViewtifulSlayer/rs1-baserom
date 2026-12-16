@@ -16,14 +16,26 @@ import {
   WEAPON_OFFSET,
   MAGIC_OFFSET,
   FORMATION_OFFSET,
+  AREA_CONDITION_OFFSET,
+  AREA_CONDITION_COUNT,
   checksumSlot,
   checksumInfo,
   slotMarkerOk,
   parseSlot,
   parseSaveFile,
   encodeSlot,
-  replaceSlot
+  replaceSlot,
+  copySlotBytes
 } from '../save-format.mjs';
+import {
+  REGION_UNLOCK_BITS,
+  REGION_UNLOCK_PRESETS,
+  AREA_CONDITION_BYTES,
+  AREA_CONDITION_PRESETS,
+  regionNamesFor,
+  areaBitNamesFor,
+  areaWarningsFor
+} from '../catalog.mjs';
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(TEST_DIR, '..', '..', '..');
@@ -146,8 +158,7 @@ test('encodeSlot writes edited fields at their packed offsets and fixes checksum
   world.coordX = 120;
   world.coordY = 45;
   world.regionUnlocked = 0xABCD;
-  world.frontier = 0x21;
-  world.ligau = 0x43;
+  world.areaConditions = [0xFF, 0x37, 0xEF, 0x7F, 0x1F, 0xFF, 0x1F, 0x1F, 0x6F, 0xF0];
   world.eventRank = 0x1234;
   world.facing = 2;
   world.speed = 9;
@@ -195,8 +206,9 @@ test('encodeSlot writes edited fields at their packed offsets and fixes checksum
   assert.equal(encoded[0x80B], 120);
   assert.equal(encoded[0x80C], 45);
   assert.equal(readU16(encoded, 0x89D), 0xABCD);
-  assert.equal(encoded[0x89F], 0x21);
-  assert.equal(encoded[0x8A8], 0x43);
+  for (let index = 0; index < AREA_CONDITION_COUNT; index += 1) {
+    assert.equal(encoded[AREA_CONDITION_OFFSET + index], world.areaConditions[index]);
+  }
   assert.equal(readU16(encoded, 0x925), 0x1234);
   assert.equal(encoded[0x9A0], (original[0x9A0] & 0xC0) | (2 << 4) | 9);
 
@@ -247,7 +259,9 @@ test('inactive slots and invalid inputs are rejected', () => {
     (m) => { m.world.formation[0] = 16; },
     (m) => { m.world.gold = 65536; },
     (m) => { m.world.facing = 4; },
-    (m) => { m.world.speed = 16; }
+    (m) => { m.world.speed = 16; },
+    (m) => { m.world.areaConditions.pop(); },
+    (m) => { m.world.areaConditions[9] = 256; }
   ];
   for (const mutate of badCases) {
     const candidate = clone(model);
@@ -287,6 +301,84 @@ test('packed record size and inventory constants cover the full slot', () => {
   assert.equal(RECORD_SIZE, 0x4C);
   assert.equal(INVENTORY_SLOTS, 62);
   assert.equal(INVENTORY_OFFSET + INVENTORY_SLOTS * 2 - 1, 0x898);
+});
+
+test('copySlotBytes copies complete slots, repairs checksums, and rejects invalid sources', () => {
+  const bytes = readFileSync(JP_SRM);
+  const original = parseSaveFile(bytes);
+  assert.equal(original.slots[0].active, true);
+  assert.equal(original.slots[1].active, false);
+
+  const copied = copySlotBytes(bytes, 1, 2);
+  assert.deepEqual(
+    Buffer.from(copied.subarray(SLOT_SIZE, SLOT_SIZE * 2)),
+    Buffer.from(bytes.subarray(0, SLOT_SIZE))
+  );
+  assert.deepEqual(Buffer.from(copied.subarray(0, SLOT_SIZE)), Buffer.from(bytes.subarray(0, SLOT_SIZE)));
+  assert.deepEqual(
+    Buffer.from(copied.subarray(SLOT_SIZE * 2, SLOT_SIZE * 3)),
+    Buffer.from(bytes.subarray(SLOT_SIZE * 2, SLOT_SIZE * 3))
+  );
+  const reparsed = parseSaveFile(copied);
+  assert.equal(reparsed.slots[1].active, true);
+  assert.equal(reparsed.slots[1].checksum.ok, true);
+  assert.deepEqual(reparsed.slots[1].model, original.slots[0].model);
+
+  const damaged = Uint8Array.from(bytes);
+  damaged[CHECKSUM_OFFSET] ^= 0xFF;
+  assert.equal(checksumInfo(damaged.subarray(0, SLOT_SIZE)).ok, false);
+  const repaired = copySlotBytes(damaged, 1, 2);
+  const repairedTarget = repaired.subarray(SLOT_SIZE, SLOT_SIZE * 2);
+  assert.equal(checksumInfo(repairedTarget).ok, true);
+  assert.equal(checksumInfo(damaged.subarray(0, SLOT_SIZE)).ok, false);
+
+  assert.throws(() => copySlotBytes(bytes, 1, 1), /must be different/);
+  assert.throws(() => copySlotBytes(bytes, 2, 1), /empty or invalid/);
+  assert.throws(() => copySlotBytes(bytes, 0, 2), /between 1 and 3/);
+  assert.throws(() => copySlotBytes(bytes, 1, 4), /between 1 and 3/);
+  assert.throws(() => copySlotBytes(new Uint8Array(10), 1, 2), /at least/);
+});
+
+test('map and location bit metadata matches RUNBOOK 5.23 masks, presets, and broken-bit warnings', () => {
+  assert.equal(REGION_UNLOCK_BITS.length, 16);
+  REGION_UNLOCK_BITS.forEach((entry, index) => {
+    assert.equal(entry.bit, index);
+    assert.equal(entry.mask, 1 << index);
+  });
+  const safeRegions = REGION_UNLOCK_PRESETS.find((preset) => preset.id === 'safe');
+  const allRegions = REGION_UNLOCK_PRESETS.find((preset) => preset.id === 'all');
+  assert.equal(safeRegions.value, 0xFB1F);
+  assert.equal(allRegions.value, 0xFF1F);
+  const safeRegionNames = regionNamesFor(safeRegions.value);
+  assert.ok(safeRegionNames.includes('East Bafal'));
+  assert.ok(safeRegionNames.includes('Ligau Isle (real)'));
+  assert.ok(safeRegionNames.includes('South Rosalia'));
+  assert.ok(!safeRegionNames.includes('Ligau Isle (fake)'));
+  assert.equal(safeRegionNames.length, 12);
+  assert.ok(regionNamesFor(allRegions.value).includes('Ligau Isle (fake)'));
+
+  assert.equal(AREA_CONDITION_BYTES.length, 10);
+  AREA_CONDITION_BYTES.forEach((definition, index) => {
+    assert.equal(definition.index, index);
+    assert.equal(definition.offset, AREA_CONDITION_OFFSET + index);
+    assert.equal(definition.wram, 0x109F + index);
+    assert.equal(definition.bits.length, 8);
+    definition.bits.forEach((entry, bit) => {
+      assert.equal(entry.bit, bit);
+      assert.equal(entry.mask, 1 << bit);
+    });
+  });
+  assert.deepEqual(areaBitNamesFor(0, 0x0A), ['Weston', 'New Road']);
+  const brokenNames = AREA_CONDITION_BYTES
+    .flatMap((definition) => definition.bits)
+    .filter((entry) => entry.broken)
+    .map((entry) => entry.name);
+  assert.deepEqual(brokenNames, ['Doradol', 'Iron Rock', 'Kant Isle']);
+
+  const safeAreas = AREA_CONDITION_PRESETS.find((preset) => preset.id === 'safe');
+  assert.deepEqual(safeAreas.values, [0xFF, 0x37, 0xEF, 0x7F, 0x1F, 0xFF, 0x1F, 0x1F, 0x6F, 0xF0]);
+  assert.deepEqual(areaWarningsFor(safeAreas.values), []);
+  assert.equal(areaWarningsFor(new Array(10).fill(0xFF)).length, 3);
 });
 
 test('real EN save masks decode to the expected spells under the verified ascending bit order', () => {

@@ -43,6 +43,9 @@
     "save-editor:cli": "node tools/save-editor/cli.mjs",
     "test": "node --test src/tests/pipeline.test.mjs src/tests/en-dump-guard.test.mjs src/tests/progress.test.mjs src/tests/progress-cli.test.mjs src/tests/site.test.mjs",
     "test:en-dump-guard": "node --test src/tests/en-dump-guard.test.mjs",
-    "test:save-editor": "node --test tools/save-editor/tests/save-format.test.mjs tools/save-editor/tests/server.test.mjs tools/save-editor/tests/cli.test.mjs"
+    "test:save-editor": "node --test tools/save-editor/tests/save-format.test.mjs tools/save-editor/tests/server.test.mjs tools/save-editor/tests/cli.test.mjs tools/save-editor/tests/ui.test.mjs"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4"
   }
 }

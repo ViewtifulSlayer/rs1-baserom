@@ -2610,8 +2610,9 @@ gold word, `$1008` as jewels, `$1009` as a map id (0x12 here, distinct from `$16
 the up/down coordinate (0x34 here), and `$100D` as a second unassigned byte. The coordinate
 order is settled by a 2026-12-14 two-axis walk on the map-15 field: a rightward walk moved
 `$100B` 0x40 -> 0x42 with `$100C` fixed at 0x24, and the following descent took `$100C`
-0x24 -> 0x67 while `$100B` moved only 0x42 -> 0x40. The map id at `$1009` still needs a
-transition differential.
+0x24 -> 0x67 while `$100B` moved only 0x42 -> 0x40. The field-map word at `$1009/$100A` and
+the unmodelled global bytes are audited in 5.26 (which supersedes the earlier open map-id
+question).
 
 ### 5.22 The `$7F` display-object pool and its spawn/free routines
 
@@ -4285,17 +4286,17 @@ synthetically; the remaining handler entries are still static-only.
 
 `tools/save-editor/` holds a zero-runtime-dependency Node 20+ editor for `.srm` saves. It
 implements the packed save format documented in 5.13, 5.20 and 5.21 and never reads ROM
-data. It edits `.srm` files only; `.mss` savestates are not edited. The map id at
-`slot+0x809` still needs the transition differential noted in 5.21, and bytes outside the
-modeled fields are preserved.
+data. It edits `.srm` files only; `.mss` savestates are not edited. The field-map word at
+`slot+0x809` (`$7E:1009/$100A`) is resolved in 5.26; the editor keeps its raw map-id byte and
+preserves bytes outside the modeled fields.
 
 | File | Role |
 |---|---|
-| `save-format.mjs` | Pure parser/encoder: 3 x `0xA00` slots, `CD CD` marker at `+0x9FE`, checksum at `+0x9FC` (16-bit LE word sum over `+0x000..+0x9FB`), 0x4C-byte party records, 62-slot inventory at `+0x81D`, global block at `+0x800` |
-| `catalog.mjs` | Name-table loader, glyph decoder, spell-bit metadata and item-picker categories |
-| `save-io.mjs` | Shared file operations: `.srm` path resolution, SHA-256 check, unique `.bak`/`.bak.N` backups, atomic temp-file + rename writes, checksum recalculation |
-| `server.mjs` | Loopback-only web UI (`127.0.0.1`), `GET /api/config`, `POST /api/open`, `POST /api/save` |
-| `cli.mjs` | Batch `inspect` and `patch` commands with human/JSON output |
+| `save-format.mjs` | Pure parser/encoder: 3 x `0xA00` slots, `CD CD` marker at `+0x9FE`, checksum at `+0x9FC` (16-bit LE word sum over `+0x000..+0x9FB`), 0x4C-byte party records, 62-slot inventory at `+0x81D`, global block at `+0x800`, and pure `copySlotBytes` slot copy |
+| `catalog.mjs` | Name-table loader, glyph decoder, spell-bit metadata, item-picker categories, and region/area unlock bit metadata with presets and broken-bit warnings |
+| `save-io.mjs` | Shared file operations: `.srm` path resolution, SHA-256 check, unique `.bak`/`.bak.N` backups, atomic temp-file + rename writes, checksum recalculation, and `copySlotFile` |
+| `server.mjs` | Loopback-only web UI (`127.0.0.1`), `GET /api/config`, `POST /api/open`, `POST /api/save`, `POST /api/copy-slot` |
+| `cli.mjs` | Batch `inspect`, `patch`, and `copy` commands with human/JSON output |
 | `public/` | English browser UI (Party, Magic, Inventory, World & Flags) |
 
 **Magic mask bit order (verified).** Each packed column at image `+0x1C/+0x21/+0x26`
@@ -4334,17 +4335,139 @@ validates slots and prints a readable summary or JSON. `--slot N --json` returns
 `patch --model -`. `patch <save.srm> --slot 1-3 (--set <path>=<value> ... | --model <file|->)`
 accepts numeric leaf paths such as `world.gold=9999`, `party[0].hp=500`,
 `party[0].magic[0].mask=0x07`, `party[0].weapons[2].id=4` or `inventory[0].id=64`.
+The map and location unlock bits are also path-addressable as
+`world.regionUnlocked=<0..0xFFFF>` and `world.areaConditions[0..9]=<0..255>`.
 `--expect-sha256 <hash>` rejects a changed file, `--dry-run` validates and reports
 changed fields without writing or creating a backup, and `--json` emits the machine
 readable result. A patch that changes no fields skips the write and backup. Real writes
 use the same active-slot check, checksum recalculation, `.bak`/`.bak.N` backup and atomic
 replace as the web UI. The UI footer points at `node tools/save-editor/cli.mjs --help`.
 
-**Verification.** `npm run test:save-editor` runs 20 tests covering byte-for-byte round
+**Slot copy.** `save-format.mjs` exports `copySlotBytes(bytes, sourceSlot, targetSlot)`, which
+requires an active source slot and different slots, copies the complete `0xA00` source
+slot (including unmodeled bytes), recalculates the destination checksum, and writes the
+`CD CD` marker. `save-io.mjs` wraps it in `copySlotFile` with the same SHA-256 stale-file
+check, unique `.bak`/`.bak.N` backup, and atomic write used by slot saves; copying onto an
+active target requires explicit `overwrite` confirmation. The web UI's **Copy from slot /
+To slot** row requires unsaved edits to be saved or reverted first, confirms before
+overwriting an active target, and refreshes the slots and checksum banner after copying.
+The CLI form is `copy <save.srm> --from <1-3> --to <1-3> [--overwrite]
+[--expect-sha256 <hash>] [--dry-run] [--json]`. A corrupt source checksum is repaired in
+the copied target and reported. Tests cover empty-target copy, active-target refusal and
+overwrite, same-slot and empty-source refusal, backup rollover, stale-hash rejection,
+dry-run, and slot isolation.
+
+**Verification.** `npm run test:save-editor` runs 28 tests covering byte-for-byte round
 trips of all active `.srm` fixture slots, field/checksum validation, the verified mask
-decode against real EN masks, API config/open/save/backups/409s, and CLI inspect/patch,
-`--model` stdin, dry-run/no-change/invalid-edit behavior. `npm run save-editor` starts the
-web app; `npm run save-editor:cli -- --help` shows the CLI usage.
+decode against real EN masks, map/location bit metadata and presets, API config/open/save/
+backups/409s and slot copy, CLI inspect/patch/copy, `--model` stdin, dry-run/no-change/
+invalid-edit behavior, and happy-dom UI tests of the item pickers, spell checkboxes, and
+world/location bit controls. `npm run save-editor` starts the web app;
+`npm run save-editor:cli -- --help` shows the CLI usage.
+
+### 5.26 Global-block audit and the field-map word
+
+This closes the read-only audit of the unmodelled global bytes and the `$7E:1009` map id. The
+saved block `slot+0x800..0x9FB` is the exact `$7E:1000-$7E:11FB` image: `saved-slot2.mss`
+`memoryManager.workRam` bytes `$1000..$11FB` equal slot 2 of
+`artifacts/rs1-en-saved-slot2-20261208.srm` byte-for-byte (only `+0x9FC..+0x9FF` checksum and
+marker differ). The audit parsed `memoryManager.workRam` from every `.mss` artifact as a
+TLV entry and compared 8 active `.srm` slots plus 61 live states (69 blocks total) against
+the static code below. Saved fixtures are the JP save, the two EN saves, and all three
+`hawk-complete.srm` slots; live evidence includes the map, field, save/reload, spell-bit and
+odd-byte states.
+
+**The map id is a field-map word, not `$1681`.** `$1009` is the low byte of a 16-bit field-map
+word and `$100A` is its high byte (the map kind/group). The cold field path at `$01:801F`
+does `LDX $1009` / `STX $15F0` and calls the map handler `$BAD6`; the same handler copies
+`$15F0` into `$1009` (`$01:BB24`, `$01:BB70`) and indexes the 4-byte map-table entries at
+`$19:E800` with `(word - $0500) * 4` and `ASL A` twice. That 4096-byte table
+(`$19:E800-$19:F7FF`) is byte-identical in JP and EN. `$01:BB0B..$01:BB16` saves the previous
+map word and coordinates to `$111D-$1120`; `$01:BB66..$01:BB8F` restores them. The handler
+dispatch uses the high byte as `$15F1` for kinds 0-15, and the observed `$100A` values
+`06`/`07`/`08` all fall in the 5-8 `$BAD6` arm.
+
+Across the 69 blocks `$100A` is `06` (39), `07` (15) or `08` (15). The word does not equal
+`$1681`: Crystal City field states hold `$0612` with `$1681 = 0F`; the EN/JP Frontier map-screen
+states hold `$0762` / `$080C` with `$1681 = 08`; the EN/JP Valhalland captures hold `$07A3` /
+`$081D` with `$1681 = 0C`; the saved slots hold `$061A`, `$0707`, `$070D`, `$069D` and `$0600`.
+The Select viewer changes `$1681` to the viewed region and this word follows the party's
+field map instead. `$1009` is therefore the field map id, paired with `$100A` as its kind;
+the editor keeps `world.mapId` as the raw low byte and preserves `$100A` untouched.
+
+**Verified unmodelled fields.** These bytes have static code plus save/live evidence:
+
+| Slot offset | WRAM | Width | Field | Evidence |
+|---|---|---:|---|---|
+| `+0x80D..0x81C` | `$100D-$101C` | 4 x 4 | Four vehicle records: 16-bit field-map word + X + Y | `$01:8466/$01:846C/$01:846F` write coords and record at `(vehicle-1)*4`; `$01:BD6E..$01:BD8E` updates the active vehicle record; `$01:82B6` initializes all four to `$08FE` and `(0x38+i, 0x40)`. `hawk` slot 3 stores ship `$06E5` at `(0x32,0x59)` and `$0800` at `(0x7F,0x7F)` sentinel. |
+| `+0x8FB` | `$10FB` | 1 | Vehicle companion byte | Shares both writers with `$10FC` (`$01:8452/$01:8455`, `$01:C065/$01:C068`); read at `$01:8E63`. Equal to `$10FC` in 66/69 blocks; the three vehicle-4 captures hold `$10FB = 00`, `$10FC = 04`. |
+| `+0x8FC` | `$10FC` | 1 | Current vehicle: 00 walk, 01 horse, 02 wagon, 03 ship, 04 Lady Luck | `$01:8267`, `$01:8764`, `$01:8C9F`, `$01:BD6E`, `$01:D2F3`; observed 0, 1, 2 and 4 in the fixtures. |
+| `+0x91D..0x920` | `$111D-$1120` | 4 | Previous field-map word and coordinates | Saved from `$1009-$100C` by `$01:BB0B..$01:BB16`, restored by `$01:BB66..$01:BB8F` during a map transition. |
+| `+0x922` | `$1122` | 1 | Message speed, low nibble (00 fastest, 0F slowest) | `$00:C5E6` masks it with `0F`; observed 00, 01 and 08 in the fixtures. |
+| `+0x927..0x92E` | `$1127-$112E` | 8 | Four 16-bit vehicle X/Y coordinate cache words | Written from `$100B` at `$01:8466` with the same `(vehicle-1)*2` index. Matches the coordinate half of the four `$100D..$101C` records in 68/69 blocks; the exception is the mid-transition `rs1-mapb` state. |
+| `+0x933..0x962` | `$1133-$1162` | 48 | 24 map-symbol coordinate pairs (X,Y, 2 bytes each) | Confirmed in the RAM map by `$01:D860`/`$01:D938`/`$01:94DC` reads at base `$1127 + X` with X=12..58; values vary per slot and hold FF/00 sentinels. |
+| `+0x99D` | `$119D` | 1 | Event/counter byte | Incremented by `$00:C3CF` while writing `$1000 + ($119D & 0F)`, read by the event-rank path `$02:BF37/$02:BFBC`; observed 01-06. |
+| `+0x9A1` | `$11A1` | 1 | Previous facing/speed byte | Copied from `$11A0` at `$01:BB19`, read at `$01:BB9C` and xor'd with `$10` before restoring `$11A0`. Observed saved values 04/14/84/94. |
+| `+0x8FA` | `$10FA` | 1 | Saved scenario mirror | Covered by the `$10FA` entry in the RAM map and 5.18; equals the party record scenario byte in the saves (03 Hawk, 04 Aisha, 00 Albert). |
+
+**Opaque, padding and mode-dependent ranges.** These are preserved by the editor but remain
+unassigned or only statistically characterised; do not infer game semantics from them:
+
+| Slot offset | WRAM | Bytes | Observation across 69 blocks |
+|---|---|---:|---|
+| `+0x899..0x89C` | `$1099-$109C` | 4 | Constant `FF` in all 69 blocks; immediately after the 62-slot inventory but no direct code reference found. |
+| `+0x8A9..0x8F9` | `$10A9-$10F9` | 81 | Varying story/progress state, 2-56 nonzero bytes per block; no stable field semantics beyond the `$10F8` good-deed lead from external JP lists (not independently verified here). |
+| `+0x8FD..0x91C` | `$10FD-$111C` | 32 | Varying flags, opaque. |
+| `+0x921`, `+0x923..0x924` | `$1121`, `$1123-$1124` | 3 | Varying bytes between message speed and event rank; opaque. |
+| `+0x92F..0x932` | `$112F-$1132` | 4 | Constant `00` in all 69 blocks. |
+| `+0x963..0x983` | `$1163-$1183` | 33 | Varying small values (00, 01, 04, 10, 20, 40, 80, 81, C0, etc.); likely bit/flag state but no direct absolute reference found. |
+| `+0x984..0x99C` | `$1184-$119C` | 25 | Constant `00` in all 69 blocks. |
+| `+0x99E..0x99F` | `$119E-$119F` | 2 | Varying; opaque. |
+| `+0x9A2..0x9AB`, `+0x9AD..0x9B5` | `$11A2-$11AB`, `$11AD-$11B5` | 19 | Mostly varying display/transition bytes. `$11A4` is written to PPU `$212C` at `$01:B9A2` and equals `1F` in ordinary field states vs `37` in the two Coral Sea ship captures; `$11A8` is `20` vs `02` there. `$11AE` is written from `$15E6` at `$01:BD7F` when a vehicle is active. The rest are opaque. |
+| `+0x9B6..0x9FB` | `$11B6-$11FB` | 70 | Constant `00` in all 69 blocks; tail of the copied block. |
+
+No checksum or slot-copy code changes were needed for this audit. The editor's byte-preserving
+encode path already leaves every offset in these tables unchanged unless a field is edited.
+
+### 5.27 Map and location unlock bit displays
+
+`tools/save-editor/catalog.mjs` now carries the named map and location metadata from 5.23 and
+`/api/config` exposes it as `regionBits`, `regionPresets`, `areaConditionBytes`, and
+`areaConditionPresets`. The world model stores `world.regionUnlocked` (the 16-bit word at
+`slot+0x89D`, `$7E:109D-$109E`) and `world.areaConditions` (the ten bytes at
+`slot+0x89F..0x8A8`, `$7E:109F-$10A8`). The previous single-purpose `world.frontier` and
+`world.ligau` fields are replaced by the full ten-byte array, which includes both of those
+bytes at indices 0 and 9. `encodeSlot` validates the array length and each byte range, writes
+all ten offsets, and still preserves unmodeled global bytes. `world.mapId` remains the raw
+low byte at `slot+0x809`; its hint now states that the high byte at `+0x80A` is the preserved
+kind of the 16-bit field-map word resolved in 5.26.
+
+**Region map bits.** The World & Flags tab draws all 16 bits as named checkboxes, synchronized
+with a raw word input and a live summary of unlocked map names. The presets are **Safe maps**
+(`0xFB1F`: `$109D=$1F`, `$109E=$FB`), **All maps** (`0xFF1F`: includes fake Ligau bit 10), and
+**None** (`0x0000`). Bits 5-7 are the three shared-record Ligau alias slots and stay clear in
+both documented map presets. Real fixture values fit the display: `hawk-complete.srm` slots
+1-3 hold `0xFB1F`, while the JP save holds `0xE000` (Northpoint, North Rosalia, South
+Rosalia).
+
+**Location area bits.** Ten per-country cards render all 80 bits as named checkboxes, each
+with a raw byte input, bit-mask label, and an enabled-bit warning area. The metadata follows
+the corrected 5.23 split (low nibble for the odd country id, high nibble for the even id;
+unused/empty bits shown as empty). Presets are **Safe areas** with the corrected values
+`[FF, 37, EF, 7F, 1F, FF, 1F, 1F, 6F, F0]`, **All areas** (`[FF x 10]`), and **None**
+(`[00 x 10]`). The three broken bits are flagged in the UI and warn when checked: Doradol
+(`$10A0` bit 6 / `0x40`), Iron Rock (`$10A6` bit 5 / `0x20`), and Kant Isle (`$10A7` bit 4 /
+`0x10`). `hawk-complete.srm` holds area bytes `9F 37 2A 7F 17 FF 1B 1F 07 E0`; the JP save
+holds `00 00 00 7B 15 00 00 00 00 00`.
+
+**CLI and verification.** The batch CLI accepts the bit fields through the same model paths:
+`--set world.regionUnlocked=0xFB1F`, `--set world.areaConditions[0]=0xFF`, and so on. Human
+`inspect` output decodes the selected region and area names and prints a WARNING line for an
+enabled broken bit; JSON output carries `regionUnlocked` and `areaConditions` directly.
+`npm run test:save-editor` passes 28 tests, including metadata/mask/preset checks, API config
+and save round-trips of the new fields, CLI patch/inspect paths with warning output, and
+happy-dom UI coverage of all 16 region checkboxes, all 10 area cards (80 checkboxes), raw-input
+synchronization, presets, broken-bit warnings, dirty state, and Revert.
 
 ## 6. Tier 2: Bugfix
 
@@ -4670,7 +4793,7 @@ Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, 
 | `ghidra:index` | No | `db-<target>/code/index.json` |
 | `ghidra:transfer` | No | `db-<target>/code/index.json` |
 | `save-editor` (`tools/save-editor/server.mjs`) | No | Browser UI; writes one `.srm` slot in place with `.bak` backup |
-| `save-editor:cli inspect` / `patch` (`tools/save-editor/cli.mjs`) | No | Summary/JSON; `patch` writes one `.srm` slot in place with `.bak` backup |
+| `save-editor:cli inspect` / `patch` / `copy` (`tools/save-editor/cli.mjs`) | No | Summary/JSON; `patch`/`copy` write one `.srm` slot in place with `.bak` backup |
 
 ## Appendix B: character ID summary
 

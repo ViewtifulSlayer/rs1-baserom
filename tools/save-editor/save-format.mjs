@@ -27,6 +27,8 @@ export const MAGIC_COLUMN_STRIDE = 5;
 export const MAGIC_COLUMN_COUNT = 5;
 export const FORMATION_OFFSET = 0x800;
 export const FORMATION_COUNT = 6;
+export const AREA_CONDITION_OFFSET = 0x89F;
+export const AREA_CONDITION_COUNT = 10;
 
 export const MAGIC_COLUMNS = [
   { even: 'Fire', odd: 'Water' },
@@ -129,8 +131,7 @@ function parseWorld(slot) {
     coordX: slot[0x80B],
     coordY: slot[0x80C],
     regionUnlocked: readU16(slot, 0x89D),
-    frontier: slot[0x89F],
-    ligau: slot[0x8A8],
+    areaConditions: Array.from(slot.subarray(AREA_CONDITION_OFFSET, AREA_CONDITION_OFFSET + AREA_CONDITION_COUNT)),
     eventRank: readU16(slot, 0x925),
     facing: (slot[0x9A0] >> 4) & 0x03,
     speed: slot[0x9A0] & 0x0F
@@ -212,8 +213,10 @@ function validateModel(model) {
   requireInt(world.coordX, 0, 255, 'Coordinate X');
   requireInt(world.coordY, 0, 255, 'Coordinate Y');
   requireInt(world.regionUnlocked, 0, 0xFFFF, 'Unlocked-region word');
-  requireInt(world.frontier, 0, 255, 'Frontier area byte');
-  requireInt(world.ligau, 0, 255, 'Ligau area byte');
+  requireArray(world.areaConditions, AREA_CONDITION_COUNT, 'Area conditions');
+  world.areaConditions.forEach((value, index) => {
+    requireInt(value, 0, 255, `Area condition byte ${index + 1}`);
+  });
   requireInt(world.eventRank, 0, 0xFFFF, 'Event rank');
   requireInt(world.facing, 0, 3, 'Facing');
   requireInt(world.speed, 0, 15, 'Speed');
@@ -261,8 +264,9 @@ export function encodeSlot(originalSlot, model) {
   slot[0x80B] = world.coordX;
   slot[0x80C] = world.coordY;
   writeU16(slot, 0x89D, world.regionUnlocked);
-  slot[0x89F] = world.frontier;
-  slot[0x8A8] = world.ligau;
+  world.areaConditions.forEach((value, index) => {
+    slot[AREA_CONDITION_OFFSET + index] = value;
+  });
   writeU16(slot, 0x925, world.eventRank);
   slot[0x9A0] = (slot[0x9A0] & 0xC0) | ((world.facing & 0x03) << 4) | (world.speed & 0x0F);
 
@@ -282,5 +286,27 @@ export function replaceSlot(bytes, slotNumber, model) {
   const originalSlot = output.subarray(start, start + SLOT_SIZE);
   const encoded = encodeSlot(originalSlot, model);
   output.set(encoded, start);
+  return output;
+}
+
+export function copySlotBytes(bytes, sourceSlot, targetSlot) {
+  if (!bytes || typeof bytes.length !== 'number' || bytes.length < MIN_FILE_SIZE) {
+    fail(`Save file must be at least ${MIN_FILE_SIZE} bytes (0x1E00).`);
+  }
+  requireInt(sourceSlot, 1, SLOT_COUNT, 'Source slot');
+  requireInt(targetSlot, 1, SLOT_COUNT, 'Target slot');
+  if (sourceSlot === targetSlot) fail('Source and target slots must be different.');
+  const output = new Uint8Array(bytes);
+  const sourceStart = (sourceSlot - 1) * SLOT_SIZE;
+  const targetStart = (targetSlot - 1) * SLOT_SIZE;
+  const sourceBytes = output.subarray(sourceStart, sourceStart + SLOT_SIZE);
+  if (!slotMarkerOk(sourceBytes)) {
+    fail(`Source slot ${sourceSlot} is empty or invalid (missing CD CD marker).`);
+  }
+  const copied = new Uint8Array(sourceBytes);
+  writeU16(copied, CHECKSUM_OFFSET, checksumSlot(copied));
+  copied[MARKER_OFFSET] = 0xCD;
+  copied[MARKER_OFFSET + 1] = 0xCD;
+  output.set(copied, targetStart);
   return output;
 }

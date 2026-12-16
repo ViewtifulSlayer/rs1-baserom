@@ -39,6 +39,10 @@ function cacheDom() {
   dom.fileMeta = document.getElementById('file-meta');
   dom.slotsSection = document.getElementById('slots-section');
   dom.slotList = document.getElementById('slot-list');
+  dom.copySource = document.getElementById('copy-source');
+  dom.copyTarget = document.getElementById('copy-target');
+  dom.copyBtn = document.getElementById('copy-btn');
+  dom.copyNote = document.getElementById('copy-note');
   dom.noSlotsNote = document.getElementById('no-slots-note');
   dom.editorSection = document.getElementById('editor-section');
   dom.tabs = Array.from(document.querySelectorAll('.tab'));
@@ -68,6 +72,9 @@ function bindEvents() {
   });
   dom.revertBtn.addEventListener('click', revertChanges);
   dom.saveBtn.addEventListener('click', saveChanges);
+  dom.copyBtn.addEventListener('click', copySelectedSlot);
+  dom.copySource.addEventListener('change', updateCopyControls);
+  dom.copyTarget.addEventListener('change', updateCopyControls);
   window.addEventListener('beforeunload', (event) => {
     if (state.dirty) {
       event.preventDefault();
@@ -142,6 +149,7 @@ function updateSaveControls() {
   dom.saveBtn.disabled = !editable || !state.dirty || invalid;
   dom.revertBtn.disabled = !editable || !state.dirty;
 
+  updateCopyControls();
   dom.dirtyIndicator.classList.remove('is-dirty', 'is-invalid');
   if (!editable) {
     dom.dirtyIndicator.textContent = state.slots.length ? 'No active slot selected' : 'No changes';
@@ -159,6 +167,70 @@ function updateSaveControls() {
 function markDirty() {
   state.dirty = true;
   updateSaveControls();
+}
+
+function populateCopyControls() {
+  const previousSource = dom.copySource.value;
+  const previousTarget = dom.copyTarget.value;
+  const activeSlots = state.slots.filter((slot) => slot.active);
+  dom.copySource.innerHTML = '';
+  dom.copyTarget.innerHTML = '';
+  if (!activeSlots.length) {
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = 'No active slot';
+    dom.copySource.append(empty);
+    dom.copyTarget.append(empty.cloneNode(true));
+    updateCopyControls();
+    return;
+  }
+  for (const slot of activeSlots) {
+    const option = document.createElement('option');
+    option.value = String(slot.index);
+    option.textContent = `Slot ${slot.index}`;
+    dom.copySource.append(option);
+  }
+  const sourceValue = activeSlots.some((slot) => String(slot.index) === previousSource)
+    ? previousSource
+    : String(state.selectedSlot || activeSlots[0].index);
+  dom.copySource.value = sourceValue;
+
+  for (const slot of state.slots) {
+    const option = document.createElement('option');
+    option.value = String(slot.index);
+    option.textContent = `Slot ${slot.index} (${slot.active ? 'active' : 'empty'})`;
+    dom.copyTarget.append(option);
+  }
+  let targetValue = state.slots.some((slot) => String(slot.index) === previousTarget)
+    ? previousTarget
+    : String(state.slots.find((slot) => String(slot.index) !== sourceValue)?.index ?? sourceValue);
+  if (targetValue === sourceValue) {
+    targetValue = String(state.slots.find((slot) => String(slot.index) !== sourceValue)?.index ?? sourceValue);
+  }
+  dom.copyTarget.value = targetValue;
+  updateCopyControls();
+}
+
+function updateCopyControls() {
+  if (!dom.copySource || !dom.copyTarget || !dom.copyBtn || !dom.copyNote) return;
+  const activeSlots = state.slots.filter((slot) => slot.active);
+  const sourceValue = dom.copySource.value;
+  const targetValue = dom.copyTarget.value;
+  dom.copyBtn.disabled = state.busy || !state.path || !activeSlots.length || !sourceValue || !targetValue || sourceValue === targetValue;
+  if (!state.path) {
+    dom.copyNote.textContent = 'Open a save to copy slots.';
+  } else if (!activeSlots.length) {
+    dom.copyNote.textContent = 'No active slot can be copied.';
+  } else if (state.dirty) {
+    dom.copyNote.textContent = 'Save or revert unsaved changes before copying a slot.';
+  } else if (sourceValue === targetValue) {
+    dom.copyNote.textContent = 'Choose different source and target slots.';
+  } else {
+    const target = state.slots.find((slot) => slot.index === Number(targetValue));
+    dom.copyNote.textContent = target && target.active
+      ? `Target slot ${targetValue} is active; you will be asked to confirm overwriting it.`
+      : 'Copies a slot in full, recalculates its checksum, and writes a backup first.';
+  }
 }
 
 function setBusy(busy) {
@@ -413,6 +485,59 @@ async function saveChanges() {
   }
 }
 
+async function copySelectedSlot() {
+  if (state.busy) return;
+  if (!state.path) {
+    showBanner('Open a save file first.', 'error');
+    return;
+  }
+  if (state.dirty) {
+    showBanner('Save or revert unsaved changes before copying a slot.', 'error');
+    return;
+  }
+  const sourceSlot = Number(dom.copySource.value);
+  const targetSlot = Number(dom.copyTarget.value);
+  if (!Number.isInteger(sourceSlot) || !Number.isInteger(targetSlot) || sourceSlot === targetSlot) {
+    showBanner('Choose different source and target slots.', 'error');
+    return;
+  }
+  const target = state.slots.find((slot) => slot.index === targetSlot);
+  if (!target) return;
+  if (target.active && !window.confirm(`Overwrite active slot ${targetSlot} with a copy of slot ${sourceSlot}?`)) {
+    return;
+  }
+  const keep = {
+    slotNumber: targetSlot,
+    tab: state.tab,
+    member: state.selectedMember,
+    magicMember: state.selectedMagicMember
+  };
+  setBusy(true);
+  try {
+    const result = await postJson('/api/copy-slot', {
+      path: state.path,
+      hash: state.hash,
+      sourceSlot,
+      targetSlot,
+      overwrite: target.active
+    });
+    applyOpened(result, keep);
+    const checksum = result.checksumAfter;
+    const checksumText = checksum && checksum.ok
+      ? `checksum 0x${hex4(checksum.computed)} verified`
+      : 'checksum verification failed';
+    const repairText = result.sourceChecksum && !result.sourceChecksum.ok
+      ? ' Source checksum was invalid and was repaired in the copied slot.'
+      : '';
+    const overwriteText = result.overwritten ? ` (overwrote active slot ${targetSlot})` : '';
+    showBanner(`Copied slot ${sourceSlot} to slot ${targetSlot}${overwriteText} in ${result.path}. Backup: ${result.backupPath} (${checksumText}).${repairText}`, 'success');
+  } catch (error) {
+    showBanner(error.message, 'error');
+  } finally {
+    setBusy(false);
+  }
+}
+
 function renderSlots() {
   dom.slotList.innerHTML = '';
   for (const slot of state.slots) {
@@ -442,6 +567,7 @@ function renderSlots() {
     dom.slotList.append(button);
   }
   dom.noSlotsNote.hidden = state.slots.some((slot) => slot.active);
+  populateCopyControls();
 }
 
 function renderEditor() {
@@ -928,6 +1054,230 @@ function renderInventory(container, slot) {
   container.append(card);
 }
 
+function configList(key) {
+  return state.config && Array.isArray(state.config[key]) ? state.config[key] : [];
+}
+
+function buildRegionUnlockBlock(world) {
+  const block = el('div', 'form-block bit-section');
+  block.append(el('h4', null, 'Unlocked world maps (slot+0x89D, $7E:109D-$109E)'));
+  const defs = configList('regionBits');
+  const presets = configList('regionPresets');
+  const toolbar = el('div', 'bit-toolbar');
+  const rawWrap = el('label', 'bit-value-field');
+  rawWrap.append(el('span', null, 'Word (0-65535)'));
+  const boxes = [];
+  const summary = el('div', 'bit-summary');
+  let rawInput = null;
+
+  const syncChecks = () => {
+    for (const entry of boxes) {
+      entry.box.checked = Boolean(world.regionUnlocked & entry.definition.mask);
+    }
+    const names = defs
+      .filter((definition) => world.regionUnlocked & definition.mask)
+      .map((definition) => definition.name);
+    summary.textContent = names.length ? `Unlocked: ${names.join(', ')}` : 'Unlocked: none';
+  };
+  const apply = (value, { syncInput = true, dirty = true } = {}) => {
+    world.regionUnlocked = value & 0xFFFF;
+    if (syncInput && rawInput) {
+      rawInput.value = String(world.regionUnlocked);
+      rawInput.classList.remove('invalid');
+    }
+    syncChecks();
+    if (dirty) {
+      markDirty();
+      updateSaveControls();
+    }
+  };
+
+  rawInput = numberInput({
+    value: world.regionUnlocked,
+    min: 0,
+    max: 65535,
+    ariaLabel: 'Region unlock word',
+    onChange: (value) => apply(value, { syncInput: false })
+  });
+  rawInput.title = 'Raw 16-bit region unlock word; kept in sync with the checkboxes';
+  rawWrap.append(rawInput);
+  toolbar.append(rawWrap);
+
+  if (presets.length) {
+    const presetRow = el('div', 'preset-row');
+    for (const preset of presets) {
+      const button = el('button', 'mini-btn', preset.name);
+      button.type = 'button';
+      button.title = preset.description || preset.name;
+      button.setAttribute('aria-label', `Apply ${preset.name} preset to region unlocks`);
+      button.addEventListener('click', () => apply(preset.value));
+      presetRow.append(button);
+    }
+    toolbar.append(presetRow);
+  }
+  block.append(toolbar);
+
+  const grid = el('div', 'spell-checks region-bits');
+  for (const definition of defs) {
+    const label = el('label', 'spell-check bit-check');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.dataset.bit = String(definition.bit);
+    checkbox.dataset.mask = `0x${hex4(definition.mask)}`;
+    checkbox.setAttribute('aria-label', `Region bit ${definition.bit} (0x${hex4(definition.mask)}): ${definition.name}`);
+    checkbox.checked = Boolean(world.regionUnlocked & definition.mask);
+    checkbox.addEventListener('change', () => {
+      let next = 0;
+      for (const entry of boxes) {
+        if (entry.box.checked) next |= entry.definition.mask;
+      }
+      apply(next);
+    });
+    const title = `Bit ${definition.bit} (0x${hex4(definition.mask)}) = ${definition.name}` +
+      (definition.note ? ` | ${definition.note}` : '');
+    label.title = title;
+    label.append(
+      checkbox,
+      el('span', 'spell-bit', `0x${hex4(definition.mask)}`),
+      el('span', 'spell-name', definition.name)
+    );
+    grid.append(label);
+    boxes.push({ box: checkbox, definition });
+  }
+  block.append(grid);
+  block.append(summary);
+  block.append(el('p', 'hint-text', 'One bit per world-map number; maps 5-7 are shared-record Ligau aliases, and bit 10 is the fake Ligau map excluded by the safe-maps preset. The raw word stays synchronized with the checkboxes.'));
+  syncChecks();
+  return block;
+}
+
+function buildAreaConditionBlock(world) {
+  const block = el('div', 'form-block bit-section');
+  block.append(el('h4', null, 'Location / area unlock bits (slot+0x89F..0x8A8, $7E:109F-$10A8)'));
+  const defs = configList('areaConditionBytes');
+  const presets = configList('areaConditionPresets');
+  block.append(el('p', 'hint-text', 'Ten country-pair condition bytes. Each byte stores four bits for an even country id in the high nibble and four for the following odd id in the low nibble. Broken bits are marked and warn when enabled.'));
+  const controls = [];
+
+  const applyByte = (index, value, { syncInput = true, dirty = true } = {}) => {
+    const control = controls[index];
+    if (!control) return;
+    const byteValue = value & 0xFF;
+    world.areaConditions[index] = byteValue;
+    if (syncInput && control.input) {
+      control.input.value = String(byteValue);
+      control.input.classList.remove('invalid');
+    }
+    for (const entry of control.boxes) {
+      entry.box.checked = Boolean(byteValue & entry.definition.mask);
+      if (entry.label) entry.label.classList.toggle('is-checked', entry.box.checked);
+    }
+    control.warningWrap.innerHTML = '';
+    const activeWarnings = control.definition.bits.filter((entry) => entry.broken && (byteValue & entry.mask));
+    for (const entry of activeWarnings) {
+      control.warningWrap.append(el('p', 'area-warning-text', `${entry.name}: ${entry.warning}`));
+    }
+    control.warningWrap.hidden = activeWarnings.length === 0;
+    if (dirty) {
+      markDirty();
+      updateSaveControls();
+    }
+  };
+
+  if (presets.length) {
+    const toolbar = el('div', 'bit-toolbar');
+    const presetRow = el('div', 'preset-row');
+    for (const preset of presets) {
+      const button = el('button', 'mini-btn', preset.name);
+      button.type = 'button';
+      button.title = preset.description || preset.name;
+      button.setAttribute('aria-label', `Apply ${preset.name} preset to area conditions`);
+      button.addEventListener('click', () => {
+        for (const definition of defs) {
+          applyByte(definition.index, preset.values[definition.index], { syncInput: true, dirty: false });
+        }
+        markDirty();
+        updateSaveControls();
+      });
+      presetRow.append(button);
+    }
+    toolbar.append(presetRow);
+    block.append(toolbar);
+  }
+
+  for (const definition of defs) {
+    const card = el('div', 'area-byte-card');
+    const head = el('div', 'bit-list-head');
+    const heading = el('div');
+    heading.append(
+      el('span', 'bit-list-title', `0x${hex4(definition.wram)} (slot+0x${hex4(definition.offset)}) - ${definition.name}`),
+      el('span', 'bit-ids', `country ids ${definition.ids} | low nibble = odd id, high nibble = even id`)
+    );
+    const rawInput = numberInput({
+      value: world.areaConditions[definition.index],
+      min: 0,
+      max: 255,
+      ariaLabel: `Area condition byte 0x${hex4(definition.wram)}`,
+      onChange: (value) => applyByte(definition.index, value, { syncInput: false })
+    });
+    rawInput.title = 'Raw area-condition byte; kept in sync with the checkboxes';
+    const rawWrap = el('label', 'bit-value-field');
+    rawWrap.append(el('span', null, 'Byte (0-255)'), rawInput);
+    head.append(heading, rawWrap);
+    card.append(head);
+
+    const control = {
+      definition,
+      input: rawInput,
+      boxes: [],
+      warningWrap: el('div', 'area-warnings')
+    };
+    controls[definition.index] = control;
+
+    const grid = el('div', 'spell-checks area-bits');
+    for (const bitDefinition of definition.bits) {
+      const classes = ['spell-check', 'bit-check', 'area-check'];
+      if (bitDefinition.broken) classes.push('broken');
+      if (bitDefinition.empty) classes.push('empty');
+      const label = el('label', classes.join(' '));
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.dataset.area = String(definition.index);
+      checkbox.dataset.bit = String(bitDefinition.bit);
+      checkbox.dataset.mask = `0x${hex2(bitDefinition.mask)}`;
+      checkbox.setAttribute('aria-label', `0x${hex4(definition.wram)} bit ${bitDefinition.bit} (0x${hex2(bitDefinition.mask)}): ${bitDefinition.name}`);
+      checkbox.checked = Boolean(world.areaConditions[definition.index] & bitDefinition.mask);
+      checkbox.addEventListener('change', () => {
+        let next = 0;
+        for (const entry of control.boxes) {
+          if (entry.box.checked) next |= entry.definition.mask;
+        }
+        applyByte(definition.index, next);
+      });
+      label.title = `Bit ${bitDefinition.bit} (0x${hex2(bitDefinition.mask)}) = ${bitDefinition.name}` +
+        (bitDefinition.broken ? ` | ${bitDefinition.warning}` : '') +
+        (bitDefinition.empty ? ' | Unused/empty slot in the documented tables.' : '');
+      label.append(
+        checkbox,
+        el('span', 'spell-bit', `0x${hex2(bitDefinition.mask)}`),
+        el('span', 'spell-name', bitDefinition.name)
+      );
+      if (bitDefinition.broken) label.append(el('span', 'bit-flag broken-flag', 'broken'));
+      else if (bitDefinition.empty) label.append(el('span', 'bit-flag empty-flag', 'empty'));
+      label.classList.toggle('is-checked', checkbox.checked);
+      grid.append(label);
+      control.boxes.push({ box: checkbox, definition: bitDefinition, label });
+    }
+    card.append(grid, control.warningWrap);
+    control.warningWrap.hidden = true;
+    block.append(card);
+    applyByte(definition.index, world.areaConditions[definition.index], { syncInput: true, dirty: false });
+  }
+
+  block.append(el('p', 'hint-text', 'Safe-areas preset uses the corrected values from RUNBOOK 5.23: Doradol ($10A0 bit 0x40), Iron Rock ($10A6 bit 0x20) and Kant Isle ($10A7 bit 0x10) are left clear because those bits dispatch to broken or hidden behavior.'));
+  return block;
+}
+
 function renderWorld(container, slot) {
   const world = slot.model.world;
   const card = editorCard(
@@ -957,20 +1307,20 @@ function renderWorld(container, slot) {
   positionGrid.append(
     numberField({ label: 'Gold', value: world.gold, min: 0, max: 65535, onChange: (next) => { world.gold = next; }, hint: 'slot+0x806, 16-bit LE' }),
     numberField({ label: 'Jewels', value: world.jewels, min: 0, max: 255, onChange: (next) => { world.jewels = next; }, hint: 'slot+0x808' }),
-    numberField({ label: 'Map ID', value: world.mapId, min: 0, max: 255, onChange: (next) => { world.mapId = next; }, hint: 'slot+0x809' }),
+    numberField({ label: 'Map ID', value: world.mapId, min: 0, max: 255, onChange: (next) => { world.mapId = next; }, hint: 'slot+0x809 (low byte of the $1009/$100A field-map word; kind at +0x80A preserved)' }),
     numberField({ label: 'Coordinate X', value: world.coordX, min: 0, max: 255, onChange: (next) => { world.coordX = next; }, hint: 'slot+0x80B (left/right)' }),
     numberField({ label: 'Coordinate Y', value: world.coordY, min: 0, max: 255, onChange: (next) => { world.coordY = next; }, hint: 'slot+0x80C (up/down)' })
   );
   positionBlock.append(positionGrid);
   card.append(positionBlock);
 
+  card.append(buildRegionUnlockBlock(world));
+  card.append(buildAreaConditionBlock(world));
+
   const flagBlock = el('div', 'form-block');
-  flagBlock.append(el('h4', null, 'Unlock flags, event rank, and movement'));
+  flagBlock.append(el('h4', null, 'Event rank and movement'));
   const flagGrid = el('div', 'field-grid');
   flagGrid.append(
-    numberField({ label: 'Unlocked-region word', value: world.regionUnlocked, min: 0, max: 65535, onChange: (next) => { world.regionUnlocked = next; }, hint: 'slot+0x89D, 16-bit LE' }),
-    numberField({ label: 'Frontier area byte', value: world.frontier, min: 0, max: 255, onChange: (next) => { world.frontier = next; }, hint: 'slot+0x89F' }),
-    numberField({ label: 'Ligau area byte', value: world.ligau, min: 0, max: 255, onChange: (next) => { world.ligau = next; }, hint: 'slot+0x8A8' }),
     numberField({ label: 'Event rank', value: world.eventRank, min: 0, max: 65535, onChange: (next) => { world.eventRank = next; }, hint: 'slot+0x925, 16-bit LE' }),
     numberField({ label: 'Facing', value: world.facing, min: 0, max: 3, onChange: (next) => { world.facing = next; }, hint: 'slot+0x9A0 bits 4-5' }),
     numberField({ label: 'Speed', value: world.speed, min: 0, max: 15, onChange: (next) => { world.speed = next; }, hint: 'slot+0x9A0 bits 0-3' })

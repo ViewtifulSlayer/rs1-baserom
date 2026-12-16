@@ -4,7 +4,7 @@ import { readFile, stat, writeFile, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {
-  parseSaveFile, replaceSlot, checksumInfo, SLOT_COUNT, SLOT_SIZE, MIN_FILE_SIZE
+  parseSaveFile, replaceSlot, copySlotBytes, checksumInfo, slotMarkerOk, SLOT_COUNT, SLOT_SIZE, MIN_FILE_SIZE
 } from './save-format.mjs';
 
 export class HttpError extends Error {
@@ -85,6 +85,60 @@ export async function atomicWrite(filePath, bytes) {
     try { await unlink(tempPath); } catch { /* temp file may not exist */ }
     throw new HttpError(500, `Could not write save file: ${error.message}`);
   }
+}
+
+export async function copySlotFile({ path: inputPath, baseDir, hash, sourceSlot, targetSlot, overwrite = false }) {
+  const resolved = resolveInputPath(inputPath, baseDir);
+  const expectedHash = typeof hash === 'string' ? hash.toLowerCase() : '';
+  if (!/^[0-9a-f]{64}$/.test(expectedHash)) throw new HttpError(400, 'A valid file hash is required.');
+  if (!Number.isInteger(sourceSlot) || sourceSlot < 1 || sourceSlot > SLOT_COUNT) {
+    throw new HttpError(400, `Source slot must be between 1 and ${SLOT_COUNT}.`);
+  }
+  if (!Number.isInteger(targetSlot) || targetSlot < 1 || targetSlot > SLOT_COUNT) {
+    throw new HttpError(400, `Target slot must be between 1 and ${SLOT_COUNT}.`);
+  }
+  if (sourceSlot === targetSlot) throw new HttpError(400, 'Source and target slots must be different.');
+  const currentBuffer = await readSaveFile(resolved);
+  if (sha256(currentBuffer) !== expectedHash) {
+    throw new HttpError(409, 'The file changed on disk since it was opened. Re-open it before copying.');
+  }
+  const sourceStart = (sourceSlot - 1) * SLOT_SIZE;
+  const targetStart = (targetSlot - 1) * SLOT_SIZE;
+  const sourceSlotBytes = currentBuffer.subarray(sourceStart, sourceStart + SLOT_SIZE);
+  const targetSlotBytes = currentBuffer.subarray(targetStart, targetStart + SLOT_SIZE);
+  if (!slotMarkerOk(sourceSlotBytes)) {
+    throw new HttpError(400, `Source slot ${sourceSlot} is empty or invalid and cannot be copied.`);
+  }
+  const targetActive = slotMarkerOk(targetSlotBytes);
+  if (targetActive && !overwrite) {
+    throw new HttpError(400, `Target slot ${targetSlot} is active; confirm overwrite before copying.`);
+  }
+  const sourceChecksum = checksumInfo(sourceSlotBytes);
+  const checksumBefore = checksumInfo(targetSlotBytes);
+  let nextBuffer;
+  try {
+    nextBuffer = Buffer.from(copySlotBytes(currentBuffer, sourceSlot, targetSlot));
+  } catch (error) {
+    throw new HttpError(400, error.message);
+  }
+  const checksumAfter = checksumInfo(nextBuffer.subarray(targetStart, targetStart + SLOT_SIZE));
+  const backupPath = await createBackup(resolved, currentBuffer);
+  await atomicWrite(resolved, nextBuffer);
+  return {
+    ok: true,
+    path: resolved,
+    sourceSlot,
+    targetSlot,
+    overwritten: targetActive,
+    hash: sha256(nextBuffer),
+    hashBefore: sha256(currentBuffer),
+    size: nextBuffer.length,
+    sourceChecksum,
+    checksumBefore,
+    checksumAfter,
+    backupPath,
+    slots: parseSaveFile(nextBuffer).slots
+  };
 }
 
 export async function saveSlotFile({ path: inputPath, baseDir, hash, slotNumber, model }) {

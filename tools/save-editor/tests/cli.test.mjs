@@ -37,6 +37,7 @@ test('CLI help and usage errors exit cleanly', () => {
   assert.equal(help.status, 0);
   assert.match(help.stdout, /inspect <save\.srm>/);
   assert.match(help.stdout, /patch <save\.srm>/);
+  assert.match(help.stdout, /copy <save\.srm>/);
 
   const unknown = runCli(['frobnicate', HAWK_SRM]);
   assert.notEqual(unknown.status, 0);
@@ -253,4 +254,137 @@ test('patch refuses inactive slots and accepts inspect JSON through --model stdi
   });
   assert.notEqual(badModel.status, 0);
   assert.match(badModel.stderr, /contains multiple slots/);
+});
+
+test('region-unlock and area-condition paths patch and inspect with names and broken-bit warnings', async () => {
+  await withTempSave(HAWK_SRM, async ({ savePath }) => {
+    const originalBytes = await readFile(savePath);
+    const dry = runCli([
+      'patch', savePath, '--slot', '1',
+      '--set', 'world.regionUnlocked=0x0010',
+      '--set', 'world.areaConditions[0]=0x0A',
+      '--set', 'world.areaConditions[1]=0x77',
+      '--dry-run', '--json'
+    ]);
+    assert.equal(dry.status, 0, dry.stderr);
+    const dryJson = JSON.parse(dry.stdout);
+    assert.equal(dryJson.dryRun, true);
+    assert.equal(dryJson.checksumAfter.ok, true);
+    assert.deepEqual(
+      dryJson.changes.map((change) => change.path),
+      ['world.regionUnlocked', 'world.areaConditions[0]', 'world.areaConditions[1]']
+    );
+    assert.deepEqual(await readFile(savePath), originalBytes);
+
+    const patched = runCli([
+      'patch', savePath, '--slot', '1',
+      '--set', 'world.regionUnlocked=0x0010',
+      '--set', 'world.areaConditions[0]=0x0A',
+      '--set', 'world.areaConditions[1]=0x77',
+      '--json'
+    ]);
+    assert.equal(patched.status, 0, patched.stderr);
+    const result = JSON.parse(patched.stdout);
+    assert.equal(result.checksumAfter.ok, true);
+    assert.equal(result.backupPath, `${savePath}.bak`);
+    const parsed = parseSaveFile(await readFile(savePath));
+    assert.equal(parsed.slots[0].model.world.regionUnlocked, 0x0010);
+    assert.equal(parsed.slots[0].model.world.areaConditions[0], 0x0A);
+    assert.equal(parsed.slots[0].model.world.areaConditions[1], 0x77);
+    assert.deepEqual(parsed.slots[0].model.world.areaConditions.slice(2), [0x2A, 0x7F, 0x17, 0xFF, 0x1B, 0x1F, 0x07, 0xE0]);
+    assert.equal(parsed.slots[0].checksum.ok, true);
+
+    const human = runCli(['inspect', savePath, '--slot', '1']);
+    assert.equal(human.status, 0, human.stderr);
+    assert.match(human.stdout, /Region unlocks: 0x0010 \[Ligau Isle \(real\)\]/);
+    assert.match(human.stdout, /Area 0x109F \(slot\+0x089F\) Frontier Locations: 0x0A \[Weston, New Road\]/);
+    assert.match(human.stdout, /Area 0x10A0 \(slot\+0x08A0\) Kjaraht Locations: 0x77 \[Tarmitta, Assassins' Guild, Lake Malar, To Frontier, Estamir \(South\), Doradol\]/);
+    assert.match(human.stdout, /WARNING: Doradol is enabled: Broken location/);
+
+    const tooLarge = runCli(['patch', savePath, '--slot', '1', '--set', 'world.areaConditions[9]=256']);
+    assert.notEqual(tooLarge.status, 0);
+    assert.match(tooLarge.stderr, /Area condition byte 10 must be an integer between 0 and 255/);
+  });
+});
+
+test('copy duplicates a complete slot with backups, checksum validation, and overwrite protection', async () => {
+  await withTempSave(JP_SRM, async ({ dir, savePath }) => {
+    const originalBytes = await readFile(savePath);
+    const originalParsed = parseSaveFile(originalBytes);
+
+    const dry = runCli(['copy', savePath, '--from', '1', '--to', '2', '--dry-run', '--json']);
+    assert.equal(dry.status, 0, dry.stderr);
+    const dryJson = JSON.parse(dry.stdout);
+    assert.equal(dryJson.dryRun, true);
+    assert.equal(dryJson.overwritten, false);
+    assert.equal(dryJson.checksumAfter.ok, true);
+    assert.equal(dryJson.backupPath, null);
+    assert.deepEqual(await readFile(savePath), originalBytes);
+    await assert.rejects(stat(`${savePath}.bak`), { code: 'ENOENT' });
+
+    const copied = runCli(['copy', savePath, '--from', '1', '--to', '2', '--json']);
+    assert.equal(copied.status, 0, copied.stderr);
+    const result = JSON.parse(copied.stdout);
+    assert.equal(result.ok, true);
+    assert.equal(result.changed, true);
+    assert.equal(result.dryRun, false);
+    assert.equal(result.sourceSlot, 1);
+    assert.equal(result.targetSlot, 2);
+    assert.equal(result.overwritten, false);
+    assert.equal(result.sourceChecksum.ok, true);
+    assert.equal(result.checksumAfter.ok, true);
+    assert.equal(result.backupPath, `${savePath}.bak`);
+
+    const savedBytes = await readFile(savePath);
+    const savedParsed = parseSaveFile(savedBytes);
+    assert.equal(savedParsed.slots[1].active, true);
+    assert.equal(savedParsed.slots[1].checksum.ok, true);
+    assert.deepEqual(savedParsed.slots[1].model, originalParsed.slots[0].model);
+    assert.deepEqual(savedBytes.subarray(0, SLOT_SIZE), originalBytes.subarray(0, SLOT_SIZE));
+    assert.deepEqual(savedBytes.subarray(SLOT_SIZE, SLOT_SIZE * 2), originalBytes.subarray(0, SLOT_SIZE));
+    assert.deepEqual(savedBytes.subarray(SLOT_SIZE * 2, SLOT_SIZE * 3), originalBytes.subarray(SLOT_SIZE * 2, SLOT_SIZE * 3));
+    assert.deepEqual(await readFile(`${savePath}.bak`), originalBytes);
+
+    const refused = runCli(['copy', savePath, '--from', '1', '--to', '2']);
+    assert.notEqual(refused.status, 0);
+    assert.match(refused.stderr, /active; pass --overwrite/i);
+    assert.deepEqual(await readFile(savePath), savedBytes);
+
+    const overwritten = runCli([
+      'copy', savePath, '--from', '1', '--to', '2', '--overwrite',
+      '--expect-sha256', result.hashAfter, '--json'
+    ]);
+    assert.equal(overwritten.status, 0, overwritten.stderr);
+    const overwriteResult = JSON.parse(overwritten.stdout);
+    assert.equal(overwriteResult.overwritten, true);
+    assert.equal(overwriteResult.backupPath, `${savePath}.bak.1`);
+    assert.equal(overwriteResult.checksumAfter.ok, true);
+    assert.deepEqual(await readFile(`${savePath}.bak`), originalBytes);
+    assert.deepEqual(await readFile(`${savePath}.bak.1`), savedBytes);
+
+    const stale = runCli([
+      'copy', savePath, '--from', '1', '--to', '3', '--expect-sha256', result.hashBefore, '--json'
+    ]);
+    assert.notEqual(stale.status, 0);
+    assert.match(stale.stderr, /does not match|changed on disk/i);
+
+    const same = runCli(['copy', savePath, '--from', '1', '--to', '1']);
+    assert.notEqual(same.status, 0);
+    assert.match(same.stderr, /different slots/i);
+
+    const emptySource = runCli(['copy', savePath, '--from', '3', '--to', '2', '--overwrite']);
+    assert.notEqual(emptySource.status, 0);
+    assert.match(emptySource.stderr, /empty or invalid/i);
+
+    const human = runCli(['copy', savePath, '--from', '1', '--to', '3']);
+    assert.equal(human.status, 0, human.stderr);
+    assert.match(human.stdout, /Copied slot 1 to slot 3/);
+    assert.match(human.stdout, /Backup: /);
+    assert.match(human.stdout, /Target checksum: stored 0x[0-9A-F]{4} -> 0x[0-9A-F]{4} \(verified\)/);
+    assert.equal(parseSaveFile(await readFile(savePath)).slots[2].checksum.ok, true);
+    assert.deepEqual(
+      (await readdir(dir)).filter((name) => name.startsWith('test.srm')).sort(),
+      ['test.srm', 'test.srm.bak', 'test.srm.bak.1', 'test.srm.bak.2']
+    );
+  });
 });

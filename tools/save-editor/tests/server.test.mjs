@@ -89,6 +89,17 @@ test('GET /api/config serves name tables, element spell lists, glyphs, and quick
       assert.ok(json.names[id].category, `item ${id} should have a category`);
     }
     assert.equal(json.itemCategories.length, 7);
+    assert.equal(json.regionBits.length, 16);
+    assert.equal(json.regionBits[10].name, 'Ligau Isle (fake)');
+    assert.equal(json.regionPresets.find((preset) => preset.id === 'safe').value, 0xFB1F);
+    assert.equal(json.areaConditionBytes.length, 10);
+    assert.equal(json.areaConditionBytes[1].wram, 0x10A0);
+    assert.equal(json.areaConditionBytes[1].bits[6].name, 'Doradol');
+    assert.equal(json.areaConditionBytes[1].bits[6].broken, true);
+    assert.deepEqual(
+      json.areaConditionPresets.find((preset) => preset.id === 'safe').values,
+      [0xFF, 0x37, 0xEF, 0x7F, 0x1F, 0xFF, 0x1F, 0x1F, 0x6F, 0xF0]
+    );
     assert.ok(Array.isArray(json.glyphs.kana));
     assert.equal(json.glyphs.kana.length, 256);
     assert.equal(json.glyphs.kanji.length, 256);
@@ -154,6 +165,8 @@ test('POST /api/save edits one slot in place, recalculates checksum, and writes 
     const model = clone(slot1.model);
     model.world.gold = 1234;
     model.world.jewels = 7;
+    model.world.regionUnlocked = 0x1234;
+    model.world.areaConditions[1] = 0x2A;
     model.party[0].hp = 777;
     model.party[0].stats[0] = 88;
     model.party[0].magic[0] = { stored: 1, current: 42, max: 15, mask: 0xFF };
@@ -185,6 +198,8 @@ test('POST /api/save edits one slot in place, recalculates checksum, and writes 
     const reparsed = parseSaveFile(savedBytes);
     assert.equal(reparsed.slots[0].model.world.gold, 1234);
     assert.equal(reparsed.slots[0].model.world.jewels, 7);
+    assert.equal(reparsed.slots[0].model.world.regionUnlocked, 0x1234);
+    assert.equal(reparsed.slots[0].model.world.areaConditions[1], 0x2A);
     assert.equal(reparsed.slots[0].model.party[0].hp, 777);
     assert.equal(reparsed.slots[0].model.inventory[0].id, 64);
     assert.equal(reparsed.slots[0].model.inventory[0].qty, 9);
@@ -222,6 +237,98 @@ test('POST /api/save edits one slot in place, recalculates checksum, and writes 
     assert.deepEqual(await readFile(`${savePath}.bak.1`), savedBytes);
     assert.equal(parseSaveFile(await readFile(savePath)).slots[0].model.world.gold, 4321);
     assert.equal((await readdir(dir)).filter((name) => name.startsWith('test.srm')).sort().join(','), 'test.srm,test.srm.bak,test.srm.bak.1');
+  });
+});
+
+test('POST /api/copy-slot copies one slot with backups, checksum validation, and overwrite protection', async () => {
+  await withTempSave(JP_SRM, async ({ url, dir, savePath }) => {
+    const originalBytes = await readFile(savePath);
+    const opened = await postJson(url, '/api/open', { path: savePath });
+    assert.equal(opened.json.slots[0].active, true);
+    assert.equal(opened.json.slots[1].active, false);
+    const openHash = opened.json.hash;
+
+    const copied = await postJson(url, '/api/copy-slot', {
+      path: savePath,
+      hash: openHash,
+      sourceSlot: 1,
+      targetSlot: 2
+    });
+    assert.equal(copied.response.status, 200);
+    assert.equal(copied.json.ok, true);
+    assert.equal(copied.json.sourceSlot, 1);
+    assert.equal(copied.json.targetSlot, 2);
+    assert.equal(copied.json.overwritten, false);
+    assert.equal(copied.json.checksumAfter.ok, true);
+    assert.equal(copied.json.sourceChecksum.ok, true);
+    assert.equal(copied.json.backupPath, `${savePath}.bak`);
+    assert.equal(copied.json.slots[1].active, true);
+    assert.equal(copied.json.slots[1].checksum.ok, true);
+    assert.deepEqual(copied.json.slots[1].model, opened.json.slots[0].model);
+
+    const savedBytes = await readFile(savePath);
+    assert.deepEqual(savedBytes.subarray(0, SLOT_SIZE), originalBytes.subarray(0, SLOT_SIZE));
+    assert.deepEqual(savedBytes.subarray(SLOT_SIZE, SLOT_SIZE * 2), originalBytes.subarray(0, SLOT_SIZE));
+    assert.deepEqual(savedBytes.subarray(SLOT_SIZE * 2, SLOT_SIZE * 3), originalBytes.subarray(SLOT_SIZE * 2, SLOT_SIZE * 3));
+    assert.deepEqual(await readFile(`${savePath}.bak`), originalBytes);
+
+    const refused = await postJson(url, '/api/copy-slot', {
+      path: savePath,
+      hash: copied.json.hash,
+      sourceSlot: 1,
+      targetSlot: 2
+    });
+    assert.equal(refused.response.status, 400);
+    assert.match(refused.json.error, /active.*overwrite/i);
+    assert.deepEqual(await readFile(savePath), savedBytes);
+    await assert.rejects(stat(`${savePath}.bak.1`), { code: 'ENOENT' });
+
+    const overwritten = await postJson(url, '/api/copy-slot', {
+      path: savePath,
+      hash: copied.json.hash,
+      sourceSlot: 1,
+      targetSlot: 2,
+      overwrite: true
+    });
+    assert.equal(overwritten.response.status, 200);
+    assert.equal(overwritten.json.overwritten, true);
+    assert.equal(overwritten.json.backupPath, `${savePath}.bak.1`);
+    assert.equal(overwritten.json.checksumAfter.ok, true);
+    assert.deepEqual(await readFile(`${savePath}.bak`), originalBytes);
+    assert.deepEqual(await readFile(`${savePath}.bak.1`), savedBytes);
+
+    const stale = await postJson(url, '/api/copy-slot', {
+      path: savePath,
+      hash: openHash,
+      sourceSlot: 1,
+      targetSlot: 3
+    });
+    assert.equal(stale.response.status, 409);
+    assert.match(stale.json.error, /changed on disk/i);
+
+    const same = await postJson(url, '/api/copy-slot', {
+      path: savePath,
+      hash: overwritten.json.hash,
+      sourceSlot: 1,
+      targetSlot: 1
+    });
+    assert.equal(same.response.status, 400);
+    assert.match(same.json.error, /must be different/i);
+
+    const emptySource = await postJson(url, '/api/copy-slot', {
+      path: savePath,
+      hash: overwritten.json.hash,
+      sourceSlot: 3,
+      targetSlot: 2,
+      overwrite: true
+    });
+    assert.equal(emptySource.response.status, 400);
+    assert.match(emptySource.json.error, /empty or invalid/i);
+
+    assert.deepEqual(
+      (await readdir(dir)).filter((name) => name.startsWith('test.srm')).sort(),
+      ['test.srm', 'test.srm.bak', 'test.srm.bak.1']
+    );
   });
 });
 

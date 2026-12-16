@@ -38,6 +38,198 @@ export function itemCategoryFor(id) {
   return 'empty';
 }
 
+// Region unlock bits at slot+0x89D (16-bit LE, $7E:109D-$109E). One bit per
+// world-map number; names and notes follow RUNBOOK 5.23.
+export const REGION_UNLOCK_BITS = [
+  { bit: 0, mask: 0x0001, name: 'East Bafal' },
+  { bit: 1, mask: 0x0002, name: 'West Bafal' },
+  { bit: 2, mask: 0x0004, name: 'Coral Sea' },
+  { bit: 3, mask: 0x0008, name: 'Walon Isle' },
+  { bit: 4, mask: 0x0010, name: 'Ligau Isle (real)' },
+  { bit: 5, mask: 0x0020, name: 'Ligau Isle (alias, map 5)', note: 'Shared-record alias; not set by the documented safe or all-maps PAR codes.' },
+  { bit: 6, mask: 0x0040, name: 'Ligau Isle (alias, map 6)', note: 'Shared-record alias; not set by the documented safe or all-maps PAR codes.' },
+  { bit: 7, mask: 0x0080, name: 'Ligau Isle (alias, map 7)', note: 'Shared-record alias; not set by the documented safe or all-maps PAR codes.' },
+  { bit: 8, mask: 0x0100, name: 'Frontier' },
+  { bit: 9, mask: 0x0200, name: 'Kjaraht' },
+  { bit: 10, mask: 0x0400, name: 'Ligau Isle (fake)', note: 'Excluded by the safe-maps preset.' },
+  { bit: 11, mask: 0x0800, name: 'Knights Dominion' },
+  { bit: 12, mask: 0x1000, name: 'Valhalland' },
+  { bit: 13, mask: 0x2000, name: 'Northpoint' },
+  { bit: 14, mask: 0x4000, name: 'North Rosalia' },
+  { bit: 15, mask: 0x8000, name: 'South Rosalia' }
+];
+
+export const REGION_UNLOCK_PRESETS = [
+  {
+    id: 'safe',
+    name: 'Safe maps',
+    description: '$109D=$1F, $109E=$FB: all real world maps, excluding fake Ligau (bit 10) and alias bits 5-7.',
+    value: 0xFB1F
+  },
+  {
+    id: 'all',
+    name: 'All maps',
+    description: '$109D=$1F, $109E=$FF: includes fake Ligau (bit 10); alias bits 5-7 remain clear.',
+    value: 0xFF1F
+  },
+  { id: 'none', name: 'None', description: 'Clear all 16 region-unlock bits ($0000).', value: 0 }
+];
+
+// Ten area-condition bytes at slot+0x89F..0x8A8 ($7E:109F-$10A8). Each byte
+// carries four bits for an even country id (high nibble) and four for the next
+// odd id (low nibble); names, masks and broken flags follow RUNBOOK 5.23.
+function areaBit(bit, name, extra = {}) {
+  return { bit, mask: 1 << bit, name, ...extra };
+}
+
+function unusedAreaBit(bit) {
+  return areaBit(bit, '(unused)', { empty: true });
+}
+
+function emptyAreaBit(bit) {
+  return areaBit(bit, '(empty)', { empty: true });
+}
+
+export const AREA_CONDITION_BYTES = [
+  {
+    index: 0, offset: 0x89F, wram: 0x109F, name: 'Frontier Locations', ids: '4/5',
+    bits: [
+      areaBit(0, 'Village (North)'), areaBit(1, 'Weston'), areaBit(2, 'Vampire'), areaBit(3, 'New Road'),
+      areaBit(4, 'Jewel Beast'), areaBit(5, 'Cave'), areaBit(6, 'Dungeon'), areaBit(7, 'Village (East)')
+    ]
+  },
+  {
+    index: 1, offset: 0x8A0, wram: 0x10A0, name: 'Kjaraht Locations', ids: '6/7',
+    bits: [
+      areaBit(0, 'Tarmitta'), areaBit(1, "Assassins' Guild"), areaBit(2, 'Lake Malar'), emptyAreaBit(3),
+      areaBit(4, 'To Frontier'), areaBit(5, 'Estamir (South)'),
+      areaBit(6, 'Doradol', {
+        broken: true,
+        warning: 'Broken location: dispatches to a script with no destination (black screen/softlock).'
+      }),
+      areaBit(7, 'Copper Pass')
+    ]
+  },
+  {
+    index: 2, offset: 0x8A1, wram: 0x10A1, name: 'Knights Dominion Locations', ids: '8/9',
+    bits: [
+      areaBit(0, 'Constance'), areaBit(1, 'Eugenstadt'), areaBit(2, 'Theodore'), areaBit(3, 'To Valhalland'),
+      areaBit(4, 'Copper Pass'), areaBit(5, 'Mirsaburg'), areaBit(6, 'Monsters'), areaBit(7, 'Weiserheim')
+    ]
+  },
+  {
+    index: 3, offset: 0x8A2, wram: 0x10A2, name: 'North Rosalia Locations', ids: '10/11',
+    bits: [
+      areaBit(0, 'To Northpoint'), areaBit(1, 'Kaklim Desert (South)'),
+      areaBit(2, 'Old Castle'), areaBit(3, 'Uro'),
+      areaBit(4, 'Northpoint'), areaBit(5, 'Kaklim Desert (North)'), areaBit(6, 'To Rosalia'),
+      unusedAreaBit(7)
+    ]
+  },
+  {
+    index: 4, offset: 0x8A3, wram: 0x10A3, name: 'South Rosalia Locations', ids: '12/13',
+    bits: [
+      areaBit(0, 'Steppes of Galessa (South)'), areaBit(1, 'Mt. Scurve'),
+      areaBit(2, 'Crystal City'), areaBit(3, 'Crystal Lake'),
+      areaBit(4, 'Steppes of Galessa (North)'),
+      unusedAreaBit(5), unusedAreaBit(6), unusedAreaBit(7)
+    ]
+  },
+  {
+    index: 5, offset: 0x8A4, wram: 0x10A4, name: 'East Bafal / South Rosalia Locations', ids: '14/15',
+    bits: [
+      areaBit(0, 'Melvir'), areaBit(1, 'To Loban'), areaBit(2, 'Mazewood'), areaBit(3, 'Aurefont'),
+      areaBit(4, 'Altours'), areaBit(5, 'Isthmus'), areaBit(6, 'Yeoville'), areaBit(7, 'Estamir (North)')
+    ]
+  },
+  {
+    index: 6, offset: 0x8A5, wram: 0x10A5, name: 'West Bafal Locations', ids: '16/17',
+    bits: [
+      areaBit(0, 'To Isthmus'), areaBit(1, 'To Melvir'), areaBit(2, 'Loban'),
+      areaBit(3, 'Bayre Plateau (West)'), areaBit(4, 'Bayre Plateau (East)'),
+      unusedAreaBit(5), unusedAreaBit(6), unusedAreaBit(7)
+    ]
+  },
+  {
+    index: 7, offset: 0x8A6, wram: 0x10A6, name: 'Coral Sea / West Bafal Locations', ids: '18/19',
+    bits: [
+      areaBit(0, 'Walon Isle'), areaBit(1, 'Pirate Coast'), areaBit(2, 'Coral Sea'), areaBit(3, 'Mask Isle'),
+      areaBit(4, 'Bruelle'),
+      areaBit(5, 'Iron Rock', {
+        broken: true,
+        warning: 'Hidden/unsafe location: entering alone can bug and triggers Barbara\'s ending.'
+      }),
+      unusedAreaBit(6), unusedAreaBit(7)
+    ]
+  },
+  {
+    index: 8, offset: 0x8A7, wram: 0x10A7, name: 'Walon Isle / Coral Sea Locations', ids: '20/21',
+    bits: [
+      areaBit(0, 'Godongo'), areaBit(1, 'Jungle'), areaBit(2, 'Oapu'), areaBit(3, 'To Coral Sea'),
+      areaBit(4, 'Kant Isle', {
+        broken: true,
+        warning: 'Broken location: dispatches to a screen-off script, not a map load (softlock).'
+      }),
+      areaBit(5, 'To Melvir'), areaBit(6, 'To Ligau Isle'), unusedAreaBit(7)
+    ]
+  },
+  {
+    index: 9, offset: 0x8A8, wram: 0x10A8, name: 'Ligau Isle Locations', ids: '22/23',
+    bits: [
+      emptyAreaBit(0), emptyAreaBit(1), emptyAreaBit(2), emptyAreaBit(3),
+      areaBit(4, 'To Coral Sea'), areaBit(5, 'Jelton'), areaBit(6, 'Mt. Tomae'), areaBit(7, 'Plains')
+    ]
+  }
+];
+
+export const AREA_CONDITION_PRESETS = [
+  {
+    id: 'safe',
+    name: 'Safe areas',
+    description: 'Corrected safe-area values: $109F=$FF, $10A0=$37, $10A1=$EF, $10A2=$7F, $10A3=$1F, $10A4=$FF, $10A5=$1F, $10A6=$1F, $10A7=$6F, $10A8=$F0. Excludes broken Doradol, Iron Rock and Kant Isle, the empty bits, and Copper Pass.',
+    values: [0xFF, 0x37, 0xEF, 0x7F, 0x1F, 0xFF, 0x1F, 0x1F, 0x6F, 0xF0]
+  },
+  {
+    id: 'all',
+    name: 'All areas',
+    description: 'Set all ten bytes to 0xFF, including the three broken location bits and the unused/empty bits.',
+    values: [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]
+  },
+  {
+    id: 'none',
+    name: 'None',
+    description: 'Clear all ten area-condition bytes ($00).',
+    values: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  }
+];
+
+export function regionNamesFor(value) {
+  return REGION_UNLOCK_BITS
+    .filter((entry) => (value & entry.mask) !== 0)
+    .map((entry) => entry.name);
+}
+
+export function areaBitNamesFor(byteIndex, value) {
+  const definition = AREA_CONDITION_BYTES[byteIndex];
+  if (!definition) return [];
+  return definition.bits
+    .filter((entry) => (value & entry.mask) !== 0)
+    .map((entry) => entry.name);
+}
+
+export function areaWarningsFor(values) {
+  const warnings = [];
+  AREA_CONDITION_BYTES.forEach((definition) => {
+    const value = values[definition.index] ?? 0;
+    for (const entry of definition.bits) {
+      if (entry.broken && (value & entry.mask) !== 0) {
+        warnings.push({ byteIndex: definition.index, bit: entry.bit, name: entry.name, warning: entry.warning });
+      }
+    }
+  });
+  return warnings;
+}
+
 export function decodeName(codes, glyphs) {
   if (!glyphs || !Array.isArray(codes)) return '';
   const parts = [];
@@ -129,6 +321,10 @@ export async function loadCatalog({ nameTablePath, glyphTablePath }) {
     names,
     elements,
     itemCategories: ITEM_CATEGORIES,
+    regionBits: REGION_UNLOCK_BITS,
+    regionPresets: REGION_UNLOCK_PRESETS,
+    areaConditionBytes: AREA_CONDITION_BYTES,
+    areaConditionPresets: AREA_CONDITION_PRESETS,
     glyphs
   };
 }
