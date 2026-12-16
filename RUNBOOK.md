@@ -4309,9 +4309,11 @@ Gas/Death Hand), `spellbits-water-07` (Healing Water, Strength Water, Rain Call)
 `spell-masks-guella-wind-20261213.png` (Ice Javelin). Real EN masks in
 `artifacts/en-saves/hawk-complete.srm` fit the same table (Water `0x07`, Fire `0xFF`,
 Earth `0xFF`, Light `0x01`, Spirit `0x0F`/`0xFF`, Sorcery `0xFF`, Mirage `0xFF`). The
-Magic tab exposes the bits as checkboxes synchronized with the numeric mask; changing
-the active element reuses the same mask byte for the paired element. As in 5.13/5.21, a
-game page is only drawn when both the element's max level and its mask are nonzero.
+Magic tab and the Template Roster editor's five magic columns expose the bits as the same
+checkbox controls (All/None plus eight verified spells) synchronized with the numeric
+mask; changing the active element reuses the same mask byte for the paired element. As in
+5.13/5.21, a game page is only drawn when both the element's max level and its mask are
+nonzero.
 
 **Item pickers.** Armor, weapon and inventory pickers embed a search box (English name,
 Japanese name, or item ID) and a coarse category filter. These categories are UI filters
@@ -4355,13 +4357,15 @@ the copied target and reported. Tests cover empty-target copy, active-target ref
 overwrite, same-slot and empty-source refusal, backup rollover, stale-hash rejection,
 dry-run, and slot isolation.
 
-**Verification.** `npm run test:save-editor` runs 41 tests covering byte-for-byte round
+**Verification.** `npm run test:save-editor` runs 43 tests covering byte-for-byte round
 trips of all active `.srm` fixture slots, field/checksum validation, the 23 saved template
-bodies (parse, encode, validation, raw-view annotations, and editable Template Roster
-cards), the verified mask decode against real EN masks, map/location bit metadata and
-presets, API config/open/save/backups/409s and slot copy, CLI inspect/patch/copy, `--model`
-stdin, dry-run/no-change/invalid-edit behavior, and happy-dom UI tests of the item pickers,
-spell checkboxes, world/location bit controls, Template Roster editing, and Raw Bytes tab. `npm run save-editor` starts the web app;
+bodies (parse, encode, validation, raw-view annotations, editable Template Roster cards,
+verified magic-column spell checkboxes, and the template-body copy action), the verified
+mask decode against real EN masks, map/location bit metadata and presets, API
+config/open/save/backups/409s and slot copy, CLI inspect/patch/copy, `--model` stdin,
+dry-run/no-change/invalid-edit behavior, and happy-dom UI tests of the item pickers, spell
+checkboxes, world/location bit controls, Template Roster editing and copy, and Raw Bytes
+tab. `npm run save-editor` starts the web app;
 `npm run save-editor:cli -- --help` shows the CLI usage.
 
 ### 5.26 Global-block audit and the field-map word
@@ -4562,27 +4566,159 @@ records (without a name span), validates them on encode, and writes each field b
 body field by field (`Template 1 character ID` through `Template 23 WP`) and labels
 `0x7E4..0x7FF` as unused zero padding. The **Template Roster** tab (`data-tab="templates"`)
 presents all 23 templates as cards with the decoded character name/id/role, offset,
-HP/WP, raw record words, labeled attributes, active-element magic columns with spell names
-for nonzero masks, and equipped armor/weapons. Each card has an **Edit** button that opens
+HP/WP, raw record words, labeled attributes, active-element magic columns, and equipped
+armor/weapons. Each card has an **Edit** button that opens
 an inline editor for that individual 0x44-byte body and switches to **Done**; only one card
 is edited at a time. The editor exposes every modeled template field: character ID,
 sex/hand, status word, HP/max HP, WP/max WP, reserved word, state gate, all eight stats,
-five magic columns (active element, current, max, mask with live matched spell names), armor
+five magic columns (active element, current, max, mask, and the same verified All/None
+eight-checkbox spell controls with synchronized numeric mask used by the Magic tab), armor
 lead, seven armor item pickers with auxiliary bytes, and eight weapon item pickers with
 uses, using the same item-picker search/category controls and numeric validation as the
 Party and Magic tabs. Edits patch `slot.model.templates[index]` directly, mark the selected
 slot dirty, and flow through the existing Save changes path (checksum recalculation plus
 `.bak` backup) or Revert; Done closes the editor without discarding unsaved edits. The
-editing card spans the roster grid width and keeps the per-template offset display.
-`npm run test:save-editor` passes 41/41, including fixture template values (JP template 0:
+editing card spans the roster grid width and keeps the per-template offset display. Above
+the cards, a **Copy template body to a party member** block selects any of the 23 template
+sources and any of the six party records; **Copy template body** copies the modeled
+0x44-byte body into the target record while preserving the target's 8-byte name codes, its
+formation cell, and the active member count, then marks the slot dirty through the normal
+Save/Revert path. This is an editor-side body transfer, not an in-game add/remove.
+`npm run test:save-editor` passes 43/43, including fixture template values (JP template 0:
 50/56 HP and base stats; Hawk template 0: 50/682 HP and grown stats), a template-body edit
 round-trip, validation ranges, raw-view annotation checks, a happy-dom Template Roster test
-covering all 23 cards and decoded fields, and a Template Roster editing test covering
-per-card Edit/Done, field edits across every category, live spell-name and character-ID
-re-renders, invalid-value blocking, a second template card, dirty state, and Revert.
+covering all 23 cards and decoded fields, a Template Roster editing test covering per-card
+Edit/Done, field edits across every category, live spell checkbox/mask synchronization and
+character-ID re-renders, invalid-value blocking, a second template card, dirty state, and
+Revert, and a template-body copy test covering the UI transfer, preserved name/formation,
+dirty state, and Revert; the format suite covers `copyTemplateToPartyMember` body equality,
+name preservation, encode/reparse, and index validation.
 - Still open: live verification that a save-edited add/remove survives load, field menus,
   battles and a re-save; the identity of per-character story/recruit flags; template ids
   `0x17+`; and whether the WRAM template name spans are rebuilt on load by a non-JSR path.
+  Section 5.28.1 is the concrete live verification plan for a save-edited template body.
+
+#### 5.28.1 Live emulator verification plan for a save-edited template body
+
+Plan only as of 2026-12-16; the live pass is not yet run. It verifies that bytes written by
+the Template Roster editor are loaded into the live template roster and are what the game
+displays and saves again.
+
+**Fixtures and working copies.** Never edit the `artifacts/` fixtures in place. Copy
+`artifacts/rs1-en-saved-slot2-20261208.srm` to a scratch path and record its SHA-256; use
+active slot 2 (file base `0x0A00`; `partyCount = 1`, party record 0 is Aisha and records 1-5
+are empty) with template 11 (index 10, character ID `0x0A` Myriam), which is out of party.
+For the JP pass copy `artifacts/rs1-jp-save-20261208.srm` and use its active slot 1 (the same
+`partyCount = 1` and template index 10). Use the matching ROMs and confirm their identity:
+EN `roms/romancing-saga-en.sfc` (SHA-1 `855ff97d4a9145c8cea23b4b41e45de1fcfd998b`), JP
+`roms/romancing-saga-jp.sfc` (SHA-1 `6ab826e716869d4065307186a09925dde7cd488d`). The save-load
+routine `$00:8797` and unpacker `$00:874D` are byte-identical in both ROMs.
+
+**Sentinel edit.** Patch template 11 with values that are valid under the editor and
+unambiguous in menus. A deterministic CLI example on the EN working copy (the same model
+field names drive the UI edits):
+
+```bash
+node tools/save-editor/cli.mjs patch scratch.srm --slot 2 \
+  --set templates[10].hp=311 --set templates[10].maxHp=722 \
+  --set templates[10].wp=12 --set templates[10].maxWp=34 \
+  --set templates[10].stats[0]=71 --set templates[10].stats[1]=62 \
+  --set templates[10].stats[2]=53 --set templates[10].stats[3]=44 \
+  --set templates[10].stats[4]=35 --set templates[10].stats[5]=26 \
+  --set templates[10].stats[6]=17 --set templates[10].stats[7]=88 \
+  --set templates[10].magic[2].stored=0 --set templates[10].magic[2].current=34 \
+  --set templates[10].magic[2].max=77 --set templates[10].magic[2].mask=3 \
+  --set templates[10].armor[1]=130 --set templates[10].armorAux[1]=9 \
+  --set templates[10].weapons[0].id=5 --set templates[10].weapons[0].uses=20 \
+  --json
+```
+
+The body sits at file offset `slotBase + 0x1C8 + 10*0x44 = slotBase + 0x470` (`0xE70` for
+EN slot 2, `0x470` for JP slot 1), 0x44 bytes long. The edit leaves `characterId = 0x0A`, so
+the decoded name remains Myriam and the 8-byte name span stays separate from the body.
+
+**Loading the edited save.** Use `mesen2-mcp` with the matching ROM and a scratch SRAM
+image. Deliver the edited slot either by copying the working `.srm` into the emulator's save
+folder before a fresh `load_rom`, or by writing the 0x0A00 slot (or the whole 0x1E00 file) to
+`snesSaveRam` at `(slotNumber - 1) * 0x0A00` with `write_memory`; verify the bytes with
+`read_memory` and do not let a stale in-RAM SRAM flush overwrite the working copy. Save the
+pre-load title/menu state with `save_state_file`, boot to the title Load screen, and load the
+edited slot. Clear breakpoints and restore the saved state afterward.
+
+**Breakpoint and WRAM checks.** Set count breakpoints at CPU `$00:8797` and `$00:874D` (not
+halting) for the load window. Loading one valid slot should hit `$8797` once and `$874D` 29
+times (6 party records plus 23 template records). The template loop starts at `$030A` and
+writes record `id` to `$7E:0300 + id*0x80`; for template index 10 the record base is
+`$7E:0800`. Saved body bytes map to the live record as follows:
+
+| Saved body | Live WRAM record | Content |
+|---|---|---|
+| `+0x00..+0x13` | `+$0A..+$1D` | character ID, sex/hand, zero word, HP/max HP, reserved/stateGate, 8 stats |
+| (same 8 stats) | `+$1E..+$25` | stat mirror written by the load loop |
+| `+0x14..+0x22` | `+$26..+$43` | unpacked five columns: current `+$26..+$2F`, max `+$30..+$39`, masks `+$3A..+$43` |
+| `+0x23..+0x43` | `+$44..+$64` | armorLead, 7 armor ID/aux pairs, 8 weapon ID/uses pairs, max WP, WP |
+
+The live name span (`+$00..+$07`) and `+$08/+$09` are not written by the template load
+loop. Read them after boot/load and record what they hold; if they equal the `$1C:E140 +
+id*8` table the name-span question is answered for this boot path, otherwise note the result
+and keep it separate from the body verification. The load loop copies the base stats into
+`+$1E..+$25`, but a later equipment recompute may change that mirror; verify the base stat
+bytes at `+$14..+$1B` first and compare the mirror with the engine's effective values.
+
+For template 11 (`$7E:0800`), expect these sentinel bytes after load (all other bytes in the
+record should match a baseline load of the unedited copy, apart from the conditional
+secondary column bytes that the unpacker leaves at zero):
+
+| WRAM offset | Expected byte(s) | Field |
+|---|---|---|
+| `$080C..$080D` | `37 01` | HP 311 |
+| `$080E..$080F` | `D2 02` | max HP 722 |
+| `$0814..$081B` | `47 3E 35 2C 23 1A 11 58` | Strength 71, Vitality 62, Dexterity 53, Agility 44, Intelligence 35, Willpower 26, Compassion 17, Charisma 88 |
+| `$081E..$0825` | `47 3E 35 2C 23 1A 11 58` at load | stat mirror (may change after equipment recompute) |
+| `$082A` | `22` | column 3 Light current 34 (stored=0), primary row |
+| `$0834` | `4D` | column 3 Light max 77 |
+| `$083E` | `03` | column 3 Light mask 0x03 (bits 0-1) |
+| `$0847` | `82` | Body armor item 130 |
+| `$0848` | `09` | Body armor auxiliary byte |
+| `$0853` | `05` | Weapon 1 item 5 |
+| `$0854` | `14` | Weapon 1 uses 20 |
+| `$0863` | `22` | max WP 34 |
+| `$0864` | `0C` | WP 12 |
+
+**In-game display.** To exercise the live template record in menus, add template index 10
+through the engine's own `$46` / `$C378` insert path using the measured direct-call recipe
+(DBR `$00`, operand `$1C = 0x0A`, job slot `$129B`, with field state initialized). The
+insert should copy `$7E:0800..$087F` into party record 1 (`$7E:0080..$00FF`), write the first
+unused formation cell from `[0,3,6,1,4,7,2,5,8]` (expect `3` for the all-zero baseline
+formation) at `$7E:1001`, and increment `$7E:119D` from 1 to 2. `$C378` itself does not
+update the script-side `$10ED` high nibble; if the test continues into scripts, mirror the
+count there (`$2A A0` behavior) before saving. Open the status/magic/equipment menus and
+verify the second member shows HP 311/722 and WP 12/34; the Magic page opens Light at 34/77
+with the first two Light spells; the equipment page shows Body 130 and weapon 5 uses 20. If
+the template record's name span was not populated, record whether the inserted member's name
+is blank or garbled and use the editor's `Copy template body` into an existing party record
+as a display-only fallback, keeping the WRAM body check as the primary template-load
+evidence.
+
+**Save and reload round-trip.** Save the inserted-member scratch state through the game's
+normal Save menu into an empty scratch slot (slot 3 for the EN fixture). Dump `snesSaveRam`
+with `dump_memory` and verify with `parseSlot` / `checksumInfo` that the new slot has a valid
+checksum and `CD CD` marker and that template 11's 0x44-byte body at its slot offset equals
+the sentinel-edited body byte for byte; the sentinel column is a primary column, so the
+`$8702` packer should round-trip it without loss. Reload the new slot from the title screen
+and confirm the edited values load again and the inserted member still appears; optionally
+enter a wild battle to confirm the member's HP and magic page survive battle entry.
+
+**Evidence and pass criteria.** Record: scratch-copy SHA-256 before/after, CLI patch JSON,
+breakpoint counts (`$8797` = 1, `$874D` = 29 per load), baseline and post-load WRAM dumps
+around `$0300-$0E7F`, the `$0800` record bytes/diff, the read of `+$00..+$09` name/transient
+bytes, menu screenshots where useful, the post-save SRAM dump and `parseSlot` result, and
+the unchanged SHA-256 of every original `artifacts/` fixture. Pass requires all sentinel
+bytes at the WRAM and in-game checks, exact 0x44-byte template body after re-save, and no
+unexplained WRAM differences outside the listed fields. Any failure to load the slot, a
+checksum/marker failure, missing sentinel bytes, or a re-saved body that differs is a failed
+verification. Run the EN pass first, then repeat the same steps on JP; record any step that
+cannot be completed as unverified rather than inferred.
 
 ## 6. Tier 2: Bugfix
 

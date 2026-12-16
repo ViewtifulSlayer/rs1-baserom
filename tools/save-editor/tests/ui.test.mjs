@@ -690,10 +690,20 @@ test('template roster tab shows all 23 saved template bodies with decoded fields
     assert.equal(tab.classList.contains('active'), true);
     assert.equal(tab.getAttribute('aria-selected'), 'true');
     assert.equal(
-      document.querySelectorAll('#editor-body input, #editor-body select, #editor-body textarea').length,
+      document.querySelectorAll('#editor-body input, #editor-body textarea').length,
       0,
-      'closed roster cards must not expose form inputs'
+      'closed roster cards must not expose text or number inputs'
     );
+    const sourceSelect = document.querySelector('select[aria-label="Copy template source"]');
+    const targetSelect = document.querySelector('select[aria-label="Copy template target"]');
+    assert.ok(sourceSelect, 'template copy source select exists');
+    assert.ok(targetSelect, 'template copy target select exists');
+    assert.equal(sourceSelect.value, '0');
+    assert.equal(sourceSelect.options.length, 23);
+    assert.match(sourceSelect.options[10].textContent, /Template 11 - Myriam \(ID 0x0A\)/);
+    assert.equal(targetSelect.value, '0');
+    assert.equal(targetSelect.options.length, 6);
+    assert.match(targetSelect.options[1].textContent, /#2 Guella-Ha \[ID 0x0B, cell 1\]/);
     const editButtons = [...document.querySelectorAll('.template-edit-btn')];
     assert.equal(editButtons.length, 23);
     editButtons.forEach((button, index) => {
@@ -702,8 +712,8 @@ test('template roster tab shows all 23 saved template bodies with decoded fields
     });
     assert.equal(
       document.querySelectorAll('#editor-body input, #editor-body select, #editor-body textarea, #editor-body button').length,
-      23,
-      'only the 23 Edit buttons are controls while every card is closed'
+      26,
+      'closed roster has two copy selects, the copy button, and 23 Edit buttons'
     );
     const summary = document.querySelector('.template-summary');
     assert.match(summary.textContent, /23 templates/);
@@ -821,16 +831,43 @@ test('template roster edits individual out-of-party template bodies with validat
     assert.equal(document.getElementById('save-btn').disabled, false);
 
     const magicRow = (column) => card(0).querySelectorAll('.template-edit-table')[0].querySelectorAll('tbody tr')[column];
+    const spellBoxes = (column) => [...magicRow(column).querySelectorAll('.spell-check input[type="checkbox"]')];
     const lightElement = catalog.elements[4];
     const darkElement = catalog.elements[5];
+    assert.equal(document.querySelectorAll('.template-editor .spell-check input[type="checkbox"]').length, 40, 'five columns of eight verified spell checkboxes');
+    assert.equal(spellBoxes(2).length, 8);
+    assert.equal(spellBoxes(2).every((box) => box.checked === false), true, 'mask 0 starts with no spells checked');
+    assert.match(magicRow(2).querySelector('.spell-list-title').textContent, /Light spells/);
+
     setInput(window, input(0, 'column 3 spell mask'), 3);
-    assert.match(magicRow(2).querySelector('.template-magic-spells').textContent,
-      new RegExp(`${lightElement.spells[0].name}, ${lightElement.spells[1].name}`));
+    assert.deepEqual(spellBoxes(2).map((box) => box.checked), [true, true, false, false, false, false, false, false]);
+    assert.equal(document.querySelector('input[aria-label="Template 1 Light bit 0: Starfire"]').checked, true);
+
     selectOption(window, select(0, 'column 3 active element'), 1);
     assert.equal(select(0, 'column 3 active element').value, '1');
-    assert.match(magicRow(2).querySelector('.template-magic-spells').textContent,
-      new RegExp(`${darkElement.spells[0].name}, ${darkElement.spells[1].name}`));
-    assert.doesNotMatch(magicRow(2).querySelector('.template-magic-spells').textContent, new RegExp(lightElement.spells[0].name));
+    assert.equal(document.querySelector('input[aria-label="Template 1 Light bit 0: Starfire"]'), null);
+    assert.match(magicRow(2).querySelector('.spell-list-title').textContent, /Dark spells/);
+    assert.equal(input(0, 'column 3 spell mask').value, '3');
+    assert.deepEqual(spellBoxes(2).map((box) => box.checked), [true, true, false, false, false, false, false, false]);
+    assert.equal(document.querySelector('input[aria-label="Template 1 Dark bit 0: Shadow Tether"]').checked, true);
+    assert.match(spellBoxes(2)[0].closest('label').textContent, new RegExp(darkElement.spells[0].name));
+    assert.match(spellBoxes(2)[1].closest('label').textContent, new RegExp(darkElement.spells[1].name));
+    assert.match(spellBoxes(2)[0].closest('label').textContent, /0x01/);
+
+    // Checkbox clicks and All/None sync the numeric mask exactly like the Magic tab.
+    spellBoxes(2)[2].click();
+    assert.equal(input(0, 'column 3 spell mask').value, '7');
+    assert.equal(spellBoxes(2)[2].checked, true);
+    const noneButton = [...magicRow(2).querySelectorAll('button.mini-btn')].find((button) => button.textContent === 'None');
+    noneButton.click();
+    assert.equal(input(0, 'column 3 spell mask').value, '0');
+    assert.ok(spellBoxes(2).every((box) => !box.checked));
+    const allButton = [...magicRow(2).querySelectorAll('button.mini-btn')].find((button) => button.textContent === 'All');
+    allButton.click();
+    assert.equal(input(0, 'column 3 spell mask').value, '255');
+    assert.ok(spellBoxes(2).every((box) => box.checked));
+    setInput(window, input(0, 'column 3 spell mask'), 3);
+    assert.deepEqual(spellBoxes(2).map((box) => box.checked), [true, true, false, false, false, false, false, false]);
     setInput(window, input(0, 'column 3 current level'), 8);
     setInput(window, input(0, 'column 3 max level'), 55);
 
@@ -839,6 +876,7 @@ test('template roster edits individual out-of-party template bodies with validat
     assert.equal(input(0, 'column 3 spell mask').classList.contains('invalid'), true);
     assert.equal(document.getElementById('save-btn').disabled, true);
     assert.match(document.getElementById('dirty-indicator').textContent, /Fix highlighted fields/);
+    assert.deepEqual(spellBoxes(2).map((box) => box.checked), [true, true, false, false, false, false, false, false], 'invalid mask does not alter the model or checkboxes');
     setInput(window, input(0, 'column 3 spell mask'), 3);
     assert.equal(input(0, 'column 3 spell mask').classList.contains('invalid'), false);
     assert.equal(document.getElementById('save-btn').disabled, false);
@@ -857,6 +895,7 @@ test('template roster edits individual out-of-party template bodies with validat
     assert.equal(card(0).querySelector('.template-character-name').textContent, 'Jamil');
     assert.equal(input(0, 'HP').value, '777');
     assert.equal(select(0, 'column 3 active element').value, '1');
+    assert.equal(document.querySelector('input[aria-label="Template 1 Dark bit 1: Darkness"]').checked, true);
     assert.equal(select(0, 'Body armor item').value, '130');
 
     editButton(0).click();
@@ -893,6 +932,12 @@ test('template roster edits individual out-of-party template bodies with validat
     assert.equal(select(10, 'column 1 active element').value, '0');
     assert.equal(input(10, 'column 1 max level').value, '99');
     assert.equal(input(10, 'column 1 spell mask').value, '1');
+    const myriamMagicRow = card(10).querySelectorAll('.template-edit-table')[0].querySelectorAll('tbody tr')[0];
+    const myriamBoxes = [...myriamMagicRow.querySelectorAll('.spell-check input[type="checkbox"]')];
+    assert.equal(myriamBoxes.length, 8);
+    assert.equal(myriamBoxes[0].checked, true);
+    assert.equal(myriamBoxes[1].checked, false);
+    assert.match(myriamBoxes[0].closest('label').textContent, /Hellfire/);
     editButton(10).click();
     await waitFor(() => !card(10).querySelector('.template-editor'), 'template 11 editor close');
 
@@ -905,6 +950,76 @@ test('template roster edits individual out-of-party template bodies with validat
     assert.match(card(0).textContent, /Body 129/);
     assert.match(card(0).querySelectorAll('.template-magic-row')[2].textContent, /mask 0x00/);
     assert.equal(document.querySelectorAll('.template-editor').length, 0);
+    assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+    assert.equal(document.getElementById('save-btn').disabled, true);
+  } finally {
+    cleanup();
+  }
+});
+
+test('template roster copy action transfers a template body into a party record and preserves its name', async () => {
+  const { window, document, openData, cleanup } = await mountApp();
+  try {
+    const targetIndex = 1;
+    const originalTemplate = JSON.parse(JSON.stringify(openData.slots[0].model.templates[10]));
+    const originalTargetName = [...openData.slots[0].model.party[targetIndex].name];
+    const originalTarget = JSON.parse(JSON.stringify(openData.slots[0].model.party[targetIndex]));
+    const originalFormation = [...openData.slots[0].model.world.formation];
+
+    document.querySelector('button.tab[data-tab="templates"]').click();
+    await waitFor(() => document.querySelectorAll('.template-card').length === 23, 'template roster cards');
+    const sourceSelect = () => document.querySelector('select[aria-label="Copy template source"]');
+    const targetSelect = () => document.querySelector('select[aria-label="Copy template target"]');
+    assert.equal(sourceSelect().value, '0');
+    assert.equal(targetSelect().value, '0');
+    selectOption(window, sourceSelect(), 10);
+    selectOption(window, targetSelect(), targetIndex);
+    assert.equal(sourceSelect().value, '10');
+    assert.equal(targetSelect().value, '1');
+
+    const copyButton = document.getElementById('copy-template-btn');
+    assert.equal(copyButton.textContent, 'Copy template body');
+    copyButton.click();
+    await waitFor(
+      () => /Copied template 11 \(Myriam\) body into party member #2 Guella-Ha/.test(document.getElementById('banner-text').textContent),
+      'template copy banner'
+    );
+    const banner = document.getElementById('banner-text').textContent;
+    assert.match(banner, /name codes and formation cell 1 were kept/);
+    assert.match(banner, /active member count is unchanged/);
+    assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
+    assert.equal(document.getElementById('save-btn').disabled, false);
+
+    document.querySelector('button.tab[data-tab="party"]').click();
+    await waitFor(() => document.querySelector('select[aria-label="Character ID"]')?.value === String(originalTemplate.characterId), 'party tab after template copy');
+    assert.equal(document.querySelector('select[aria-label="Character ID"]').value, '10');
+    assert.equal(document.querySelector('input[aria-label="HP"]').value, String(originalTemplate.hp));
+    assert.equal(document.querySelector('input[aria-label="Max HP"]').value, String(originalTemplate.maxHp));
+    assert.equal(document.querySelector('input[aria-label="WP"]').value, String(originalTemplate.wp));
+    assert.equal(document.querySelector('input[aria-label="Max WP"]').value, String(originalTemplate.maxWp));
+    assert.equal(document.querySelector('input[aria-label="Strength"]').value, String(originalTemplate.stats[0]));
+    assert.equal(document.querySelector('input[aria-label="Charisma"]').value, String(originalTemplate.stats[7]));
+    assert.equal(document.querySelector('select[aria-label="Body armor item"]').value, String(originalTemplate.armor[1]));
+    assert.equal(document.querySelector('select[aria-label="Weapon 1 item"]').value, String(originalTemplate.weapons[0].id));
+    assert.equal(document.querySelector('input[aria-label="Weapon 1 uses or level"]').value, String(originalTemplate.weapons[0].uses));
+    for (let index = 0; index < 8; index += 1) {
+      assert.equal(
+        document.querySelector(`input[aria-label="Name code ${index + 1}"]`).value,
+        String(originalTargetName[index]),
+        `target name code ${index + 1} must be preserved`
+      );
+    }
+    const memberButtons = [...document.querySelectorAll('.member-selector .member-btn')];
+    assert.match(memberButtons[targetIndex].querySelector('.member-cell').textContent, new RegExp(`cell ${originalFormation[targetIndex]}$`));
+
+    document.getElementById('revert-btn').click();
+    await waitFor(() => document.querySelector('select[aria-label="Character ID"]')?.value === String(originalTarget.characterId), 'template copy revert');
+    assert.equal(document.querySelector('input[aria-label="HP"]').value, String(originalTarget.hp));
+    assert.equal(document.querySelector('input[aria-label="Strength"]').value, String(originalTarget.stats[0]));
+    assert.deepEqual(
+      Array.from({ length: 8 }, (_, index) => Number(document.querySelector(`input[aria-label="Name code ${index + 1}"]`).value)),
+      originalTargetName
+    );
     assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
     assert.equal(document.getElementById('save-btn').disabled, true);
   } finally {

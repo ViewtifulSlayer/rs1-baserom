@@ -672,6 +672,13 @@ button:disabled {
   gap: 0.85rem;
 }
 
+.template-copy-block {
+  border: 1px solid #e1e7f0;
+  border-radius: 8px;
+  padding: 0.6rem 0.7rem;
+  background: #f8fafc;
+}
+
 .template-edit-table {
   width: 100%;
 }

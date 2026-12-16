@@ -1988,6 +1988,87 @@ function renderRaw(container, slot) {
   container.append(card);
 }
 
+function copyTemplateBodyInModel(model, sourceIndex, targetIndex) {
+  const source = model.templates[sourceIndex];
+  const target = model.party[targetIndex];
+  const body = JSON.parse(JSON.stringify(source));
+  delete body.name;
+  model.party[targetIndex] = { name: target.name.slice(), ...body };
+}
+
+function buildTemplateCopyBlock(slot) {
+  const block = el('div', 'form-block template-copy-block');
+  block.append(el('h4', null, 'Copy template body to a party member'));
+  const grid = el('div', 'field-grid compact');
+
+  const sourceWrap = el('label', 'field');
+  sourceWrap.append(el('span', null, 'Copy from template'));
+  const sourceOptions = slot.model.templates.map((template, index) => {
+    const character = characterFor(template.characterId);
+    const name = character && character.name ? character.name : '(blank table slot)';
+    return `<option value="${index}">Template ${index + 1} - ${escapeHtml(name)} (ID 0x${hex2(template.characterId)})</option>`;
+  }).join('');
+  const sourceSelect = document.createElement('select');
+  sourceSelect.innerHTML = sourceOptions;
+  sourceSelect.value = String(state.editingTemplate !== null ? state.editingTemplate : 0);
+  sourceSelect.setAttribute('aria-label', 'Copy template source');
+  sourceSelect.title = 'Out-of-party template body at slot+0x1C8 + id*0x44';
+  sourceWrap.append(sourceSelect);
+
+  const targetWrap = el('label', 'field');
+  targetWrap.append(el('span', null, 'To party member'));
+  const targetOptions = slot.model.party.map((member, index) => {
+    const character = characterFor(member.characterId);
+    const name = (character && character.name) || decodeName(member.name) || '(blank)';
+    const placeholder = index < slot.model.world.partyCount ? '' : ' (placeholder)';
+    return `<option value="${index}">#${index + 1} ${escapeHtml(name)}${placeholder} [ID 0x${hex2(member.characterId)}, cell ${slot.model.world.formation[index]}]</option>`;
+  }).join('');
+  const targetSelect = document.createElement('select');
+  targetSelect.innerHTML = targetOptions;
+  targetSelect.value = String(clampMember(state.selectedMember));
+  targetSelect.setAttribute('aria-label', 'Copy template target');
+  targetWrap.append(targetSelect);
+
+  grid.append(sourceWrap, targetWrap);
+
+  const actionRow = el('div', 'copy-row');
+  const copyButton = document.createElement('button');
+  copyButton.type = 'button';
+  copyButton.className = 'mini-btn';
+  copyButton.id = 'copy-template-btn';
+  copyButton.textContent = 'Copy template body';
+  copyButton.setAttribute('aria-label', 'Copy template body to party member');
+  copyButton.addEventListener('click', () => {
+    const sourceIndex = Number(sourceSelect.value);
+    const targetIndex = Number(targetSelect.value);
+    if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || sourceIndex >= slot.model.templates.length ||
+        !Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= slot.model.party.length) {
+      showBanner('Choose a source template and target party member.', 'error');
+      return;
+    }
+    const sourceTemplate = slot.model.templates[sourceIndex];
+    const sourceCharacter = characterFor(sourceTemplate.characterId);
+    const sourceName = sourceCharacter && sourceCharacter.name ? sourceCharacter.name : '(blank table slot)';
+    const targetName = memberDisplayName(slot, targetIndex);
+    const targetCell = slot.model.world.formation[targetIndex];
+    copyTemplateBodyInModel(slot.model, sourceIndex, targetIndex);
+    state.selectedMember = targetIndex;
+    markDirty();
+    renderEditor();
+    showBanner(
+      `Copied template ${sourceIndex + 1} (${sourceName}) body into party member #${targetIndex + 1} ${targetName}. ` +
+      `The target's 8-byte name codes and formation cell ${targetCell} were kept; the active member count is unchanged. ` +
+      'This is an unsaved edit; Revert restores the previous record.',
+      'info',
+      7000
+    );
+  });
+  actionRow.append(copyButton);
+  block.append(grid, actionRow, el('p', 'hint-text',
+    'Copies the modeled 0x44-byte template body (character ID, sex/hand, status words, HP/WP, stats, magic columns, armor, and weapons) into the chosen party record. Template bodies do not store the 8-byte name span, so the target keeps its existing name codes; its formation cell and the active member count are unchanged. Edit the target name in the Party tab if needed.'));
+  return block;
+}
+
 function renderTemplateEditor(article, slot, template, index, elements) {
   const prefix = `Template ${index + 1}`;
   const base = TEMPLATE_OFFSET + index * TEMPLATE_BODY_SIZE;
@@ -2130,7 +2211,7 @@ function renderTemplateEditor(article, slot, template, index, elements) {
   const magicWrap = el('div', 'table-wrap');
   const magicTable = el('table', 'magic-table template-edit-table');
   const magicHead = document.createElement('thead');
-  magicHead.innerHTML = '<tr><th>Column</th><th>Active element</th><th>Current (0-127)</th><th>Max (0-255)</th><th>Mask (0-255)</th><th>Matched spells</th></tr>';
+  magicHead.innerHTML = '<tr><th>Column</th><th>Active element</th><th>Current (0-127)</th><th>Max (0-255)</th><th>Mask (0-255)</th><th>Spells (verified bit order)</th></tr>';
   const magicBody = document.createElement('tbody');
   template.magic.forEach((magic, column) => {
     const row = el('tr');
@@ -2148,18 +2229,76 @@ function renderTemplateEditor(article, slot, template, index, elements) {
     const maxCell = el('td');
     const maskCell = el('td');
     const spellsCell = el('td');
-    const spellText = el('span', 'template-magic-spells');
-    spellsCell.append(spellText);
-    const updateSpellText = () => {
-      const element = elements[column * 2 + (magic.stored ? 1 : 0)];
-      const names = element && Array.isArray(element.spells)
-        ? element.spells.filter((spell) => (magic.mask & spell.bitMask) !== 0).map((spell) => spell.name)
-        : [];
-      spellText.textContent = names.length ? names.join(', ') : 'no spells selected';
+    let maskInput = null;
+
+    const updateCheckboxStates = () => {
+      for (const checkbox of spellsCell.querySelectorAll('input[type="checkbox"]')) {
+        checkbox.checked = Boolean(magic.mask & (1 << Number(checkbox.dataset.bit)));
+      }
     };
+    const setMask = (nextMask) => {
+      magic.mask = nextMask & 0xFF;
+      if (maskInput) {
+        maskInput.value = String(magic.mask);
+        maskInput.classList.remove('invalid');
+      }
+      updateCheckboxStates();
+      markDirty();
+      updateSaveControls();
+    };
+    const buildSpellChecks = (elementInfo) => {
+      spellsCell.innerHTML = '';
+      const head = el('div', 'spell-list-head');
+      head.append(el('span', 'spell-list-title', `${elementInfo.name} spells`));
+      const actions = el('span', 'spell-check-actions');
+      const allButton = el('button', 'mini-btn', 'All');
+      allButton.type = 'button';
+      allButton.title = 'Check all eight spells (mask 0xFF)';
+      allButton.addEventListener('click', () => setMask(0xFF));
+      const noneButton = el('button', 'mini-btn', 'None');
+      noneButton.type = 'button';
+      noneButton.title = 'Clear all eight spells (mask 0x00)';
+      noneButton.addEventListener('click', () => setMask(0));
+      actions.append(allButton, noneButton);
+      head.append(actions);
+      const list = el('div', 'spell-checks');
+      for (const spell of elementInfo.spells) {
+        const label = el('label', 'spell-check');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.dataset.bit = String(spell.bit);
+        checkbox.checked = Boolean(magic.mask & spell.bitMask);
+        checkbox.setAttribute('aria-label', `${prefix} ${elementInfo.name} bit ${spell.bit}: ${spell.name}`);
+        checkbox.addEventListener('change', () => {
+          let nextMask = 0;
+          for (const box of spellsCell.querySelectorAll('input[type="checkbox"]')) {
+            if (box.checked) nextMask |= 1 << Number(box.dataset.bit);
+          }
+          setMask(nextMask);
+        });
+        label.title = `Bit ${spell.bit} (0x${hex2(spell.bitMask)}) = slot ${spell.id}${spell.jp ? ' | ' + spell.jp : ''}`;
+        label.append(
+          checkbox,
+          el('span', 'spell-bit', `0x${hex2(spell.bitMask)}`),
+          el('span', 'spell-name', spell.name)
+        );
+        list.append(label);
+      }
+      spellsCell.append(head, list);
+    };
+    const updateSpells = () => {
+      const elementInfo = magic.stored === 0 ? firstElement : secondElement;
+      if (!elementInfo || !Array.isArray(elementInfo.spells)) {
+        spellsCell.innerHTML = '';
+        spellsCell.append(el('span', 'template-magic-spells', 'No spell table loaded.'));
+        return;
+      }
+      buildSpellChecks(elementInfo);
+    };
+
     elementCell.append(createSelect(elementOptions, magic.stored, (value) => {
       magic.stored = value;
-      updateSpellText();
+      updateSpells();
     }, `${prefix} column ${column + 1} active element`));
     currentCell.append(numberInput({
       value: magic.current,
@@ -2175,17 +2314,19 @@ function renderTemplateEditor(article, slot, template, index, elements) {
       ariaLabel: `${prefix} column ${column + 1} max level`,
       onChange: (value) => { magic.max = value; }
     }));
-    maskCell.append(numberInput({
+    maskInput = numberInput({
       value: magic.mask,
       min: 0,
       max: 255,
       ariaLabel: `${prefix} column ${column + 1} spell mask`,
       onChange: (value) => {
         magic.mask = value;
-        updateSpellText();
+        updateCheckboxStates();
       }
-    }));
-    updateSpellText();
+    });
+    maskInput.title = 'Raw mask byte; kept in sync with the spell checkboxes';
+    maskCell.append(maskInput);
+    updateSpells();
     row.append(columnCell, elementCell, currentCell, maxCell, maskCell, spellsCell);
     magicBody.append(row);
   });
@@ -2193,7 +2334,7 @@ function renderTemplateEditor(article, slot, template, index, elements) {
   magicWrap.append(magicTable);
   magicBlock.append(
     magicWrap,
-    el('p', 'hint-text', 'Bit 7 of the current byte selects the paired element. Bit i of the mask maps to the i-th spell of the active element in verified name-table order; matched spells update as the mask or element changes.')
+    el('p', 'hint-text', 'Bit 7 of the current byte selects the paired element. Mask 0xFF = all eight spells; the numeric mask and checkboxes stay in sync. The verified order is bit i (0x01 = bit 0) = the i-th spell in the active element\'s list; switching the active element reuses the same mask byte for its paired element.')
   );
   editor.append(magicBlock);
 
@@ -2299,6 +2440,7 @@ function renderTemplates(container, slot) {
     summary.append(el('span', 'pill warn', `Editing template ${state.editingTemplate + 1}`));
   }
   card.append(summary);
+  card.append(buildTemplateCopyBlock(slot));
 
   const elements = (state.config && state.config.elements) || [];
   const roster = el('div', 'template-roster');

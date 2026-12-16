@@ -31,6 +31,7 @@ import {
   replaceSlot,
   copySlotBytes,
   copyPartyMember,
+  copyTemplateToPartyMember,
   movePartyMember
 } from '../save-format.mjs';
 import {
@@ -438,6 +439,36 @@ test('template bodies at slot+0x1C8 are modeled, encoded at their body offsets, 
   const reparsed = parseSlot(encoded, 1);
   assert.deepEqual(reparsed.model.templates[templateIndex], template);
   assert.deepEqual(reparsed.model.templates.filter((_, index) => index !== templateIndex), model.templates.filter((_, index) => index !== templateIndex));
+});
+
+test('copyTemplateToPartyMember copies a template body into a party record and keeps the name span', () => {
+  const { slotBytes: original, model } = loadHawkSlot();
+  const targetName = [...model.party[1].name];
+  const targetFormation = [...model.world.formation];
+  const sourceTemplate = JSON.parse(JSON.stringify(model.templates[10]));
+  assert.equal(sourceTemplate.characterId, 10);
+
+  copyTemplateToPartyMember(model, 10, 1);
+  assert.deepEqual(model.party[1].name, targetName, 'target name codes stay unchanged');
+  assert.deepEqual(model.world.formation, targetFormation, 'formation cells stay unchanged');
+  const { name, ...copiedBody } = model.party[1];
+  assert.deepEqual(copiedBody, sourceTemplate, 'all modeled template body fields copy');
+  assert.deepEqual(model.templates[10], sourceTemplate, 'source template stays unchanged');
+
+  model.party[1].stats[0] = 1;
+  assert.equal(model.templates[10].stats[0], sourceTemplate.stats[0], 'copied fields do not alias the source');
+  model.party[1].stats[0] = sourceTemplate.stats[0];
+
+  const encoded = encodeSlot(original, model);
+  const reparsed = parseSlot(encoded, 1);
+  assert.equal(reparsed.checksum.ok, true);
+  assert.deepEqual(reparsed.model.party[1], model.party[1]);
+  assert.deepEqual(reparsed.model.templates[10], sourceTemplate);
+
+  assert.throws(() => copyTemplateToPartyMember(clone(model), 23, 1), /between 0 and 22/);
+  assert.throws(() => copyTemplateToPartyMember(clone(model), -1, 1), /between 0 and 22/);
+  assert.throws(() => copyTemplateToPartyMember(clone(model), 10, 6), /between 0 and 5/);
+  assert.throws(() => copyTemplateToPartyMember(clone(model), 10, -1), /between 0 and 5/);
 });
 
 test('replaceSlot only changes the target slot and validates slot numbers', () => {

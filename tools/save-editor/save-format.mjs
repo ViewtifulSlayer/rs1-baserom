@@ -446,6 +446,20 @@ export function copyPartyMember(model, sourceIndex, targetIndex, { copyFormation
   return model;
 }
 
+export function copyTemplateToPartyMember(model, templateIndex, targetIndex) {
+  requireObject(model, 'Slot model');
+  requireArray(model.party, PARTY_RECORD_COUNT, 'Party');
+  requireArray(model.templates, TEMPLATE_COUNT, 'Templates');
+  requireInt(templateIndex, 0, TEMPLATE_COUNT - 1, 'Source template');
+  requireInt(targetIndex, 0, PARTY_RECORD_COUNT - 1, 'Target party member');
+  const source = requireObject(model.templates[templateIndex], `Template ${templateIndex + 1}`);
+  const target = requireObject(model.party[targetIndex], `Party member ${targetIndex + 1}`);
+  const body = JSON.parse(JSON.stringify(source));
+  delete body.name;
+  model.party[targetIndex] = { name: Array.from(target.name), ...body };
+  return model;
+}
+
 export function movePartyMember(model, fromIndex, toIndex) {
   requireObject(model, 'Slot model');
   requireArray(model.party, PARTY_RECORD_COUNT, 'Party');
