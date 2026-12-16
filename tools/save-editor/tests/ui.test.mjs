@@ -358,7 +358,7 @@ test('world tab edits verified vehicle, previous-map, and message-speed fields a
   }
 });
 
-test('slot cards show decoded area names and the area-name selector edits and validates the id', async () => {
+test('slot cards and editor summary show decoded area names and the area-name selector edits and validates the id', async () => {
   const { window, document, cleanup } = await mountApp();
   try {
     const slotCards = [...document.querySelectorAll('#slot-list .slot-card')];
@@ -366,6 +366,9 @@ test('slot cards show decoded area names and the area-name selector edits and va
     assert.match(slotCards[0].textContent, /Area: Isthmus \/ イスマス \(0x2E\)/);
     assert.match(slotCards[1].textContent, /Area: Last Dungeon \/ ラストダンジョン \(0x4E\)/);
     assert.match(slotCards[2].textContent, /Area: Last Dungeon \/ ラストダンジョン \(0x4E\)/);
+    const summaryArea = () => document.getElementById('slot-summary-area');
+    assert.ok(summaryArea(), 'editor summary bar has an area-name span');
+    assert.match(summaryArea().textContent, /^Area: Isthmus \/ イスマス \(0x2E\)$/);
 
     document.querySelector('button.tab[data-tab="world"]').click();
     await waitFor(() => document.querySelectorAll('.area-byte-card').length === 10, 'world fields to render');
@@ -389,6 +392,7 @@ test('slot cards show decoded area names and the area-name selector edits and va
     assert.equal(select().value, String(0x2B));
     assert.equal(raw().value, '43');
     assert.match(status().textContent, /Verified area name: Crystal City \/ クリスタルシティ \(0x2B\)/);
+    assert.match(summaryArea().textContent, /^Area: Crystal City \/ クリスタルシティ \(0x2B\)$/);
     assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
     assert.equal(saveButton().disabled, false);
 
@@ -396,14 +400,17 @@ test('slot cards show decoded area names and the area-name selector edits and va
     assert.equal(select().value, 'custom');
     assert.equal(raw().classList.contains('invalid'), false);
     assert.match(status().textContent, /Blank area-name id 0x45/);
+    assert.match(summaryArea().textContent, /^Area: blank area-name id 0x45$/);
 
     setInput(window, raw(), 80);
     assert.equal(raw().classList.contains('invalid'), false);
     assert.match(status().textContent, /Non-area name id 0x50/);
+    assert.match(summaryArea().textContent, /^Area: non-area name id 0x50$/);
 
     setInput(window, raw(), 256);
     assert.equal(raw().classList.contains('invalid'), true);
     assert.match(status().textContent, /Enter an area-name id between 0 and 255/);
+    assert.match(summaryArea().textContent, /^Area: non-area name id 0x50$/);
     assert.equal(saveButton().disabled, true);
 
     document.getElementById('revert-btn').click();
@@ -414,6 +421,7 @@ test('slot cards show decoded area names and the area-name selector edits and va
     assert.equal(select().value, '46');
     assert.equal(raw().classList.contains('invalid'), false);
     assert.match(status().textContent, /Verified area name: Isthmus \/ イスマス \(0x2E\)/);
+    assert.match(summaryArea().textContent, /^Area: Isthmus \/ イスマス \(0x2E\)$/);
     assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
     assert.equal(saveButton().disabled, true);
   } finally {

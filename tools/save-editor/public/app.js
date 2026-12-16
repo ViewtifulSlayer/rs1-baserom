@@ -623,14 +623,25 @@ function renderEditor() {
   dom.editorBody.append(container);
 }
 
+function summaryAreaNameText(id) {
+  return `Area: ${areaNameSummaryText(id)}`;
+}
+
+function updateSummaryAreaName(id) {
+  const node = document.getElementById('slot-summary-area');
+  if (node) node.textContent = summaryAreaNameText(id);
+}
+
 function buildSlotSummary(slot) {
   const summary = el('div', 'slot-summary');
   const slotBase = (slot.index - 1) * SLOT_SIZE;
   const left = el('span', null, `Editing slot ${slot.index} | slot base 0x${hex4(slotBase)}`);
+  const area = el('span', null, summaryAreaNameText(slot.model.world.areaNameId));
+  area.id = 'slot-summary-area';
   const checksum = slot.checksum;
   const middle = el('span', null, `checksum stored 0x${hex4(checksum.stored)} / computed 0x${hex4(checksum.computed)}`);
   const pill = el('span', `pill ${checksum.ok ? 'ok' : 'warn'}`, checksum.ok ? 'Checksum OK' : 'Checksum mismatch - recalculated on save');
-  summary.append(left, middle, pill);
+  summary.append(left, area, middle, pill);
   return summary;
 }
 
@@ -2720,7 +2731,7 @@ function renderWorld(container, slot) {
     areaNameField({
       label: 'Area name (save screen)',
       value: world.areaNameId,
-      onChange: (next) => { world.areaNameId = next; },
+      onChange: (next) => { world.areaNameId = next; updateSummaryAreaName(next); },
       hint: 'slot+0x9A3 ($7E:11A3), 8-bit id. Shown on the save screen; independent of the field-map word and coordinates.'
     })
   );
