@@ -1,0 +1,273 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { copyFile, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startEditorServer } from '../server.mjs';
+import { SLOT_SIZE, parseSaveFile } from '../save-format.mjs';
+
+const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(TEST_DIR, '..', '..', '..');
+const HAWK_SRM = path.join(REPO_ROOT, 'artifacts', 'en-saves', 'hawk-complete.srm');
+const JP_SRM = path.join(REPO_ROOT, 'artifacts', 'rs1-jp-save-20261208.srm');
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+async function closeServer(server) {
+  await new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
+}
+
+async function withServer(run) {
+  const { server, url } = await startEditorServer({ port: 0, repoRoot: REPO_ROOT });
+  try {
+    return await run(url);
+  } finally {
+    await closeServer(server);
+  }
+}
+
+async function withTempSave(fixture, run) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'rs1-save-editor-'));
+  const savePath = path.join(dir, 'test.srm');
+  await copyFile(fixture, savePath);
+  try {
+    return await withServer((url) => run({ url, dir, savePath }));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+async function request(url, pathname, options = {}) {
+  const response = await fetch(new URL(pathname, url), options);
+  let json = null;
+  try {
+    json = await response.json();
+  } catch {
+    // Non-JSON responses are expected for static assets and favicon.
+  }
+  return { response, json };
+}
+
+function postJson(url, pathname, body) {
+  return request(url, pathname, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+}
+
+test('GET /api/config serves name tables, element spell lists, glyphs, and quick saves', async () => {
+  await withServer(async (url) => {
+    const { response, json } = await request(url, '/api/config');
+    assert.equal(response.status, 200);
+    assert.equal(json.ok, true);
+    assert.equal(json.names.length, 504);
+    assert.equal(json.names[0].en, 'Rapier');
+    assert.equal(json.elements.length, 10);
+    assert.equal(json.elements[0].name, 'Fire');
+    assert.equal(json.elements[0].spells.length, 8);
+    assert.equal(json.elements[0].spells[0].id, 256);
+    assert.equal(json.elements[0].spells[0].name, 'Hellfire');
+    assert.ok(Array.isArray(json.glyphs.kana));
+    assert.equal(json.glyphs.kana.length, 256);
+    assert.equal(json.glyphs.kanji.length, 256);
+    assert.ok(json.quickSaves.some((entry) => entry.path === 'artifacts/en-saves/hawk-complete.srm'));
+  });
+});
+
+test('GET static assets and favicon are served', async () => {
+  await withServer(async (url) => {
+    const home = await fetch(new URL('/', url));
+    assert.equal(home.status, 200);
+    assert.match(home.headers.get('content-type'), /text\/html/);
+    assert.match(await home.text(), /Romancing SaGa Save Editor/);
+
+    const app = await request(url, '/app.js');
+    assert.equal(app.response.status, 200);
+    assert.match(app.response.headers.get('content-type'), /javascript/);
+
+    const css = await request(url, '/style.css');
+    assert.equal(css.response.status, 200);
+    assert.match(css.response.headers.get('content-type'), /text\/css/);
+
+    const favicon = await request(url, '/favicon.ico');
+    assert.equal(favicon.response.status, 204);
+
+    const missing = await request(url, '/api/unknown');
+    assert.equal(missing.response.status, 404);
+    assert.equal(missing.json.ok, false);
+  });
+});
+
+test('POST /api/open parses both EN and JP .srm files', async () => {
+  await withServer(async (url) => {
+    const en = await postJson(url, '/api/open', { path: 'artifacts/en-saves/hawk-complete.srm' });
+    assert.equal(en.response.status, 200);
+    assert.equal(en.json.ok, true);
+    assert.equal(en.json.size, 8192);
+    assert.equal(en.json.hash.length, 64);
+    assert.equal(en.json.slots.length, 3);
+    assert.deepEqual(en.json.slots.map((slot) => slot.active), [true, true, true]);
+    assert.equal(en.json.slots[0].model.world.gold, 5294);
+    assert.equal(en.json.slots[0].checksum.ok, true);
+
+    const jp = await postJson(url, '/api/open', { path: 'artifacts/rs1-jp-save-20261208.srm' });
+    assert.equal(jp.response.status, 200);
+    assert.deepEqual(jp.json.slots.map((slot) => slot.active), [true, false, false]);
+    assert.equal(jp.json.slots[0].model.inventory[0].id, 64);
+    assert.equal(jp.json.slots[1].model, null);
+
+    const absolute = await postJson(url, '/api/open', { path: HAWK_SRM });
+    assert.equal(absolute.response.status, 200);
+    assert.equal(absolute.json.path, HAWK_SRM);
+  });
+});
+
+test('POST /api/save edits one slot in place, recalculates checksum, and writes backups', async () => {
+  await withTempSave(HAWK_SRM, async ({ url, dir, savePath }) => {
+    const originalBytes = await readFile(savePath);
+    const opened = await postJson(url, '/api/open', { path: savePath });
+    assert.equal(opened.response.status, 200);
+    const openHash = opened.json.hash;
+    const slot1 = opened.json.slots[0];
+    const model = clone(slot1.model);
+    model.world.gold = 1234;
+    model.world.jewels = 7;
+    model.party[0].hp = 777;
+    model.party[0].stats[0] = 88;
+    model.party[0].magic[0] = { stored: 1, current: 42, max: 15, mask: 0xFF };
+    model.inventory[0] = { id: 64, qty: 9 };
+
+    const saved = await postJson(url, '/api/save', {
+      path: savePath,
+      hash: openHash,
+      slotNumber: 1,
+      model
+    });
+    assert.equal(saved.response.status, 200);
+    assert.equal(saved.json.ok, true);
+    assert.equal(saved.json.slotNumber, 1);
+    assert.notEqual(saved.json.hash, openHash);
+    assert.equal(saved.json.checksumAfter.ok, true);
+    assert.equal(saved.json.checksumAfter.computed, saved.json.checksumAfter.stored);
+    assert.equal(saved.json.backupPath, `${savePath}.bak`);
+    assert.equal(saved.json.slots.length, 3);
+    assert.equal(saved.json.slots[0].checksum.ok, true);
+
+    const savedBytes = await readFile(savePath);
+    assert.equal(savedBytes.length, originalBytes.length);
+    assert.notDeepEqual(savedBytes, originalBytes);
+
+    const backupBytes = await readFile(`${savePath}.bak`);
+    assert.deepEqual(backupBytes, originalBytes);
+
+    const reparsed = parseSaveFile(savedBytes);
+    assert.equal(reparsed.slots[0].model.world.gold, 1234);
+    assert.equal(reparsed.slots[0].model.world.jewels, 7);
+    assert.equal(reparsed.slots[0].model.party[0].hp, 777);
+    assert.equal(reparsed.slots[0].model.inventory[0].id, 64);
+    assert.equal(reparsed.slots[0].model.inventory[0].qty, 9);
+    assert.equal(reparsed.slots[0].checksum.ok, true);
+    for (const slotIndex of [1, 2]) {
+      const start = slotIndex * SLOT_SIZE;
+      assert.deepEqual(
+        savedBytes.subarray(start, start + SLOT_SIZE),
+        originalBytes.subarray(start, start + SLOT_SIZE),
+        `slot ${slotIndex + 1} must be untouched`
+      );
+    }
+
+    const stale = await postJson(url, '/api/save', {
+      path: savePath,
+      hash: openHash,
+      slotNumber: 1,
+      model
+    });
+    assert.equal(stale.response.status, 409);
+    assert.equal(stale.json.ok, false);
+    assert.match(stale.json.error, /changed on disk/i);
+
+    const secondModel = clone(saved.json.slots[0].model);
+    secondModel.world.gold = 4321;
+    const second = await postJson(url, '/api/save', {
+      path: savePath,
+      hash: saved.json.hash,
+      slotNumber: 1,
+      model: secondModel
+    });
+    assert.equal(second.response.status, 200);
+    assert.equal(second.json.backupPath, `${savePath}.bak.1`);
+    assert.deepEqual(await readFile(`${savePath}.bak`), originalBytes);
+    assert.deepEqual(await readFile(`${savePath}.bak.1`), savedBytes);
+    assert.equal(parseSaveFile(await readFile(savePath)).slots[0].model.world.gold, 4321);
+    assert.equal((await readdir(dir)).filter((name) => name.startsWith('test.srm')).sort().join(','), 'test.srm,test.srm.bak,test.srm.bak.1');
+  });
+});
+
+test('POST /api/save rejects invalid paths, hashes, slots, and models without writing', async () => {
+  await withTempSave(HAWK_SRM, async ({ url, dir, savePath }) => {
+    const originalBytes = await readFile(savePath);
+    const opened = await postJson(url, '/api/open', { path: savePath });
+    const { hash, slots } = opened.json;
+
+    const cases = [
+      [{ path: 'not-a-save.txt', hash, slotNumber: 1, model: clone(slots[0].model) }, 400, /\.srm/],
+      [{ path: path.join(dir, 'missing.srm'), hash, slotNumber: 1, model: clone(slots[0].model) }, 404, /not found/i],
+      [{ path: savePath, hash: 'bad', slotNumber: 1, model: clone(slots[0].model) }, 400, /hash/i],
+      [{ path: savePath, hash, slotNumber: 4, model: clone(slots[0].model) }, 400, /between 1 and 3/i],
+      [{ path: savePath, hash, model: clone(slots[0].model) }, 400, /between 1 and 3/i]
+    ];
+    for (const [body, status, pattern] of cases) {
+      const result = await postJson(url, '/api/save', body);
+      assert.equal(result.response.status, status, JSON.stringify(body));
+      assert.equal(result.json.ok, false);
+      assert.match(result.json.error, pattern);
+    }
+
+    const badModel = clone(slots[0].model);
+    badModel.party[0].hp = 70000;
+    const bad = await postJson(url, '/api/save', { path: savePath, hash, slotNumber: 1, model: badModel });
+    assert.equal(bad.response.status, 400);
+    assert.match(bad.json.error, /HP/);
+
+    const badParty = clone(slots[0].model);
+    badParty.party.pop();
+    const badPartyResult = await postJson(url, '/api/save', { path: savePath, hash, slotNumber: 1, model: badParty });
+    assert.equal(badPartyResult.response.status, 400);
+    assert.match(badPartyResult.json.error, /length 6/);
+
+    const badJson = await request(url, '/api/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{not json'
+    });
+    assert.equal(badJson.response.status, 400);
+    assert.match(badJson.json.error, /valid JSON/);
+
+    assert.deepEqual(await readFile(savePath), originalBytes);
+    await assert.rejects(stat(`${savePath}.bak`), { code: 'ENOENT' });
+  });
+});
+
+test('POST /api/save refuses to edit an empty slot', async () => {
+  await withTempSave(JP_SRM, async ({ url, savePath }) => {
+    const originalBytes = await readFile(savePath);
+    const opened = await postJson(url, '/api/open', { path: savePath });
+    assert.equal(opened.json.slots[2].active, false);
+    const result = await postJson(url, '/api/save', {
+      path: savePath,
+      hash: opened.json.hash,
+      slotNumber: 3,
+      model: clone(opened.json.slots[0].model)
+    });
+    assert.equal(result.response.status, 400);
+    assert.match(result.json.error, /empty or invalid/i);
+    assert.deepEqual(await readFile(savePath), originalBytes);
+    await assert.rejects(stat(`${savePath}.bak`), { code: 'ENOENT' });
+  });
+});

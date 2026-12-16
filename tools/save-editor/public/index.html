@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Romancing SaGa Save Editor</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Romancing SaGa Save Editor</h1>
+      <p class="subtitle">Standalone English editor for SFC <code>.srm</code> saves. Three <code>0xA00</code>-byte slots, checksum recalculated on every save.</p>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="status" aria-live="polite" hidden>
+    <span id="banner-text"></span>
+    <button id="banner-close" type="button" class="banner-close" aria-label="Dismiss message">&times;</button>
+  </div>
+
+  <main>
+    <section class="panel file-panel">
+      <div class="file-row">
+        <label class="field grow" for="path-input">
+          <span>Save file (.srm)</span>
+          <input id="path-input" type="text" spellcheck="false" autocomplete="off"
+                 placeholder="Path to a .srm file, for example artifacts/en-saves/hawk-complete.srm">
+        </label>
+        <button id="open-btn" type="button" class="primary">Open</button>
+        <button id="reload-btn" type="button" disabled>Reload from disk</button>
+      </div>
+      <div class="file-row secondary">
+        <label class="field grow" for="quick-select">
+          <span>Quick saves found under artifacts/</span>
+          <select id="quick-select">
+            <option value="">Choose a discovered .srm file...</option>
+          </select>
+        </label>
+        <div id="file-meta" class="file-meta">No file open.</div>
+      </div>
+    </section>
+
+    <section id="slots-section" class="panel" hidden>
+      <div class="section-heading">
+        <h2>Save slots</h2>
+        <p>Each slot is <code>0xA00</code> bytes. A slot is editable only when its <code>CD CD</code> marker at <code>+0x9FE</code> is present.</p>
+      </div>
+      <div id="slot-list" class="slot-list"></div>
+      <p id="no-slots-note" class="empty-note" hidden>No editable slots found: none of the three slots contains the <code>CD CD</code> marker.</p>
+    </section>
+
+    <section id="editor-section" class="panel" hidden>
+      <div class="editor-toolbar">
+        <div class="tabs" role="tablist" aria-label="Editor sections">
+          <button type="button" class="tab active" role="tab" data-tab="party" aria-selected="true">Party</button>
+          <button type="button" class="tab" role="tab" data-tab="magic" aria-selected="false">Magic</button>
+          <button type="button" class="tab" role="tab" data-tab="inventory" aria-selected="false">Inventory</button>
+          <button type="button" class="tab" role="tab" data-tab="world" aria-selected="false">World &amp; Flags</button>
+        </div>
+        <div class="save-controls">
+          <span id="dirty-indicator" class="dirty">No changes</span>
+          <button id="revert-btn" type="button" disabled>Revert</button>
+          <button id="save-btn" type="button" class="primary" disabled>Save changes</button>
+        </div>
+      </div>
+      <div id="editor-body"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Local-only tool bound to <code>127.0.0.1</code>. Saving writes the selected slot in place after copying the original file to <code>&lt;name&gt;.srm.bak</code> (then <code>.bak.1</code>, <code>.bak.2</code>, and so on). The checksum and <code>CD CD</code> marker are written automatically. Bytes not shown in the editor are preserved.</p>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
