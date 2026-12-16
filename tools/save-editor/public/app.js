@@ -582,6 +582,7 @@ function renderSlots() {
       if (slot.model) {
         const world = slot.model.world;
         button.append(el('span', 'slot-detail', `Gold ${fmtInt(world.gold)} | Event ${world.eventRank} | Field map 0x${hex4(world.mapWord)}`));
+        button.append(el('span', 'slot-detail', `Area: ${areaNameSummaryText(world.areaNameId)}`));
       }
       button.append(el('span', 'slot-detail', checksum.ok
         ? `Stored ${'0x' + hex4(checksum.stored)} = computed ${'0x' + hex4(checksum.computed)}`
@@ -1421,6 +1422,13 @@ function areaNameStatusText(id) {
   if (entry) return `Verified area name: ${entry.en} / ${entry.jp} (${hex}).`;
   if (id >= 0x45 && id <= 0x4C) return `Blank area-name id ${hex}; the save screen has no name for this id.`;
   return `Non-area name id ${hex}; shared class or description string, saved as raw byte.`;
+}
+
+function areaNameSummaryText(id) {
+  const entry = areaNameEntryFor(id);
+  if (entry) return `${entry.en} / ${entry.jp} (0x${hex2(id)})`;
+  if (id >= 0x45 && id <= 0x4C) return `blank area-name id 0x${hex2(id)}`;
+  return `non-area name id 0x${hex2(id)}`;
 }
 
 function createAreaNamePicker({ value, onChange, ariaLabel }) {

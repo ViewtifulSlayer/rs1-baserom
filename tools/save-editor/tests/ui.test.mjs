@@ -358,9 +358,15 @@ test('world tab edits verified vehicle, previous-map, and message-speed fields a
   }
 });
 
-test('area-name selector offers the JP/EN table, validates raw ids, and reverts cleanly', async () => {
+test('slot cards show decoded area names and the area-name selector edits and validates the id', async () => {
   const { window, document, cleanup } = await mountApp();
   try {
+    const slotCards = [...document.querySelectorAll('#slot-list .slot-card')];
+    assert.equal(slotCards.length, 3);
+    assert.match(slotCards[0].textContent, /Area: Isthmus \/ イスマス \(0x2E\)/);
+    assert.match(slotCards[1].textContent, /Area: Last Dungeon \/ ラストダンジョン \(0x4E\)/);
+    assert.match(slotCards[2].textContent, /Area: Last Dungeon \/ ラストダンジョン \(0x4E\)/);
+
     document.querySelector('button.tab[data-tab="world"]').click();
     await waitFor(() => document.querySelectorAll('.area-byte-card').length === 10, 'world fields to render');
 

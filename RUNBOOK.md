@@ -4753,7 +4753,9 @@ never reads ROM data at runtime), exposes `areaNameEntry`, `areaNameEnglish`,
 `slot+0x9A3`), and the Raw Bytes inspector annotates `0x9A3` with the current id and
 JP/EN name. The World & Flags tab adds an **Area name (save screen)** selector listing all
 72 names (`English / Japanese - 0xID`) plus an **Unlisted / raw id** option and a 0-255
-numeric input; blank IDs and non-area IDs are still editable and reported as such. The
+numeric input; blank IDs and non-area IDs are still editable and reported as such. Each
+loaded save-slot card also prints `Area: <English / Japanese> (0xID)` (or a blank/non-area
+fallback) from `world.areaNameId`. The
 batch CLI prints `Area name (slot+0x9A3): ...` in human `inspect` output and accepts
 `--set world.areaNameId=0x29`. Tests cover the table, ROM-derived fixture ids
 (`hawk-complete.srm` `0x2E` Isthmus, JP fixture `0x2B` Crystal City), encode/validation,
