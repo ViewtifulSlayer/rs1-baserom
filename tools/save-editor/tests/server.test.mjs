@@ -465,3 +465,113 @@ test('POST /api/save refuses to edit an empty slot', async () => {
     await assert.rejects(stat(`${savePath}.bak`), { code: 'ENOENT' });
   });
 });
+
+test('POST /api/pick-file, /api/open-dropped, and /api/save-dropped use native dialogs and preserve backups', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'rs1-save-editor-dropped-'));
+  const originalBytes = await readFile(HAWK_SRM);
+  const dataBase64 = originalBytes.toString('base64');
+  let openResult = null;
+  let saveResult = null;
+  const saveNames = [];
+  const { server, url } = await startEditorServer({
+    port: 0,
+    repoRoot: REPO_ROOT,
+    openFileDialog: async () => openResult,
+    saveFileDialog: async (suggestedName) => {
+      saveNames.push(suggestedName);
+      return saveResult;
+    }
+  });
+  try {
+    const cancelledPick = await postJson(url, '/api/pick-file', {});
+    assert.equal(cancelledPick.response.status, 200);
+    assert.deepEqual(cancelledPick.json, { ok: true, cancelled: true });
+
+    openResult = HAWK_SRM;
+    const picked = await postJson(url, '/api/pick-file', {});
+    assert.deepEqual(picked.json, { ok: true, cancelled: false, path: HAWK_SRM });
+
+    const dropped = await postJson(url, '/api/open-dropped', {
+      fileName: String.raw`C:\saves\hawk.srm`,
+      dataBase64
+    });
+    assert.equal(dropped.response.status, 200);
+    assert.equal(dropped.json.ok, true);
+    assert.equal(dropped.json.imported, true);
+    assert.equal(dropped.json.fileName, 'hawk.srm');
+    assert.equal(dropped.json.path, undefined);
+    assert.equal(dropped.json.slots.length, 3);
+    assert.equal(dropped.json.slots[0].model.world.gold, 5294);
+    assert.equal(dropped.json.hash.length, 64);
+
+    for (const body of [
+      { fileName: 'not-a-save.txt', dataBase64 },
+      { fileName: 'bad.srm', dataBase64: 'not base64!' },
+      { fileName: 'short.srm', dataBase64: Buffer.from('abc').toString('base64') }
+    ]) {
+      const invalid = await postJson(url, '/api/open-dropped', body);
+      assert.equal(invalid.response.status, 400, JSON.stringify(body));
+      assert.equal(invalid.json.ok, false);
+    }
+
+    const model = clone(dropped.json.slots[0].model);
+    model.world.gold = 4321;
+    saveResult = null;
+    const cancelled = await postJson(url, '/api/save-dropped', {
+      fileName: 'hawk.srm',
+      dataBase64,
+      hash: dropped.json.hash,
+      slotNumber: 1,
+      model
+    });
+    assert.equal(cancelled.response.status, 200);
+    assert.deepEqual(cancelled.json, { ok: true, cancelled: true });
+    assert.deepEqual(saveNames, ['hawk.srm']);
+
+    const target = path.join(dir, 'saved.srm');
+    saveResult = target;
+    const saved = await postJson(url, '/api/save-dropped', {
+      fileName: 'hawk.srm',
+      dataBase64,
+      hash: dropped.json.hash,
+      slotNumber: 1,
+      model
+    });
+    assert.equal(saved.response.status, 200);
+    assert.equal(saved.json.cancelled, false);
+    assert.equal(saved.json.path, target);
+    assert.equal(saved.json.backupPath, null);
+    assert.equal(saved.json.checksumAfter.ok, true);
+    const firstBytes = await readFile(target);
+    assert.equal(parseSaveFile(firstBytes).slots[0].model.world.gold, 4321);
+    assert.equal(saveNames.length, 2);
+
+    const secondModel = clone(dropped.json.slots[0].model);
+    secondModel.world.gold = 9999;
+    const overwritten = await postJson(url, '/api/save-dropped', {
+      fileName: 'hawk.srm',
+      dataBase64,
+      hash: dropped.json.hash,
+      slotNumber: 1,
+      model: secondModel
+    });
+    assert.equal(overwritten.response.status, 200);
+    assert.equal(overwritten.json.backupPath, `${target}.bak`);
+    assert.deepEqual(await readFile(`${target}.bak`), firstBytes);
+    assert.equal(parseSaveFile(await readFile(target)).slots[0].model.world.gold, 9999);
+
+    const stale = await postJson(url, '/api/save-dropped', {
+      fileName: 'hawk.srm',
+      dataBase64,
+      hash: '0'.repeat(64),
+      slotNumber: 1,
+      model
+    });
+    assert.equal(stale.response.status, 409);
+    assert.match(stale.json.error, /hash/i);
+  } finally {
+    await closeServer(server);
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+

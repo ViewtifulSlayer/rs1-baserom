@@ -4293,10 +4293,11 @@ data. It edits `.srm` files only; `.mss` savestates are not edited. The field-ma
 | `save-format.mjs` | Pure parser/encoder: 3 x `0xA00` slots, `CD CD` marker at `+0x9FE`, checksum at `+0x9FC` (16-bit LE word sum over `+0x000..+0x9FB`), 0x4C-byte party records, 23 0x44-byte template bodies at `+0x1C8..+0x7E3`, 62-slot inventory at `+0x81D`, global block at `+0x800`, and pure `copySlotBytes` slot copy |
 | `catalog.mjs` | Name-table loader, glyph decoder, spell-bit metadata, item-picker categories, region/area unlock bit metadata, and the 72-entry JP/EN area-name table |
 | `area-names.mjs`, `area-names.csv` | Static JP/EN save-screen label table keyed by the display-only area label id at `slot+0x9A3` (see 5.29) |
-| `save-io.mjs` | Shared file operations: `.srm` path resolution, SHA-256 check, unique `.bak`/`.bak.N` backups, atomic temp-file + rename writes, checksum recalculation, and `copySlotFile` |
-| `server.mjs` | Loopback-only web UI (`127.0.0.1`), `GET /api/config`, `POST /api/open`, `POST /api/save`, `POST /api/copy-slot` |
+| `save-io.mjs` | Shared file operations: `.srm` path resolution, SHA-256 check, unique `.bak`/`.bak.N` backups, atomic temp-file + rename writes, checksum recalculation, `copySlotFile`, and dropped-file open/save helpers |
+| `server.mjs` | Loopback-only web UI (`127.0.0.1`), `GET /api/config`, `POST /api/open`, `POST /api/save`, `POST /api/copy-slot`, `POST /api/pick-file`, `POST /api/open-dropped`, `POST /api/save-dropped` |
+| `file-dialogs.mjs` | Hidden Windows PowerShell native `OpenFileDialog`/`SaveFileDialog` wrappers; selected UTF-8 paths return as base64 so non-ASCII paths round-trip |
 | `cli.mjs` | Batch `inspect`, `patch`, and `copy` commands with human/JSON output |
-| `public/` | English browser UI (Party, Magic, Inventory, World & Flags, Template Roster, Raw Bytes) |
+| `public/` | English browser UI (Party, Magic, Inventory, World & Flags, Template Roster, Raw Bytes), light/dark theme toggle, Browse button, and drag-and-drop drop zone |
 | `resources.mjs`, `embedded-assets.mjs` | Asset access layer: repository files in development, generated in-memory base64 map in the SEA build |
 | `build-exe.mjs`, `sea-entry.mjs` | Node SEA packaging script and portable-exe entry point (server default; CLI `inspect`/`patch`/`copy`) |
 | `tests/exe-smoke.test.mjs` | Built-exe smoke test, run separately with `npm run test:save-editor-exe` |
@@ -4381,20 +4382,59 @@ repository tree. CLI commands work from the same binary (`rs1-save-editor.exe in
 save.srm --slot 1 --json`, `patch`, `copy`); `--help` shows server options, and
 `inspect --help` or `patch --help` shows CLI usage. `npm run test:save-editor-exe` copies
 the built exe to a temp directory and checks embedded static assets, `/api/config` tables,
-glyphs, characters, and area names, `/api/open` and `/api/save` on a temporary Hawk save
-with backup and checksum validation, and CLI JSON inspect.
+glyphs, characters, and area names, `/api/open`, `/api/open-dropped`, and `/api/save` on
+a temporary Hawk save with backup and checksum validation, and CLI JSON inspect.
 
-**Verification.** `npm run test:save-editor` runs 45 tests covering byte-for-byte round
+**Dark mode.** The top bar has a Dark mode / Light mode toggle. With no saved choice the
+page follows `prefers-color-scheme`; clicking persists `dark` or `light` in
+`localStorage` under `rs1-save-editor-theme` and sets or removes `data-theme="dark"` on
+`<html>`. `style.css` uses CSS variables for every color and sets `color-scheme: dark` in
+the dark block so native controls and scrollbars follow the theme. The neutral gray-box
+visual pass was dropped as unnecessary; the existing layout is unchanged apart from the
+toggle and file-loading controls.
+
+**Native file picker and drag-and-drop.** **Browse...** (and clicking the drop zone) calls
+`POST /api/pick-file`. On Windows, `file-dialogs.mjs` runs hidden PowerShell with `-Sta`
+to show a native `OpenFileDialog` filtered to `*.srm`; the chosen path is returned as
+UTF-8 base64 and decoded by the server, so non-ASCII paths work. The UI then uses the
+existing `POST /api/open`, keeping in-place saves and `.bak` backups unchanged. A
+cancelled or closed dialog returns `{ok:true, cancelled:true}`. The default dialog requires
+Windows; server tests inject stub dialog functions instead of opening a real dialog.
+Dropping one `.srm` file onto the page (the file panel shows a dashed drop target while
+dragging) reads its bytes in the browser and sends base64 data to `POST /api/open-dropped`.
+`openDroppedSaveFile` validates the `.srm` name, base64 payload, minimum size, and save
+structure, then returns `{ok, imported:true, fileName, hash, size, slots}` without writing
+to disk. The UI marks the file as `Dropped ... (not yet saved)`, keeps Reload/Copy disabled,
+and keeps editing/reverting in memory. The first **Save changes** on a dropped file calls
+`POST /api/save-dropped` with the original base64 bytes, hash, slot, and edited model.
+`saveDroppedSlotFile` verifies the hash and active slot, then opens a native Windows
+`SaveFileDialog` (`chooseSaveDestination`, suggested name taken from the dropped file). A
+cancelled dialog leaves the unsaved in-memory save open. Choosing an existing `.srm`
+writes a `.bak`/`.bak.N` backup first; a new destination needs no backup. The response is a
+normal save result, so later saves write in place through `POST /api/save`. The browser
+drag-and-drop API does not expose the original filesystem path, which is why the first save
+of a dropped file asks for a destination. Tests cover the picker endpoint, dropped open and
+save (including cancel, invalid payloads, stale hash, new file, and overwrite backup), the
+theme toggle, Browse, and drop handling; real interactive dialog clicks are not automated.
+
+**Release automation (future).** Packaging is manual via
+`npm run save-editor:build-exe`. Automatically building the portable exe as a release
+artifact (CI/tag workflow with the Windows artifact attached to a release) is explicitly
+deferred to a future version and is recorded in the session handoff.
+
+**Verification.** `npm run test:save-editor` runs 49 tests covering byte-for-byte round
 trips of all active `.srm` fixture slots, field/checksum validation, the 23 saved template
 bodies (parse, encode, validation, raw-view annotations, editable Template Roster cards,
 verified magic-column spell checkboxes, and the template-body copy action), the verified
 mask decode against real EN masks, map/location bit metadata and presets, the 72-entry
 JP/EN area-name table and save-screen area-label selector, API config/open/save/backups/409s and slot
-copy, CLI inspect/patch/copy, `--model` stdin, dry-run/no-change/invalid-edit behavior, and
-happy-dom UI tests of the item pickers, spell checkboxes, world/location bit controls,
-Template Roster editing and copy, and Raw Bytes tab. `npm run test:save-editor-exe` runs
-the portable-exe smoke test separately. `npm run save-editor` starts the web app;
-`npm run save-editor:cli -- --help` shows the CLI usage.
+copy, native picker and dropped-file endpoints, CLI inspect/patch/copy, `--model` stdin,
+dry-run/no-change/invalid-edit behavior, and happy-dom UI tests of the item pickers, spell
+checkboxes, world/location bit controls, Template Roster editing and copy, Raw Bytes tab,
+dark-mode toggle, Browse picker flow, and drag-and-drop load/save flow.
+`npm run test:save-editor-exe` runs the portable-exe smoke test separately (1 test).
+`npm run save-editor` starts the web app; `npm run save-editor:cli -- --help` shows the CLI
+usage.
 
 ### 5.26 Global-block audit and the field-map word
 

@@ -9,12 +9,17 @@ const SLOT_SIZE = 0xA00;
 const TEMPLATE_OFFSET = 0x1C8;
 const TEMPLATE_BODY_SIZE = 0x44;
 const TEMPLATE_COUNT = 23;
+const THEME_STORAGE_KEY = 'rs1-save-editor-theme';
 
 const state = {
   config: null,
   itemEntries: [],
   itemCategoryOptionsHtml: '<option value="all">All categories</option>',
   hasQuickSaves: false,
+  imported: false,
+  importedName: '',
+  importedBytesBase64: '',
+  theme: 'light',
   path: '',
   hash: '',
   size: 0,
@@ -37,8 +42,11 @@ function cacheDom() {
   dom.bannerText = document.getElementById('banner-text');
   dom.bannerClose = document.getElementById('banner-close');
   dom.pathInput = document.getElementById('path-input');
+  dom.browseBtn = document.getElementById('browse-btn');
   dom.openBtn = document.getElementById('open-btn');
   dom.reloadBtn = document.getElementById('reload-btn');
+  dom.dropZone = document.getElementById('drop-zone');
+  dom.themeToggle = document.getElementById('theme-toggle');
   dom.quickSelect = document.getElementById('quick-select');
   dom.fileMeta = document.getElementById('file-meta');
   dom.slotsSection = document.getElementById('slots-section');
@@ -59,6 +67,16 @@ function cacheDom() {
 function bindEvents() {
   dom.bannerClose.addEventListener('click', hideBanner);
   dom.openBtn.addEventListener('click', () => openPath(dom.pathInput.value));
+  dom.browseBtn.addEventListener('click', pickNativeFile);
+  dom.dropZone.addEventListener('click', pickNativeFile);
+  dom.dropZone.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      pickNativeFile();
+    }
+  });
+  dom.themeToggle.addEventListener('click', toggleTheme);
+  setupDropZone();
   dom.pathInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -133,6 +151,122 @@ function hideBanner() {
   dom.banner.hidden = true;
 }
 
+function readStoredTheme() {
+  try {
+    const value = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return value === 'dark' || value === 'light' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function preferredTheme() {
+  const stored = readStoredTheme();
+  if (stored) return stored;
+  try {
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+  } catch {
+    // Fall back to the light palette when matchMedia is unavailable.
+  }
+  return 'light';
+}
+
+function applyTheme(theme) {
+  const dark = theme === 'dark';
+  state.theme = dark ? 'dark' : 'light';
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  if (dom.themeToggle) {
+    const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    dom.themeToggle.textContent = dark ? 'Light mode' : 'Dark mode';
+    dom.themeToggle.setAttribute('aria-label', label);
+    dom.themeToggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    dom.themeToggle.title = label;
+  }
+}
+
+function toggleTheme() {
+  const next = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, next);
+  } catch {
+    // Theme still applies for this page view when storage is unavailable.
+  }
+}
+
+function initTheme() {
+  applyTheme(preferredTheme());
+}
+
+function bytesToBase64(bytes) {
+  let binary = '';
+  const chunkSize = 0x2000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return window.btoa(binary);
+}
+
+function dragHasFiles(event) {
+  const transfer = event.dataTransfer;
+  if (!transfer) return false;
+  if (transfer.files && transfer.files.length > 0) return true;
+  const types = transfer.types;
+  if (!types) return false;
+  if (typeof types.includes === 'function') return types.includes('Files');
+  if (typeof types.contains === 'function') return types.contains('Files');
+  return Array.from(types).includes('Files');
+}
+
+function setupDropZone() {
+  const zone = dom.dropZone;
+  if (!zone) return;
+  let dragDepth = 0;
+  const clearDrag = () => {
+    dragDepth = 0;
+    zone.classList.remove('drag-over');
+  };
+  window.addEventListener('dragenter', (event) => {
+    if (!dragHasFiles(event)) return;
+    event.preventDefault();
+    dragDepth += 1;
+    if (!state.busy && state.config) zone.classList.add('drag-over');
+  });
+  window.addEventListener('dragover', (event) => {
+    if (!dragHasFiles(event)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    if (!state.busy && state.config) zone.classList.add('drag-over');
+  });
+  window.addEventListener('dragleave', () => {
+    if (dragDepth === 0) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) zone.classList.remove('drag-over');
+  });
+  window.addEventListener('dragend', clearDrag);
+  window.addEventListener('drop', (event) => {
+    if (!dragHasFiles(event)) return;
+    event.preventDefault();
+    clearDrag();
+    if (state.busy) return;
+    const files = event.dataTransfer && event.dataTransfer.files
+      ? Array.from(event.dataTransfer.files)
+      : [];
+    if (files.length === 0) {
+      showBanner('Drop a .srm save file.', 'error');
+      return;
+    }
+    if (files.length > 1) {
+      showBanner('Drop one .srm save file at a time.', 'error');
+      return;
+    }
+    loadDroppedFile(files[0]);
+  });
+}
+
 function getSelectedSlot() {
   return state.slots.find((slot) => slot.index === state.selectedSlot && slot.active) || null;
 }
@@ -147,6 +281,9 @@ function updateSaveControls() {
   const invalid = hasInvalidInputs();
 
   dom.openBtn.disabled = state.busy || !state.config;
+  dom.browseBtn.disabled = state.busy || !state.config;
+  dom.dropZone.classList.toggle('is-disabled', state.busy || !state.config);
+  dom.dropZone.setAttribute('aria-disabled', state.busy || !state.config ? 'true' : 'false');
   dom.reloadBtn.disabled = state.busy || !state.path;
   dom.pathInput.disabled = state.busy;
   dom.quickSelect.disabled = state.busy || !state.hasQuickSaves;
@@ -221,7 +358,9 @@ function updateCopyControls() {
   const sourceValue = dom.copySource.value;
   const targetValue = dom.copyTarget.value;
   dom.copyBtn.disabled = state.busy || !state.path || !activeSlots.length || !sourceValue || !targetValue || sourceValue === targetValue;
-  if (!state.path) {
+  if (state.imported) {
+    dom.copyNote.textContent = 'Save the dropped file to a path before copying slots.';
+  } else if (!state.path) {
     dom.copyNote.textContent = 'Open a save to copy slots.';
   } else if (!activeSlots.length) {
     dom.copyNote.textContent = 'No active slot can be copied.';
@@ -243,6 +382,11 @@ function setBusy(busy) {
 }
 
 function updateFileMeta() {
+  if (state.imported) {
+    const hashText = state.hash ? `${state.hash.slice(0, 12)}...` : 'none';
+    dom.fileMeta.textContent = `Dropped ${state.importedName} (not yet saved) | ${state.size} bytes (0x${state.size.toString(16).toUpperCase()}) | sha256 ${hashText}`;
+    return;
+  }
   if (!state.path) {
     dom.fileMeta.textContent = 'No file open.';
     return;
@@ -375,13 +519,16 @@ function clampMember(value) {
 }
 
 function applyOpened(data, options = {}) {
-  state.path = data.path;
+  state.imported = data.imported === true;
+  state.path = state.imported ? '' : data.path;
+  state.importedName = state.imported ? data.fileName : '';
+  state.importedBytesBase64 = state.imported ? (options.importedBytesBase64 || '') : '';
   state.hash = data.hash;
   state.size = data.size;
   state.slots = data.slots;
   state.snapshot = JSON.parse(JSON.stringify(data.slots));
   state.dirty = false;
-  dom.pathInput.value = data.path;
+  dom.pathInput.value = state.imported ? data.fileName : data.path;
   dom.slotsSection.hidden = false;
 
   const requestedSlot = options.slotNumber
@@ -404,6 +551,13 @@ function applyOpened(data, options = {}) {
   updateSaveControls();
 }
 
+async function loadPath(requested) {
+  const data = await postJson('/api/open', { path: requested });
+  applyOpened(data);
+  const activeCount = data.slots.filter((slot) => slot.active).length;
+  showBanner(`Opened ${data.path} (${activeCount} active slot${activeCount === 1 ? '' : 's'}).`, 'success', 5000);
+}
+
 async function openPath(inputPath, options = {}) {
   if (state.busy) return;
   const requested = (inputPath || '').trim();
@@ -416,10 +570,57 @@ async function openPath(inputPath, options = {}) {
   }
   setBusy(true);
   try {
-    const data = await postJson('/api/open', { path: requested });
-    applyOpened(data);
+    await loadPath(requested);
+  } catch (error) {
+    showBanner(error.message, 'error');
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function pickNativeFile() {
+  if (state.busy || !state.config) return;
+  if (state.dirty && !window.confirm('Discard unsaved changes and open another file?')) {
+    return;
+  }
+  setBusy(true);
+  try {
+    const selection = await postJson('/api/pick-file', {});
+    if (selection.cancelled || !selection.path) {
+      showBanner('File picker cancelled.', 'info', 2500);
+      return;
+    }
+    await loadPath(selection.path);
+  } catch (error) {
+    showBanner(error.message, 'error');
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function loadDroppedFile(file) {
+  if (state.busy || !state.config || !file) return;
+  const name = typeof file.name === 'string' ? file.name : '';
+  if (!name.toLowerCase().endsWith('.srm')) {
+    showBanner('Drop a .srm save file. Only .srm files are supported.', 'error');
+    return;
+  }
+  if (state.dirty && !window.confirm('Discard unsaved changes and open this dropped file?')) {
+    return;
+  }
+  setBusy(true);
+  try {
+    const buffer = await file.arrayBuffer();
+    const dataBase64 = bytesToBase64(new Uint8Array(buffer));
+    const data = await postJson('/api/open-dropped', { fileName: name, dataBase64 });
+    applyOpened(data, { importedBytesBase64: dataBase64 });
     const activeCount = data.slots.filter((slot) => slot.active).length;
-    showBanner(`Opened ${data.path} (${activeCount} active slot${activeCount === 1 ? '' : 's'}).`, 'success', 5000);
+    showBanner(
+      `Loaded dropped file ${data.fileName} (${activeCount} active slot${activeCount === 1 ? '' : 's'}). ` +
+      'Save changes will ask where to write the .srm file.',
+      'success',
+      6500
+    );
   } catch (error) {
     showBanner(error.message, 'error');
   } finally {
@@ -492,18 +693,36 @@ async function saveChanges() {
   };
   setBusy(true);
   try {
-    const result = await postJson('/api/save', {
-      path: state.path,
-      hash: state.hash,
-      slotNumber: slot.index,
-      model: slot.model
-    });
+    let result;
+    if (state.imported) {
+      result = await postJson('/api/save-dropped', {
+        fileName: state.importedName,
+        dataBase64: state.importedBytesBase64,
+        hash: state.hash,
+        slotNumber: slot.index,
+        model: slot.model
+      });
+      if (result.cancelled) {
+        showBanner('Save cancelled. The dropped save has not been written to disk.', 'info', 5000);
+        return;
+      }
+    } else {
+      result = await postJson('/api/save', {
+        path: state.path,
+        hash: state.hash,
+        slotNumber: slot.index,
+        model: slot.model
+      });
+    }
     applyOpened(result, keep);
     const checksum = result.checksumAfter;
     const checksumText = checksum && checksum.ok
       ? `checksum 0x${hex4(checksum.computed)} verified`
       : 'checksum verification failed';
-    showBanner(`Saved slot ${result.slotNumber} to ${result.path}. Backup: ${result.backupPath} (${checksumText}).`, 'success');
+    const backupText = result.backupPath
+      ? ` Backup: ${result.backupPath}`
+      : ' No existing file at the destination, so no backup was needed.';
+    showBanner(`Saved slot ${result.slotNumber} to ${result.path}.${backupText} (${checksumText}).`, 'success');
   } catch (error) {
     showBanner(error.message, 'error');
   } finally {
@@ -513,6 +732,10 @@ async function saveChanges() {
 
 async function copySelectedSlot() {
   if (state.busy) return;
+  if (state.imported) {
+    showBanner('Save the dropped file to a path before copying slots.', 'error');
+    return;
+  }
   if (!state.path) {
     showBanner('Open a save file first.', 'error');
     return;
@@ -2760,6 +2983,7 @@ function renderWorld(container, slot) {
 
 async function init() {
   cacheDom();
+  initTheme();
   bindEvents();
   try {
     const response = await fetch('/api/config', { cache: 'no-store' });

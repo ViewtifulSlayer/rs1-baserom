@@ -12,6 +12,7 @@
       <h1>Romancing SaGa Save Editor</h1>
       <p class="subtitle">Standalone English editor for SFC <code>.srm</code> saves. Three <code>0xA00</code>-byte slots, checksum recalculated on every save.</p>
     </div>
+    <button id="theme-toggle" type="button" class="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false">Dark mode</button>
   </header>
 
   <div id="banner" class="banner" role="status" aria-live="polite" hidden>
@@ -27,8 +28,12 @@
           <input id="path-input" type="text" spellcheck="false" autocomplete="off"
                  placeholder="Path to a .srm file, for example artifacts/en-saves/hawk-complete.srm">
         </label>
+        <button id="browse-btn" type="button" title="Choose a .srm file with the Windows file picker">Browse...</button>
         <button id="open-btn" type="button" class="primary">Open</button>
         <button id="reload-btn" type="button" disabled>Reload from disk</button>
+      </div>
+      <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="Choose or drop a .srm save file">
+        Drop a <code>.srm</code> save here, or click to choose one from disk.
       </div>
       <div class="file-row secondary">
         <label class="field grow" for="quick-select">
@@ -83,7 +88,7 @@
   </main>
 
   <footer>
-    <p>Local-only tool bound to <code>127.0.0.1</code>. Saving writes the selected slot in place after copying the original file to <code>&lt;name&gt;.srm.bak</code> (then <code>.bak.1</code>, <code>.bak.2</code>, and so on). The checksum and <code>CD CD</code> marker are written automatically. Bytes not shown in the editor are preserved. For scripts, use <code>node tools/save-editor/cli.mjs --help</code>.</p>
+    <p>Local-only tool bound to <code>127.0.0.1</code>. Use <strong>Browse...</strong> for the native Windows file picker, or drop a <code>.srm</code> file onto the page. Dropped saves are loaded into memory and ask for a save location the first time you save. Saving writes the selected slot in place after copying the original file to <code>&lt;name&gt;.srm.bak</code> (then <code>.bak.1</code>, <code>.bak.2</code>, and so on). The checksum and <code>CD CD</code> marker are written automatically. Bytes not shown in the editor are preserved. For scripts, use <code>node tools/save-editor/cli.mjs --help</code>.</p>
   </footer>
 
   <script type="module" src="/app.js"></script>

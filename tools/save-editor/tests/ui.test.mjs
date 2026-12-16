@@ -40,12 +40,33 @@ async function mountApp() {
     if (url === '/api/config') {
       return { ok: true, status: 200, json: async () => config };
     }
+    if (url === '/api/pick-file') {
+      return { ok: true, status: 200, json: async () => ({ ok: true, cancelled: false, path: HAWK_SRM }) };
+    }
     if (url === '/api/open') {
       const body = JSON.parse(options.body || '{}');
       if (body.path !== HAWK_SRM) {
         return { ok: false, status: 400, json: async () => ({ ok: false, error: 'Unexpected test path.' }) };
       }
       return { ok: true, status: 200, json: async () => openData };
+    }
+    if (url === '/api/open-dropped') {
+      const body = JSON.parse(options.body || '{}');
+      return { ok: true, status: 200, json: async () => ({ ...openData, imported: true, path: undefined, fileName: body.fileName }) };
+    }
+    if (url === '/api/save' || url === '/api/save-dropped') {
+      const savedPath = url === '/api/save-dropped' ? 'C:/saves/saved-dropped.srm' : openData.path;
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ...openData,
+          imported: false,
+          path: savedPath,
+          checksumAfter: { ok: true, computed: 0, stored: 0 },
+          backupPath: `${savedPath}.bak`
+        })
+      };
     }
     return { ok: false, status: 500, json: async () => ({ ok: false, error: `Unexpected URL ${url}` }) };
   };
@@ -1098,6 +1119,146 @@ test('template roster copy action transfers a template body into a party record 
     assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
     assert.equal(document.getElementById('save-btn').disabled, true);
   } finally {
+    cleanup();
+  }
+});
+
+test('theme toggle switches between light and dark mode and stores the choice', async () => {
+  const { window, document, cleanup } = await mountApp();
+  try {
+    const toggle = document.getElementById('theme-toggle');
+    assert.equal(document.documentElement.dataset.theme, undefined);
+    assert.equal(toggle.textContent, 'Dark mode');
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+
+    toggle.click();
+    assert.equal(document.documentElement.dataset.theme, 'dark');
+    assert.equal(toggle.textContent, 'Light mode');
+    assert.equal(toggle.getAttribute('aria-label'), 'Switch to light mode');
+    assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+    assert.equal(window.localStorage.getItem('rs1-save-editor-theme'), 'dark');
+
+    toggle.click();
+    assert.equal(document.documentElement.dataset.theme, undefined);
+    assert.equal(toggle.textContent, 'Dark mode');
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+    assert.equal(window.localStorage.getItem('rs1-save-editor-theme'), 'light');
+
+    const css = readFileSync(path.join(EDITOR_DIR, 'public', 'style.css'), 'utf8');
+    assert.match(css, /:root\[data-theme="dark"\]/);
+    assert.match(css, /color-scheme: dark/);
+  } finally {
+    cleanup();
+  }
+});
+
+test('Browse uses the native picker endpoint and opens the selected save', async () => {
+  const { window, document, cleanup } = await mountApp();
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url, body: options.body ? JSON.parse(options.body) : null });
+    if (url === '/api/pick-file') {
+      return { ok: true, status: 200, json: async () => ({ ok: true, cancelled: false, path: HAWK_SRM }) };
+    }
+    return originalFetch(url, options);
+  };
+  try {
+    document.getElementById('browse-btn').click();
+    await waitFor(() => calls.some((call) => call.url === '/api/open'), 'browse open request');
+    assert.ok(calls.some((call) => call.url === '/api/pick-file'));
+    assert.ok(calls.some((call) => call.url === '/api/open' && call.body.path === HAWK_SRM));
+    assert.equal(document.getElementById('path-input').value, HAWK_SRM);
+    assert.match(document.getElementById('file-meta').textContent, /hawk-complete\.srm/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    cleanup();
+  }
+});
+
+test('drag-and-drop loads a .srm into memory and Save uses the dropped save endpoint', async () => {
+  const { window, document, openData, cleanup } = await mountApp();
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url, body: options.body ? JSON.parse(options.body) : null });
+    if (url === '/api/save-dropped') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ...openData,
+          imported: false,
+          slotNumber: 1,
+          path: 'C:/saves/hawk-dropped.srm',
+          checksumAfter: { ok: true, computed: 0, stored: 0 },
+          backupPath: 'C:/saves/hawk-dropped.srm.bak'
+        })
+      };
+    }
+    return originalFetch(url, options);
+  };
+  try {
+    const bytes = readFileSync(HAWK_SRM);
+    const droppedBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    const droppedFile = {
+      name: 'hawk-dropped.srm',
+      async arrayBuffer() {
+        return droppedBuffer;
+      }
+    };
+    const makeDropEvent = (type, files) => {
+      const event = new window.Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', {
+        value: { types: ['Files'], files, dropEffect: '' }
+      });
+      return event;
+    };
+    const dropZone = document.getElementById('drop-zone');
+    window.dispatchEvent(makeDropEvent('dragover', [droppedFile]));
+    assert.equal(dropZone.classList.contains('drag-over'), true);
+
+    const badDrop = makeDropEvent('drop', [{ name: 'notes.txt', async arrayBuffer() { return new ArrayBuffer(0); } }]);
+    window.dispatchEvent(badDrop);
+    await waitFor(() => /Only \.srm files/.test(document.getElementById('banner-text').textContent), 'non-srm drop rejection');
+    assert.equal(dropZone.classList.contains('drag-over'), false);
+
+    window.dispatchEvent(makeDropEvent('dragover', [droppedFile]));
+    window.dispatchEvent(makeDropEvent('drop', [droppedFile]));
+    await waitFor(() => document.getElementById('file-meta').textContent.includes('Dropped hawk-dropped.srm'), 'dropped file to load');
+    assert.equal(dropZone.classList.contains('drag-over'), false);
+    assert.equal(document.getElementById('path-input').value, 'hawk-dropped.srm');
+    assert.match(document.getElementById('file-meta').textContent, /not yet saved/);
+    assert.match(document.getElementById('banner-text').textContent, /Loaded dropped file hawk-dropped\.srm/);
+    assert.equal(document.getElementById('reload-btn').disabled, true);
+    assert.match(document.getElementById('copy-note').textContent, /Save the dropped file to a path/);
+
+    const openCall = calls.find((call) => call.url === '/api/open-dropped');
+    assert.equal(openCall.body.fileName, 'hawk-dropped.srm');
+    assert.equal(openCall.body.dataBase64, bytes.toString('base64'));
+
+    document.querySelector('button.tab[data-tab="world"]').click();
+    await waitFor(() => document.querySelector('input[aria-label="Gold"]'), 'world gold field');
+    setInput(window, document.querySelector('input[aria-label="Gold"]'), 7777);
+    assert.match(document.getElementById('dirty-indicator').textContent, /unsaved changes/);
+
+    document.getElementById('save-btn').click();
+    await waitFor(
+      () => document.getElementById('file-meta').textContent.includes('C:/saves/hawk-dropped.srm'),
+      'dropped save to complete'
+    );
+    const saveCall = calls.find((call) => call.url === '/api/save-dropped');
+    assert.equal(saveCall.body.fileName, 'hawk-dropped.srm');
+    assert.equal(saveCall.body.dataBase64, bytes.toString('base64'));
+    assert.equal(saveCall.body.hash, openData.hash);
+    assert.equal(saveCall.body.slotNumber, 1);
+    assert.equal(saveCall.body.model.world.gold, 7777);
+    const savedBanner = document.getElementById('banner-text').textContent;
+    assert.ok(savedBanner.includes('Saved slot 1 to C:/saves/hawk-dropped.srm. Backup: C:/saves/hawk-dropped.srm.bak'));
+    assert.equal(document.getElementById('reload-btn').disabled, false);
+    assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+  } finally {
+    globalThis.fetch = originalFetch;
     cleanup();
   }
 });

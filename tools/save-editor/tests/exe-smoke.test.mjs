@@ -114,15 +114,24 @@ test('portable exe serves embedded assets, opens and saves a .srm, and runs the 
     const home = await fetch(new URL('/', handle.url));
     assert.equal(home.status, 200);
     assert.match(home.headers.get('content-type'), /text\/html/);
-    assert.match(await home.text(), /Romancing SaGa Save Editor/);
+    const homeHtml = await home.text();
+    assert.match(homeHtml, /Romancing SaGa Save Editor/);
+    assert.match(homeHtml, /id="browse-btn"/);
+    assert.match(homeHtml, /id="drop-zone"/);
+    assert.match(homeHtml, /id="theme-toggle"/);
 
     const app = await fetch(new URL('/app.js', handle.url));
     assert.equal(app.status, 200);
-    assert.match(await app.text(), /openPath/);
+    const appJs = await app.text();
+    assert.match(appJs, /openPath/);
+    assert.match(appJs, /pickNativeFile/);
+    assert.match(appJs, /loadDroppedFile/);
 
     const css = await fetch(new URL('/style.css', handle.url));
     assert.equal(css.status, 200);
-    assert.match(await css.text(), /--bg:/);
+    const cssText = await css.text();
+    assert.match(cssText, /--bg:/);
+    assert.match(cssText, /:root\[data-theme="dark"\]/);
 
     const config = await requestJson(handle.url, '/api/config');
     assert.equal(config.response.status, 200);
@@ -138,6 +147,16 @@ test('portable exe serves embedded assets, opens and saves a .srm, and runs the 
     assert.equal(config.json.glyphs.kana.length, 256);
     assert.equal(config.json.glyphs.kanji.length, 256);
     assert.deepEqual(config.json.quickSaves, [], 'portable exe should not scan repository artifacts');
+
+    const dropped = await requestJson(handle.url, '/api/open-dropped', {
+      fileName: 'smoke-dropped.srm',
+      dataBase64: originalBytes.toString('base64')
+    });
+    assert.equal(dropped.response.status, 200);
+    assert.equal(dropped.json.ok, true);
+    assert.equal(dropped.json.imported, true);
+    assert.equal(dropped.json.fileName, 'smoke-dropped.srm');
+    assert.equal(dropped.json.slots[0].model.world.gold, 5294);
 
     const opened = await requestJson(handle.url, '/api/open', { path: 'smoke.srm' });
     assert.equal(opened.response.status, 200);
@@ -185,6 +204,6 @@ test('portable exe serves embedded assets, opens and saves a .srm, and runs the 
     assert.match(inspected.slot.labels.fieldMap.summary, /0x061A/);
   } finally {
     if (handle) await stopExe(handle);
-    await rm(tempDir, { recursive: true, force: true });
+    await rm(tempDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
   }
 });

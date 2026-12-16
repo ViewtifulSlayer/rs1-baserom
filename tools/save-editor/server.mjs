@@ -6,9 +6,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalog } from './catalog.mjs';
 import {
-  HttpError, copySlotFile, openSaveFile, saveSlotFile
+  HttpError, copySlotFile, openSaveFile, saveSlotFile, openDroppedSaveFile, saveDroppedSlotFile
 } from './save-io.mjs';
 import { IS_EMBEDDED, DEV_REPO_ROOT, assetBytes } from './resources.mjs';
+import { openSaveFileDialog, chooseSaveDestination } from './file-dialogs.mjs';
 
 const PUBLIC_DIR = path.join(DEV_REPO_ROOT, 'tools', 'save-editor', 'public');
 const DEFAULT_REPO_ROOT = IS_EMBEDDED ? process.cwd() : DEV_REPO_ROOT;
@@ -85,6 +86,8 @@ export function createEditorServer(options = {}) {
   };
   const artifactsDir = IS_EMBEDDED ? null : path.join(repoRoot, 'artifacts');
   const publicDir = options.publicDir ?? PUBLIC_DIR;
+  const openFileDialog = options.openFileDialog ?? openSaveFileDialog;
+  const saveFileDialog = options.saveFileDialog ?? chooseSaveDestination;
   let cachedConfig = null;
   const loadConfig = async () => {
     if (!cachedConfig) cachedConfig = await loadCatalog(catalogOptions);
@@ -104,9 +107,42 @@ export function createEditorServer(options = {}) {
         return;
       }
 
+      if (req.method === 'POST' && url.pathname === '/api/pick-file') {
+        await readJsonBody(req);
+        const selected = await openFileDialog();
+        if (!selected) {
+          sendJson(res, 200, { ok: true, cancelled: true });
+          return;
+        }
+        sendJson(res, 200, { ok: true, cancelled: false, path: selected });
+        return;
+      }
+
       if (req.method === 'POST' && url.pathname === '/api/open') {
         const body = await readJsonBody(req);
         const result = await openSaveFile(body.path, repoRoot);
+        sendJson(res, 200, result);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/open-dropped') {
+        const body = await readJsonBody(req);
+        const result = openDroppedSaveFile({ fileName: body.fileName, dataBase64: body.dataBase64 });
+        sendJson(res, 200, result);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/save-dropped') {
+        const body = await readJsonBody(req);
+        const result = await saveDroppedSlotFile({
+          fileName: body.fileName,
+          dataBase64: body.dataBase64,
+          hash: body.hash,
+          slotNumber: body.slotNumber,
+          model: body.model,
+          baseDir: repoRoot,
+          saveFileDialog
+        });
         sendJson(res, 200, result);
         return;
       }
