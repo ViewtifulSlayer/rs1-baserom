@@ -4333,7 +4333,10 @@ over documented name-table ID ranges, not new per-item type data:
 **Batch CLI.** `node tools/save-editor/cli.mjs inspect <save.srm> [--slot 1-3] [--json]`
 validates slots and prints a readable summary or JSON. `--slot N --json` returns
 `{ok, path, size, hash, slotNumber, slot}` and can be passed back to
-`patch --model -`. `patch <save.srm> --slot 1-3 (--set <path>=<value> ... | --model <file|->)`
+`patch --model -`. Active inspect slots also carry a `labels` object with decoded
+`areaName`, `fieldMap`, `previousFieldMap`, and `vehicleFieldMaps` entries (each with
+structured fields plus a human-readable `summary`; inactive slots use `labels: null`).
+`patch <save.srm> --slot 1-3 (--set <path>=<value> ... | --model <file|->)`
 accepts numeric leaf paths such as `world.gold=9999`, `party[0].hp=500`,
 `party[0].magic[0].mask=0x07`, `party[0].weapons[2].id=4` or `inventory[0].id=64`.
 The map and location unlock bits are also path-addressable as
@@ -4757,8 +4760,9 @@ numeric input; blank IDs and non-area IDs are still editable and reported as suc
 loaded save-slot card also prints `Area: <English / Japanese> (0xID)` (or a blank/non-area
 fallback) from `world.areaNameId`, and the editor summary bar (`#slot-summary-area`) shows
 the same line and updates live as the selector changes. The
-batch CLI prints `Area name (slot+0x9A3): ...` in human `inspect` output and accepts
-`--set world.areaNameId=0x29`. Tests cover the table, ROM-derived fixture ids
+batch CLI prints `Area name (slot+0x9A3): ...` in human `inspect` output, accepts
+`--set world.areaNameId=0x29`, and includes the decoded area-name and field-map labels
+in every active slot's JSON `labels` object. Tests cover the table, ROM-derived fixture ids
 (`hawk-complete.srm` `0x2E` Isthmus, JP fixture `0x2B` Crystal City), encode/validation,
 config serving, CLI output/patch validation, the Raw Bytes annotation, and UI
 selection/raw-input/revert behavior.

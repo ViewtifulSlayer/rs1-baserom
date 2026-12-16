@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   loadCatalog, decodeName, ELEMENT_NAMES, CURRENT_VEHICLE_NAMES,
   AREA_CONDITION_BYTES, areaBitNamesFor, regionNamesFor, areaWarningsFor,
-  fieldMapName, fieldMapSummary
+  fieldMapFor, fieldMapName, fieldMapSummary
 } from './catalog.mjs';
 import {
   HttpError, copySlotFile, openSaveFile, readSaveFile, resolveInputPath, saveSlotFile, sha256
@@ -14,7 +14,7 @@ import {
 import {
   parseSaveFile, replaceSlot, copySlotBytes, checksumInfo, SLOT_COUNT, SLOT_SIZE
 } from './save-format.mjs';
-import { areaNameSummary } from './area-names.mjs';
+import { areaNameEntry, areaNameSummary } from './area-names.mjs';
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(MODULE_DIR, '../..');
@@ -35,6 +35,8 @@ Commands:
   inspect   Validate slots and print a human summary or machine-readable JSON.
             --slot <n>   Show only slot n.
             --json       Print JSON (path, size, hash, slots; with --slot: slotNumber, slot).
+                         Active slots carry a labels object with decoded area-name,
+                         field-map, previous and vehicle field-map labels.
   patch     Patch one active slot in place, recalculate its checksum, and keep a
             <save.srm>.bak backup (then .bak.1, .bak.2, ...).
             --set <path>=<value>  Set a numeric leaf field (repeatable). Examples:
@@ -304,6 +306,82 @@ function formatSlot(slot, catalog) {
   return lines.join('\n');
 }
 
+function fieldMapLabel(word) {
+  if (word === 0) {
+    return {
+      word,
+      status: 'unset',
+      verified: false,
+      name: null,
+      qualifier: null,
+      note: null,
+      summary: fieldMapSummary(word)
+    };
+  }
+  const entry = fieldMapFor(word);
+  if (entry) {
+    return {
+      word,
+      status: 'verified',
+      verified: true,
+      name: entry.name,
+      qualifier: entry.qualifier ?? null,
+      note: entry.note ?? null,
+      summary: fieldMapSummary(word)
+    };
+  }
+  return {
+    word,
+    status: 'unverified',
+    verified: false,
+    name: null,
+    qualifier: null,
+    note: null,
+    summary: fieldMapSummary(word)
+  };
+}
+
+function areaNameLabel(id) {
+  const entry = areaNameEntry(id);
+  const summary = areaNameSummary(id);
+  if (entry) {
+    return {
+      id,
+      status: 'area',
+      verified: true,
+      label: entry.label,
+      en: entry.en,
+      jp: entry.jp,
+      summary
+    };
+  }
+  const status = id >= 0x45 && id <= 0x4C ? 'blank' : 'non-area';
+  return {
+    id,
+    status,
+    verified: false,
+    label: null,
+    en: null,
+    jp: null,
+    summary
+  };
+}
+
+function slotLabels(slot) {
+  if (!slot.active || !slot.model) return null;
+  const world = slot.model.world;
+  return {
+    areaName: areaNameLabel(world.areaNameId),
+    fieldMap: fieldMapLabel(world.mapWord),
+    previousFieldMap: fieldMapLabel(world.previousMapWord),
+    vehicleFieldMaps: world.vehicleRecords.map((record) => fieldMapLabel(record.mapWord))
+  };
+}
+
+function withSlotLabels(slot) {
+  return { ...slot, labels: slotLabels(slot) };
+}
+
 async function runInspect(options) {
   if (options.slot !== null) {
     const payload = await openSaveFile(options.positionals[0], process.cwd());
@@ -315,7 +393,7 @@ async function runInspect(options) {
         size: payload.size,
         hash: payload.hash,
         slotNumber: options.slot,
-        slot
+        slot: withSlotLabels(slot)
       };
       process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
       return;
@@ -329,7 +407,8 @@ async function runInspect(options) {
 
   const payload = await openSaveFile(options.positionals[0], process.cwd());
   if (options.json) {
-    process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+    const result = { ...payload, slots: payload.slots.map(withSlotLabels) };
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     return;
   }
   const catalog = await loadCatalogSafe();

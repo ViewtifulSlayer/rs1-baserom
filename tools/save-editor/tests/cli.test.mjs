@@ -58,6 +58,36 @@ test('inspect prints readable and JSON summaries for real EN and JP saves', () =
   assert.deepEqual(allJson.slots.map((slot) => slot.active), [true, true, true]);
   assert.equal(allJson.slots[0].model.world.gold, 5294);
   assert.equal(allJson.slots[0].rawHex.length, SLOT_SIZE * 2);
+  assert.deepEqual(allJson.slots[0].labels.areaName, {
+    id: 0x2E,
+    status: 'area',
+    verified: true,
+    label: 'isthmus',
+    en: 'Isthmus',
+    jp: 'イスマス',
+    summary: 'Isthmus / イスマス (0x2E)'
+  });
+  assert.deepEqual(allJson.slots[0].labels.fieldMap, {
+    word: 0x061A,
+    status: 'unverified',
+    verified: false,
+    name: null,
+    qualifier: null,
+    note: null,
+    summary: '0x061A [unverified]'
+  });
+  assert.equal(allJson.slots[0].labels.previousFieldMap.word, 0x0600);
+  assert.equal(allJson.slots[0].labels.previousFieldMap.status, 'unverified');
+  assert.equal(allJson.slots[0].labels.vehicleFieldMaps.length, 4);
+  assert.deepEqual(allJson.slots[0].labels.vehicleFieldMaps[3], {
+    word: 0x0800,
+    status: 'verified',
+    verified: true,
+    name: 'Unused vehicle sentinel',
+    qualifier: 'observed at 127,127',
+    note: 'Hawk slot 3 stores 0x0800 at (127,127) as an unused vehicle-record sentinel.',
+    summary: '0x0800 [Unused vehicle sentinel (observed at 127,127)]'
+  });
 
   const one = runCli(['inspect', HAWK_SRM, '--slot', '2', '--json']);
   assert.equal(one.status, 0, one.stderr);
@@ -65,6 +95,8 @@ test('inspect prints readable and JSON summaries for real EN and JP saves', () =
   assert.equal(oneJson.slotNumber, 2);
   assert.equal(oneJson.slot.index, 2);
   assert.equal(oneJson.slot.model.world.gold, 5587);
+  assert.equal(oneJson.slot.labels.areaName.summary, 'Last Dungeon / ラストダンジョン (0x4E)');
+  assert.equal(oneJson.slot.labels.fieldMap.summary, '0x0707 [unverified]');
   assert.equal(oneJson.slots, undefined);
 
   const human = runCli(['inspect', HAWK_SRM]);
@@ -84,7 +116,9 @@ test('inspect prints readable and JSON summaries for real EN and JP saves', () =
   const jpJson = JSON.parse(jp.stdout);
   assert.deepEqual(jpJson.slots.map((slot) => slot.active), [true, false, false]);
   assert.equal(jpJson.slots[1].model, null);
+  assert.equal(jpJson.slots[1].labels, null);
   assert.equal(jpJson.slots[0].model.inventory[0].id, 64);
+  assert.equal(jpJson.slots[0].labels.areaName.summary, 'Crystal City / クリスタルシティ (0x2B)');
 });
 
 test('party character IDs and active member count patch and inspect with validation', async () => {
@@ -433,6 +467,17 @@ test('member-record copy via model stdin and verified travel fields patch, valid
     assert.match(human.stdout, /Previous field map: 0x0762 \[Frontier \(EN map-screen state\)\] at \(56,78\)/);
     assert.match(human.stdout, /Vehicle records: \[0\] 0x0612 \[Crystal City \(field state\)\]@\(12,34\);/);
     assert.match(human.stdout, /Area name \(slot\+0x9A3\): Galessa Steppes \/ ガレサステップ \(0x29\)/);
+    const labelled = runCli(['inspect', savePath, '--slot', '1', '--json']);
+    assert.equal(labelled.status, 0, labelled.stderr);
+    const labelledJson = JSON.parse(labelled.stdout);
+    assert.equal(labelledJson.slot.labels.areaName.summary, 'Galessa Steppes / ガレサステップ (0x29)');
+    assert.equal(labelledJson.slot.labels.fieldMap.verified, true);
+    assert.equal(labelledJson.slot.labels.fieldMap.name, 'Crystal City');
+    assert.equal(labelledJson.slot.labels.fieldMap.qualifier, 'field state');
+    assert.equal(labelledJson.slot.labels.previousFieldMap.name, 'Frontier');
+    assert.equal(labelledJson.slot.labels.previousFieldMap.qualifier, 'EN map-screen state');
+    assert.equal(labelledJson.slot.labels.previousFieldMap.summary, '0x0762 [Frontier (EN map-screen state)]');
+    assert.equal(labelledJson.slot.labels.vehicleFieldMaps[0].summary, '0x0612 [Crystal City (field state)]');
 
     const beforeFailures = await readFile(savePath);
     const failures = [
