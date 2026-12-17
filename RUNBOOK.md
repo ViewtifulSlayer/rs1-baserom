@@ -4436,6 +4436,15 @@ save-editor suites (`npm run test:save-editor`, `npm run test:save-editor-exe`,
 gitignored `artifacts/` directory; the workflow compiles the WinForms tests without
 running them.
 
+**Local pre-release check.** `npm run pre-release` (`tools/pre-release-check.mjs`) runs
+the local checks before tagging: it verifies the gitignored `artifacts/` fixture saves
+are present, then runs `npm test`, `npm run check`, `npm run test:save-editor`,
+`npm run save-editor:winforms:test`, rebuilds `build/rs1-save-editor.exe` via
+`npm run save-editor:build-exe`, and runs `npm run test:save-editor-exe`, stopping at the
+first failure with the step name and exit code. It needs Node, the npm devDependencies
+(`happy-dom`, `esbuild`, `postject`), the local `.srm` fixtures, and the .NET 10 SDK on
+Windows.
+
 **Verification.** `npm run test:save-editor` runs 50 tests covering byte-for-byte round
 trips of all active `.srm` fixture slots, field/checksum validation, the 23 saved template
 bodies (parse, encode, validation, raw-view annotations, editable Template Roster cards,

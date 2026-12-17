@@ -36,6 +36,7 @@
     "site": "node src/cli.mjs site --write",
     "site:check": "node src/cli.mjs site --check",
     "check": "node src/cli.mjs check",
+    "pre-release": "node tools/pre-release-check.mjs",
     "ghidra:bank": "node tools/ghidra/bank.mjs",
     "ghidra:index": "node tools/ghidra/inventory.mjs",
     "ghidra:transfer": "node tools/ghidra/transfer.mjs",
