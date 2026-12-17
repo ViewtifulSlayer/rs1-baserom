@@ -37,6 +37,78 @@ public sealed class SaveCatalogTests
     }
 
     [Fact]
+    public void ItemCategories_MatchTheNodeCatalogRanges()
+    {
+        Assert.Equal(7, SaveCatalog.ItemCategories.Count);
+        Assert.Equal("weapons", SaveCatalog.ItemCategories[0].Id);
+        Assert.Equal("Weapons & Shields (0-41)", SaveCatalog.ItemCategories[0].Label);
+        Assert.Equal("Armor & Accessories (128-176)", SaveCatalog.ItemCategories[1].Label);
+        Assert.Equal("Items & Consumables (64-89)", SaveCatalog.ItemCategories[2].Label);
+        Assert.Equal("Gems & Key Items (224-239)", SaveCatalog.ItemCategories[3].Label);
+        Assert.Equal("Techniques & Enemy Skills (42-63, 90-127)", SaveCatalog.ItemCategories[4].Label);
+        Assert.Equal("Locations, Labels & Other (177-223, 240-254)", SaveCatalog.ItemCategories[5].Label);
+        Assert.Equal("Empty (255)", SaveCatalog.ItemCategories[6].Label);
+
+        Assert.Equal("weapons", SaveCatalog.ItemCategoryFor(0));
+        Assert.Equal("weapons", SaveCatalog.ItemCategoryFor(41));
+        Assert.Equal("techniques", SaveCatalog.ItemCategoryFor(42));
+        Assert.Equal("techniques", SaveCatalog.ItemCategoryFor(63));
+        Assert.Equal("items", SaveCatalog.ItemCategoryFor(64));
+        Assert.Equal("items", SaveCatalog.ItemCategoryFor(89));
+        Assert.Equal("techniques", SaveCatalog.ItemCategoryFor(90));
+        Assert.Equal("techniques", SaveCatalog.ItemCategoryFor(127));
+        Assert.Equal("armor", SaveCatalog.ItemCategoryFor(128));
+        Assert.Equal("armor", SaveCatalog.ItemCategoryFor(176));
+        Assert.Equal("locations", SaveCatalog.ItemCategoryFor(177));
+        Assert.Equal("locations", SaveCatalog.ItemCategoryFor(223));
+        Assert.Equal("keyItems", SaveCatalog.ItemCategoryFor(224));
+        Assert.Equal("keyItems", SaveCatalog.ItemCategoryFor(239));
+        Assert.Equal("locations", SaveCatalog.ItemCategoryFor(240));
+        Assert.Equal("locations", SaveCatalog.ItemCategoryFor(254));
+        Assert.Equal("empty", SaveCatalog.ItemCategoryFor(255));
+        Assert.Null(SaveCatalog.ItemCategoryFor(-1));
+        Assert.Null(SaveCatalog.ItemCategoryFor(256));
+    }
+
+    [Fact]
+    public void ItemEntries_ExposeLabelsCategoriesAndSearchText()
+    {
+        Assert.Equal(256, SaveCatalog.ItemEntries.Count);
+
+        var rapier = SaveCatalog.ItemEntryFor(0);
+        Assert.NotNull(rapier);
+        Assert.Equal("0 - Rapier", rapier!.Label);
+        Assert.Equal("Rapier", rapier.Name);
+        Assert.Equal("レイピア", rapier.JapaneseName);
+        Assert.Equal("weapons", rapier.Category);
+        Assert.Equal("0 rapier レイピア", rapier.SearchText);
+
+        var balm = SaveCatalog.ItemEntryFor(64);
+        Assert.NotNull(balm);
+        Assert.Equal("64 - Balm", balm!.Label);
+        Assert.Equal("Balm", balm.Name);
+        Assert.Equal("きずぐすり", balm.JapaneseName);
+        Assert.Equal("items", balm.Category);
+        Assert.Equal("64 balm きずぐすり", balm.SearchText);
+
+        var empty = SaveCatalog.ItemEntryFor(255);
+        Assert.NotNull(empty);
+        Assert.Equal("255 - Empty (0xFF)", empty!.Label);
+        Assert.Equal("empty", empty.Category);
+        Assert.Equal("255", empty.SearchText);
+
+        Assert.Equal(42, SaveCatalog.ItemEntries.Count(entry => entry.Category == "weapons"));
+        Assert.Equal(49, SaveCatalog.ItemEntries.Count(entry => entry.Category == "armor"));
+        Assert.Equal(26, SaveCatalog.ItemEntries.Count(entry => entry.Category == "items"));
+        Assert.Equal(16, SaveCatalog.ItemEntries.Count(entry => entry.Category == "keyItems"));
+        Assert.Equal(60, SaveCatalog.ItemEntries.Count(entry => entry.Category == "techniques"));
+        Assert.Equal(62, SaveCatalog.ItemEntries.Count(entry => entry.Category == "locations"));
+        Assert.Equal(1, SaveCatalog.ItemEntries.Count(entry => entry.Category == "empty"));
+        Assert.Null(SaveCatalog.ItemEntryFor(-1));
+        Assert.Null(SaveCatalog.ItemEntryFor(256));
+    }
+
+    [Fact]
     public void ElementsSpellsAndPairs_UseTheVerifiedNameTableOrder()
     {
         Assert.Equal(10, SaveCatalog.Elements.Count);

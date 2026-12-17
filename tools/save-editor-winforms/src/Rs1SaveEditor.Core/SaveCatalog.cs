@@ -26,6 +26,16 @@ public sealed record MagicElementInfo(int Id, string Name, IReadOnlyList<SpellIn
 
 public sealed record ItemNameInfo(int Id, string? Name, string? JapaneseName);
 
+public sealed record ItemCategoryInfo(string Id, string Label);
+
+public sealed record ItemEntryInfo(
+    int Id,
+    string Label,
+    string Name,
+    string JapaneseName,
+    string Category,
+    string SearchText);
+
 public static class SaveCatalog
 {
     public const int CharacterCount = SaveLayout.CharacterTableCount;
@@ -64,6 +74,20 @@ public static class SaveCatalog
         new MagicPairInfo(4, "Sorcery", "Mirage")
     };
 
+    // Coarse item-picker categories, derived from the documented name-table ID ranges
+    // in RUNBOOK 5.x (weapon slots, consumables, armor, key items/locations). Matches
+    // ITEM_CATEGORIES / itemCategoryFor in tools/save-editor/catalog.mjs.
+    public static readonly IReadOnlyList<ItemCategoryInfo> ItemCategories = new[]
+    {
+        new ItemCategoryInfo("weapons", "Weapons & Shields (0-41)"),
+        new ItemCategoryInfo("armor", "Armor & Accessories (128-176)"),
+        new ItemCategoryInfo("items", "Items & Consumables (64-89)"),
+        new ItemCategoryInfo("keyItems", "Gems & Key Items (224-239)"),
+        new ItemCategoryInfo("techniques", "Techniques & Enemy Skills (42-63, 90-127)"),
+        new ItemCategoryInfo("locations", "Locations, Labels & Other (177-223, 240-254)"),
+        new ItemCategoryInfo("empty", "Empty (255)")
+    };
+
     private static readonly CharacterInfo[] CharacterTable;
     private static readonly MagicElementInfo[] ElementTable;
     private static readonly ItemNameInfo[] ItemTable;
@@ -71,6 +95,7 @@ public static class SaveCatalog
     private static readonly string?[] DigitGlyphs;
     private static readonly string?[] KanjiGlyphs;
     private static readonly string[] ItemLabelTable;
+    private static readonly ItemEntryInfo[] ItemEntryTable;
     private static readonly string[] CharacterLabelTable;
 
     static SaveCatalog()
@@ -85,6 +110,7 @@ public static class SaveCatalog
         ItemLabelTable = Enumerable.Range(0, ItemSlotCount)
             .Select(id => $"{id} - {ItemName(id)}")
             .ToArray();
+        ItemEntryTable = BuildItemEntries();
         CharacterLabelTable = Enumerable.Range(0, CharacterCount)
             .Select(CharacterLabel)
             .ToArray();
@@ -93,6 +119,7 @@ public static class SaveCatalog
     public static IReadOnlyList<CharacterInfo> Characters => CharacterTable;
     public static IReadOnlyList<MagicElementInfo> Elements => ElementTable;
     public static IReadOnlyList<string> ItemLabels => ItemLabelTable;
+    public static IReadOnlyList<ItemEntryInfo> ItemEntries => ItemEntryTable;
     public static IReadOnlyList<string> CharacterLabels => CharacterLabelTable;
 
     public static CharacterInfo? CharacterFor(int id)
@@ -129,6 +156,52 @@ public static class SaveCatalog
     public static string ItemLabel(int id)
     {
         return id >= 0 && id < ItemLabelTable.Length ? ItemLabelTable[id] : $"{id} - (unnamed)";
+    }
+
+    public static string? ItemCategoryFor(int id)
+    {
+        if (id < 0 || id > 255)
+        {
+            return null;
+        }
+        if (id <= 41)
+        {
+            return "weapons";
+        }
+        if (id <= 63)
+        {
+            return "techniques";
+        }
+        if (id <= 89)
+        {
+            return "items";
+        }
+        if (id <= 127)
+        {
+            return "techniques";
+        }
+        if (id <= 176)
+        {
+            return "armor";
+        }
+        if (id <= 223)
+        {
+            return "locations";
+        }
+        if (id <= 239)
+        {
+            return "keyItems";
+        }
+        if (id <= 254)
+        {
+            return "locations";
+        }
+        return "empty";
+    }
+
+    public static ItemEntryInfo? ItemEntryFor(int id)
+    {
+        return id >= 0 && id < ItemEntryTable.Length ? ItemEntryTable[id] : null;
     }
 
     public static MagicPairInfo MagicPairForColumn(int column)
@@ -267,6 +340,26 @@ public static class SaveCatalog
             }
         }
         return table;
+    }
+
+    private static ItemEntryInfo[] BuildItemEntries()
+    {
+        var entries = new ItemEntryInfo[ItemSlotCount];
+        for (var id = 0; id < entries.Length; id += 1)
+        {
+            var empty = id == 255;
+            var tableEntry = id < ItemTable.Length ? ItemTable[id] : null;
+            var japanese = empty ? string.Empty : tableEntry?.JapaneseName ?? string.Empty;
+            var english = empty ? string.Empty : tableEntry?.Name ?? string.Empty;
+            entries[id] = new ItemEntryInfo(
+                id,
+                ItemLabel(id),
+                ItemName(id),
+                japanese,
+                ItemCategoryFor(id) ?? "locations",
+                $"{id} {english} {japanese}".Trim().ToLowerInvariant());
+        }
+        return entries;
     }
 
     private static MagicElementInfo[] BuildElements(ItemNameInfo[] items)

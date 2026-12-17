@@ -21,6 +21,7 @@ public sealed class MainForm : Form
     private readonly TabPage _worldTab = new("World");
     private readonly TabPage _partyTab = new("Party");
     private readonly TabPage _magicTab = new("Magic");
+    private readonly TabPage _inventoryTab = new("Inventory");
     private readonly GroupBox _worldGroup = new();
     private readonly GroupBox _partyMemberGroup = new();
 
@@ -40,9 +41,9 @@ public sealed class MainForm : Form
     private readonly NumericUpDown _partyWp = MakeNumeric(0, byte.MaxValue);
     private readonly NumericUpDown _partyMaxWp = MakeNumeric(0, byte.MaxValue);
     private readonly NumericUpDown[] _partyStats = CreateInputs(SaveLayout.StatsCount, 0, byte.MaxValue);
-    private readonly ComboBox[] _partyArmor = CreateItemCombos(SaveLayout.ArmorCount);
+    private readonly ItemPickerControl[] _partyArmor = CreateItemPickers(SaveLayout.ArmorCount);
     private readonly NumericUpDown[] _partyArmorAux = CreateInputs(SaveLayout.ArmorCount, 0, byte.MaxValue);
-    private readonly ComboBox[] _partyWeaponIds = CreateItemCombos(SaveLayout.WeaponCount);
+    private readonly ItemPickerControl[] _partyWeaponIds = CreateItemPickers(SaveLayout.WeaponCount);
     private readonly NumericUpDown[] _partyWeaponUses = CreateInputs(SaveLayout.WeaponCount, 0, byte.MaxValue);
     private readonly NumericUpDown _partySexHand = MakeNumeric(0, byte.MaxValue);
     private readonly NumericUpDown _partyStatusWord = MakeNumeric(0, ushort.MaxValue);
@@ -58,6 +59,9 @@ public sealed class MainForm : Form
     private readonly Label[] _magicSpellTitles = new Label[SaveLayout.MagicColumnCount];
     private readonly CheckBox[][] _magicSpellChecks = new CheckBox[SaveLayout.MagicColumnCount][];
     private readonly GroupBox[] _magicColumnGroups = new GroupBox[SaveLayout.MagicColumnCount];
+
+    private readonly ItemPickerControl[] _inventoryPickers = CreateItemPickers(SaveLayout.InventorySlots);
+    private readonly NumericUpDown[] _inventoryQty = CreateInputs(SaveLayout.InventorySlots, 0, byte.MaxValue);
 
     private readonly Label _statusLabel = new();
     private readonly Label _messageLabel = new();
@@ -230,10 +234,12 @@ public sealed class MainForm : Form
         _worldTab.UseVisualStyleBackColor = true;
         _partyTab.UseVisualStyleBackColor = true;
         _magicTab.UseVisualStyleBackColor = true;
-        _tabs.TabPages.AddRange(new[] { _worldTab, _partyTab, _magicTab });
+        _inventoryTab.UseVisualStyleBackColor = true;
+        _tabs.TabPages.AddRange(new[] { _worldTab, _partyTab, _magicTab, _inventoryTab });
         BuildWorldTab();
         BuildPartyTab();
         BuildMagicTab();
+        BuildInventoryTab();
     }
 
     private void BuildWorldTab()
@@ -433,9 +439,9 @@ public sealed class MainForm : Form
                 Margin = new Padding(4, 7, 8, 3)
             }, 0, index + 1);
             var combo = _partyArmor[index];
-            combo.AccessibleName = $"{label} armor item";
+            combo.SetAccessibleLabels($"{label} armor item");
             combo.Margin = new Padding(4, 3, 8, 3);
-            combo.SelectedIndexChanged += InputValueChanged;
+            combo.SelectedItemChanged += InputValueChanged;
             armorLayout.Controls.Add(combo, 1, index + 1);
             WireInput(_partyArmorAux[index], $"{label} armor auxiliary byte", 90);
             _partyArmorAux[index].Margin = new Padding(4, 3, 4, 3);
@@ -468,9 +474,9 @@ public sealed class MainForm : Form
                 Margin = new Padding(4, 7, 8, 3)
             }, 0, index + 1);
             var combo = _partyWeaponIds[index];
-            combo.AccessibleName = $"Weapon {index + 1} item";
+            combo.SetAccessibleLabels($"Weapon {index + 1} item");
             combo.Margin = new Padding(4, 3, 8, 3);
-            combo.SelectedIndexChanged += InputValueChanged;
+            combo.SelectedItemChanged += InputValueChanged;
             weaponLayout.Controls.Add(combo, 1, index + 1);
             WireInput(_partyWeaponUses[index], $"Weapon {index + 1} uses", 90);
             _partyWeaponUses[index].Margin = new Padding(4, 3, 4, 3);
@@ -668,6 +674,63 @@ public sealed class MainForm : Form
         _magicColumnGroups[column] = group;
     }
 
+    private void BuildInventoryTab()
+    {
+        var scroll = CreateTabScrollPanel();
+        scroll.Controls.Add(new Label
+        {
+            Text = "62 two-byte slots at slot+0x81D..0x898: item ID then quantity. Item ID 255 (0xFF) is the empty marker. Inventory slots are static; the game skips empty entries when drawing.",
+            AutoSize = true,
+            MaximumSize = new Size(920, 0),
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(4, 0, 4, 8)
+        });
+        var layout = new TableLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 4,
+            RowCount = SaveLayout.InventorySlots + 1,
+            Padding = new Padding(2)
+        };
+        for (var column = 0; column < 4; column += 1)
+        {
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        }
+        AddTableHeader(layout, 0, 0, "Slot");
+        AddTableHeader(layout, 1, 0, "Slot offset");
+        AddTableHeader(layout, 2, 0, "Item");
+        AddTableHeader(layout, 3, 0, "Qty (0-255)");
+        for (var index = 0; index < SaveLayout.InventorySlots; index += 1)
+        {
+            var row = index + 1;
+            layout.Controls.Add(new Label
+            {
+                Text = $"{index + 1}",
+                AutoSize = true,
+                Margin = new Padding(4, 21, 8, 3)
+            }, 0, row);
+            layout.Controls.Add(new Label
+            {
+                Text = $"0x{SaveLayout.InventoryOffset + index * 2:X4}",
+                AutoSize = true,
+                ForeColor = SystemColors.GrayText,
+                Margin = new Padding(4, 21, 10, 3)
+            }, 1, row);
+            var picker = _inventoryPickers[index];
+            picker.SetAccessibleLabels($"Inventory slot {index + 1} item");
+            picker.Margin = new Padding(4, 3, 8, 3);
+            picker.SelectedItemChanged += InputValueChanged;
+            layout.Controls.Add(picker, 2, row);
+            var qty = _inventoryQty[index];
+            WireInput(qty, $"Inventory slot {index + 1} quantity", 70);
+            qty.Margin = new Padding(4, 18, 4, 3);
+            layout.Controls.Add(qty, 3, row);
+        }
+        scroll.Controls.Add(layout);
+        _inventoryTab.Controls.Add(scroll);
+    }
+
     private void WireMagicField(FlowLayoutPanel container, string labelText, NumericUpDown input, string accessibleName)
     {
         container.Controls.Add(new Label
@@ -801,20 +864,12 @@ public sealed class MainForm : Form
         return result;
     }
 
-    private static ComboBox[] CreateItemCombos(int count)
+    private static ItemPickerControl[] CreateItemPickers(int count)
     {
-        var labels = SaveCatalog.ItemLabels.Cast<object>().ToArray();
-        var result = new ComboBox[count];
+        var result = new ItemPickerControl[count];
         for (var index = 0; index < count; index += 1)
         {
-            var combo = new ComboBox
-            {
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Width = 240,
-                MaxDropDownItems = 20
-            };
-            combo.Items.AddRange(labels);
-            result[index] = combo;
+            result[index] = new ItemPickerControl();
         }
         return result;
     }
@@ -985,12 +1040,12 @@ public sealed class MainForm : Form
         }
         for (var index = 0; index < SaveLayout.ArmorCount; index += 1)
         {
-            member.Armor[index] = (byte)Math.Clamp(_partyArmor[index].SelectedIndex, 0, byte.MaxValue);
+            member.Armor[index] = (byte)Math.Clamp(_partyArmor[index].SelectedItemId, 0, byte.MaxValue);
             member.ArmorAux[index] = (byte)_partyArmorAux[index].Value;
         }
         for (var index = 0; index < SaveLayout.WeaponCount; index += 1)
         {
-            member.Weapons[index].Id = (byte)Math.Clamp(_partyWeaponIds[index].SelectedIndex, 0, byte.MaxValue);
+            member.Weapons[index].Id = (byte)Math.Clamp(_partyWeaponIds[index].SelectedItemId, 0, byte.MaxValue);
             member.Weapons[index].Uses = (byte)_partyWeaponUses[index].Value;
         }
         member.SexHand = (byte)_partySexHand.Value;
@@ -1007,6 +1062,12 @@ public sealed class MainForm : Form
             magic.Current = (byte)_magicCurrent[column].Value;
             magic.Max = (byte)_magicMax[column].Value;
             magic.Mask = (byte)_magicMask[column].Value;
+        }
+
+        for (var index = 0; index < SaveLayout.InventorySlots; index += 1)
+        {
+            model.Inventory[index].Id = (byte)Math.Clamp(_inventoryPickers[index].SelectedItemId, 0, byte.MaxValue);
+            model.Inventory[index].Qty = (byte)_inventoryQty[index].Value;
         }
 
         WithUpdating(() =>
@@ -1047,6 +1108,8 @@ public sealed class MainForm : Form
             _selectedMagicMember = Math.Clamp(_selectedMagicMember, 0, SaveLayout.PartyRecordCount - 1);
             _magicMemberSelector.SelectedIndex = _selectedMagicMember;
             FillMagicControls(model.Party[_selectedMagicMember]);
+
+            FillInventoryControls(model);
 
             UpdateDerivedLabels();
         });
@@ -1101,12 +1164,12 @@ public sealed class MainForm : Form
         }
         for (var index = 0; index < SaveLayout.ArmorCount; index += 1)
         {
-            _partyArmor[index].SelectedIndex = member.Armor[index];
+            _partyArmor[index].SelectedItemId = member.Armor[index];
             _partyArmorAux[index].Value = member.ArmorAux[index];
         }
         for (var index = 0; index < SaveLayout.WeaponCount; index += 1)
         {
-            _partyWeaponIds[index].SelectedIndex = member.Weapons[index].Id;
+            _partyWeaponIds[index].SelectedItemId = member.Weapons[index].Id;
             _partyWeaponUses[index].Value = member.Weapons[index].Uses;
         }
         _partySexHand.Value = member.SexHand;
@@ -1126,6 +1189,31 @@ public sealed class MainForm : Form
             _magicMax[column].Value = magic.Max;
             _magicMask[column].Value = magic.Mask;
             UpdateMagicColumnSpells(column, magic.Stored, magic.Mask);
+        }
+    }
+
+    private void FillInventoryControls(SlotModel model)
+    {
+        for (var index = 0; index < SaveLayout.InventorySlots; index += 1)
+        {
+            _inventoryPickers[index].SelectedItemId = model.Inventory[index].Id;
+            _inventoryQty[index].Value = model.Inventory[index].Qty;
+        }
+    }
+
+    private void ResetItemFilters()
+    {
+        foreach (var picker in _partyArmor)
+        {
+            picker.ResetFilter();
+        }
+        foreach (var picker in _partyWeaponIds)
+        {
+            picker.ResetFilter();
+        }
+        foreach (var picker in _inventoryPickers)
+        {
+            picker.ResetFilter();
         }
     }
 
@@ -1363,6 +1451,7 @@ public sealed class MainForm : Form
             _selectedPartyMember = 0;
             _selectedMagicMember = 0;
             _messageLabel.Text = $"Opened {Path.GetFileName(_session.FilePath)}.";
+            ResetItemFilters();
             RefreshEditorFromModel();
             UpdateUiState();
         }
@@ -1445,6 +1534,7 @@ public sealed class MainForm : Form
         }
         _session.SelectSlot(slotNumber);
         _messageLabel.Text = $"Selected slot {slotNumber}.";
+        ResetItemFilters();
         RefreshEditorFromModel();
         UpdateUiState();
     }

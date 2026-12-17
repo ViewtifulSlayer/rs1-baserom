@@ -4845,8 +4845,8 @@ selection/raw-input/revert behavior.
 `tools/save-editor-winforms/` is a native Windows Forms port of the save editor on .NET 10
 (`net10.0-windows`). It coexists with the Node web editor: the Core library ports the save
 model and file mechanics, and the native shell covers world basics, full party editing,
-and magic editing. The Node editor in `tools/save-editor/` remains the source of the
-full feature set.
+magic editing, inventory editing, and searchable item pickers. The Node editor in
+`tools/save-editor/` remains the source of the full feature set.
 
 | Path | Role |
 |---|---|
@@ -4857,14 +4857,15 @@ full feature set.
 | `src/Rs1SaveEditor.Core/SaveFileService.cs` | `.srm` path validation, SHA-256 stale-file check, `.bak`/`.bak.N` backups, atomic temp-file replace, open and slot-save results |
 | `src/Rs1SaveEditor.Core/SaveEditorSession.cs` | UI-agnostic session state: open, first active slot default, slot selection, JSON-baseline dirty tracking, revert, reload, save |
 | `src/Rs1SaveEditor.Core/SaveErrors.cs` | `SaveEditorException` and error codes (`Validation`, `NotFound`, `Conflict`, `IoError`, `InvalidOperation`) |
-| `src/Rs1SaveEditor.Core/SaveCatalog.cs` | Embedded-catalog lookups: 60 character-table names/roles, 256 item labels, 10 magic elements paired into five columns, 80 verified spell names, and kana/kanji name decoding. Core embeds `db-jp/item-technique-names.json`, `db-common/characters/seed.json`, and `db-jp/charset/rs1-kana-kanji.json` as manifest resources. |
-| `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Native shell with World, Party, and Magic tabs |
+| `src/Rs1SaveEditor.Core/SaveCatalog.cs` | Embedded-catalog lookups: 60 character-table names/roles, 256 item labels/entries with categories and lowercased ID/EN/JP search text, 10 magic elements paired into five columns, 80 verified spell names, and kana/kanji name decoding. Core embeds `db-jp/item-technique-names.json`, `db-common/characters/seed.json`, and `db-jp/charset/rs1-kana-kanji.json` as manifest resources. |
+| `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Native shell with World, Party, Magic, and Inventory tabs |
+| `src/Rs1SaveEditor.WinForms/ItemPickerControl.cs` | Reusable searchable item picker: ID/EN/JP search box, category filter, match count, and a pinned `(current)` entry when the selected item is outside the filtered result |
 | `tests/Rs1SaveEditor.Core.Tests/` | xUnit tests for format, file service, session behavior, and catalog lookups |
 
 **Shell scope.** The form opens a `.srm` through the native Open dialog or by dropping one
 onto the window, lists the three save slots with active/empty state, stored checksum,
 gold, and party count, and marks the selected slot. It shows the file path, size,
-SHA-256, status, and unsaved indicator. The editor has three tabs:
+SHA-256, status, and unsaved indicator. The editor has four tabs:
 
 - **World** - gold, jewels, active party members `0-6`, and the hex field-map word
   `0x0500-0x08FF`.
@@ -4874,13 +4875,29 @@ SHA-256, status, and unsaved indicator. The editor has three tabs:
   Agility, Intelligence, Willpower, Compassion, Charisma), seven armor item/auxiliary
   pairs, eight weapon ID/uses pairs, and the advanced packed fields (sex/hand byte, status
   word, reserved word, state gate word, armor lead byte). Armor and weapon items use
-  native dropdowns labeled with the item ID and English/JP name.
+  the searchable item picker described below.
 - **Magic** - a member selector and five column groups (Fire/Water, Earth/Wind,
   Light/Dark, Evil/Spirit, Sorcery/Mirage). Each column has an active-element selector,
   current `0-127`, max `0-255`, raw mask `0-255`, and eight spell checkboxes in the
   verified bit order, plus **All** and **None** buttons. Changing the active element
   keeps the mask byte and relabels the checkboxes for the paired element; editing the
   mask or checkboxes keeps the numeric field and check states in sync.
+- **Inventory** - 62 two-byte slots at slot+`0x81D..0x898`, each row showing the slot
+  number, slot offset, searchable item picker, and quantity `0-255`. Item ID 255
+  (`0xFF`) is the empty marker; raw quantities are preserved until edited.
+
+**Searchable item pickers.** Every item field (seven armor and eight weapon pickers on
+the Party tab, and all 62 inventory slots) uses the same picker as the Node editor: a
+search box matching item ID, English name, and Japanese name (case-insensitive,
+whitespace-separated tokens), a category filter with the Node catalog's seven ranges
+(weapons `0-41`, armor `128-176`, items `64-89`, key items `224-239`, techniques
+`42-63, 90-127`, locations/other `177-223, 240-254`, empty `255`, plus all categories),
+a live match count (`N match(es)` or `No matches`), and an item dropdown. When the
+selected item is not part of the filtered result it stays pinned as the first entry
+with a `(current)` suffix so the model value is always visible. Selecting an item
+updates the model through the same dirty-tracking path as other fields. Search and
+category filters persist across member switches, Revert, Reload, and Save; opening
+another save file or selecting another slot resets them.
 
 **Reload**, **Revert**, and **Save changes** operate on the selected slot; unsaved
 changes are confirmed before opening another file, selecting another slot, reloading,
@@ -4892,23 +4909,25 @@ members refreshes from the same model without losing unsaved changes. Core parse
 validates, and re-encodes the full model (party, templates, inventory, world), so
 unexposed fields survive a save.
 
-**Not yet ported.** Inventory, Template Roster, Raw Bytes, save-screen area label
-display/selector, map/location unlock bits, searchable item pickers (the Party tab uses
-ID/name dropdowns), CLI commands, and theme selection remain web-editor features. The
-WinForms shell uses native system styling.
+**Not yet ported.** Template Roster, Raw Bytes, save-screen area label display/selector,
+map/location unlock bits, CLI commands, and theme selection remain web-editor features.
+The WinForms shell uses native system styling.
 
 **Build and verification.** Requires the .NET 10 SDK on Windows. `npm run
-save-editor:winforms:test` runs the Core/session/catalog suite (20 tests). `npm run
+save-editor:winforms:test` runs the Core/session/catalog suite (22 tests). `npm run
 save-editor:winforms:publish` publishes a self-contained single-file `win-x64` Release
 build with `IncludeNativeLibrariesForSelfExtract`, single-file compression, and no PDB to
 `build/winforms/Rs1SaveEditor.exe` (about 50 MB, unsigned). `.gitignore` covers `bin/`,
-`obj/`, and `*.csproj.user`; the `build/` output stays ignored. The 20 Core/session/catalog
+`obj/`, and `*.csproj.user`; the `build/` output stays ignored. The 22 Core/session/catalog
 tests pass with no warnings, the existing Node suite remains at 50/50, and the published
 exe was launched and closed cleanly with window title `RS1 Save Editor`. A temporary
-in-process harness used the real form controls to verify fixture values, member-selector
-switching, all party fields, magic element changes, spell checkboxes, All/None, saving,
-and revert (64 checks), then verified the saved bytes with `SaveFormat.ParseSaveFile`;
-the harness was removed. Native file-dialog clicks were not automated. RUNBOOK 5.25
+in-process harness used the real form controls to verify fixture inventory/party values,
+all four tabs, 62 inventory pickers and quantities, picker search/category/match-count
+behavior (including current-item pinning, multi-token search, and `No matches`), party
+armor/weapon picker edits, member switching with filters preserved, Revert, Save with
+byte-level inventory and party verification through `SaveFormat.ParseSaveFile`, backup
+creation, post-save revert, and filter reset when opening another file (173 checks); the
+harness was removed. Native file-dialog clicks were not automated. RUNBOOK 5.25
 remains the reference for the web editor, and release automation for any portable exe
 stays deferred.
 
