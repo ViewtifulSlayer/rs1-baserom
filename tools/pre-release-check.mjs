@@ -13,12 +13,14 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
 
 const STEPS = [
-  { name: 'Pipeline tests', args: ['test'] },
-  { name: 'Data check', args: ['run', 'check'] },
-  { name: 'Node save-editor tests', args: ['run', 'test:save-editor'] },
-  { name: 'WinForms save-editor tests', args: ['run', 'save-editor:winforms:test'] },
-  { name: 'Build portable Node editor', args: ['run', 'save-editor:build-exe'] },
-  { name: 'Portable exe smoke test', args: ['run', 'test:save-editor-exe'] }
+  { name: 'Pipeline tests', npmArgs: ['test'] },
+  { name: 'Data check', npmArgs: ['run', 'check'] },
+  { name: 'Node save-editor tests', npmArgs: ['run', 'test:save-editor'] },
+  { name: 'WinForms save-editor tests', npmArgs: ['run', 'save-editor:winforms:test'] },
+  { name: 'Publish WinForms editor', npmArgs: ['run', 'save-editor:winforms:publish'] },
+  { name: 'WinForms exe launch smoke', run: runWinFormsExeSmoke },
+  { name: 'Build portable Node editor', npmArgs: ['run', 'save-editor:build-exe'] },
+  { name: 'Portable exe smoke test', npmArgs: ['run', 'test:save-editor-exe'] }
 ];
 
 const REQUIRED_FIXTURES = [
@@ -56,19 +58,50 @@ function checkFixtures() {
   return false;
 }
 
-function runStep(step, index, total) {
-  console.log(`\n=== [${index + 1}/${total}] ${step.name} ===`);
+function runNpm(step) {
   // Windows needs a shell to resolve npm.cmd; pass one command string so Node
   // does not warn about unescaped args with shell: true (npm 24 DEP0190).
   const result = process.platform === 'win32'
-    ? spawnSync(`npm ${step.args.join(' ')}`, { cwd: REPO_ROOT, stdio: 'inherit', shell: true })
-    : spawnSync('npm', step.args, { cwd: REPO_ROOT, stdio: 'inherit' });
+    ? spawnSync(`npm ${step.npmArgs.join(' ')}`, { cwd: REPO_ROOT, stdio: 'inherit', shell: true })
+    : spawnSync('npm', step.npmArgs, { cwd: REPO_ROOT, stdio: 'inherit' });
   if (result.error) {
-    console.error(`\nFAILED: ${step.name} could not start: ${result.error.message}`);
+    console.error(`Could not start npm: ${result.error.message}`);
     return false;
   }
   if (result.status !== 0) {
-    console.error(`\nFAILED: ${step.name} (exit code ${result.status ?? 'unknown'}).`);
+    console.error(`npm exited with code ${result.status ?? 'unknown'}.`);
+    return false;
+  }
+  return true;
+}
+
+function runWinFormsExeSmoke() {
+  if (process.platform !== 'win32') {
+    console.error('The WinForms exe launch smoke check requires Windows.');
+    return false;
+  }
+  const scriptPath = path.join(REPO_ROOT, 'tools', 'save-editor-winforms', 'smoke-exe.ps1');
+  const result = spawnSync(
+    'powershell.exe',
+    ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath],
+    { cwd: REPO_ROOT, stdio: 'inherit' }
+  );
+  if (result.error) {
+    console.error(`Could not start PowerShell: ${result.error.message}`);
+    return false;
+  }
+  if (result.status !== 0) {
+    console.error(`WinForms smoke script exited with code ${result.status ?? 'unknown'}.`);
+    return false;
+  }
+  return true;
+}
+
+function runStep(step, index, total) {
+  console.log(`\n=== [${index + 1}/${total}] ${step.name} ===`);
+  const ok = step.run ? step.run() : runNpm(step);
+  if (!ok) {
+    console.error(`\nFAILED: ${step.name}`);
     return false;
   }
   console.log(`PASSED: ${step.name}`);

@@ -4439,7 +4439,10 @@ running them.
 **Local pre-release check.** `npm run pre-release` (`tools/pre-release-check.mjs`) runs
 the local checks before tagging: it verifies the gitignored `artifacts/` fixture saves
 are present, then runs `npm test`, `npm run check`, `npm run test:save-editor`,
-`npm run save-editor:winforms:test`, rebuilds `build/rs1-save-editor.exe` via
+`npm run save-editor:winforms:test`, publishes the WinForms editor to
+`build/winforms/Rs1SaveEditor.exe` via `npm run save-editor:winforms:publish`, launches and
+closes that exe with `tools/save-editor-winforms/smoke-exe.ps1` (checking the window title
+and clean exit 0), rebuilds `build/rs1-save-editor.exe` via
 `npm run save-editor:build-exe`, and runs `npm run test:save-editor-exe`, stopping at the
 first failure with the step name and exit code. It needs Node, the npm devDependencies
 (`happy-dom`, `esbuild`, `postject`), the local `.srm` fixtures, and the .NET 10 SDK on
