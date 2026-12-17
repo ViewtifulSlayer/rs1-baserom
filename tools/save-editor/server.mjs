@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import http from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalog } from './catalog.mjs';
@@ -9,7 +11,6 @@ import {
   HttpError, copySlotFile, openSaveFile, saveSlotFile, openDroppedSaveFile, saveDroppedSlotFile
 } from './save-io.mjs';
 import { IS_EMBEDDED, DEV_REPO_ROOT, assetBytes } from './resources.mjs';
-import { openSaveFileDialog, chooseSaveDestination } from './file-dialogs.mjs';
 
 const PUBLIC_DIR = path.join(DEV_REPO_ROOT, 'tools', 'save-editor', 'public');
 const DEFAULT_REPO_ROOT = IS_EMBEDDED ? process.cwd() : DEV_REPO_ROOT;
@@ -70,8 +71,15 @@ async function collectSaves(dir, root, output) {
   }
 }
 
+function computeDefaultSaveDir() {
+  const home = os.homedir();
+  const documents = path.join(home, 'Documents');
+  return existsSync(documents) ? documents : home;
+}
+
 export function createEditorServer(options = {}) {
   const repoRoot = options.repoRoot ?? DEFAULT_REPO_ROOT;
+  const defaultSaveDir = options.defaultSaveDir ?? computeDefaultSaveDir();
   const defaultTables = IS_EMBEDDED
     ? { nameTablePath: undefined, glyphTablePath: undefined, characterSeedPath: undefined }
     : {
@@ -86,8 +94,6 @@ export function createEditorServer(options = {}) {
   };
   const artifactsDir = IS_EMBEDDED ? null : path.join(repoRoot, 'artifacts');
   const publicDir = options.publicDir ?? PUBLIC_DIR;
-  const openFileDialog = options.openFileDialog ?? openSaveFileDialog;
-  const saveFileDialog = options.saveFileDialog ?? chooseSaveDestination;
   let cachedConfig = null;
   const loadConfig = async () => {
     if (!cachedConfig) cachedConfig = await loadCatalog(catalogOptions);
@@ -103,18 +109,7 @@ export function createEditorServer(options = {}) {
         const quickSaves = [];
         if (artifactsDir) await collectSaves(artifactsDir, repoRoot, quickSaves);
         quickSaves.sort((a, b) => a.path.localeCompare(b.path));
-        sendJson(res, 200, { ok: true, ...config, quickSaves });
-        return;
-      }
-
-      if (req.method === 'POST' && url.pathname === '/api/pick-file') {
-        await readJsonBody(req);
-        const selected = await openFileDialog();
-        if (!selected) {
-          sendJson(res, 200, { ok: true, cancelled: true });
-          return;
-        }
-        sendJson(res, 200, { ok: true, cancelled: false, path: selected });
+        sendJson(res, 200, { ok: true, ...config, quickSaves, defaultSaveDir });
         return;
       }
 
@@ -140,8 +135,8 @@ export function createEditorServer(options = {}) {
           hash: body.hash,
           slotNumber: body.slotNumber,
           model: body.model,
-          baseDir: repoRoot,
-          saveFileDialog
+          destination: body.destination,
+          baseDir: repoRoot
         });
         sendJson(res, 200, result);
         return;

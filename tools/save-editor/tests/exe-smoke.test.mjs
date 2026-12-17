@@ -117,8 +117,11 @@ test('portable exe serves embedded assets, opens and saves a .srm, and runs the 
     const homeHtml = await home.text();
     assert.match(homeHtml, /Romancing SaGa Save Editor/);
     assert.match(homeHtml, /id="browse-btn"/);
+    assert.match(homeHtml, /id="file-input"/);
     assert.match(homeHtml, /id="drop-zone"/);
     assert.match(homeHtml, /id="theme-toggle"/);
+    assert.match(homeHtml, /id="save-dialog"/);
+    assert.doesNotMatch(homeHtml, /api\/pick-file/);
 
     const app = await fetch(new URL('/app.js', handle.url));
     assert.equal(app.status, 200);
@@ -147,6 +150,8 @@ test('portable exe serves embedded assets, opens and saves a .srm, and runs the 
     assert.equal(config.json.glyphs.kana.length, 256);
     assert.equal(config.json.glyphs.kanji.length, 256);
     assert.deepEqual(config.json.quickSaves, [], 'portable exe should not scan repository artifacts');
+    assert.equal(typeof config.json.defaultSaveDir, 'string');
+    assert.ok(config.json.defaultSaveDir.length > 0, 'default save directory is suggested for picked/dropped saves');
 
     const dropped = await requestJson(handle.url, '/api/open-dropped', {
       fileName: 'smoke-dropped.srm',

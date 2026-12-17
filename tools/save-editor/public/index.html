@@ -28,9 +28,10 @@
           <input id="path-input" type="text" spellcheck="false" autocomplete="off"
                  placeholder="Path to a .srm file, for example artifacts/en-saves/hawk-complete.srm">
         </label>
-        <button id="browse-btn" type="button" title="Choose a .srm file with the Windows file picker">Browse...</button>
+        <button id="browse-btn" type="button" title="Choose a .srm file with the file picker">Browse...</button>
         <button id="open-btn" type="button" class="primary">Open</button>
         <button id="reload-btn" type="button" disabled>Reload from disk</button>
+        <input id="file-input" type="file" accept=".srm" hidden>
       </div>
       <div id="drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="Choose or drop a .srm save file">
         Drop a <code>.srm</code> save here, or click to choose one from disk.
@@ -87,8 +88,24 @@
     </section>
   </main>
 
+  <div id="save-dialog" class="modal-backdrop" hidden>
+    <form id="save-dialog-form" class="modal" role="dialog" aria-modal="true" aria-labelledby="save-dialog-title">
+      <h2 id="save-dialog-title">Save file to a path</h2>
+      <p class="hint-text">This save is loaded in memory, so choose where to write the <code>.srm</code> file. An existing file at that path is backed up first.</p>
+      <label class="field" for="save-dialog-path">
+        <span>Destination path (.srm)</span>
+        <input id="save-dialog-path" type="text" spellcheck="false" autocomplete="off" placeholder="C:\\Saves\\example.srm">
+      </label>
+      <p id="save-dialog-error" class="save-dialog-error" hidden></p>
+      <div class="modal-actions">
+        <button id="save-dialog-cancel" type="button">Cancel</button>
+        <button id="save-dialog-submit" type="submit" class="primary">Save here</button>
+      </div>
+    </form>
+  </div>
+
   <footer>
-    <p>Local-only tool bound to <code>127.0.0.1</code>. Use <strong>Browse...</strong> for the native Windows file picker, or drop a <code>.srm</code> file onto the page. Dropped saves are loaded into memory and ask for a save location the first time you save. Saving writes the selected slot in place after copying the original file to <code>&lt;name&gt;.srm.bak</code> (then <code>.bak.1</code>, <code>.bak.2</code>, and so on). The checksum and <code>CD CD</code> marker are written automatically. Bytes not shown in the editor are preserved. For scripts, use <code>node tools/save-editor/cli.mjs --help</code>.</p>
+    <p>Local-only tool bound to <code>127.0.0.1</code>. Use <strong>Browse...</strong> or drop a <code>.srm</code> file onto the page. Files chosen or dropped this way load into memory and ask for a destination path the first time you save. Saving writes the selected slot in place after copying the original file to <code>&lt;name&gt;.srm.bak</code> (then <code>.bak.1</code>, <code>.bak.2</code>, and so on). The checksum and <code>CD CD</code> marker are written automatically. Bytes not shown in the editor are preserved. For scripts, use <code>node tools/save-editor/cli.mjs --help</code>.</p>
   </footer>
 
   <script type="module" src="/app.js"></script>

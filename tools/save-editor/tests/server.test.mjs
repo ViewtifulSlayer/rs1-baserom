@@ -466,30 +466,22 @@ test('POST /api/save refuses to edit an empty slot', async () => {
   });
 });
 
-test('POST /api/pick-file, /api/open-dropped, and /api/save-dropped use native dialogs and preserve backups', async () => {
+test('POST /api/open-dropped and /api/save-dropped validate payloads and preserve backups at a chosen destination', async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'rs1-save-editor-dropped-'));
   const originalBytes = await readFile(HAWK_SRM);
   const dataBase64 = originalBytes.toString('base64');
-  let openResult = null;
-  let saveResult = null;
-  const saveNames = [];
   const { server, url } = await startEditorServer({
     port: 0,
     repoRoot: REPO_ROOT,
-    openFileDialog: async () => openResult,
-    saveFileDialog: async (suggestedName) => {
-      saveNames.push(suggestedName);
-      return saveResult;
-    }
+    defaultSaveDir: dir
   });
   try {
-    const cancelledPick = await postJson(url, '/api/pick-file', {});
-    assert.equal(cancelledPick.response.status, 200);
-    assert.deepEqual(cancelledPick.json, { ok: true, cancelled: true });
+    const config = await request(url, '/api/config');
+    assert.equal(config.response.status, 200);
+    assert.equal(config.json.defaultSaveDir, dir);
 
-    openResult = HAWK_SRM;
-    const picked = await postJson(url, '/api/pick-file', {});
-    assert.deepEqual(picked.json, { ok: true, cancelled: false, path: HAWK_SRM });
+    const pickRoute = await postJson(url, '/api/pick-file', {});
+    assert.equal(pickRoute.response.status, 404);
 
     const dropped = await postJson(url, '/api/open-dropped', {
       fileName: String.raw`C:\saves\hawk.srm`,
@@ -516,35 +508,42 @@ test('POST /api/pick-file, /api/open-dropped, and /api/save-dropped use native d
 
     const model = clone(dropped.json.slots[0].model);
     model.world.gold = 4321;
-    saveResult = null;
-    const cancelled = await postJson(url, '/api/save-dropped', {
+    const missingDestination = await postJson(url, '/api/save-dropped', {
       fileName: 'hawk.srm',
       dataBase64,
       hash: dropped.json.hash,
       slotNumber: 1,
       model
     });
-    assert.equal(cancelled.response.status, 200);
-    assert.deepEqual(cancelled.json, { ok: true, cancelled: true });
-    assert.deepEqual(saveNames, ['hawk.srm']);
+    assert.equal(missingDestination.response.status, 400);
+    assert.match(missingDestination.json.error, /destination .* path is required/i);
+
+    const badDestination = await postJson(url, '/api/save-dropped', {
+      fileName: 'hawk.srm',
+      dataBase64,
+      hash: dropped.json.hash,
+      slotNumber: 1,
+      model,
+      destination: path.join(dir, 'not-a-save.txt')
+    });
+    assert.equal(badDestination.response.status, 400);
+    assert.match(badDestination.json.error, /Only \.srm save files/);
 
     const target = path.join(dir, 'saved.srm');
-    saveResult = target;
     const saved = await postJson(url, '/api/save-dropped', {
       fileName: 'hawk.srm',
       dataBase64,
       hash: dropped.json.hash,
       slotNumber: 1,
-      model
+      model,
+      destination: target
     });
     assert.equal(saved.response.status, 200);
-    assert.equal(saved.json.cancelled, false);
     assert.equal(saved.json.path, target);
     assert.equal(saved.json.backupPath, null);
     assert.equal(saved.json.checksumAfter.ok, true);
     const firstBytes = await readFile(target);
     assert.equal(parseSaveFile(firstBytes).slots[0].model.world.gold, 4321);
-    assert.equal(saveNames.length, 2);
 
     const secondModel = clone(dropped.json.slots[0].model);
     secondModel.world.gold = 9999;
@@ -553,7 +552,8 @@ test('POST /api/pick-file, /api/open-dropped, and /api/save-dropped use native d
       dataBase64,
       hash: dropped.json.hash,
       slotNumber: 1,
-      model: secondModel
+      model: secondModel,
+      destination: target
     });
     assert.equal(overwritten.response.status, 200);
     assert.equal(overwritten.json.backupPath, `${target}.bak`);
@@ -565,7 +565,8 @@ test('POST /api/pick-file, /api/open-dropped, and /api/save-dropped use native d
       dataBase64,
       hash: '0'.repeat(64),
       slotNumber: 1,
-      model
+      model,
+      destination: target
     });
     assert.equal(stale.response.status, 409);
     assert.match(stale.json.error, /hash/i);

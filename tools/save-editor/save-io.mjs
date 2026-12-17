@@ -112,10 +112,14 @@ export async function saveDroppedSlotFile({
   hash,
   slotNumber,
   model,
-  baseDir,
-  saveFileDialog
+  destination,
+  baseDir
 }) {
   const safeName = normalizeDroppedFileName(fileName);
+  if (typeof destination !== 'string' || !destination.trim()) {
+    throw new HttpError(400, 'A destination .srm path is required.');
+  }
+  const resolved = resolveInputPath(destination, baseDir);
   if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/i.test(hash)) {
     throw new HttpError(400, 'A valid file hash is required.');
   }
@@ -139,14 +143,6 @@ export async function saveDroppedSlotFile({
     throw new HttpError(400, error.message);
   }
   const checksumAfter = checksumInfo(nextBuffer.subarray(start, start + SLOT_SIZE));
-  if (typeof saveFileDialog !== 'function') {
-    throw new HttpError(500, 'A save destination dialog is not configured.');
-  }
-  const chosen = await saveFileDialog(safeName);
-  if (!chosen) {
-    return { ok: true, cancelled: true };
-  }
-  const resolved = resolveInputPath(chosen, baseDir);
   let existingBytes = null;
   try {
     const info = await stat(resolved);
@@ -160,7 +156,6 @@ export async function saveDroppedSlotFile({
   await atomicWrite(resolved, nextBuffer);
   return {
     ok: true,
-    cancelled: false,
     path: resolved,
     slotNumber,
     hash: sha256(nextBuffer),

@@ -4294,10 +4294,9 @@ data. It edits `.srm` files only; `.mss` savestates are not edited. The field-ma
 | `catalog.mjs` | Name-table loader, glyph decoder, spell-bit metadata, item-picker categories, region/area unlock bit metadata, and the 72-entry JP/EN area-name table |
 | `area-names.mjs`, `area-names.csv` | Static JP/EN save-screen label table keyed by the display-only area label id at `slot+0x9A3` (see 5.29) |
 | `save-io.mjs` | Shared file operations: `.srm` path resolution, SHA-256 check, unique `.bak`/`.bak.N` backups, atomic temp-file + rename writes, checksum recalculation, `copySlotFile`, and dropped-file open/save helpers |
-| `server.mjs` | Loopback-only web UI (`127.0.0.1`), `GET /api/config`, `POST /api/open`, `POST /api/save`, `POST /api/copy-slot`, `POST /api/pick-file`, `POST /api/open-dropped`, `POST /api/save-dropped` |
-| `file-dialogs.mjs` | Hidden Windows PowerShell native `OpenFileDialog`/`SaveFileDialog` wrappers; selected UTF-8 paths return as base64 so non-ASCII paths round-trip |
+| `server.mjs` | Loopback-only web UI (`127.0.0.1`), `GET /api/config`, `POST /api/open`, `POST /api/save`, `POST /api/copy-slot`, `POST /api/open-dropped`, `POST /api/save-dropped` |
 | `cli.mjs` | Batch `inspect`, `patch`, and `copy` commands with human/JSON output |
-| `public/` | English browser UI (Party, Magic, Inventory, World & Flags, Template Roster, Raw Bytes), light/dark theme toggle, Browse button, and drag-and-drop drop zone |
+| `public/` | English browser UI (Party, Magic, Inventory, World & Flags, Template Roster, Raw Bytes), light/dark theme toggle, Browse file input, in-page save-destination prompt, and drag-and-drop drop zone |
 | `resources.mjs`, `embedded-assets.mjs` | Asset access layer: repository files in development, generated in-memory base64 map in the SEA build |
 | `build-exe.mjs`, `sea-entry.mjs` | Node SEA packaging script and portable-exe entry point (server default; CLI `inspect`/`patch`/`copy`) |
 | `tests/exe-smoke.test.mjs` | Built-exe smoke test, run separately with `npm run test:save-editor-exe` |
@@ -4393,45 +4392,51 @@ the dark block so native controls and scrollbars follow the theme. The neutral g
 visual pass was dropped as unnecessary; the existing layout is unchanged apart from the
 toggle and file-loading controls.
 
-**Native file picker and drag-and-drop.** **Browse...** (and clicking the drop zone) calls
-`POST /api/pick-file`. On Windows, `file-dialogs.mjs` runs hidden PowerShell with `-Sta`
-to show a native `OpenFileDialog` filtered to `*.srm`; the chosen path is returned as
-UTF-8 base64 and decoded by the server, so non-ASCII paths work. The UI then uses the
-existing `POST /api/open`, keeping in-place saves and `.bak` backups unchanged. A
-cancelled or closed dialog returns `{ok:true, cancelled:true}`. The default dialog requires
-Windows; server tests inject stub dialog functions instead of opening a real dialog.
-Dropping one `.srm` file onto the page (the file panel shows a dashed drop target while
-dragging) reads its bytes in the browser and sends base64 data to `POST /api/open-dropped`.
+**File picker and drag-and-drop.** **Browse...** (and clicking the drop zone) opens a
+hidden `<input type="file" accept=".srm">`; the browser's own file picker supplies the
+selected `.srm` bytes without exposing a filesystem path, so the UI sends the base64
+payload to `POST /api/open-dropped`. Dropping one `.srm` file onto the page (the file
+panel shows a dashed drop target while dragging) uses the same path.
 `openDroppedSaveFile` validates the `.srm` name, base64 payload, minimum size, and save
 structure, then returns `{ok, imported:true, fileName, hash, size, slots}` without writing
-to disk. The UI marks the file as `Dropped ... (not yet saved)`, keeps Reload/Copy disabled,
-and keeps editing/reverting in memory. The first **Save changes** on a dropped file calls
-`POST /api/save-dropped` with the original base64 bytes, hash, slot, and edited model.
-`saveDroppedSlotFile` verifies the hash and active slot, then opens a native Windows
-`SaveFileDialog` (`chooseSaveDestination`, suggested name taken from the dropped file). A
-cancelled dialog leaves the unsaved in-memory save open. Choosing an existing `.srm`
-writes a `.bak`/`.bak.N` backup first; a new destination needs no backup. The response is a
-normal save result, so later saves write in place through `POST /api/save`. The browser
-drag-and-drop API does not expose the original filesystem path, which is why the first save
-of a dropped file asks for a destination. Tests cover the picker endpoint, dropped open and
-save (including cancel, invalid payloads, stale hash, new file, and overwrite backup), the
-theme toggle, Browse, and drop handling; real interactive dialog clicks are not automated.
+to disk. `/api/config` includes a `defaultSaveDir` (the user's Documents folder when
+present, otherwise the home directory) used to prefill the destination prompt. The UI
+marks the file as `Unsaved <name> (in memory; not yet saved)`, keeps Reload/Copy disabled,
+and keeps editing/reverting in memory. The first **Save changes** on an in-memory file
+opens an in-page destination prompt prefilled with `<lastSaveDir>\<name>` after a
+previous in-memory save has recorded a folder (otherwise `<defaultSaveDir>\<name>`); the
+destination must end in `.srm`. The destination folder is saved in browser
+`localStorage` under `rs1-save-editor-save-dir` after a successful `/api/save-dropped`
+write and reused as the suggested folder for the next in-memory save prompt. `POST /api/save-dropped` receives the original base64
+bytes, hash, slot, edited model, and `destination`. `saveDroppedSlotFile` validates the
+destination path, verifies the hash and active slot, writes a `.bak`/`.bak.N` backup first
+if the destination exists (no backup for a new file), and returns a normal save result so
+later saves write in place through `POST /api/save`. Cancelling the prompt leaves the
+in-memory save open and unsaved. The browser file APIs do not expose the original
+filesystem path, which is why the first save of a picked or dropped file asks for a
+destination. An earlier implementation used hidden PowerShell `OpenFileDialog`/
+`SaveFileDialog` helpers (`POST /api/pick-file`, `file-dialogs.mjs`); Windows showed those
+dialogs behind the browser because the background server cannot raise a foreground window,
+leaving the UI stuck busy, so they were removed. Tests cover the file-input Browse flow,
+dropped open and save (invalid destination, invalid payloads, stale hash, new file, and
+overwrite backup), the theme toggle, and drag-and-drop handling.
 
 **Release automation (future).** Packaging is manual via
 `npm run save-editor:build-exe`. Automatically building the portable exe as a release
 artifact (CI/tag workflow with the Windows artifact attached to a release) is explicitly
 deferred to a future version and is recorded in the session handoff.
 
-**Verification.** `npm run test:save-editor` runs 49 tests covering byte-for-byte round
+**Verification.** `npm run test:save-editor` runs 50 tests covering byte-for-byte round
 trips of all active `.srm` fixture slots, field/checksum validation, the 23 saved template
 bodies (parse, encode, validation, raw-view annotations, editable Template Roster cards,
 verified magic-column spell checkboxes, and the template-body copy action), the verified
 mask decode against real EN masks, map/location bit metadata and presets, the 72-entry
 JP/EN area-name table and save-screen area-label selector, API config/open/save/backups/409s and slot
-copy, native picker and dropped-file endpoints, CLI inspect/patch/copy, `--model` stdin,
-dry-run/no-change/invalid-edit behavior, and happy-dom UI tests of the item pickers, spell
-checkboxes, world/location bit controls, Template Roster editing and copy, Raw Bytes tab,
-dark-mode toggle, Browse picker flow, and drag-and-drop load/save flow.
+copy, picked/dropped-file endpoints and destination validation, CLI inspect/patch/copy,
+`--model` stdin, dry-run/no-change/invalid-edit behavior, and happy-dom UI tests of the
+item pickers, spell checkboxes, world/location bit controls, Template Roster editing and
+copy, Raw Bytes tab, dark-mode toggle, Browse file-input flow, and drag-and-drop
+load/save flow with the destination prompt and remembered destination-folder reuse.
 `npm run test:save-editor-exe` runs the portable-exe smoke test separately (1 test).
 `npm run save-editor` starts the web app; `npm run save-editor:cli -- --help` shows the CLI
 usage.

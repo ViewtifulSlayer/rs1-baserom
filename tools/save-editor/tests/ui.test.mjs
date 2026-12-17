@@ -28,7 +28,7 @@ async function waitFor(predicate, message, timeoutMs = 3000) {
 async function mountApp() {
   const catalog = await loadCatalog({ nameTablePath: NAME_TABLE, glyphTablePath: GLYPH_TABLE });
   const openData = await openSaveFile(HAWK_SRM, REPO_ROOT);
-  const config = { ok: true, ...catalog, quickSaves: [] };
+  const config = { ok: true, ...catalog, quickSaves: [], defaultSaveDir: 'C:\\Users\\Test\\Documents' };
   const html = readFileSync(path.join(EDITOR_DIR, 'public', 'index.html'), 'utf8');
   const window = new Window({ url: 'http://127.0.0.1/' });
   window.document.write(html);
@@ -39,9 +39,6 @@ async function mountApp() {
   globalThis.fetch = async (url, options = {}) => {
     if (url === '/api/config') {
       return { ok: true, status: 200, json: async () => config };
-    }
-    if (url === '/api/pick-file') {
-      return { ok: true, status: 200, json: async () => ({ ok: true, cancelled: false, path: HAWK_SRM }) };
     }
     if (url === '/api/open') {
       const body = JSON.parse(options.body || '{}');
@@ -55,7 +52,8 @@ async function mountApp() {
       return { ok: true, status: 200, json: async () => ({ ...openData, imported: true, path: undefined, fileName: body.fileName }) };
     }
     if (url === '/api/save' || url === '/api/save-dropped') {
-      const savedPath = url === '/api/save-dropped' ? 'C:/saves/saved-dropped.srm' : openData.path;
+      const body = JSON.parse(options.body || '{}');
+      const savedPath = url === '/api/save-dropped' ? body.destination : openData.path;
       return {
         ok: true,
         status: 200,
@@ -1152,37 +1150,57 @@ test('theme toggle switches between light and dark mode and stores the choice', 
   }
 });
 
-test('Browse uses the native picker endpoint and opens the selected save', async () => {
+test('Browse triggers the file input and loads the selected save into memory', async () => {
   const { window, document, cleanup } = await mountApp();
   const originalFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (url, options = {}) => {
     calls.push({ url, body: options.body ? JSON.parse(options.body) : null });
-    if (url === '/api/pick-file') {
-      return { ok: true, status: 200, json: async () => ({ ok: true, cancelled: false, path: HAWK_SRM }) };
-    }
     return originalFetch(url, options);
   };
   try {
+    const input = document.getElementById('file-input');
+    assert.equal(input.type, 'file');
+    assert.equal(input.accept, '.srm');
+    assert.equal(input.hidden, true);
+    let pickerClicks = 0;
+    input.addEventListener('click', () => { pickerClicks += 1; });
     document.getElementById('browse-btn').click();
-    await waitFor(() => calls.some((call) => call.url === '/api/open'), 'browse open request');
-    assert.ok(calls.some((call) => call.url === '/api/pick-file'));
-    assert.ok(calls.some((call) => call.url === '/api/open' && call.body.path === HAWK_SRM));
-    assert.equal(document.getElementById('path-input').value, HAWK_SRM);
-    assert.match(document.getElementById('file-meta').textContent, /hawk-complete\.srm/);
+    assert.equal(pickerClicks, 1);
+
+    const bytes = readFileSync(HAWK_SRM);
+    const pickedFile = {
+      name: 'hawk-picked.srm',
+      async arrayBuffer() {
+        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      }
+    };
+    Object.defineProperty(input, 'files', { configurable: true, value: [pickedFile] });
+    input.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await waitFor(() => document.getElementById('file-meta').textContent.includes('hawk-picked.srm'), 'picked save to load');
+    assert.match(document.getElementById('file-meta').textContent, /in memory; not yet saved/);
+    assert.match(document.getElementById('banner-text').textContent, /Loaded hawk-picked\.srm into memory/);
+    assert.equal(document.getElementById('path-input').value, 'hawk-picked.srm');
+    const openCall = calls.find((call) => call.url === '/api/open-dropped');
+    assert.ok(openCall, 'selected file is sent to the dropped-open endpoint');
+    assert.equal(openCall.body.fileName, 'hawk-picked.srm');
+    assert.equal(openCall.body.dataBase64, bytes.toString('base64'));
+    assert.ok(!calls.some((call) => call.url === '/api/pick-file'));
   } finally {
     globalThis.fetch = originalFetch;
     cleanup();
   }
 });
 
-test('drag-and-drop loads a .srm into memory and Save uses the dropped save endpoint', async () => {
+test('drag-and-drop loads a .srm into memory and Save asks for a destination path', async () => {
   const { window, document, openData, cleanup } = await mountApp();
   const originalFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (url, options = {}) => {
     calls.push({ url, body: options.body ? JSON.parse(options.body) : null });
     if (url === '/api/save-dropped') {
+      const body = JSON.parse(options.body || '{}');
+      const savedPath = body.destination;
       return {
         ok: true,
         status: 200,
@@ -1190,9 +1208,9 @@ test('drag-and-drop loads a .srm into memory and Save uses the dropped save endp
           ...openData,
           imported: false,
           slotNumber: 1,
-          path: 'C:/saves/hawk-dropped.srm',
+          path: savedPath,
           checksumAfter: { ok: true, computed: 0, stored: 0 },
-          backupPath: 'C:/saves/hawk-dropped.srm.bak'
+          backupPath: `${savedPath}.bak`
         })
       };
     }
@@ -1225,13 +1243,13 @@ test('drag-and-drop loads a .srm into memory and Save uses the dropped save endp
 
     window.dispatchEvent(makeDropEvent('dragover', [droppedFile]));
     window.dispatchEvent(makeDropEvent('drop', [droppedFile]));
-    await waitFor(() => document.getElementById('file-meta').textContent.includes('Dropped hawk-dropped.srm'), 'dropped file to load');
+    await waitFor(() => document.getElementById('file-meta').textContent.includes('Unsaved hawk-dropped.srm'), 'dropped file to load');
     assert.equal(dropZone.classList.contains('drag-over'), false);
     assert.equal(document.getElementById('path-input').value, 'hawk-dropped.srm');
-    assert.match(document.getElementById('file-meta').textContent, /not yet saved/);
-    assert.match(document.getElementById('banner-text').textContent, /Loaded dropped file hawk-dropped\.srm/);
+    assert.match(document.getElementById('file-meta').textContent, /in memory; not yet saved/);
+    assert.match(document.getElementById('banner-text').textContent, /Loaded hawk-dropped\.srm into memory/);
     assert.equal(document.getElementById('reload-btn').disabled, true);
-    assert.match(document.getElementById('copy-note').textContent, /Save the dropped file to a path/);
+    assert.match(document.getElementById('copy-note').textContent, /Save this in-memory file to a path/);
 
     const openCall = calls.find((call) => call.url === '/api/open-dropped');
     assert.equal(openCall.body.fileName, 'hawk-dropped.srm');
@@ -1243,22 +1261,96 @@ test('drag-and-drop loads a .srm into memory and Save uses the dropped save endp
     assert.match(document.getElementById('dirty-indicator').textContent, /unsaved changes/);
 
     document.getElementById('save-btn').click();
+    await waitFor(() => document.getElementById('save-dialog').hidden === false, 'destination dialog');
+    assert.equal(document.getElementById('save-dialog-path').value, 'C:\\Users\\Test\\Documents\\hawk-dropped.srm');
+    assert.equal(calls.some((call) => call.url === '/api/save-dropped'), false);
+
+    document.getElementById('save-dialog-path').value = 'C:/saves/hawk-chosen';
+    document.getElementById('save-dialog-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    assert.equal(document.getElementById('save-dialog').hidden, false, 'invalid destination keeps the dialog open');
+    assert.match(document.getElementById('save-dialog-error').textContent, /must be a \.srm file path/);
+
+    document.getElementById('save-dialog-cancel').click();
+    assert.equal(document.getElementById('save-dialog').hidden, true);
     await waitFor(
-      () => document.getElementById('file-meta').textContent.includes('C:/saves/hawk-dropped.srm'),
+      () => /Save cancelled\. The in-memory save has not been written to disk\./.test(document.getElementById('banner-text').textContent),
+      'save cancellation banner'
+    );
+    assert.equal(calls.some((call) => call.url === '/api/save-dropped'), false);
+
+    document.getElementById('save-btn').click();
+    await waitFor(() => document.getElementById('save-dialog').hidden === false, 'destination dialog to reopen');
+    document.getElementById('save-dialog-path').value = 'C:/saves/hawk-chosen.srm';
+    document.getElementById('save-dialog-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    await waitFor(
+      () => document.getElementById('file-meta').textContent.includes('C:/saves/hawk-chosen.srm'),
       'dropped save to complete'
     );
+    assert.equal(document.getElementById('save-dialog').hidden, true);
     const saveCall = calls.find((call) => call.url === '/api/save-dropped');
     assert.equal(saveCall.body.fileName, 'hawk-dropped.srm');
     assert.equal(saveCall.body.dataBase64, bytes.toString('base64'));
     assert.equal(saveCall.body.hash, openData.hash);
     assert.equal(saveCall.body.slotNumber, 1);
     assert.equal(saveCall.body.model.world.gold, 7777);
+    assert.equal(saveCall.body.destination, 'C:/saves/hawk-chosen.srm');
     const savedBanner = document.getElementById('banner-text').textContent;
-    assert.ok(savedBanner.includes('Saved slot 1 to C:/saves/hawk-dropped.srm. Backup: C:/saves/hawk-dropped.srm.bak'));
+    assert.ok(savedBanner.includes('Saved slot 1 to C:/saves/hawk-chosen.srm. Backup: C:/saves/hawk-chosen.srm.bak'));
     assert.equal(document.getElementById('reload-btn').disabled, false);
     assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
+    assert.equal(window.localStorage.getItem('rs1-save-editor-save-dir'), 'C:/saves/');
   } finally {
     globalThis.fetch = originalFetch;
+    cleanup();
+  }
+});
+
+test('reuses the last save destination folder in the next in-memory save prompt', async () => {
+  const { window, document, cleanup } = await mountApp();
+  try {
+    const makeFile = (name) => {
+      const bytes = readFileSync(HAWK_SRM);
+      return {
+        name,
+        async arrayBuffer() {
+          return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        }
+      };
+    };
+    const drop = (file) => {
+      const event = new window.Event('drop', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', {
+        value: { types: ['Files'], files: [file], dropEffect: '' }
+      });
+      window.dispatchEvent(event);
+    };
+    const editGoldAndOpenSaveDialog = async (gold) => {
+      document.querySelector('button.tab[data-tab="world"]').click();
+      await waitFor(() => document.querySelector('input[aria-label="Gold"]'), 'world gold field');
+      setInput(window, document.querySelector('input[aria-label="Gold"]'), gold);
+      document.getElementById('save-btn').click();
+      await waitFor(() => document.getElementById('save-dialog').hidden === false, 'destination dialog');
+    };
+
+    drop(makeFile('first.srm'));
+    await waitFor(() => document.getElementById('file-meta').textContent.includes('Unsaved first.srm'), 'first dropped save');
+    await editGoldAndOpenSaveDialog(1111);
+    assert.equal(document.getElementById('save-dialog-path').value, 'C:\\Users\\Test\\Documents\\first.srm');
+    document.getElementById('save-dialog-path').value = 'E:\\Saves\\RS1\\first.srm';
+    document.getElementById('save-dialog-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    await waitFor(
+      () => document.getElementById('file-meta').textContent.includes('E:\\Saves\\RS1\\first.srm'),
+      'first save to finish'
+    );
+    assert.equal(window.localStorage.getItem('rs1-save-editor-save-dir'), 'E:\\Saves\\RS1\\');
+
+    drop(makeFile('second.srm'));
+    await waitFor(() => document.getElementById('file-meta').textContent.includes('Unsaved second.srm'), 'second dropped save');
+    await editGoldAndOpenSaveDialog(2222);
+    assert.equal(document.getElementById('save-dialog-path').value, 'E:\\Saves\\RS1\\second.srm');
+    document.getElementById('save-dialog-cancel').click();
+    assert.equal(document.getElementById('save-dialog').hidden, true);
+  } finally {
     cleanup();
   }
 });

@@ -10,6 +10,7 @@ const TEMPLATE_OFFSET = 0x1C8;
 const TEMPLATE_BODY_SIZE = 0x44;
 const TEMPLATE_COUNT = 23;
 const THEME_STORAGE_KEY = 'rs1-save-editor-theme';
+const SAVE_DIR_STORAGE_KEY = 'rs1-save-editor-save-dir';
 
 const state = {
   config: null,
@@ -42,6 +43,7 @@ function cacheDom() {
   dom.bannerText = document.getElementById('banner-text');
   dom.bannerClose = document.getElementById('banner-close');
   dom.pathInput = document.getElementById('path-input');
+  dom.fileInput = document.getElementById('file-input');
   dom.browseBtn = document.getElementById('browse-btn');
   dom.openBtn = document.getElementById('open-btn');
   dom.reloadBtn = document.getElementById('reload-btn');
@@ -62,12 +64,18 @@ function cacheDom() {
   dom.revertBtn = document.getElementById('revert-btn');
   dom.saveBtn = document.getElementById('save-btn');
   dom.editorBody = document.getElementById('editor-body');
+  dom.saveDialog = document.getElementById('save-dialog');
+  dom.saveDialogForm = document.getElementById('save-dialog-form');
+  dom.saveDialogPath = document.getElementById('save-dialog-path');
+  dom.saveDialogError = document.getElementById('save-dialog-error');
+  dom.saveDialogCancel = document.getElementById('save-dialog-cancel');
 }
 
 function bindEvents() {
   dom.bannerClose.addEventListener('click', hideBanner);
   dom.openBtn.addEventListener('click', () => openPath(dom.pathInput.value));
   dom.browseBtn.addEventListener('click', pickNativeFile);
+  dom.fileInput.addEventListener('change', handleFileInputChange);
   dom.dropZone.addEventListener('click', pickNativeFile);
   dom.dropZone.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -97,6 +105,20 @@ function bindEvents() {
   dom.copyBtn.addEventListener('click', copySelectedSlot);
   dom.copySource.addEventListener('change', updateCopyControls);
   dom.copyTarget.addEventListener('change', updateCopyControls);
+  dom.saveDialogForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitDroppedDestinationDialog();
+  });
+  dom.saveDialogCancel.addEventListener('click', () => closeDroppedDestinationDialog(null));
+  dom.saveDialogPath.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeDroppedDestinationDialog(null);
+    }
+  });
+  dom.saveDialog.addEventListener('click', (event) => {
+    if (event.target === dom.saveDialog) closeDroppedDestinationDialog(null);
+  });
   window.addEventListener('beforeunload', (event) => {
     if (state.dirty) {
       event.preventDefault();
@@ -199,6 +221,32 @@ function toggleTheme() {
 
 function initTheme() {
   applyTheme(preferredTheme());
+}
+
+function readStoredSaveDir() {
+  try {
+    const value = window.localStorage.getItem(SAVE_DIR_STORAGE_KEY);
+    return typeof value === 'string' ? value.trim() : '';
+  } catch {
+    return '';
+  }
+}
+
+function folderFromSavePath(filePath) {
+  const cleaned = typeof filePath === 'string' ? filePath.trim() : '';
+  const slash = Math.max(cleaned.lastIndexOf('/'), cleaned.lastIndexOf('\\'));
+  if (slash < 0) return '';
+  return cleaned.slice(0, slash + 1);
+}
+
+function rememberSaveDir(destination) {
+  const dir = folderFromSavePath(destination);
+  if (!dir) return;
+  try {
+    window.localStorage.setItem(SAVE_DIR_STORAGE_KEY, dir);
+  } catch {
+    // Remembering the folder is a convenience; save still works when storage is unavailable.
+  }
 }
 
 function bytesToBase64(bytes) {
@@ -359,7 +407,7 @@ function updateCopyControls() {
   const targetValue = dom.copyTarget.value;
   dom.copyBtn.disabled = state.busy || !state.path || !activeSlots.length || !sourceValue || !targetValue || sourceValue === targetValue;
   if (state.imported) {
-    dom.copyNote.textContent = 'Save the dropped file to a path before copying slots.';
+    dom.copyNote.textContent = 'Save this in-memory file to a path before copying slots.';
   } else if (!state.path) {
     dom.copyNote.textContent = 'Open a save to copy slots.';
   } else if (!activeSlots.length) {
@@ -384,7 +432,7 @@ function setBusy(busy) {
 function updateFileMeta() {
   if (state.imported) {
     const hashText = state.hash ? `${state.hash.slice(0, 12)}...` : 'none';
-    dom.fileMeta.textContent = `Dropped ${state.importedName} (not yet saved) | ${state.size} bytes (0x${state.size.toString(16).toUpperCase()}) | sha256 ${hashText}`;
+    dom.fileMeta.textContent = `Unsaved ${state.importedName} (in memory; not yet saved) | ${state.size} bytes (0x${state.size.toString(16).toUpperCase()}) | sha256 ${hashText}`;
     return;
   }
   if (!state.path) {
@@ -578,24 +626,63 @@ async function openPath(inputPath, options = {}) {
   }
 }
 
-async function pickNativeFile() {
+function pickNativeFile() {
   if (state.busy || !state.config) return;
-  if (state.dirty && !window.confirm('Discard unsaved changes and open another file?')) {
+  dom.fileInput.value = '';
+  dom.fileInput.click();
+}
+
+function handleFileInputChange() {
+  const files = dom.fileInput.files ? Array.from(dom.fileInput.files) : [];
+  dom.fileInput.value = '';
+  if (!files.length) return;
+  loadDroppedFile(files[0]);
+}
+
+let saveDialogResolve = null;
+
+function suggestDroppedDestination(fileName) {
+  const configuredDir = state.config && typeof state.config.defaultSaveDir === 'string'
+    ? state.config.defaultSaveDir.trim()
+    : '';
+  const dir = readStoredSaveDir() || configuredDir;
+  if (!dir) return fileName;
+  const separator = dir.includes('\\') ? '\\' : '/';
+  return `${dir.replace(/[\\/]+$/, '')}${separator}${fileName}`;
+}
+
+function requestDroppedDestination(fileName) {
+  return new Promise((resolve) => {
+    saveDialogResolve = resolve;
+    dom.saveDialogError.hidden = true;
+    dom.saveDialogError.textContent = '';
+    dom.saveDialogPath.value = suggestDroppedDestination(fileName);
+    dom.saveDialog.hidden = false;
+    dom.saveDialogPath.focus();
+    if (typeof dom.saveDialogPath.select === 'function') dom.saveDialogPath.select();
+  });
+}
+
+function closeDroppedDestinationDialog(destination) {
+  if (!saveDialogResolve) return;
+  const resolve = saveDialogResolve;
+  saveDialogResolve = null;
+  dom.saveDialog.hidden = true;
+  resolve(destination);
+}
+
+function submitDroppedDestinationDialog() {
+  const destination = dom.saveDialogPath.value.trim();
+  let error = '';
+  if (!destination) error = 'Enter a destination path ending in .srm.';
+  else if (!destination.toLowerCase().endsWith('.srm')) error = 'The destination must be a .srm file path.';
+  if (error) {
+    dom.saveDialogError.textContent = error;
+    dom.saveDialogError.hidden = false;
+    dom.saveDialogPath.focus();
     return;
   }
-  setBusy(true);
-  try {
-    const selection = await postJson('/api/pick-file', {});
-    if (selection.cancelled || !selection.path) {
-      showBanner('File picker cancelled.', 'info', 2500);
-      return;
-    }
-    await loadPath(selection.path);
-  } catch (error) {
-    showBanner(error.message, 'error');
-  } finally {
-    setBusy(false);
-  }
+  closeDroppedDestinationDialog(destination);
 }
 
 async function loadDroppedFile(file) {
@@ -616,8 +703,8 @@ async function loadDroppedFile(file) {
     applyOpened(data, { importedBytesBase64: dataBase64 });
     const activeCount = data.slots.filter((slot) => slot.active).length;
     showBanner(
-      `Loaded dropped file ${data.fileName} (${activeCount} active slot${activeCount === 1 ? '' : 's'}). ` +
-      'Save changes will ask where to write the .srm file.',
+      `Loaded ${data.fileName} into memory (${activeCount} active slot${activeCount === 1 ? '' : 's'}). ` +
+      'Save changes will ask for a destination path.',
       'success',
       6500
     );
@@ -691,6 +778,14 @@ async function saveChanges() {
     magicMember: state.selectedMagicMember,
     editingTemplate: state.editingTemplate
   };
+  let destination = null;
+  if (state.imported) {
+    destination = await requestDroppedDestination(state.importedName);
+    if (!destination) {
+      showBanner('Save cancelled. The in-memory save has not been written to disk.', 'info', 5000);
+      return;
+    }
+  }
   setBusy(true);
   try {
     let result;
@@ -700,12 +795,10 @@ async function saveChanges() {
         dataBase64: state.importedBytesBase64,
         hash: state.hash,
         slotNumber: slot.index,
-        model: slot.model
+        model: slot.model,
+        destination
       });
-      if (result.cancelled) {
-        showBanner('Save cancelled. The dropped save has not been written to disk.', 'info', 5000);
-        return;
-      }
+      rememberSaveDir(result.path || destination);
     } else {
       result = await postJson('/api/save', {
         path: state.path,
@@ -733,7 +826,7 @@ async function saveChanges() {
 async function copySelectedSlot() {
   if (state.busy) return;
   if (state.imported) {
-    showBanner('Save the dropped file to a path before copying slots.', 'error');
+    showBanner('Save this in-memory file to a path before copying slots.', 'error');
     return;
   }
   if (!state.path) {
