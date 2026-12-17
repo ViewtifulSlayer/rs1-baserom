@@ -4448,6 +4448,26 @@ first failure with the step name and exit code. It needs Node, the npm devDepend
 (`happy-dom`, `esbuild`, `postject`), the local `.srm` fixtures, and the .NET 10 SDK on
 Windows.
 
+**Cutting a release.** Releases are tag-driven; only the user pushes tags. Start from a
+clean `main` pushed to `origin` with `npm run pre-release` passing. Set `"version"` in
+`package.json` to the release version, commit and push it, then tag that commit and push
+the tag:
+
+```bash
+cd projects/current/rs1-baserom
+git tag -a v1.0.0 -m "RS1 Save Editor 1.0.0"
+git push origin v1.0.0
+```
+
+The tag push starts `.github/workflows/release.yml` on `windows-latest`; watch it in the
+repository's Actions tab. When it succeeds, the GitHub Release `RS1 Save Editor <tag>`
+holds `Rs1SaveEditor-<version>-win-x64.exe`, `rs1-save-editor-<version>-win-x64.exe`, and
+`SHA256SUMS.txt`. To release without pushing a local tag, run the `release` workflow
+manually from the Actions tab with the `tag` input set to `vX.Y.Z` (blank uses
+`v<package.json version>`); `gh release create --target` creates the tag on the dispatched
+commit if it does not exist. Re-running the workflow, or dispatching again for the same
+tag, updates the existing release and replaces its assets.
+
 **Verification.** `npm run test:save-editor` runs 50 tests covering byte-for-byte round
 trips of all active `.srm` fixture slots, field/checksum validation, the 23 saved template
 bodies (parse, encode, validation, raw-view annotations, editable Template Roster cards,
