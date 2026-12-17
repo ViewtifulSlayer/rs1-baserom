@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Rs1SaveEditor.Core/Rs1SaveEditor.Core.csproj" />
+    <Project Path="src/Rs1SaveEditor.WinForms/Rs1SaveEditor.WinForms.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Rs1SaveEditor.Core.Tests/Rs1SaveEditor.Core.Tests.csproj" />
+  </Folder>
+</Solution>

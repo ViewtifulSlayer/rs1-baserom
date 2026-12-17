@@ -11,6 +11,9 @@ rebuilt/
 build/
 artifacts/
 index.local.json
+bin/
+obj/
+*.csproj.user
 
 # Local overrides
 .env

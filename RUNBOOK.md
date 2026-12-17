@@ -4840,6 +4840,55 @@ in every active slot's JSON `labels` object. Tests cover the table, ROM-derived 
 config serving, CLI output/patch validation, the Raw Bytes annotation, and UI
 selection/raw-input/revert behavior.
 
+### 5.30 Native WinForms save editor (.NET 10)
+
+`tools/save-editor-winforms/` is a native Windows Forms port of the save editor on .NET 10
+(`net10.0-windows`). It coexists with the Node web editor: the first slice ports the save
+model and file mechanics into a UI-agnostic Core library and wraps them in a minimal
+open/edit/save shell. The Node editor in `tools/save-editor/` remains the source of the
+full feature set.
+
+| Path | Role |
+|---|---|
+| `Rs1SaveEditor.slnx` | Solution containing Core, WinForms, and Core.Tests |
+| `src/Rs1SaveEditor.Core/SaveLayout.cs` | Packed layout constants: 3 x `0xA00` slots, `CD CD` marker at `+0x9FE`, 16-bit checksum at `+0x9FC`, 6 `0x4C` party records, 23 `0x44` template bodies, 62 inventory slots, global block offsets |
+| `src/Rs1SaveEditor.Core/SaveModels.cs` | POCO save model matching `save-format.mjs`: `ParsedSaveFile`, `SaveSlot`, `SlotModel`, party/template member bodies, weapons, magic columns, inventory, vehicles, world data |
+| `src/Rs1SaveEditor.Core/SaveFormat.cs` | Pure parser/encoder: `ChecksumSlot`, `SlotMarkerOk`, `ChecksumInfo`, `ParseSlotModel`, `ParseSlot`, `ParseSaveFile`, `ValidateModel`, `EncodeSlot`, `ReplaceSlot`; preserves unmodelled bytes and recalculates the destination checksum |
+| `src/Rs1SaveEditor.Core/SaveFileService.cs` | `.srm` path validation, SHA-256 stale-file check, `.bak`/`.bak.N` backups, atomic temp-file replace, open and slot-save results |
+| `src/Rs1SaveEditor.Core/SaveEditorSession.cs` | UI-agnostic session state: open, first active slot default, slot selection, JSON-baseline dirty tracking, revert, reload, save |
+| `src/Rs1SaveEditor.Core/SaveErrors.cs` | `SaveEditorException` and error codes (`Validation`, `NotFound`, `Conflict`, `IoError`, `InvalidOperation`) |
+| `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Minimal native shell |
+| `tests/Rs1SaveEditor.Core.Tests/` | xUnit tests for format, file service, and session behavior |
+
+**Shell scope.** The form opens a `.srm` through the native Open dialog or by dropping one
+onto the window, lists the three save slots with active/empty state, stored checksum,
+gold, and party count, and marks the selected slot. It shows the file path, size,
+SHA-256, status, and unsaved indicator. The editable fields are World basics (gold,
+jewels, active party members `0-6`, and the hex field-map word `0x0500-0x08FF`) and six
+party rows (character ID `0-59`, HP, max HP, WP, max WP). **Reload**, **Revert**, and
+**Save changes** operate on the selected slot; unsaved changes are confirmed before
+opening another file, selecting another slot, reloading, dropping a file, or closing.
+Saving verifies the opened file hash (a stale file shows a conflict message and keeps
+the edits for Reload), writes a `.bak`/`.bak.N` backup, replaces the slot atomically,
+and reports the recalculated checksum. Core already parses, validates, and re-encodes
+the full model (party, templates, inventory, world) so unexposed fields survive a save.
+
+**Not yet ported.** Magic editing, inventory, Template Roster, Raw Bytes, save-screen area
+label display/selector, map/location unlock bits, item pickers, CLI commands, and theme
+selection remain web-editor features. The WinForms shell uses native system styling.
+
+**Build and verification.** Requires the .NET 10 SDK on Windows. `npm run
+save-editor:winforms:test` runs the Core/session suite (16 tests). `npm run
+save-editor:winforms:publish` publishes a self-contained single-file `win-x64` Release
+build with `IncludeNativeLibrariesForSelfExtract`, single-file compression, and no PDB to
+`build/winforms/Rs1SaveEditor.exe` (about 50 MB, unsigned). `.gitignore` covers `bin/`,
+`obj/`, and `*.csproj.user`; the `build/` output stays ignored. The 16 Core/session tests
+pass, the existing Node suite remains at 50/50, and the published exe was launched and
+closed cleanly with window title `RS1 Save Editor`. A temporary UI Automation harness
+loaded a save and exercised the form's edit/revert/save handlers against a temp copy;
+native file-dialog clicks were not automated. RUNBOOK 5.25 remains the reference for the
+web editor, and release automation for any portable exe stays deferred.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition
@@ -5185,6 +5234,8 @@ Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, 
 | `ghidra:transfer` | No | `db-<target>/code/index.json` |
 | `save-editor` (`tools/save-editor/server.mjs`) | No | Browser UI; writes one `.srm` slot in place with `.bak` backup |
 | `save-editor:cli inspect` / `patch` / `copy` (`tools/save-editor/cli.mjs`) | No | Summary/JSON; `patch`/`copy` write one `.srm` slot in place with `.bak` backup |
+| `save-editor:winforms:test` (`dotnet test`) | No | Nothing (builds and runs the Core/session tests) |
+| `save-editor:winforms:publish` (`dotnet publish`) | No | `build/winforms/Rs1SaveEditor.exe` (self-contained single-file win-x64) |
 
 ## Appendix B: character ID summary
 
