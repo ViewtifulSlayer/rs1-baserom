@@ -4861,18 +4861,23 @@ Node editor in `tools/save-editor/` remains the source of the full feature set.
 | `src/Rs1SaveEditor.Core/SaveErrors.cs` | `SaveEditorException` and error codes (`Validation`, `NotFound`, `Conflict`, `IoError`, `InvalidOperation`) |
 | `src/Rs1SaveEditor.Core/SaveCatalog.cs` | Embedded-catalog lookups: 60 character-table names/roles, 256 item labels/entries with categories and lowercased ID/EN/JP search text, 10 magic elements paired into five columns, 80 verified spell names, kana/kanji name decoding, and raw metadata (seven verified field-map words, 16 region-unlock bits, vehicle names, 16 region-unlock bits with preset values, ten area-condition bytes with 80 named/broken/empty bit flags, preset values, and warning helpers, vehicle names, 72-entry JP/EN area-name table with summary/option/status formatting, and raw item/map/region/area text formatting). Core embeds `db-jp/item-technique-names.json`, `db-common/characters/seed.json`, `db-jp/charset/rs1-kana-kanji.json`, and `tools/save-editor/area-names.csv` as manifest resources. |
 | `src/Rs1SaveEditor.Core/SaveRawInspector.cs` | Pure read-only Raw Bytes annotation builder: ordered slot offsets, lengths, labels, and details for party records, all 23 template bodies, template padding, world/vehicle/inventory/area fields, checksum, and slot marker, matching the Node editor's `buildRawAnnotations` |
-| `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Themed native shell with World, Party, Magic, Inventory, Template Roster, and Raw Bytes tabs and the toolbar Dark/Light mode toggle |
-| `src/Rs1SaveEditor.WinForms/MagicColumnsEditor.cs` | Shared five-column magic/spell editor control (active element, current, max, mask, relabeling verified spell checkboxes, All/None) used by both the Magic tab and the Template Roster editor |
+| `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Themed native shell with a left rail (Save file card, stacked save slots, World/Party/Magic/Inventory/Template Roster/Raw Bytes section navigation), a scrollable card workspace, and the toolbar Dark/Light mode toggle |
+| `src/Rs1SaveEditor.WinForms/MagicColumnsEditor.cs` | Shared five-column magic/spell editor control (active element, current, max, mask, relabeling verified spell checkboxes, All/None) used by both the Magic section and the Template Roster editor |
 | `src/Rs1SaveEditor.WinForms/ItemPickerControl.cs` | Reusable searchable item picker: ID/EN/JP search box, category filter, match count, and a pinned `(current)` entry when the selected item is outside the filtered result |
 | `src/Rs1SaveEditor.WinForms/EditorTheme.cs` | Light/dark palettes, persisted preference (`%LOCALAPPDATA%\Rs1SaveEditor	heme.txt`), recursive control theming, and the DWM dark title-bar attribute |
-| `src/Rs1SaveEditor.WinForms/ThemedControls.cs` | Owner-drawn dark-mode tab control, group box, combo box, and Template Roster list, including filling the last list column to avoid a white header gap |
+| `src/Rs1SaveEditor.WinForms/ThemedControls.cs` | Owner-drawn dark-mode group box, combo box, Template Roster list, and section-page panel; the group box positions its single card child below the caption and fills the last list column to avoid a white header gap |
 | `tests/Rs1SaveEditor.Core.Tests/` | xUnit tests for format, file service, session behavior, and catalog lookups |
 
 **Shell scope.** The form opens a `.srm` through the native Open dialog or by dropping one
-onto the window, lists the three save slots with active/empty state, stored checksum,
-gold, party count, and the decoded save-screen area label, and marks the selected slot.
-It shows the file path, size,
-SHA-256, status, and unsaved indicator. The editor has six tabs:
+onto the window. A left rail holds the SAVE FILE card (ellipsized path, size, short
+SHA-256, and drop/save hint), three stacked SAVE SLOTS buttons with active/empty state,
+stored checksum, gold, party count, and a short `Label 0xID <English name>` area label,
+and the SECTIONS navigation (World, Party, Magic, Inventory, Template Roster, Raw Bytes).
+The selected slot and section are bold and marked with `> `. The workspace to the right
+shows the selected section, or the no-file/inactive-slot message. The bottom status area
+keeps the full decoded save-screen label, file size, SHA-256, unsaved indicator, and
+message line. The 264px rail plus fixed-width item pickers and field tables set the
+minimum window size to 1140x700; the default size is 1180x840. The editor has six sections:
 
 - **World** - gold, jewels, active party members `0-6`, the hex field-map word
   `0x0500-0x08FF`, and the **Save-screen area label (display only)** field. The label id
@@ -4884,32 +4889,41 @@ SHA-256, status, and unsaved indicator. The editor has six tabs:
   card label on save, reload, revert, open, or slot switch; it does not alter the
   field-map word, coordinates, or party location. Slot cards show
   `Save-screen label: <English / Japanese> (0xID)` (or the blank/non-area fallback), and
-  the bottom summary line includes the selected slot's label. Below it, **Unlocked world
-  maps (slot+0x89D, $7E:109D-$109E)** provides a raw word `0-65535`, **Safe maps**
-  (`0xFB1F`), **All maps** (`0xFF1F`) and **None** presets, 16 named checkboxes
-  (`0x0001`..`0x8000`, including the Ligau alias bits 5-7 and fake Ligau bit 10), a live
-  `Unlocked: ...` summary, and a hint explaining the aliases and fake bit.
-  **Location / area unlock bits (slot+0x89F..0x8A8, $7E:109F-$10A8)** provides **Safe
-  areas** (`FF 37 EF 7F 1F FF 1F 1F 6F F0`), **All areas** (`FF` x 10), and **None**
-  presets plus ten per-byte cards (`0x109F (slot+0x089F) - Frontier Locations` through
-  `0x10A8 (slot+0x08A8) - Ligau Isle Locations`), each with the country-id pair note, a
-  raw byte `0-255`, and eight named checkboxes with mask, broken/empty labels, and
+  the bottom summary line includes the selected slot's label. The row's primary label is
+  **Save-screen area label**, with the display-only/offset explanation kept as secondary
+  captions. Below it, **Unlocked world maps** (caption `slot+0x89D | $7E:109D-$109E`)
+  provides a raw word `0-65535`, **Safe maps** (`0xFB1F`), **All maps** (`0xFF1F`) and
+  **None** presets, 16 named checkboxes (`0x0001`..`0x8000`, including the Ligau alias
+  bits 5-7 and fake Ligau bit 10), a live `Unlocked: ...` summary, and a hint explaining
+  the aliases and fake bit. **Location / area unlock bits** (caption `slot+0x89F..0x8A8 |
+  $7E:109F-$10A8`) starts collapsed behind a **Show**/**Hide** toggle whose header shows
+  the live broken-bit count (`No broken bits enabled` or `N broken bits enabled`). Its
+  body provides **Safe areas** (`FF 37 EF 7F 1F FF 1F 1F 6F F0`), **All areas** (`FF` x
+  10), and **None** presets plus ten per-byte cards titled by area name (caption `0x109F |
+  slot+0x089F | country ids 4/5 | low nibble = odd id, high nibble = even id`), each with
+  a raw byte `0-255` and eight named checkboxes with mask, broken/empty labels, and
   color cues. The raw byte and checkboxes stay synchronized, edits mark the slot dirty
-  and survive tab/member/template switches, and the three broken bits (Doradol at
+  and survive section/member/template switches, and the three broken bits (Doradol at
   `0x10A0` bit `0x40`, Iron Rock at `0x10A6` bit `0x20`, Kant Isle at `0x10A7` bit
   `0x10`) show their specific warning text whenever enabled; the safe preset leaves
   those and the unused/empty bits clear.
-- **Party** - a member selector for the six records, then the full party member editor:
-  character ID `0-59` with the character-table name/role, eight name code bytes with a
-  decoded JP preview, HP/max HP/WP/max WP, all eight stats (Strength, Vitality, Dexterity,
-  Agility, Intelligence, Willpower, Compassion, Charisma), seven armor item/auxiliary
-  pairs, eight weapon ID/uses pairs, and the advanced packed fields (sex/hand byte, status
-  word, reserved word, state gate word, armor lead byte). Armor and weapon items use
-  the searchable item picker described below.
-- **Magic** - a member selector and five column groups (Fire/Water, Earth/Wind,
-  Light/Dark, Evil/Spirit, Sorcery/Mirage). Each column has an active-element selector,
-  current `0-127`, max `0-255`, raw mask `0-255`, and eight spell checkboxes in the
-  verified bit order, plus **All** and **None** buttons. Changing the active element
+- **Party** - a member selector for the six records, then the full party member editor
+  grouped into tightly stacked cards: Character identity (record `+0x08`), Name codes
+  (record `+0x00..+0x07`), Vitals, Stats, Armor, Weapons, and **Additional packed fields**
+  (collapsed behind a **Show**/**Hide** toggle). Offsets and record ranges live in muted
+  secondary captions under each card title. The cards expose character ID `0-59` with the
+  character-table name/role, eight name code bytes with a decoded JP preview, HP/max
+  HP/WP/max WP, all eight stats (Strength, Vitality, Dexterity, Agility, Intelligence,
+  Willpower, Compassion, Charisma), seven armor item/auxiliary pairs, eight weapon ID/uses
+  pairs, and the advanced packed fields (sex/hand byte, status word, reserved word, state
+  gate word, armor lead byte). Armor and weapon items use the searchable item picker
+  described below.
+- **Magic** - a member selector and five vertically stacked column cards, titled
+  `Column 1 - Fire / Water` through `Column 5 - Sorcery / Mirage` with the byte offsets as
+  a secondary caption (for example `record +0x1C current, +0x21 max, +0x26 mask`). Each
+  column has an active-element selector, current `0-127`, max `0-255`, raw mask `0-255`
+  (label+input pairs wrap atomically), and eight spell checkboxes in the verified bit
+  order, plus **All** and **None** buttons. Changing the active element
   keeps the mask byte and relabels the checkboxes for the paired element; editing the
   mask or checkboxes keeps the numeric field and check states in sync.
 - **Inventory** - 62 two-byte slots at slot+`0x81D..0x898`, each row showing the slot
@@ -4922,16 +4936,20 @@ SHA-256, status, and unsaved indicator. The editor has six tabs:
   editor below, which patches the character ID `0-59` (with name/role info), sex/hand
   byte, status word, reserved word, state gate word, armor lead byte, HP/max HP/WP/max
   WP, all eight stats, five magic columns using the shared `MagicColumnsEditor` (same
-  verified spell checkboxes and All/None as the Magic tab), seven armor item/auxiliary
+  verified spell checkboxes and All/None as the Magic section), seven armor item/auxiliary
   pairs, and eight weapon ID/uses pairs. Template bodies store no name bytes; names are
-  rebuilt from the 60-slot character table for the character ID. Edits update the
+  rebuilt from the 60-slot character table for the character ID. The editor card header
+  shows `Template N - Name`, with its body range in a secondary caption (`body at
+  slot+0x01C8..0x020B | 0x44 bytes | names are rebuilt from the character table`), and its
+  sub-cards use the same short title plus offset-caption pattern as the Party section.
+  Edits update the
   selected roster row, character info, and labels live and mark the slot dirty.
   The **Copy template body to a party member** block selects a source template and
   target party member and copies the modeled `0x44`-byte body (character ID, sex/hand,
   status words, HP/WP, stats, magic columns, armor, weapons) into the chosen party
   record without aliasing the source arrays. The target's 8-byte name codes, formation
   cell, and the active member count are kept; the source template and other party
-  members are unchanged. The target becomes the selected Party tab member, the copy
+  members are unchanged. The target becomes the selected Party section member, the copy
   target selector follows the selected party member, and the copy source selector resets
   to the selected roster template after a copy, matching the Node editor. Copying is an
   unsaved edit; Revert restores the previous record.
@@ -4942,7 +4960,7 @@ SHA-256, status, and unsaved indicator. The editor has six tabs:
   bodies, template padding, formation, gold/jewels, current field-map word, coordinates,
   vehicle records, inventory groups, region/area bits, flags, save-screen area label id,
   checksum, and slot marker. Annotations chunk into rows of at most 16 bytes with
-  `(continued)` labels; the tab has no editable controls. The grid shows the slot bytes
+  `(continued)` labels; the section has no editable controls. The grid shows the slot bytes
   as last loaded or saved; unsaved edits show a dirty notice and do not change the grid
   until Save writes them (Save, Reload, Revert, opening, and slot switches refresh the
   snapshot).
@@ -4952,14 +4970,15 @@ window between light and dark palettes without changing the save model, selected
 or dirty state. The choice is persisted immediately to
 `%LOCALAPPDATA%\Rs1SaveEditor	heme.txt` and restored on the next launch; without a
 stored preference the editor follows the Windows color mode, and invalid or unreadable
-preference files fall back the same way. Themed surfaces include the toolbar, file
-panel, slot cards, tab strip and pages, group boxes, labels, warnings, dirty note,
-buttons, text/numeric inputs, owner-drawn combo boxes, the Template Roster list
+preference files fall back the same way. Themed surfaces include the toolbar, rail file
+card, slot and section buttons, section pages, card group boxes (including fold toggles
+and secondary captions), labels, warnings, dirty note, buttons, text/numeric inputs,
+owner-drawn combo boxes, the Template Roster list
 (owner-drawn headers/rows in dark, with the last column widened to fill the header),
 and the Raw Bytes grid; the DWM dark title-bar attribute is applied when supported.
 
-**Searchable item pickers.** Every item field (seven armor and eight weapon pickers on
-the Party tab, all 62 inventory slots, and seven armor and eight weapon pickers in the
+**Searchable item pickers.** Every item field (seven armor and eight weapon pickers in
+the Party section, all 62 inventory slots, and seven armor and eight weapon pickers in the
 Template Roster editor) uses the same picker as the Node editor: a
 search box matching item ID, English name, and Japanese name (case-insensitive,
 whitespace-separated tokens), a category filter with the Node catalog's seven ranges
@@ -4978,7 +4997,7 @@ dropping a file, or closing. Saving verifies the opened file hash (a stale file 
 conflict message and keeps the edits for Reload), writes a `.bak`/`.bak.N` backup,
 replaces the slot atomically, and reports the recalculated checksum. Switching the
 Party or Magic member selector or the Template Roster selection preserves edits in the
-model, and switching tabs, members, or templates refreshes from the same model without
+model, and switching sections, members, or templates refreshes from the same model without
 losing unsaved changes; opening another file or selecting another slot also resets the
 Template Roster selection to template 1 and the copy selectors to member/template 1.
 The World area-label selector, raw id field, status line, region word/checkboxes, and
@@ -5001,7 +5020,7 @@ the published exe was launched and closed cleanly with window title `RS1 Save Ed
 (exit 0). Temporary in-process harnesses used the real form controls to verify the
 Template Roster and copy action (23 roster rows, every editor field, shared magic
 control, pickers, copy body/name/formation/count, save reparse, reopen reset; 408
-checks), slot-switch selector/filter resets (17 checks), the Raw Bytes tab (1,984
+checks), slot-switch selector/filter resets (17 checks), the Raw Bytes section (1,984
 checks: every grid row's offset, length, hex, and annotation matched the Node annotation
 model across the full 0xA00 slot, read-only controls, fixture party/template/global
 values, dirty-notice snapshot behavior, Save refresh/backup, and slot switch), and the
@@ -5020,9 +5039,13 @@ toolbar toggle labels/accessibility; `theme.txt` persistence, fresh-launch reloa
 case/whitespace normalization, and invalid-preference system fallback; dirty state and
 gold retention across toggles; DWM title-bar handle safety; and dark ListView
 last-column fill; 12 on-screen captures across all six tabs in both themes confirmed
-the rendered layout); the harnesses were removed. Native file-dialog clicks were not
-automated. RUNBOOK 5.25 remains the reference for the web editor, and release
-automation for any portable exe stays deferred.
+the rendered layout), and the left-rail layout refactor (153 checks: rail file card,
+slot/section buttons and selection markers, section switching, fold toggles and live
+broken-bit summary, slot switching, theme surfaces, and horizontal-fit at 1180x840 and
+the 1140x700 minimum, plus on-screen captures of World collapsed/expanded, Party, Magic,
+Template Roster, and Raw Bytes in light and dark themes); the harnesses were removed.
+Native file-dialog clicks were not automated. RUNBOOK 5.25 remains the reference for the
+web editor, and release automation for any portable exe stays deferred.
 
 ## 6. Tier 2: Bugfix
 

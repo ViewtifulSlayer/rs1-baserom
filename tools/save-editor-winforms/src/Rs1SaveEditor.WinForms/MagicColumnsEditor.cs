@@ -86,37 +86,40 @@ public sealed class MagicColumnsEditor : FlowLayoutPanel
     private GroupBox BuildColumn(int column)
     {
         var pair = SaveCatalog.MagicPairForColumn(column);
+        var rowOffset = _offsetBase + column;
         var group = new ThemedGroupBox
         {
-            Text = $"Column {column + 1} ({_offsetName} +0x{_offsetBase + column:X2}) - {pair.FirstElement} / {pair.SecondElement}",
+            Text = $"Column {column + 1} - {pair.FirstElement} / {pair.SecondElement}",
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Padding = new Padding(10),
-            Margin = new Padding(0, 0, 0, 8)
+            Padding = new Padding(8, 6, 8, 7),
+            Margin = new Padding(0, 0, 0, 6)
         };
         var layout = new TableLayoutPanel
         {
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 4,
             Margin = new Padding(0)
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        layout.Controls.Add(new Label
+        {
+            Text = $"{_offsetName} +0x{rowOffset:X2} current, +0x{rowOffset + SaveLayout.MagicColumnStride:X2} max, +0x{rowOffset + SaveLayout.MagicColumnStride * 2:X2} mask",
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(4, 0, 4, 4)
+        }, 0, 0);
 
         var fieldsRow = new FlowLayoutPanel
         {
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             WrapContents = true,
+            MaximumSize = new Size(540, 0),
             Margin = new Padding(0, 0, 0, 4)
         };
-        fieldsRow.Controls.Add(new Label
-        {
-            Text = "Active element",
-            AutoSize = true,
-            Margin = new Padding(4, 6, 4, 3)
-        });
         var elementCombo = new ThemedComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
@@ -128,7 +131,7 @@ public sealed class MagicColumnsEditor : FlowLayoutPanel
         elementCombo.Items.Add(pair.SecondElement);
         elementCombo.SelectedIndexChanged += (_, _) => OnElementChanged(column);
         _elements[column] = elementCombo;
-        fieldsRow.Controls.Add(elementCombo);
+        fieldsRow.Controls.Add(CreateFieldGroup("Active element", elementCombo));
 
         WireField(fieldsRow, "Current (0-127)", _current[column], AccessibleNameFor(column, "current level"));
         WireField(fieldsRow, "Max (0-255)", _max[column], AccessibleNameFor(column, "max level"));
@@ -178,6 +181,7 @@ public sealed class MagicColumnsEditor : FlowLayoutPanel
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             WrapContents = true,
+            MaximumSize = new Size(540, 0),
             Margin = new Padding(0),
             Padding = new Padding(2)
         };
@@ -196,9 +200,9 @@ public sealed class MagicColumnsEditor : FlowLayoutPanel
         }
         _spellChecks[column] = checks;
 
-        layout.Controls.Add(fieldsRow, 0, 0);
-        layout.Controls.Add(spellHeader, 0, 1);
-        layout.Controls.Add(spellPanel, 0, 2);
+        layout.Controls.Add(fieldsRow, 0, 1);
+        layout.Controls.Add(spellHeader, 0, 2);
+        layout.Controls.Add(spellPanel, 0, 3);
         group.Controls.Add(layout);
         return group;
     }
@@ -208,18 +212,32 @@ public sealed class MagicColumnsEditor : FlowLayoutPanel
         return $"{_accessiblePrefix}Column {column + 1} {suffix}";
     }
 
-    private static void WireField(FlowLayoutPanel container, string labelText, NumericUpDown input, string accessibleName)
+    private static FlowLayoutPanel CreateFieldGroup(string labelText, Control input)
     {
-        container.Controls.Add(new Label
+        var group = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+        group.Controls.Add(new Label
         {
             Text = labelText,
             AutoSize = true,
             Margin = new Padding(4, 6, 4, 3)
         });
+        group.Controls.Add(input);
+        return group;
+    }
+
+    private static void WireField(FlowLayoutPanel container, string labelText, NumericUpDown input, string accessibleName)
+    {
         input.Width = 90;
         input.AccessibleName = accessibleName;
         input.Margin = new Padding(4, 3, 12, 3);
-        container.Controls.Add(input);
+        container.Controls.Add(CreateFieldGroup(labelText, input));
     }
 
     private static NumericUpDown[] CreateInputs(decimal minimum, decimal maximum)

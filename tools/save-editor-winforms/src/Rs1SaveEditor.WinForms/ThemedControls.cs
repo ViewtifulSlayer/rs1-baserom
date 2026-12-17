@@ -23,6 +23,32 @@ internal sealed class ThemedGroupBox : GroupBox
         Invalidate();
     }
 
+    protected override void OnLayout(LayoutEventArgs levent)
+    {
+        base.OnLayout(levent);
+        if (Controls.Count != 1 || Controls[0].Dock != DockStyle.None)
+        {
+            return;
+        }
+        var location = DisplayRectangle.Location;
+        if (Controls[0].Location != location)
+        {
+            Controls[0].Location = location;
+        }
+    }
+
+    public override Size GetPreferredSize(Size proposedSize)
+    {
+        var preferred = base.GetPreferredSize(proposedSize);
+        if (Controls.Count == 1 && Controls[0].Dock == DockStyle.None)
+        {
+            var child = Controls[0];
+            preferred.Width = Math.Max(preferred.Width, child.Width + Padding.Horizontal + 4);
+            preferred.Height = Math.Max(preferred.Height, child.Height + Font.Height + Padding.Vertical + 8);
+        }
+        return preferred;
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         if (!_palette.IsDark)

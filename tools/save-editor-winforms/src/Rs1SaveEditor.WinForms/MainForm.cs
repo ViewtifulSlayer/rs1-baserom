@@ -17,10 +17,15 @@ public sealed class MainForm : Form
     private readonly ThemeSettings _themeSettings;
     private readonly Label _pathLabel = new();
     private readonly Label _metaLabel = new();
+    private readonly Label _fileHintLabel = new();
+    private readonly TableLayoutPanel _railFileCard = new();
+    private readonly FlowLayoutPanel _railPanel = new();
+    private readonly Panel _workspaceHost = new();
     private readonly Button[] _slotButtons = new Button[SaveLayout.SlotCount];
+    private readonly Button[] _sectionButtons = new Button[6];
+    private readonly string[] _sectionTitles = { "World", "Party", "Magic", "Inventory", "Template Roster", "Raw Bytes" };
     private readonly Label _noFileLabel = new();
     private readonly Label _inactiveLabel = new();
-    private readonly ThemedTabControl _tabs = new();
     private readonly ThemedTabPage _worldTab = new("World");
     private readonly ThemedTabPage _partyTab = new("Party");
     private readonly ThemedTabPage _magicTab = new("Magic");
@@ -45,6 +50,10 @@ public sealed class MainForm : Form
     private readonly NumericUpDown[] _areaConditionInputs = CreateInputs(SaveLayout.AreaConditionCount, 0, byte.MaxValue);
     private readonly CheckBox[][] _areaConditionChecks = new CheckBox[SaveLayout.AreaConditionCount][];
     private readonly Label[] _areaConditionWarnings = new Label[SaveLayout.AreaConditionCount];
+    private readonly Button _areaFoldToggle = new();
+    private readonly FlowLayoutPanel _areaConditionsBody = new();
+    private readonly Label _areaSafeSummary = new();
+    private readonly Label _areaWarningSummary = new();
 
     private readonly ComboBox _partyMemberSelector = MakeMemberSelector();
     private readonly Label _partyActiveNote = new();
@@ -66,6 +75,8 @@ public sealed class MainForm : Form
     private readonly NumericUpDown _partyReservedWord = MakeNumeric(0, ushort.MaxValue);
     private readonly NumericUpDown _partyStateGate = MakeNumeric(0, ushort.MaxValue);
     private readonly NumericUpDown _partyArmorLead = MakeNumeric(0, byte.MaxValue);
+    private readonly Button _partyAdvancedToggle = new();
+    private readonly FlowLayoutPanel _partyAdvancedBody = new();
 
     private readonly ComboBox _magicMemberSelector = MakeMemberSelector();
     private readonly MagicColumnsEditor _magicColumns = new();
@@ -79,6 +90,7 @@ public sealed class MainForm : Form
     private readonly Button _templateCopyButton = new();
     private readonly ListView _templateRoster = new ThemedListView();
     private readonly GroupBox _templateGroup = new ThemedGroupBox();
+    private readonly Label _templateOffsetCaption = new();
     private readonly ComboBox _templateCharacterId = MakeCharacterCombo();
     private readonly Label _templateCharacterInfo = new();
     private readonly NumericUpDown _templateSexHand = MakeNumeric(0, byte.MaxValue);
@@ -106,6 +118,9 @@ public sealed class MainForm : Form
 
     private readonly Label _statusLabel = new();
     private readonly Label _messageLabel = new();
+    private ThemedTabPage[] _sectionPages = [];
+    private Font? _selectedBoldFont;
+    private int _selectedSection;
     private int _selectedPartyMember;
     private int _selectedMagicMember;
     private int _selectedTemplate;
@@ -130,21 +145,20 @@ public sealed class MainForm : Form
     private void InitializeUi()
     {
         Text = AppTitle;
-        MinimumSize = new Size(780, 620);
-        Size = new Size(1020, 800);
+        MinimumSize = new Size(1140, 700);
+        Size = new Size(1180, 840);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Font;
+        _selectedBoldFont = new Font(Font, FontStyle.Bold);
 
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 5,
+            RowCount = 3,
             Padding = new Padding(12)
         };
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -154,7 +168,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             AutoSize = true,
             WrapContents = false,
-            Margin = new Padding(0, 0, 0, 10)
+            Margin = new Padding(0, 0, 0, 8)
         };
         ConfigureButton(_openButton, "Open...", 92);
         ConfigureButton(_reloadButton, "Reload", 92);
@@ -170,18 +184,42 @@ public sealed class MainForm : Form
         _themeButton.Click += (_, _) => ToggleTheme();
         toolbar.Controls.AddRange(new Control[] { _openButton, _reloadButton, _revertButton, _saveButton, _themeButton });
 
-        var filePanel = new TableLayoutPanel
+        var body = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Margin = new Padding(0, 0, 0, 10),
-            Padding = new Padding(8, 6, 8, 6),
-            BackColor = SystemColors.ControlLight
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0)
         };
-        filePanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 264F));
+        body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        body.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+        _railPanel.Dock = DockStyle.Fill;
+        _railPanel.FlowDirection = FlowDirection.TopDown;
+        _railPanel.WrapContents = false;
+        _railPanel.AutoScroll = true;
+        _railPanel.Padding = new Padding(0);
+        _railPanel.Margin = new Padding(0, 0, 10, 0);
+        _railPanel.ClientSizeChanged += (_, _) => ResizeRail();
+
+        _railFileCard.ColumnCount = 1;
+        _railFileCard.RowCount = 4;
+        _railFileCard.Padding = new Padding(8, 5, 8, 6);
+        _railFileCard.Margin = new Padding(0, 0, 0, 6);
+        _railFileCard.BackColor = SystemColors.ControlLight;
+        _railFileCard.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        for (var row = 0; row < 4; row += 1)
+        {
+            _railFileCard.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        }
+        _railFileCard.Controls.Add(new Label
+        {
+            Text = "SAVE FILE",
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(0, 0, 0, 3)
+        }, 0, 0);
         _pathLabel.AutoSize = false;
         _pathLabel.Dock = DockStyle.Fill;
         _pathLabel.Height = 22;
@@ -190,55 +228,67 @@ public sealed class MainForm : Form
         _metaLabel.AutoSize = true;
         _metaLabel.Dock = DockStyle.Fill;
         _metaLabel.Margin = new Padding(0);
-        filePanel.Controls.Add(_pathLabel, 0, 0);
-        filePanel.Controls.Add(_metaLabel, 0, 1);
+        _fileHintLabel.AutoSize = true;
+        _fileHintLabel.Dock = DockStyle.Fill;
+        _fileHintLabel.ForeColor = SystemColors.GrayText;
+        _fileHintLabel.Margin = new Padding(0, 4, 0, 0);
+        _fileHintLabel.Text = "Existing .srm files open directly; saves write in place and create a .bak backup first.";
+        _railFileCard.Controls.Add(_pathLabel, 0, 1);
+        _railFileCard.Controls.Add(_metaLabel, 0, 2);
+        _railFileCard.Controls.Add(_fileHintLabel, 0, 3);
+        _railPanel.Controls.Add(_railFileCard);
 
-        var slotsPanel = new TableLayoutPanel
+        _railPanel.Controls.Add(new Label
         {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
+            Text = "SAVE SLOTS",
             AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Margin = new Padding(0, 0, 0, 10)
-        };
-        var slotsHeading = new Label
-        {
-            Text = "Save slots",
-            AutoSize = true,
-            Margin = new Padding(0, 0, 0, 4)
-        };
-        var slotButtonsPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            AutoSize = true,
-            WrapContents = true,
-            Margin = new Padding(0)
-        };
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(2, 0, 0, 3)
+        });
         for (var index = 0; index < SaveLayout.SlotCount; index += 1)
         {
             var slotNumber = index + 1;
             var button = new Button
             {
-                Size = new Size(312, 96),
                 TextAlign = ContentAlignment.MiddleLeft,
                 UseVisualStyleBackColor = true,
-                Margin = new Padding(0, 0, 8, 8),
+                Margin = new Padding(0, 0, 0, 4),
                 Enabled = false,
-                Text = $"Slot {slotNumber}"
+                Text = $"Slot {slotNumber}",
+                Height = 48
             };
             button.Click += (_, _) => SelectSlotFromUi(slotNumber);
             _slotButtons[index] = button;
-            slotButtonsPanel.Controls.Add(button);
+            _railPanel.Controls.Add(button);
         }
-        slotsPanel.Controls.Add(slotsHeading, 0, 0);
-        slotsPanel.Controls.Add(slotButtonsPanel, 0, 1);
 
-        var editorHost = new Panel
+        _railPanel.Controls.Add(new Label
         {
-            Dock = DockStyle.Fill,
-            Margin = new Padding(0, 0, 0, 10)
-        };
+            Text = "SECTIONS",
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(2, 3, 0, 3)
+        });
+        for (var index = 0; index < _sectionButtons.Length; index += 1)
+        {
+            var sectionIndex = index;
+            var button = new Button
+            {
+                Text = $"  {_sectionTitles[index]}",
+                AccessibleName = $"Show {_sectionTitles[index]} section",
+                AutoSize = false,
+                Height = 28,
+                TextAlign = ContentAlignment.MiddleLeft,
+                UseVisualStyleBackColor = true,
+                Margin = new Padding(0, 0, 0, 2)
+            };
+            button.Click += (_, _) => SelectSection(sectionIndex);
+            _sectionButtons[index] = button;
+            _railPanel.Controls.Add(button);
+        }
+
+        _workspaceHost.Dock = DockStyle.Fill;
+        _workspaceHost.Margin = new Padding(0);
         _noFileLabel.Text = "No save file open.";
         _noFileLabel.Dock = DockStyle.Fill;
         _noFileLabel.TextAlign = ContentAlignment.MiddleCenter;
@@ -246,11 +296,17 @@ public sealed class MainForm : Form
         _inactiveLabel.Dock = DockStyle.Fill;
         _inactiveLabel.TextAlign = ContentAlignment.MiddleCenter;
         _inactiveLabel.Visible = false;
-        _tabs.Dock = DockStyle.Fill;
         BuildTabs();
-        editorHost.Controls.Add(_tabs);
-        editorHost.Controls.Add(_noFileLabel);
-        editorHost.Controls.Add(_inactiveLabel);
+        foreach (var page in _sectionPages)
+        {
+            page.Dock = DockStyle.Fill;
+            _workspaceHost.Controls.Add(page);
+        }
+        _workspaceHost.Controls.Add(_noFileLabel);
+        _workspaceHost.Controls.Add(_inactiveLabel);
+
+        body.Controls.Add(_railPanel, 0, 0);
+        body.Controls.Add(_workspaceHost, 1, 0);
 
         var statusPanel = new TableLayoutPanel
         {
@@ -274,25 +330,32 @@ public sealed class MainForm : Form
         statusPanel.Controls.Add(_messageLabel, 0, 1);
 
         root.Controls.Add(toolbar, 0, 0);
-        root.Controls.Add(filePanel, 0, 1);
-        root.Controls.Add(slotsPanel, 0, 2);
-        root.Controls.Add(editorHost, 0, 3);
-        root.Controls.Add(statusPanel, 0, 4);
+        root.Controls.Add(body, 0, 1);
+        root.Controls.Add(statusPanel, 0, 2);
         Controls.Add(root);
 
         EnableDropTargets(this);
         FormClosing += MainForm_FormClosing;
+        Shown += (_, _) =>
+        {
+            ResizeRail();
+            FitAllWorkspacePages();
+        };
     }
 
     private void BuildTabs()
     {
-        _tabs.TabPages.AddRange(new[] { _worldTab, _partyTab, _magicTab, _inventoryTab, _templatesTab, _rawTab });
+        _sectionPages = new[] { _worldTab, _partyTab, _magicTab, _inventoryTab, _templatesTab, _rawTab };
         BuildWorldTab();
         BuildPartyTab();
         BuildMagicTab();
         BuildInventoryTab();
         BuildTemplatesTab();
         BuildRawBytesTab();
+        foreach (var page in _sectionPages)
+        {
+            page.Visible = false;
+        }
     }
 
     private void BuildWorldTab()
@@ -312,8 +375,8 @@ public sealed class MainForm : Form
         _worldGroup.Text = "World basics";
         _worldGroup.AutoSize = true;
         _worldGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        _worldGroup.Padding = new Padding(10);
-        _worldGroup.Margin = new Padding(0, 0, 0, 10);
+        _worldGroup.Padding = new Padding(8, 6, 8, 7);
+        _worldGroup.Margin = new Padding(0, 0, 0, 7);
 
         var layout = new TableLayoutPanel
         {
@@ -321,7 +384,7 @@ public sealed class MainForm : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
             RowCount = 7,
-            Padding = new Padding(4)
+            Padding = new Padding(2)
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -332,7 +395,7 @@ public sealed class MainForm : Form
 
         _areaNameSelect.AccessibleName = "Save-screen area label (display only) named id";
         _areaNameSelect.DropDownStyle = ComboBoxStyle.DropDownList;
-        _areaNameSelect.Width = 430;
+        _areaNameSelect.Width = 400;
         _areaNameSelect.DropDownWidth = 540;
         _areaNameSelect.MaxDropDownItems = 20;
         _areaNameSelect.Margin = new Padding(0, 0, 8, 0);
@@ -356,7 +419,7 @@ public sealed class MainForm : Form
         };
         areaNameRow.Controls.Add(_areaNameSelect);
         areaNameRow.Controls.Add(_areaNameRawInput);
-        AddFieldRow(layout, 4, "Save-screen area label (display only)", areaNameRow);
+        AddFieldRow(layout, 4, "Save-screen area label", areaNameRow);
         areaNameRow.Margin = new Padding(4, 3, 4, 3);
 
         _areaNameStatusLabel.AutoSize = true;
@@ -455,21 +518,13 @@ public sealed class MainForm : Form
 
     private void BuildRegionUnlockGroup()
     {
-        _regionUnlockGroup.Text = "Unlocked world maps (slot+0x89D, $7E:109D-$109E)";
+        _regionUnlockGroup.Text = "Unlocked world maps";
         _regionUnlockGroup.AutoSize = true;
         _regionUnlockGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        _regionUnlockGroup.Padding = new Padding(10);
-        _regionUnlockGroup.Margin = new Padding(0, 0, 0, 10);
+        _regionUnlockGroup.Padding = new Padding(8, 6, 8, 7);
+        _regionUnlockGroup.Margin = new Padding(0, 0, 0, 7);
 
-        var content = new FlowLayoutPanel
-        {
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
-        };
+        var content = CreateCardContent(_regionUnlockGroup, "slot+0x89D · $7E:109D-$109E");
         var toolbar = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -545,27 +600,50 @@ public sealed class MainForm : Form
             MaximumSize = new Size(920, 0),
             Margin = new Padding(4, 0, 4, 4)
         });
-        _regionUnlockGroup.Controls.Add(content);
     }
 
     private void BuildAreaConditionsGroup()
     {
-        _areaConditionsGroup.Text = "Location / area unlock bits (slot+0x89F..0x8A8, $7E:109F-$10A8)";
+        _areaConditionsGroup.Text = "Location / area unlock bits";
         _areaConditionsGroup.AutoSize = true;
         _areaConditionsGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        _areaConditionsGroup.Padding = new Padding(10);
-        _areaConditionsGroup.Margin = new Padding(0, 0, 0, 10);
+        _areaConditionsGroup.Padding = new Padding(8, 6, 8, 7);
+        _areaConditionsGroup.Margin = new Padding(0, 0, 0, 7);
 
-        var content = new FlowLayoutPanel
+        var content = CreateCardContent(_areaConditionsGroup, "slot+0x89F..0x8A8 · $7E:109F-$10A8");
+        var header = new FlowLayoutPanel
         {
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
+            WrapContents = true,
+            Margin = new Padding(0, 0, 0, 2)
         };
-        content.Controls.Add(new Label
+        _areaFoldToggle.AutoSize = true;
+        _areaFoldToggle.MinimumSize = new Size(72, 26);
+        _areaFoldToggle.Margin = new Padding(2, 0, 8, 0);
+        _areaFoldToggle.UseVisualStyleBackColor = true;
+        _areaFoldToggle.Click += (_, _) => ToggleAreaConditionsFold();
+        header.Controls.Add(_areaFoldToggle);
+        _areaSafeSummary.Text = "No broken bits enabled";
+        _areaSafeSummary.AutoSize = true;
+        _areaSafeSummary.ForeColor = SystemColors.GrayText;
+        _areaSafeSummary.Margin = new Padding(4, 6, 4, 0);
+        header.Controls.Add(_areaSafeSummary);
+        _areaWarningSummary.AutoSize = true;
+        _areaWarningSummary.ForeColor = Color.DarkRed;
+        _areaWarningSummary.Margin = new Padding(4, 6, 4, 0);
+        _areaWarningSummary.Visible = false;
+        header.Controls.Add(_areaWarningSummary);
+        content.Controls.Add(header);
+
+        _areaConditionsBody.FlowDirection = FlowDirection.TopDown;
+        _areaConditionsBody.WrapContents = false;
+        _areaConditionsBody.AutoSize = true;
+        _areaConditionsBody.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _areaConditionsBody.Margin = new Padding(0);
+        _areaConditionsBody.Padding = new Padding(0);
+        _areaConditionsBody.Visible = false;
+        _areaConditionsBody.Controls.Add(new Label
         {
             Text = "Ten country-pair condition bytes. Each byte stores four bits for an even country id in the high nibble and four for the following odd id in the low nibble. Broken bits are marked and warn when enabled.",
             AutoSize = true,
@@ -596,13 +674,13 @@ public sealed class MainForm : Form
             button.Click += (_, _) => ApplyAreaConditionPreset(capturedPreset);
             presetRow.Controls.Add(button);
         }
-        content.Controls.Add(presetRow);
+        _areaConditionsBody.Controls.Add(presetRow);
 
         for (var index = 0; index < SaveCatalog.AreaConditionBytes.Count; index += 1)
         {
-            content.Controls.Add(BuildAreaConditionCard(SaveCatalog.AreaConditionBytes[index]));
+            _areaConditionsBody.Controls.Add(BuildAreaConditionCard(SaveCatalog.AreaConditionBytes[index]));
         }
-        content.Controls.Add(new Label
+        _areaConditionsBody.Controls.Add(new Label
         {
             Text = "Safe-areas preset uses the corrected values from RUNBOOK 5.23: Doradol ($10A0 bit 0x40), Iron Rock ($10A6 bit 0x20) and Kant Isle ($10A7 bit 0x10) are left clear because those bits dispatch to broken or hidden behavior.",
             AutoSize = true,
@@ -610,28 +688,63 @@ public sealed class MainForm : Form
             MaximumSize = new Size(920, 0),
             Margin = new Padding(4, 4, 4, 4)
         });
-        _areaConditionsGroup.Controls.Add(content);
+        content.Controls.Add(_areaConditionsBody);
+        UpdateAreaConditionsFoldButton();
+        UpdateAreaConditionSummary();
+    }
+
+    private void ToggleAreaConditionsFold()
+    {
+        _areaConditionsBody.Visible = !_areaConditionsBody.Visible;
+        UpdateAreaConditionsFoldButton();
+        _areaConditionsGroup.PerformLayout();
+        if (_areaConditionsGroup.Parent is { } parent)
+        {
+            parent.PerformLayout();
+            if (_areaConditionsBody.Visible)
+            {
+                FitWrappingContent(parent);
+            }
+        }
+    }
+
+    private void UpdateAreaConditionsFoldButton()
+    {
+        var expanded = _areaConditionsBody.Visible;
+        _areaFoldToggle.Text = expanded ? "Hide" : "Show";
+        _areaFoldToggle.AccessibleName = expanded
+            ? "Hide location and area unlock bits"
+            : "Show location and area unlock bits";
+    }
+
+    private void UpdateAreaConditionSummary()
+    {
+        var warningCount = 0;
+        for (var index = 0; index < SaveLayout.AreaConditionCount; index += 1)
+        {
+            var value = index < _areaConditionInputs.Length ? (byte)_areaConditionInputs[index].Value : (byte)0;
+            warningCount += SaveCatalog.AreaConditionWarnings(index, value).Count;
+        }
+        _areaWarningSummary.Text = warningCount == 1
+            ? "1 broken bit enabled"
+            : $"{warningCount} broken bits enabled";
+        _areaWarningSummary.Visible = warningCount > 0;
+        _areaSafeSummary.Visible = warningCount == 0;
     }
 
     private GroupBox BuildAreaConditionCard(AreaConditionByteInfo definition)
     {
         var card = new ThemedGroupBox
         {
-            Text = $"0x{definition.Wram:X4} (slot+0x{definition.Offset:X4}) - {definition.Name}",
+            Text = definition.Name,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Padding = new Padding(8),
-            Margin = new Padding(0, 0, 0, 8)
+            Padding = new Padding(7, 5, 7, 6),
+            Margin = new Padding(0, 0, 0, 6)
         };
-        var content = new FlowLayoutPanel
-        {
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
-        };
+        var content = CreateCardContent(
+            card,
+            $"0x{definition.Wram:X4} · slot+0x{definition.Offset:X4} · country ids {definition.Ids} · low nibble = odd id, high nibble = even id");
         var header = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -641,16 +754,9 @@ public sealed class MainForm : Form
         };
         header.Controls.Add(new Label
         {
-            Text = $"country ids {definition.Ids} | low nibble = odd id, high nibble = even id",
-            AutoSize = true,
-            ForeColor = SystemColors.GrayText,
-            Margin = new Padding(4, 7, 10, 0)
-        });
-        header.Controls.Add(new Label
-        {
             Text = "Byte (0-255)",
             AutoSize = true,
-            Margin = new Padding(4, 7, 4, 0)
+            Margin = new Padding(4, 6, 4, 0)
         });
         var input = _areaConditionInputs[definition.Index];
         var byteIndex = definition.Index;
@@ -709,7 +815,6 @@ public sealed class MainForm : Form
         };
         _areaConditionWarnings[definition.Index] = warning;
         content.Controls.Add(warning);
-        card.Controls.Add(content);
         return card;
     }
 
@@ -723,6 +828,7 @@ public sealed class MainForm : Form
             _areaConditionInputs[index].Value = value;
             UpdateAreaConditionDisplay(index, value);
         }
+        UpdateAreaConditionSummary();
     }
 
     private void UpdateRegionBitDisplay(ushort word)
@@ -809,6 +915,7 @@ public sealed class MainForm : Form
         }
         var value = (byte)_areaConditionInputs[index].Value;
         UpdateAreaConditionDisplay(index, value);
+        UpdateAreaConditionSummary();
         ApplyWorldBitsChange();
     }
 
@@ -830,6 +937,7 @@ public sealed class MainForm : Form
         }
         WithUpdating(() => _areaConditionInputs[index].Value = value);
         UpdateAreaConditionDisplay(index, (byte)value);
+        UpdateAreaConditionSummary();
         ApplyWorldBitsChange();
     }
 
@@ -850,6 +958,7 @@ public sealed class MainForm : Form
         {
             UpdateAreaConditionDisplay(index, preset.Values[index]);
         }
+        UpdateAreaConditionSummary();
         ApplyWorldBitsChange();
     }
 
@@ -893,7 +1002,7 @@ public sealed class MainForm : Form
     {
         _partyMemberGroup.AutoSize = true;
         _partyMemberGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        _partyMemberGroup.Padding = new Padding(10);
+        _partyMemberGroup.Padding = new Padding(8, 6, 8, 7);
         _partyMemberGroup.Margin = new Padding(0);
         var content = new FlowLayoutPanel
         {
@@ -905,7 +1014,8 @@ public sealed class MainForm : Form
             Padding = new Padding(0)
         };
 
-        var identity = CreateSection("Character identity (record +0x08)");
+        var identity = CreateSection("Character identity");
+        var identityContent = CreateCardContent(identity, "record +0x08");
         var identityRow = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -927,10 +1037,11 @@ public sealed class MainForm : Form
         _partyCharacterInfo.ForeColor = SystemColors.GrayText;
         _partyCharacterInfo.Margin = new Padding(4, 7, 4, 0);
         identityRow.Controls.Add(_partyCharacterInfo);
-        identity.Controls.Add(identityRow);
+        identityContent.Controls.Add(identityRow);
         content.Controls.Add(identity);
 
-        var nameSection = CreateSection("Name codes (record +0x00..0x07)");
+        var nameSection = CreateSection("Name codes");
+        var nameContent = CreateCardContent(nameSection, "record +0x00..+0x07");
         var nameFields = new (string Label, Control Control)[SaveLayout.NameLength];
         for (var index = 0; index < SaveLayout.NameLength; index += 1)
         {
@@ -940,16 +1051,7 @@ public sealed class MainForm : Form
             input.ValueChanged += InputValueChanged;
             nameFields[index] = ($"Name {index + 1}", input);
         }
-        var nameLayout = new FlowLayoutPanel
-        {
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
-        };
-        nameLayout.Controls.Add(CreateFieldTable(4, nameFields));
+        nameContent.Controls.Add(CreateFieldTable(4, nameFields));
         var previewRow = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -965,16 +1067,16 @@ public sealed class MainForm : Form
         _partyNamePreview.AutoSize = true;
         _partyNamePreview.Margin = new Padding(4, 4, 4, 0);
         previewRow.Controls.Add(_partyNamePreview);
-        nameLayout.Controls.Add(previewRow);
-        nameSection.Controls.Add(nameLayout);
+        nameContent.Controls.Add(previewRow);
         content.Controls.Add(nameSection);
 
         var vitals = CreateSection("Vitals");
-        WireInput(_partyHp, "HP", 90);
-        WireInput(_partyMaxHp, "Max HP", 90);
-        WireInput(_partyWp, "WP", 90);
-        WireInput(_partyMaxWp, "Max WP", 90);
-        vitals.Controls.Add(CreateFieldTable(
+        var vitalsContent = CreateCardContent(vitals, "record +0x0C..+0x0F, +0x4A..+0x4B");
+        WireInput(_partyHp, "HP", 84);
+        WireInput(_partyMaxHp, "Max HP", 84);
+        WireInput(_partyWp, "WP", 84);
+        WireInput(_partyMaxWp, "Max WP", 84);
+        vitalsContent.Controls.Add(CreateFieldTable(
             4,
             ("HP (0-65535)", _partyHp),
             ("Max HP (0-65535)", _partyMaxHp),
@@ -982,7 +1084,8 @@ public sealed class MainForm : Form
             ("Max WP (0-255)", _partyMaxWp)));
         content.Controls.Add(vitals);
 
-        var stats = CreateSection("Stats (record +0x14..0x1B)");
+        var stats = CreateSection("Stats");
+        var statsContent = CreateCardContent(stats, "record +0x14..+0x1B");
         var statFields = new (string Label, Control Control)[SaveLayout.StatsCount];
         for (var index = 0; index < SaveLayout.StatsCount; index += 1)
         {
@@ -990,10 +1093,11 @@ public sealed class MainForm : Form
             WireInput(_partyStats[index], label, 90);
             statFields[index] = (label, _partyStats[index]);
         }
-        stats.Controls.Add(CreateFieldTable(2, statFields));
+        statsContent.Controls.Add(CreateFieldTable(2, statFields));
         content.Controls.Add(stats);
 
-        var armor = CreateSection("Armor (seven item/auxiliary pairs, record +0x2C..0x38)");
+        var armor = CreateSection("Armor");
+        var armorContent = CreateCardContent(armor, "seven item/auxiliary pairs · record +0x2C..+0x38");
         var armorLayout = new TableLayoutPanel
         {
             AutoSize = true,
@@ -1026,10 +1130,11 @@ public sealed class MainForm : Form
             _partyArmorAux[index].Margin = new Padding(4, 3, 4, 3);
             armorLayout.Controls.Add(_partyArmorAux[index], 2, index + 1);
         }
-        armor.Controls.Add(armorLayout);
+        armorContent.Controls.Add(armorLayout);
         content.Controls.Add(armor);
 
-        var weapons = CreateSection("Weapons (eight ID/uses pairs, record +0x3A..0x49)");
+        var weapons = CreateSection("Weapons");
+        var weaponsContent = CreateCardContent(weapons, "eight ID/uses pairs · record +0x3A..+0x49");
         var weaponLayout = new TableLayoutPanel
         {
             AutoSize = true,
@@ -1061,42 +1166,80 @@ public sealed class MainForm : Form
             _partyWeaponUses[index].Margin = new Padding(4, 3, 4, 3);
             weaponLayout.Controls.Add(_partyWeaponUses[index], 2, index + 1);
         }
-        weapons.Controls.Add(weaponLayout);
+        weaponsContent.Controls.Add(weaponLayout);
         content.Controls.Add(weapons);
 
-        var packed = CreateSection("Additional packed fields (advanced)");
-        var packedLayout = new FlowLayoutPanel
+        var packed = CreateSection("Additional packed fields");
+        var packedContent = CreateCardContent(packed);
+        var packedHeader = new FlowLayoutPanel
         {
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Margin = new Padding(0),
-            Padding = new Padding(0)
+            WrapContents = true,
+            Margin = new Padding(0, 0, 0, 2)
         };
-        packedLayout.Controls.Add(new Label
+        _partyAdvancedToggle.AutoSize = true;
+        _partyAdvancedToggle.MinimumSize = new Size(72, 26);
+        _partyAdvancedToggle.Margin = new Padding(2, 0, 8, 0);
+        _partyAdvancedToggle.UseVisualStyleBackColor = true;
+        _partyAdvancedToggle.Click += (_, _) => TogglePartyAdvancedFold();
+        packedHeader.Controls.Add(_partyAdvancedToggle);
+        packedHeader.Controls.Add(new Label
         {
-            Text = "Raw packed record bytes kept alongside the visible stats.",
+            Text = "advanced · raw packed record bytes kept alongside the visible stats",
             AutoSize = true,
             ForeColor = SystemColors.GrayText,
-            Margin = new Padding(4, 0, 4, 6)
+            Margin = new Padding(4, 6, 4, 0)
         });
+        packedContent.Controls.Add(packedHeader);
+        _partyAdvancedBody.FlowDirection = FlowDirection.TopDown;
+        _partyAdvancedBody.WrapContents = false;
+        _partyAdvancedBody.AutoSize = true;
+        _partyAdvancedBody.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _partyAdvancedBody.Margin = new Padding(0);
+        _partyAdvancedBody.Padding = new Padding(0);
+        _partyAdvancedBody.Visible = false;
         WireInput(_partySexHand, "Sex/hand byte", 90);
         WireInput(_partyStatusWord, "Status word", 90);
         WireInput(_partyReservedWord, "Reserved word", 90);
         WireInput(_partyStateGate, "State gate word", 90);
         WireInput(_partyArmorLead, "Armor lead byte", 90);
-        packedLayout.Controls.Add(CreateFieldTable(
+        _partyAdvancedBody.Controls.Add(CreateFieldTable(
             2,
             ("Sex/hand byte (0-255)", _partySexHand),
             ("Status word (0-65535)", _partyStatusWord),
             ("Reserved word (0-65535)", _partyReservedWord),
             ("State gate word (0-65535)", _partyStateGate),
             ("Armor lead byte (0-255)", _partyArmorLead)));
-        packed.Controls.Add(packedLayout);
+        packedContent.Controls.Add(_partyAdvancedBody);
         content.Controls.Add(packed);
+        UpdatePartyAdvancedFoldButton();
 
         _partyMemberGroup.Controls.Add(content);
+    }
+
+    private void TogglePartyAdvancedFold()
+    {
+        _partyAdvancedBody.Visible = !_partyAdvancedBody.Visible;
+        UpdatePartyAdvancedFoldButton();
+        _partyMemberGroup.PerformLayout();
+        if (_partyMemberGroup.Parent is { } parent)
+        {
+            parent.PerformLayout();
+            if (_partyAdvancedBody.Visible)
+            {
+                FitWrappingContent(parent);
+            }
+        }
+    }
+
+    private void UpdatePartyAdvancedFoldButton()
+    {
+        var expanded = _partyAdvancedBody.Visible;
+        _partyAdvancedToggle.Text = expanded ? "Hide" : "Show";
+        _partyAdvancedToggle.AccessibleName = expanded
+            ? "Hide additional packed fields"
+            : "Show additional packed fields";
     }
 
     private void BuildMagicTab()
@@ -1207,7 +1350,24 @@ public sealed class MainForm : Form
         scroll.Controls.Add(_templateRoster);
         BuildTemplateEditorGroup();
         scroll.Controls.Add(_templateGroup);
+        scroll.ClientSizeChanged += (_, _) => FitTemplateRoster(scroll);
         _templatesTab.Controls.Add(scroll);
+    }
+
+    private void FitTemplateRoster(FlowLayoutPanel scroll)
+    {
+        if (scroll.ClientSize.Width <= 0)
+        {
+            return;
+        }
+        var width = Math.Max(
+            420,
+            scroll.ClientSize.Width - scroll.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 16);
+        if (_templateRoster.Width != width)
+        {
+            _templateRoster.Width = width;
+            scroll.PerformLayout();
+        }
     }
 
     private void BuildTemplateCopyGroup()
@@ -1215,8 +1375,8 @@ public sealed class MainForm : Form
         _templateCopyGroup.Text = "Copy template body to a party member";
         _templateCopyGroup.AutoSize = true;
         _templateCopyGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        _templateCopyGroup.Padding = new Padding(10);
-        _templateCopyGroup.Margin = new Padding(0, 0, 0, 10);
+        _templateCopyGroup.Padding = new Padding(8, 6, 8, 7);
+        _templateCopyGroup.Margin = new Padding(0, 0, 0, 7);
         var layout = new FlowLayoutPanel
         {
             FlowDirection = FlowDirection.TopDown,
@@ -1267,7 +1427,7 @@ public sealed class MainForm : Form
         _templateRoster.HeaderStyle = ColumnHeaderStyle.Nonclickable;
         _templateRoster.Width = 900;
         _templateRoster.Height = 230;
-        _templateRoster.Margin = new Padding(4, 0, 4, 10);
+        _templateRoster.Margin = new Padding(2, 0, 2, 8);
         _templateRoster.Columns.Add("Template", 74);
         _templateRoster.Columns.Add("Character", 170);
         _templateRoster.Columns.Add("ID", 50);
@@ -1291,7 +1451,7 @@ public sealed class MainForm : Form
     {
         _templateGroup.AutoSize = true;
         _templateGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        _templateGroup.Padding = new Padding(10);
+        _templateGroup.Padding = new Padding(8, 6, 8, 7);
         _templateGroup.Margin = new Padding(0);
         var content = new FlowLayoutPanel
         {
@@ -1302,8 +1462,14 @@ public sealed class MainForm : Form
             Margin = new Padding(0),
             Padding = new Padding(0)
         };
+        _templateOffsetCaption.AutoSize = true;
+        _templateOffsetCaption.ForeColor = SystemColors.GrayText;
+        _templateOffsetCaption.MaximumSize = new Size(920, 0);
+        _templateOffsetCaption.Margin = new Padding(4, 0, 4, 5);
+        content.Controls.Add(_templateOffsetCaption);
 
-        var identity = CreateSection("Identity and record words (body +0x00..+0x0B, +0x23)");
+        var identity = CreateSection("Identity and record words");
+        var identityContent = CreateCardContent(identity, "body +0x00..+0x0B, +0x23");
         var identityRow = new FlowLayoutPanel
         {
             AutoSize = true,
@@ -1326,8 +1492,8 @@ public sealed class MainForm : Form
         _templateCharacterInfo.ForeColor = SystemColors.GrayText;
         _templateCharacterInfo.Margin = new Padding(4, 7, 4, 0);
         identityRow.Controls.Add(_templateCharacterInfo);
-        identity.Controls.Add(identityRow);
-        identity.Controls.Add(new Label
+        identityContent.Controls.Add(identityRow);
+        identityContent.Controls.Add(new Label
         {
             Text = "Template bodies store no name bytes; the in-game name is rebuilt from the ROM name table for the character ID.",
             AutoSize = true,
@@ -1339,7 +1505,7 @@ public sealed class MainForm : Form
         WireInput(_templateReservedWord, "Template reserved word", 90);
         WireInput(_templateStateGate, "Template state gate word", 90);
         WireInput(_templateArmorLead, "Template armor lead byte", 90);
-        identity.Controls.Add(CreateFieldTable(
+        identityContent.Controls.Add(CreateFieldTable(
             2,
             ("Sex/hand byte (0-255)", _templateSexHand),
             ("Status word (0-65535)", _templateStatusWord),
@@ -1348,12 +1514,13 @@ public sealed class MainForm : Form
             ("Armor lead byte (0-255)", _templateArmorLead)));
         content.Controls.Add(identity);
 
-        var vitals = CreateSection("Vitals (body +0x04..+0x07, +0x42..+0x43)");
-        WireInput(_templateHp, "Template HP", 90);
-        WireInput(_templateMaxHp, "Template max HP", 90);
-        WireInput(_templateWp, "Template WP", 90);
-        WireInput(_templateMaxWp, "Template max WP", 90);
-        vitals.Controls.Add(CreateFieldTable(
+        var vitals = CreateSection("Vitals");
+        var vitalsContent = CreateCardContent(vitals, "body +0x04..+0x07, +0x42..+0x43");
+        WireInput(_templateHp, "Template HP", 84);
+        WireInput(_templateMaxHp, "Template max HP", 84);
+        WireInput(_templateWp, "Template WP", 84);
+        WireInput(_templateMaxWp, "Template max WP", 84);
+        vitalsContent.Controls.Add(CreateFieldTable(
             4,
             ("HP (0-65535)", _templateHp),
             ("Max HP (0-65535)", _templateMaxHp),
@@ -1361,7 +1528,8 @@ public sealed class MainForm : Form
             ("Max WP (0-255)", _templateMaxWp)));
         content.Controls.Add(vitals);
 
-        var stats = CreateSection("Attributes (body +0x0C..+0x13)");
+        var stats = CreateSection("Attributes");
+        var statsContent = CreateCardContent(stats, "body +0x0C..+0x13");
         var statFields = new (string Label, Control Control)[SaveLayout.StatsCount];
         for (var index = 0; index < SaveLayout.StatsCount; index += 1)
         {
@@ -1369,11 +1537,12 @@ public sealed class MainForm : Form
             WireInput(_templateStats[index], $"Template {label}", 90);
             statFields[index] = (label, _templateStats[index]);
         }
-        stats.Controls.Add(CreateFieldTable(2, statFields));
+        statsContent.Controls.Add(CreateFieldTable(2, statFields));
         content.Controls.Add(stats);
 
-        var magic = CreateSection("Magic columns (body +0x14..+0x22)");
-        magic.Controls.Add(new Label
+        var magic = CreateSection("Magic columns");
+        var magicContent = CreateCardContent(magic, "body +0x14..+0x22");
+        magicContent.Controls.Add(new Label
         {
             Text = "Bit 7 of the current byte selects the second element in the pair. Each column stores one active element; mask checkboxes use the verified order bit i = the i-th spell of the active element in name-table order.",
             AutoSize = true,
@@ -1382,10 +1551,11 @@ public sealed class MainForm : Form
             Margin = new Padding(4, 0, 4, 8)
         });
         _templateMagic.ColumnsChanged += InputValueChanged;
-        magic.Controls.Add(_templateMagic);
+        magicContent.Controls.Add(_templateMagic);
         content.Controls.Add(magic);
 
-        var armor = CreateSection("Armor (seven item/auxiliary pairs, body +0x24..+0x31)");
+        var armor = CreateSection("Armor");
+        var armorContent = CreateCardContent(armor, "seven item/auxiliary pairs · body +0x24..+0x31");
         var armorLayout = new TableLayoutPanel
         {
             AutoSize = true,
@@ -1418,10 +1588,11 @@ public sealed class MainForm : Form
             _templateArmorAux[index].Margin = new Padding(4, 3, 4, 3);
             armorLayout.Controls.Add(_templateArmorAux[index], 2, index + 1);
         }
-        armor.Controls.Add(armorLayout);
+        armorContent.Controls.Add(armorLayout);
         content.Controls.Add(armor);
 
-        var weapons = CreateSection("Weapons (eight ID/uses pairs, body +0x32..+0x41)");
+        var weapons = CreateSection("Weapons");
+        var weaponsContent = CreateCardContent(weapons, "eight ID/uses pairs · body +0x32..+0x41");
         var weaponLayout = new TableLayoutPanel
         {
             AutoSize = true,
@@ -1453,7 +1624,7 @@ public sealed class MainForm : Form
             _templateWeaponUses[index].Margin = new Padding(4, 3, 4, 3);
             weaponLayout.Controls.Add(_templateWeaponUses[index], 2, index + 1);
         }
-        weapons.Controls.Add(weaponLayout);
+        weaponsContent.Controls.Add(weaponLayout);
         content.Controls.Add(weapons);
 
         _templateGroup.Controls.Add(content);
@@ -1466,8 +1637,9 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 5,
-            Padding = new Padding(10)
+            Padding = new Padding(8)
         };
+        layout.ClientSizeChanged += (_, _) => FitWrappingContent(layout);
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -1645,15 +1817,17 @@ public sealed class MainForm : Form
 
     private static FlowLayoutPanel CreateTabScrollPanel()
     {
-        return new FlowLayoutPanel
+        var panel = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
             AutoScroll = true,
-            Padding = new Padding(10),
+            Padding = new Padding(8),
             Margin = new Padding(0)
         };
+        panel.ClientSizeChanged += (_, _) => FitWrappingContent(panel);
+        return panel;
     }
 
     private static GroupBox CreateSection(string title)
@@ -1663,9 +1837,90 @@ public sealed class MainForm : Form
             Text = title,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Padding = new Padding(10),
-            Margin = new Padding(0, 0, 0, 8)
+            Padding = new Padding(8, 6, 8, 7),
+            Margin = new Padding(0, 0, 0, 6)
         };
+    }
+
+    private static Label CreateCaption(string text)
+    {
+        return new Label
+        {
+            Text = text,
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            MaximumSize = new Size(920, 0),
+            Margin = new Padding(4, 0, 4, 5)
+        };
+    }
+
+    private static FlowLayoutPanel CreateCardContent(GroupBox card, string? caption = null)
+    {
+        var content = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+        if (!string.IsNullOrEmpty(caption))
+        {
+            content.Controls.Add(CreateCaption(caption));
+        }
+        card.Controls.Add(content);
+        return content;
+    }
+
+    private static void FitAllWorkspacePagesCore(Control root)
+    {
+        FitWrappingContent(root);
+    }
+
+    private void FitAllWorkspacePages()
+    {
+        foreach (var page in _sectionPages)
+        {
+            FitAllWorkspacePagesCore(page);
+        }
+    }
+
+    private static void FitWrappingContent(Control root)
+    {
+        if (root.IsDisposed || root.Width <= 0)
+        {
+            return;
+        }
+        var available = Math.Max(
+            200,
+            root.ClientSize.Width - root.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 10);
+        FitWrappingChildren(root, available);
+    }
+
+    private static void FitWrappingChildren(Control parent, int width)
+    {
+        foreach (Control child in parent.Controls)
+        {
+            var childWidth = Math.Max(140, width - child.Margin.Horizontal);
+            if (child is Label label && label.AutoSize && label.MaximumSize.Width > 0)
+            {
+                var target = new Size(childWidth, 0);
+                if (label.MaximumSize != target)
+                {
+                    label.MaximumSize = target;
+                }
+            }
+            if (child is Panel or GroupBox)
+            {
+                var inner = childWidth - child.Padding.Horizontal;
+                if (child is GroupBox)
+                {
+                    inner -= 6;
+                }
+                FitWrappingChildren(child, Math.Max(120, inner));
+            }
+        }
     }
 
     private static void AddTableHeader(TableLayoutPanel layout, int column, int row, string text)
@@ -1971,14 +2226,12 @@ public sealed class MainForm : Form
         var hasFile = _session.HasFile;
         var model = _session.Model;
         var editable = hasFile && model is not null;
-        _noFileLabel.Visible = !hasFile;
-        _inactiveLabel.Visible = hasFile && !editable;
-        _tabs.Visible = editable;
         if (hasFile && !editable)
         {
             _inactiveLabel.Text =
                 $"Slot {_session.SelectedSlotNumber} is empty or invalid (missing CD CD marker at +0x9FE) and cannot be edited.";
         }
+        UpdateWorkspaceVisibility();
         if (!editable || model is null)
         {
             _rawGrid.Rows.Clear();
@@ -2179,7 +2432,10 @@ public sealed class MainForm : Form
             : $"{templateCharacter.Hex} {templateCharacter.Name ?? "(blank table slot)"}{(string.IsNullOrEmpty(templateCharacter.Role) ? "" : $" | {templateCharacter.Role}")}";
         var templateBase = SaveLayout.TemplateOffset + templateIndex * SaveLayout.TemplateBodySize;
         _templateGroup.Text =
-            $"Template {templateIndex + 1}{(string.IsNullOrEmpty(templateCharacter?.Name) ? "" : $" - {templateCharacter!.Name}")} (slot+0x{templateBase:X4}..0x{templateBase + SaveLayout.TemplateBodySize - 1:X4})";
+            $"Template {templateIndex + 1}{(string.IsNullOrEmpty(templateCharacter?.Name) ? "" : $" - {templateCharacter!.Name}")}";
+        _templateOffsetCaption.Text =
+            $"body at slot+0x{templateBase:X4}..0x{templateBase + SaveLayout.TemplateBodySize - 1:X4} · " +
+            $"0x{SaveLayout.TemplateBodySize:X2} bytes · names are rebuilt from the character table";
         WithUpdating(() =>
         {
             for (var index = 0; index < SaveLayout.PartyRecordCount; index += 1)
@@ -2401,18 +2657,97 @@ public sealed class MainForm : Form
         {
             _pathLabel.Text = _session.FilePath ?? "";
             _metaLabel.Text =
-                $"{_session.SaveFile!.Size} bytes | SHA-256 {ShortHash(_session.FileHash ?? "")} | " +
-                "Drop a .srm file anywhere on the window to open another save.";
+                $"{_session.SaveFile!.Size} bytes | SHA-256 {ShortHash(_session.FileHash ?? "")}";
+            _fileHintLabel.Text =
+                "Drop a .srm anywhere to open another. Saves write in place with a .bak backup.";
         }
         else
         {
-            _pathLabel.Text = "No save file open. Use Open... or drop a .srm file here.";
-            _metaLabel.Text = "Existing .srm files open directly; saves write in place and create a .bak backup first.";
+            _pathLabel.Text = "No save file open";
+            _metaLabel.Text = "Use Open... or drop a .srm file here.";
+            _fileHintLabel.Text = "Open a .srm or drop one here. Saves write in place and create a .bak backup first.";
         }
-
+        _pathLabel.AccessibleName = hasFile ? $"Open save file path: {_session.FilePath}" : "No save file open";
+        ResizeRail();
         UpdateSlotButtons();
+        UpdateSectionButtons();
         UpdateStatusLabel();
         UpdateRawDirtyNote();
+    }
+
+    private void ResizeRail()
+    {
+        if (_railPanel.ClientSize.Width <= 0)
+        {
+            return;
+        }
+        var width = Math.Max(
+            180,
+            _railPanel.ClientSize.Width - _railPanel.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 2);
+        var inner = Math.Max(120, width - _railFileCard.Padding.Horizontal);
+        var wrapSize = new Size(inner, 0);
+        if (_metaLabel.MaximumSize != wrapSize)
+        {
+            _metaLabel.MaximumSize = wrapSize;
+        }
+        if (_fileHintLabel.MaximumSize != wrapSize)
+        {
+            _fileHintLabel.MaximumSize = wrapSize;
+        }
+        _railFileCard.Width = width;
+        var preferred = _railFileCard.GetPreferredSize(new Size(width, 0));
+        _railFileCard.Size = new Size(width, preferred.Height);
+        foreach (var button in _slotButtons)
+        {
+            button.Width = width;
+        }
+        foreach (var button in _sectionButtons)
+        {
+            button.Width = width;
+        }
+    }
+
+    private void SelectSection(int index)
+    {
+        if (index < 0 || index >= _sectionPages.Length || _selectedSection == index)
+        {
+            return;
+        }
+        _selectedSection = index;
+        UpdateWorkspaceVisibility();
+    }
+
+    private void UpdateWorkspaceVisibility()
+    {
+        var hasFile = _session.HasFile;
+        var editable = hasFile && _session.Model is not null;
+        _noFileLabel.Visible = !hasFile;
+        _inactiveLabel.Visible = hasFile && !editable;
+        for (var index = 0; index < _sectionPages.Length; index += 1)
+        {
+            _sectionPages[index].Visible = editable && index == _selectedSection;
+        }
+        UpdateSectionButtons();
+    }
+
+    private void UpdateSectionButtons()
+    {
+        for (var index = 0; index < _sectionButtons.Length; index += 1)
+        {
+            var selected = index == _selectedSection;
+            _sectionButtons[index].Text = $"{(selected ? "> " : "  ")}{_sectionTitles[index]}";
+            _sectionButtons[index].Font = selected ? _selectedBoldFont! : Font;
+        }
+    }
+
+    private static string SlotAreaName(byte id)
+    {
+        var entry = SaveCatalog.AreaNameFor(id);
+        if (entry is not null)
+        {
+            return entry.En;
+        }
+        return id >= 0x45 && id <= 0x4C ? "(blank)" : "(unlisted)";
     }
 
     private void UpdateSlotButtons()
@@ -2423,10 +2758,13 @@ public sealed class MainForm : Form
             if (!_session.HasFile || _session.SaveFile is null)
             {
                 button.Text = $"Slot {index + 1}";
+                button.Font = Font;
+                button.Height = 46;
                 continue;
             }
             var slot = _session.SaveFile.Slots[index];
             var selected = _session.SelectedSlotNumber == slot.Index;
+            button.Font = selected ? _selectedBoldFont! : Font;
             var prefix = selected ? "> " : "  ";
             if (slot.Active && slot.Model is not null)
             {
@@ -2437,11 +2775,13 @@ public sealed class MainForm : Form
                     $"{prefix}Slot {slot.Index} - Active{Environment.NewLine}" +
                     $"{checksumLine}{Environment.NewLine}" +
                     $"Gold {slot.Model.World.Gold} | Party {slot.Model.World.PartyCount}/{SaveLayout.PartyRecordCount}{Environment.NewLine}" +
-                    $"Save-screen label: {SaveCatalog.AreaNameSummaryText(slot.Model.World.AreaNameId)}";
+                    $"Label 0x{slot.Model.World.AreaNameId:X2} {SlotAreaName(slot.Model.World.AreaNameId)}";
+                button.Height = slot.Checksum.Ok ? 76 : 94;
             }
             else
             {
                 button.Text = $"{prefix}Slot {slot.Index} - Empty{Environment.NewLine}No CD CD marker";
+                button.Height = 48;
             }
         }
     }
@@ -2717,6 +3057,7 @@ public sealed class MainForm : Form
         if (disposing)
         {
             _rawHexFont.Dispose();
+            _selectedBoldFont?.Dispose();
         }
         base.Dispose(disposing);
     }
