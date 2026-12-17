@@ -4847,8 +4847,8 @@ selection/raw-input/revert behavior.
 model and file mechanics, and the native shell covers world basics (including region and
 area unlock bits), full party editing, magic editing, inventory editing, the template
 roster with a template-body copy action, read-only Raw Bytes inspection, the display-only
-save-screen area label, and searchable item pickers. The Node editor in
-`tools/save-editor/` remains the source of the full feature set.
+save-screen area label, searchable item pickers, and a persisted light/dark theme. The
+Node editor in `tools/save-editor/` remains the source of the full feature set.
 
 | Path | Role |
 |---|---|
@@ -4861,9 +4861,11 @@ save-screen area label, and searchable item pickers. The Node editor in
 | `src/Rs1SaveEditor.Core/SaveErrors.cs` | `SaveEditorException` and error codes (`Validation`, `NotFound`, `Conflict`, `IoError`, `InvalidOperation`) |
 | `src/Rs1SaveEditor.Core/SaveCatalog.cs` | Embedded-catalog lookups: 60 character-table names/roles, 256 item labels/entries with categories and lowercased ID/EN/JP search text, 10 magic elements paired into five columns, 80 verified spell names, kana/kanji name decoding, and raw metadata (seven verified field-map words, 16 region-unlock bits, vehicle names, 16 region-unlock bits with preset values, ten area-condition bytes with 80 named/broken/empty bit flags, preset values, and warning helpers, vehicle names, 72-entry JP/EN area-name table with summary/option/status formatting, and raw item/map/region/area text formatting). Core embeds `db-jp/item-technique-names.json`, `db-common/characters/seed.json`, `db-jp/charset/rs1-kana-kanji.json`, and `tools/save-editor/area-names.csv` as manifest resources. |
 | `src/Rs1SaveEditor.Core/SaveRawInspector.cs` | Pure read-only Raw Bytes annotation builder: ordered slot offsets, lengths, labels, and details for party records, all 23 template bodies, template padding, world/vehicle/inventory/area fields, checksum, and slot marker, matching the Node editor's `buildRawAnnotations` |
-| `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Native shell with World, Party, Magic, Inventory, Template Roster, and Raw Bytes tabs |
+| `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Themed native shell with World, Party, Magic, Inventory, Template Roster, and Raw Bytes tabs and the toolbar Dark/Light mode toggle |
 | `src/Rs1SaveEditor.WinForms/MagicColumnsEditor.cs` | Shared five-column magic/spell editor control (active element, current, max, mask, relabeling verified spell checkboxes, All/None) used by both the Magic tab and the Template Roster editor |
 | `src/Rs1SaveEditor.WinForms/ItemPickerControl.cs` | Reusable searchable item picker: ID/EN/JP search box, category filter, match count, and a pinned `(current)` entry when the selected item is outside the filtered result |
+| `src/Rs1SaveEditor.WinForms/EditorTheme.cs` | Light/dark palettes, persisted preference (`%LOCALAPPDATA%\Rs1SaveEditor	heme.txt`), recursive control theming, and the DWM dark title-bar attribute |
+| `src/Rs1SaveEditor.WinForms/ThemedControls.cs` | Owner-drawn dark-mode tab control, group box, combo box, and Template Roster list, including filling the last list column to avoid a white header gap |
 | `tests/Rs1SaveEditor.Core.Tests/` | xUnit tests for format, file service, session behavior, and catalog lookups |
 
 **Shell scope.** The form opens a `.srm` through the native Open dialog or by dropping one
@@ -4945,6 +4947,17 @@ SHA-256, status, and unsaved indicator. The editor has six tabs:
   until Save writes them (Save, Reload, Revert, opening, and slot switches refresh the
   snapshot).
 
+**Theme selection.** The toolbar's **Dark mode** / **Light mode** button switches the
+window between light and dark palettes without changing the save model, selected slot,
+or dirty state. The choice is persisted immediately to
+`%LOCALAPPDATA%\Rs1SaveEditor	heme.txt` and restored on the next launch; without a
+stored preference the editor follows the Windows color mode, and invalid or unreadable
+preference files fall back the same way. Themed surfaces include the toolbar, file
+panel, slot cards, tab strip and pages, group boxes, labels, warnings, dirty note,
+buttons, text/numeric inputs, owner-drawn combo boxes, the Template Roster list
+(owner-drawn headers/rows in dark, with the last column widened to fill the header),
+and the Raw Bytes grid; the DWM dark title-bar attribute is applied when supported.
+
 **Searchable item pickers.** Every item field (seven armor and eight weapon pickers on
 the Party tab, all 62 inventory slots, and seven armor and eight weapon pickers in the
 Template Roster editor) uses the same picker as the Node editor: a
@@ -4974,8 +4987,8 @@ Reload, Revert, and Save.
 Core parses, validates, and re-encodes the full model (party, templates, inventory,
 world), so unexposed fields survive a save.
 
-**Not yet ported.** CLI commands and theme selection remain web-editor features.
-The WinForms shell uses native system styling.
+**Not yet ported.** CLI commands remain a web-editor feature. The WinForms shell has
+native light/dark theme selection.
 
 **Build and verification.** Requires the .NET 10 SDK on Windows. `npm run
 save-editor:winforms:test` runs the Core/session/catalog suite (30 tests). `npm run
@@ -5000,10 +5013,16 @@ slot-card text fit), and region/area unlock bits (437 checks: fixture `0xFB1F` w
 `0x109F`/`0x10A0` bytes, 16 region checkboxes, 80 area checkboxes in ten cards, all six
 preset buttons, raw/checkbox synchronization, broken-bit warnings and empty/unused
 labels, Raw Bytes dirty-notice/snapshot behavior, Revert, Save bytes at `0x89D` and
-`0x89F..0x8A8` plus backup/checksum, slot switching, and World-tab/card width fit); the
-harnesses were removed. Native file-dialog clicks were not automated. RUNBOOK 5.25
-remains the reference for the web editor, and release automation for any portable exe
-stays deferred.
+`0x89F..0x8A8` plus backup/checksum, slot switching, and World-tab/card width fit), and
+theme selection (285 checks: light/dark palette values across the form, tabs, groups,
+labels, warnings, dirty note, buttons, inputs, combos, grid, and Template Roster list;
+toolbar toggle labels/accessibility; `theme.txt` persistence, fresh-launch reload,
+case/whitespace normalization, and invalid-preference system fallback; dirty state and
+gold retention across toggles; DWM title-bar handle safety; and dark ListView
+last-column fill; 12 on-screen captures across all six tabs in both themes confirmed
+the rendered layout); the harnesses were removed. Native file-dialog clicks were not
+automated. RUNBOOK 5.25 remains the reference for the web editor, and release
+automation for any portable exe stays deferred.
 
 ## 6. Tier 2: Bugfix
 

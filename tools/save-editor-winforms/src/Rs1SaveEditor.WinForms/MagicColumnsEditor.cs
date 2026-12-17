@@ -86,7 +86,7 @@ public sealed class MagicColumnsEditor : FlowLayoutPanel
     private GroupBox BuildColumn(int column)
     {
         var pair = SaveCatalog.MagicPairForColumn(column);
-        var group = new GroupBox
+        var group = new ThemedGroupBox
         {
             Text = $"Column {column + 1} ({_offsetName} +0x{_offsetBase + column:X2}) - {pair.FirstElement} / {pair.SecondElement}",
             AutoSize = true,
@@ -117,7 +117,7 @@ public sealed class MagicColumnsEditor : FlowLayoutPanel
             AutoSize = true,
             Margin = new Padding(4, 6, 4, 3)
         });
-        var elementCombo = new ComboBox
+        var elementCombo = new ThemedComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
             Width = 120,

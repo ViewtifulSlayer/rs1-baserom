@@ -15,9 +15,9 @@ public sealed class ItemPickerControl : UserControl
     public const string AllCategoriesId = "all";
 
     private readonly TextBox _search = new();
-    private readonly ComboBox _category = new();
+    private readonly ComboBox _category = new ThemedComboBox();
     private readonly Label _count = new();
-    private readonly ComboBox _itemSelect = new();
+    private readonly ComboBox _itemSelect = new ThemedComboBox();
     private int _selectedItemId = 255;
     private bool _updating;
 

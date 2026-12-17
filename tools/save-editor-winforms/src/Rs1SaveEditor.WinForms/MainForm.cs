@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using Rs1SaveEditor.Core;
 
@@ -12,28 +13,30 @@ public sealed class MainForm : Form
     private readonly Button _reloadButton = new();
     private readonly Button _revertButton = new();
     private readonly Button _saveButton = new();
+    private readonly Button _themeButton = new();
+    private readonly ThemeSettings _themeSettings;
     private readonly Label _pathLabel = new();
     private readonly Label _metaLabel = new();
     private readonly Button[] _slotButtons = new Button[SaveLayout.SlotCount];
     private readonly Label _noFileLabel = new();
     private readonly Label _inactiveLabel = new();
-    private readonly TabControl _tabs = new();
-    private readonly TabPage _worldTab = new("World");
-    private readonly TabPage _partyTab = new("Party");
-    private readonly TabPage _magicTab = new("Magic");
-    private readonly TabPage _inventoryTab = new("Inventory");
-    private readonly TabPage _templatesTab = new("Template Roster");
-    private readonly TabPage _rawTab = new("Raw Bytes");
-    private readonly GroupBox _worldGroup = new();
-    private readonly GroupBox _regionUnlockGroup = new();
-    private readonly GroupBox _areaConditionsGroup = new();
-    private readonly GroupBox _partyMemberGroup = new();
+    private readonly ThemedTabControl _tabs = new();
+    private readonly ThemedTabPage _worldTab = new("World");
+    private readonly ThemedTabPage _partyTab = new("Party");
+    private readonly ThemedTabPage _magicTab = new("Magic");
+    private readonly ThemedTabPage _inventoryTab = new("Inventory");
+    private readonly ThemedTabPage _templatesTab = new("Template Roster");
+    private readonly ThemedTabPage _rawTab = new("Raw Bytes");
+    private readonly GroupBox _worldGroup = new ThemedGroupBox();
+    private readonly GroupBox _regionUnlockGroup = new ThemedGroupBox();
+    private readonly GroupBox _areaConditionsGroup = new ThemedGroupBox();
+    private readonly GroupBox _partyMemberGroup = new ThemedGroupBox();
 
     private readonly NumericUpDown _goldInput = MakeNumeric(0, ushort.MaxValue);
     private readonly NumericUpDown _jewelsInput = MakeNumeric(0, byte.MaxValue);
     private readonly NumericUpDown _partyCountInput = MakeNumeric(0, SaveLayout.PartyRecordCount);
     private readonly NumericUpDown _mapWordInput = MakeNumeric(SaveLayout.FieldMapWordMin, SaveLayout.FieldMapWordMax, hex: true);
-    private readonly ComboBox _areaNameSelect = new();
+    private readonly ComboBox _areaNameSelect = new ThemedComboBox();
     private readonly NumericUpDown _areaNameRawInput = MakeNumeric(0, byte.MaxValue);
     private readonly Label _areaNameStatusLabel = new();
     private readonly NumericUpDown _regionWordInput = MakeNumeric(0, ushort.MaxValue);
@@ -70,12 +73,12 @@ public sealed class MainForm : Form
     private readonly ItemPickerControl[] _inventoryPickers = CreateItemPickers(SaveLayout.InventorySlots);
     private readonly NumericUpDown[] _inventoryQty = CreateInputs(SaveLayout.InventorySlots, 0, byte.MaxValue);
 
-    private readonly GroupBox _templateCopyGroup = new();
+    private readonly GroupBox _templateCopyGroup = new ThemedGroupBox();
     private readonly ComboBox _templateCopySource = MakeTemplateCopySourceCombo();
     private readonly ComboBox _templateCopyTarget = MakeTemplateCopyTargetCombo();
     private readonly Button _templateCopyButton = new();
-    private readonly ListView _templateRoster = new();
-    private readonly GroupBox _templateGroup = new();
+    private readonly ListView _templateRoster = new ThemedListView();
+    private readonly GroupBox _templateGroup = new ThemedGroupBox();
     private readonly ComboBox _templateCharacterId = MakeCharacterCombo();
     private readonly Label _templateCharacterInfo = new();
     private readonly NumericUpDown _templateSexHand = MakeNumeric(0, byte.MaxValue);
@@ -107,12 +110,21 @@ public sealed class MainForm : Form
     private int _selectedMagicMember;
     private int _selectedTemplate;
     private bool _updatingControls;
+    private EditorTheme _theme;
 
     public MainForm()
+        : this(null)
     {
+    }
+
+    public MainForm(ThemeSettings? themeSettings)
+    {
+        _themeSettings = themeSettings ?? new ThemeSettings();
+        _theme = _themeSettings.LoadTheme();
         InitializeUi();
         RefreshEditorFromModel();
         UpdateUiState();
+        ApplyEditorTheme(_theme, save: false);
     }
 
     private void InitializeUi()
@@ -148,11 +160,15 @@ public sealed class MainForm : Form
         ConfigureButton(_reloadButton, "Reload", 92);
         ConfigureButton(_revertButton, "Revert", 92);
         ConfigureButton(_saveButton, "Save changes", 112);
+        ConfigureButton(_themeButton, "Dark mode", 112);
+        _themeButton.Margin = new Padding(16, 0, 0, 0);
+        _themeButton.AccessibleName = "Switch to dark mode";
         _openButton.Click += (_, _) => OpenWithDialog();
         _reloadButton.Click += (_, _) => ReloadFromDisk();
         _revertButton.Click += (_, _) => RevertSelectedSlot();
         _saveButton.Click += (_, _) => SaveChanges();
-        toolbar.Controls.AddRange(new Control[] { _openButton, _reloadButton, _revertButton, _saveButton });
+        _themeButton.Click += (_, _) => ToggleTheme();
+        toolbar.Controls.AddRange(new Control[] { _openButton, _reloadButton, _revertButton, _saveButton, _themeButton });
 
         var filePanel = new TableLayoutPanel
         {
@@ -270,12 +286,6 @@ public sealed class MainForm : Form
 
     private void BuildTabs()
     {
-        _worldTab.UseVisualStyleBackColor = true;
-        _partyTab.UseVisualStyleBackColor = true;
-        _magicTab.UseVisualStyleBackColor = true;
-        _inventoryTab.UseVisualStyleBackColor = true;
-        _templatesTab.UseVisualStyleBackColor = true;
-        _rawTab.UseVisualStyleBackColor = true;
         _tabs.TabPages.AddRange(new[] { _worldTab, _partyTab, _magicTab, _inventoryTab, _templatesTab, _rawTab });
         BuildWorldTab();
         BuildPartyTab();
@@ -605,7 +615,7 @@ public sealed class MainForm : Form
 
     private GroupBox BuildAreaConditionCard(AreaConditionByteInfo definition)
     {
-        var card = new GroupBox
+        var card = new ThemedGroupBox
         {
             Text = $"0x{definition.Wram:X4} (slot+0x{definition.Offset:X4}) - {definition.Name}",
             AutoSize = true,
@@ -1648,7 +1658,7 @@ public sealed class MainForm : Form
 
     private static GroupBox CreateSection(string title)
     {
-        return new GroupBox
+        return new ThemedGroupBox
         {
             Text = title,
             AutoSize = true,
@@ -1763,7 +1773,7 @@ public sealed class MainForm : Form
 
     private static ComboBox MakeCharacterCombo()
     {
-        var combo = new ComboBox
+        var combo = new ThemedComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
             Width = 300,
@@ -1775,7 +1785,7 @@ public sealed class MainForm : Form
 
     private static ComboBox MakeMemberSelector()
     {
-        var combo = new ComboBox
+        var combo = new ThemedComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
             Width = 300,
@@ -1812,7 +1822,7 @@ public sealed class MainForm : Form
 
     private static ComboBox MakeTemplateCopyCombo()
     {
-        return new ComboBox
+        return new ThemedComboBox
         {
             DropDownStyle = ComboBoxStyle.DropDownList,
             Width = 430,
@@ -2644,6 +2654,63 @@ public sealed class MainForm : Form
             e.Cancel = true;
         }
     }
+
+    private void ToggleTheme()
+    {
+        var next = _theme == EditorTheme.Dark ? EditorTheme.Light : EditorTheme.Dark;
+        ApplyEditorTheme(next, save: true);
+    }
+
+    private void ApplyEditorTheme(EditorTheme theme, bool save)
+    {
+        _theme = theme;
+        ThemeManager.Apply(this, theme == EditorTheme.Dark ? ThemePalette.Dark : ThemePalette.Light);
+        UpdateThemeButton();
+        ApplyTitleBarTheme();
+        if (save)
+        {
+            _themeSettings.SaveTheme(_theme);
+        }
+    }
+
+    private void UpdateThemeButton()
+    {
+        var dark = _theme == EditorTheme.Dark;
+        _themeButton.Text = dark ? "Light mode" : "Dark mode";
+        _themeButton.AccessibleName = dark ? "Switch to light mode" : "Switch to dark mode";
+    }
+
+    private void ApplyTitleBarTheme()
+    {
+        if (!IsHandleCreated)
+        {
+            return;
+        }
+        var value = _theme == EditorTheme.Dark ? 1 : 0;
+        try
+        {
+            if (DwmSetWindowAttribute(Handle, 20, ref value, sizeof(int)) != 0)
+            {
+                DwmSetWindowAttribute(Handle, 19, ref value, sizeof(int));
+            }
+        }
+        catch (DllNotFoundException)
+        {
+            // Older Windows builds do not expose the immersive title-bar attribute.
+        }
+        catch (EntryPointNotFoundException)
+        {
+        }
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        ApplyTitleBarTheme();
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int attributeValue, int attributeSize);
 
     protected override void Dispose(bool disposing)
     {
