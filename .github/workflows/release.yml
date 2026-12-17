@@ -126,18 +126,42 @@ jobs:
           cat > dist/release-notes.md <<EOF
           ## RS1 Save Editor ${TAG}
 
+          Two standalone editors for **Romancing SaGa** (Super Famicom) \`.srm\` save files: a native Windows desktop app and a portable web/CLI editor. No ROM is included or required - open a \`.srm\` save the game itself created, edit it, and save it back.
+
           ### Downloads
 
-          - \`Rs1SaveEditor-${VERSION}-win-x64.exe\` - native WinForms save editor (self-contained, no .NET install required).
-          - \`rs1-save-editor-${VERSION}-win-x64.exe\` - portable Node-based web save editor with the \`inspect\`, \`patch\`, and \`copy\` CLI commands.
-          - \`SHA256SUMS.txt\` - SHA-256 checksums for the executables.
+          | File | What it is |
+          | --- | --- |
+          | \`Rs1SaveEditor-${VERSION}-win-x64.exe\` | Native Windows desktop editor (.NET 10 WinForms, self-contained single exe, no .NET install required) |
+          | \`rs1-save-editor-${VERSION}-win-x64.exe\` | Portable Node editor: local browser UI plus the \`inspect\`, \`patch\` and \`copy\` batch CLI commands |
+          | \`SHA256SUMS.txt\` | SHA-256 checksums for both executables |
 
-          ### Notes
+          Windows x64 only. Both executables are unsigned, so Windows SmartScreen may warn on first launch.
 
-          - Windows x64 only. Both executables are unsigned, so Windows SmartScreen may warn on first launch.
-          - No ROMs are included or required. Open a .srm save file created by the game.
-          - Saves verify the slot checksum, write a .bak backup before saving, and keep unsaved edits in memory until Save changes.
-          - The WinForms editor covers World, Party, Magic, Inventory, Template Roster, and Raw Bytes, with light and dark themes.
+          ### Works with Japanese and English saves
+
+          Both editors handle **Japanese** (original v1.1) and **English-patched** (DDSTranslation v1.2 expanded Rev 1) \`.srm\` saves. JP and EN saves share the same packed three-slot format and checksum, and the test suites parse and round-trip real JP and EN saves byte-for-byte with both editors. Labels use the bilingual tables where available: the 72-entry save-screen area table shows English and Japanese names, item/weapon/armor pickers search by English name, Japanese name or ID, and the eight party name code bytes get a decoded Japanese glyph preview.
+
+          ### What you can edit
+
+          - **World** - gold, jewels, active party count, field-map word (location), save-screen area label, the 16 unlocked-region bits (\`None\` / \`Safe maps\` / \`All maps\` presets, alias labels, warnings), and the ten location/area condition bytes with per-bit checkboxes and broken-bit warnings. The Node web editor adds formation cells, coordinates, event rank, message speed, facing/speed, previous map and vehicle records.
+          - **Party** - six records: character ID (60-slot table with roles), eight name codes with Japanese preview, HP / Max HP, WP / Max WP, eight attributes, seven armor slots and eight weapon slots with uses; searchable item pickers with category filters and match counts. The Node web editor also edits the active member count, reorders the party and copies full member records.
+          - **Magic** - five packed columns covering the ten elements in pairs (Fire/Water, Earth/Wind, Light/Dark, Evil/Spirit, Sorcery/Mirage): active element, current level, max level and spell-mask checkboxes (with \`All\` / \`None\`) for the eight verified spells of each element.
+          - **Inventory** - 62 item slots (ID + quantity) with the searchable item picker.
+          - **Template Roster** - the 23 saved character-template bodies (each character's out-of-party state); edit them or copy a template body into a party member.
+          - **Raw Bytes** - read-only annotated hex view of the whole \`0xA00\`-byte slot.
+          - **Slot tools** - checksum status on open, Copy slot (Node editor), and the \`inspect\` / \`patch\` / \`copy\` CLI.
+
+          ### Safety
+
+          - Edits stay in memory until **Save changes**.
+          - Every save verifies the slot checksum, rejects the write if the file changed on disk since it was opened, writes a numbered \`.bak\` / \`.bak.N\` backup next to the save, then atomically replaces the \`.srm\`; bytes outside the modeled fields are preserved exactly.
+          - \`.srm\` files only: \`.mss\` savestates are not edited. No ROM is read or required.
+          - Light and dark themes in both editors; drag-and-drop and reload/revert in both.
+
+          ### From source
+
+          \`npm run test:save-editor\`, \`npm run save-editor:winforms:test\` and \`npm run test:save-editor-exe\` are the save-editor test suites; \`npm run pre-release\` runs them with the pipeline checks before tagging.
           EOF
           cat dist/release-notes.md
 
