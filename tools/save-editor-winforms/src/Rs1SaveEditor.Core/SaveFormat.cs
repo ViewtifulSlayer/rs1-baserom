@@ -509,6 +509,66 @@ public static class SaveFormat
         slot[baseOffset + 0x4B] = member.Wp;
     }
 
+    /// <summary>
+    /// Copies every modeled 0x44-byte template body field into a party record, mirroring
+    /// copyTemplateToPartyMember in tools/save-editor/save-format.mjs. The target's 8-byte
+    /// name codes, the formation array, and the active party count are left unchanged.
+    /// </summary>
+    public static SlotModel CopyTemplateBodyToPartyMember(SlotModel? model, int templateIndex, int targetIndex)
+    {
+        RequireObject(model, "Slot model");
+        RequireArray(model!.Party, SaveLayout.PartyRecordCount, "Party");
+        RequireArray(model.Templates, SaveLayout.TemplateCount, "Templates");
+        RequireInt(templateIndex, 0, SaveLayout.TemplateCount - 1, "Source template");
+        RequireInt(targetIndex, 0, SaveLayout.PartyRecordCount - 1, "Target party member");
+        var source = model.Templates[templateIndex];
+        RequireObject(source, $"Template {templateIndex + 1}");
+        ValidateMemberFields(source!, $"Template {templateIndex + 1}");
+        var target = model.Party[targetIndex];
+        RequireObject(target, $"Party member {targetIndex + 1}");
+        CopyMemberBody(source!, target!);
+        return model;
+    }
+
+    private static void CopyMemberBody(MemberBody source, MemberBody target)
+    {
+        target.CharacterId = source.CharacterId;
+        target.SexHand = source.SexHand;
+        target.StatusWord = source.StatusWord;
+        target.Hp = source.Hp;
+        target.MaxHp = source.MaxHp;
+        target.Wp = source.Wp;
+        target.MaxWp = source.MaxWp;
+        target.ReservedWord = source.ReservedWord;
+        target.StateGate = source.StateGate;
+        target.Stats = source.Stats.ToArray();
+        target.Armor = source.Armor.ToArray();
+        target.ArmorLead = source.ArmorLead;
+        target.ArmorAux = source.ArmorAux.ToArray();
+        var weapons = new WeaponSlot[SaveLayout.WeaponCount];
+        for (var index = 0; index < weapons.Length; index += 1)
+        {
+            weapons[index] = new WeaponSlot
+            {
+                Id = source.Weapons[index].Id,
+                Uses = source.Weapons[index].Uses
+            };
+        }
+        target.Weapons = weapons;
+        var magic = new MagicColumn[SaveLayout.MagicColumnCount];
+        for (var index = 0; index < magic.Length; index += 1)
+        {
+            magic[index] = new MagicColumn
+            {
+                Stored = source.Magic[index].Stored,
+                Current = source.Magic[index].Current,
+                Max = source.Magic[index].Max,
+                Mask = source.Magic[index].Mask
+            };
+        }
+        target.Magic = magic;
+    }
+
     public static byte[] ReplaceSlot(byte[]? bytes, int slotNumber, SlotModel? model)
     {
         if (bytes is null || bytes.Length < SaveLayout.MinFileSize)

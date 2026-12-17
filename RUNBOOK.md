@@ -4845,7 +4845,8 @@ selection/raw-input/revert behavior.
 `tools/save-editor-winforms/` is a native Windows Forms port of the save editor on .NET 10
 (`net10.0-windows`). It coexists with the Node web editor: the Core library ports the save
 model and file mechanics, and the native shell covers world basics, full party editing,
-magic editing, inventory editing, and searchable item pickers. The Node editor in
+magic editing, inventory editing, the template roster with a template-body copy action,
+and searchable item pickers. The Node editor in
 `tools/save-editor/` remains the source of the full feature set.
 
 | Path | Role |
@@ -4853,19 +4854,20 @@ magic editing, inventory editing, and searchable item pickers. The Node editor i
 | `Rs1SaveEditor.slnx` | Solution containing Core, WinForms, and Core.Tests |
 | `src/Rs1SaveEditor.Core/SaveLayout.cs` | Packed layout constants: 3 x `0xA00` slots, `CD CD` marker at `+0x9FE`, 16-bit checksum at `+0x9FC`, 6 `0x4C` party records, 23 `0x44` template bodies, 62 inventory slots, global block offsets |
 | `src/Rs1SaveEditor.Core/SaveModels.cs` | POCO save model matching `save-format.mjs`: `ParsedSaveFile`, `SaveSlot`, `SlotModel`, party/template member bodies, weapons, magic columns, inventory, vehicles, world data |
-| `src/Rs1SaveEditor.Core/SaveFormat.cs` | Pure parser/encoder: `ChecksumSlot`, `SlotMarkerOk`, `ChecksumInfo`, `ParseSlotModel`, `ParseSlot`, `ParseSaveFile`, `ValidateModel`, `EncodeSlot`, `ReplaceSlot`; preserves unmodelled bytes and recalculates the destination checksum |
+| `src/Rs1SaveEditor.Core/SaveFormat.cs` | Pure parser/encoder: `ChecksumSlot`, `SlotMarkerOk`, `ChecksumInfo`, `ParseSlotModel`, `ParseSlot`, `ParseSaveFile`, `ValidateModel`, `EncodeSlot`, `ReplaceSlot`, `CopyTemplateBodyToPartyMember`; preserves unmodelled bytes and recalculates the destination checksum |
 | `src/Rs1SaveEditor.Core/SaveFileService.cs` | `.srm` path validation, SHA-256 stale-file check, `.bak`/`.bak.N` backups, atomic temp-file replace, open and slot-save results |
 | `src/Rs1SaveEditor.Core/SaveEditorSession.cs` | UI-agnostic session state: open, first active slot default, slot selection, JSON-baseline dirty tracking, revert, reload, save |
 | `src/Rs1SaveEditor.Core/SaveErrors.cs` | `SaveEditorException` and error codes (`Validation`, `NotFound`, `Conflict`, `IoError`, `InvalidOperation`) |
 | `src/Rs1SaveEditor.Core/SaveCatalog.cs` | Embedded-catalog lookups: 60 character-table names/roles, 256 item labels/entries with categories and lowercased ID/EN/JP search text, 10 magic elements paired into five columns, 80 verified spell names, and kana/kanji name decoding. Core embeds `db-jp/item-technique-names.json`, `db-common/characters/seed.json`, and `db-jp/charset/rs1-kana-kanji.json` as manifest resources. |
-| `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Native shell with World, Party, Magic, and Inventory tabs |
+| `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Native shell with World, Party, Magic, Inventory, and Template Roster tabs |
+| `src/Rs1SaveEditor.WinForms/MagicColumnsEditor.cs` | Shared five-column magic/spell editor control (active element, current, max, mask, relabeling verified spell checkboxes, All/None) used by both the Magic tab and the Template Roster editor |
 | `src/Rs1SaveEditor.WinForms/ItemPickerControl.cs` | Reusable searchable item picker: ID/EN/JP search box, category filter, match count, and a pinned `(current)` entry when the selected item is outside the filtered result |
 | `tests/Rs1SaveEditor.Core.Tests/` | xUnit tests for format, file service, session behavior, and catalog lookups |
 
 **Shell scope.** The form opens a `.srm` through the native Open dialog or by dropping one
 onto the window, lists the three save slots with active/empty state, stored checksum,
 gold, and party count, and marks the selected slot. It shows the file path, size,
-SHA-256, status, and unsaved indicator. The editor has four tabs:
+SHA-256, status, and unsaved indicator. The editor has five tabs:
 
 - **World** - gold, jewels, active party members `0-6`, and the hex field-map word
   `0x0500-0x08FF`.
@@ -4885,9 +4887,30 @@ SHA-256, status, and unsaved indicator. The editor has four tabs:
 - **Inventory** - 62 two-byte slots at slot+`0x81D..0x898`, each row showing the slot
   number, slot offset, searchable item picker, and quantity `0-255`. Item ID 255
   (`0xFF`) is the empty marker; raw quantities are preserved until edited.
+- **Template Roster** - the 23 saved character-template bodies at slot+`0x1C8..0x7E3`
+  (`0x44` bytes each, packed record bytes `+0x08..+0x4B` without the name span). The
+  roster list shows template number, character-table name, ID, role, HP/max HP, WP/max
+  WP, and slot offset for all 23 bodies; selecting a row loads that body into the
+  editor below, which patches the character ID `0-59` (with name/role info), sex/hand
+  byte, status word, reserved word, state gate word, armor lead byte, HP/max HP/WP/max
+  WP, all eight stats, five magic columns using the shared `MagicColumnsEditor` (same
+  verified spell checkboxes and All/None as the Magic tab), seven armor item/auxiliary
+  pairs, and eight weapon ID/uses pairs. Template bodies store no name bytes; names are
+  rebuilt from the 60-slot character table for the character ID. Edits update the
+  selected roster row, character info, and labels live and mark the slot dirty.
+  The **Copy template body to a party member** block selects a source template and
+  target party member and copies the modeled `0x44`-byte body (character ID, sex/hand,
+  status words, HP/WP, stats, magic columns, armor, weapons) into the chosen party
+  record without aliasing the source arrays. The target's 8-byte name codes, formation
+  cell, and the active member count are kept; the source template and other party
+  members are unchanged. The target becomes the selected Party tab member, the copy
+  target selector follows the selected party member, and the copy source selector resets
+  to the selected roster template after a copy, matching the Node editor. Copying is an
+  unsaved edit; Revert restores the previous record.
 
 **Searchable item pickers.** Every item field (seven armor and eight weapon pickers on
-the Party tab, and all 62 inventory slots) uses the same picker as the Node editor: a
+the Party tab, all 62 inventory slots, and seven armor and eight weapon pickers in the
+Template Roster editor) uses the same picker as the Node editor: a
 search box matching item ID, English name, and Japanese name (case-insensitive,
 whitespace-separated tokens), a category filter with the Node catalog's seven ranges
 (weapons `0-41`, armor `128-176`, items `64-89`, key items `224-239`, techniques
@@ -4896,40 +4919,47 @@ a live match count (`N match(es)` or `No matches`), and an item dropdown. When t
 selected item is not part of the filtered result it stays pinned as the first entry
 with a `(current)` suffix so the model value is always visible. Selecting an item
 updates the model through the same dirty-tracking path as other fields. Search and
-category filters persist across member switches, Revert, Reload, and Save; opening
-another save file or selecting another slot resets them.
+category filters persist across member and template switches, Revert, Reload, and Save;
+opening another save file or selecting another slot resets them.
 
 **Reload**, **Revert**, and **Save changes** operate on the selected slot; unsaved
 changes are confirmed before opening another file, selecting another slot, reloading,
 dropping a file, or closing. Saving verifies the opened file hash (a stale file shows a
 conflict message and keeps the edits for Reload), writes a `.bak`/`.bak.N` backup,
 replaces the slot atomically, and reports the recalculated checksum. Switching the
-Party or Magic member selector preserves edits in the model, and switching tabs or
-members refreshes from the same model without losing unsaved changes. Core parses,
-validates, and re-encodes the full model (party, templates, inventory, world), so
-unexposed fields survive a save.
+Party or Magic member selector or the Template Roster selection preserves edits in the
+model, and switching tabs, members, or templates refreshes from the same model without
+losing unsaved changes; opening another file or selecting another slot also resets the
+Template Roster selection to template 1 and the copy selectors to member/template 1.
+Core parses, validates, and re-encodes the full model (party, templates, inventory,
+world), so unexposed fields survive a save.
 
-**Not yet ported.** Template Roster, Raw Bytes, save-screen area label display/selector,
+**Not yet ported.** Raw Bytes, save-screen area label display/selector,
 map/location unlock bits, CLI commands, and theme selection remain web-editor features.
 The WinForms shell uses native system styling.
 
 **Build and verification.** Requires the .NET 10 SDK on Windows. `npm run
-save-editor:winforms:test` runs the Core/session/catalog suite (22 tests). `npm run
+save-editor:winforms:test` runs the Core/session/catalog suite (23 tests). `npm run
 save-editor:winforms:publish` publishes a self-contained single-file `win-x64` Release
 build with `IncludeNativeLibrariesForSelfExtract`, single-file compression, and no PDB to
 `build/winforms/Rs1SaveEditor.exe` (about 50 MB, unsigned). `.gitignore` covers `bin/`,
-`obj/`, and `*.csproj.user`; the `build/` output stays ignored. The 22 Core/session/catalog
-tests pass with no warnings, the existing Node suite remains at 50/50, and the published
-exe was launched and closed cleanly with window title `RS1 Save Editor`. A temporary
-in-process harness used the real form controls to verify fixture inventory/party values,
-all four tabs, 62 inventory pickers and quantities, picker search/category/match-count
-behavior (including current-item pinning, multi-token search, and `No matches`), party
-armor/weapon picker edits, member switching with filters preserved, Revert, Save with
-byte-level inventory and party verification through `SaveFormat.ParseSaveFile`, backup
-creation, post-save revert, and filter reset when opening another file (173 checks); the
-harness was removed. Native file-dialog clicks were not automated. RUNBOOK 5.25
-remains the reference for the web editor, and release automation for any portable exe
-stays deferred.
+`obj/`, and `*.csproj.user`; the `build/` output stays ignored. The 23 Core/session/catalog
+tests pass with no warnings, the existing Node save-editor suite remains at 50/50, and
+the published exe was launched and closed cleanly with window title `RS1 Save Editor`
+(exit 0). A temporary in-process harness used the real form controls (408 checks) to
+verify the fixture's 23 roster rows, selecting templates and loading every editor field,
+template edits updating the model/roster/character info/group title, template magic
+checkboxes and element relabeling, the shared `MagicColumnsEditor` on both the Magic and
+Template Roster tabs, template armor/weapon pickers and filter reset on open, the copy
+action (all modeled body fields, preserved target name codes/formation/active count,
+unchanged source and other members, non-aliased arrays, target selection, message text),
+Save with byte-level reparse of the edited template and copied party record plus backup
+creation, and template selection/copy-selector reset on reopen; the harness was removed.
+A follow-up 17-check in-process harness confirmed that selecting another slot resets the
+Party and Magic member selectors, Template Roster selection, copy selectors, and
+template picker filters; that harness was removed too. Native file-dialog clicks were
+not automated. RUNBOOK 5.25 remains the reference for
+the web editor, and release automation for any portable exe stays deferred.
 
 ## 6. Tier 2: Bugfix
 

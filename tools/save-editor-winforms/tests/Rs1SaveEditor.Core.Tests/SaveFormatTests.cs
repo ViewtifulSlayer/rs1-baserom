@@ -412,6 +412,81 @@ public sealed class SaveFormatTests
     }
 
     [Fact]
+    public void CopyTemplateBodyToPartyMember_CopiesBodyAndPreservesNameFormationAndCount()
+    {
+        var model = TestSupport.LoadHawkSlot(out var original, out _);
+        var targetName = model.Party[1].Name.ToArray();
+        var formation = model.World.Formation.ToArray();
+        var partyCount = model.World.PartyCount;
+        var source = model.Templates[10];
+        var sourceJson = JsonSerializer.Serialize(source);
+        Assert.Equal(10, source.CharacterId);
+
+        var returned = SaveFormat.CopyTemplateBodyToPartyMember(model, 10, 1);
+
+        Assert.Same(model, returned);
+        Assert.Equal(targetName, model.Party[1].Name);
+        Assert.Equal(formation, model.World.Formation);
+        Assert.Equal(partyCount, model.World.PartyCount);
+        Assert.Equal(sourceJson, JsonSerializer.Serialize(source));
+        Assert.Equal(source.CharacterId, model.Party[1].CharacterId);
+        Assert.Equal(source.SexHand, model.Party[1].SexHand);
+        Assert.Equal(source.StatusWord, model.Party[1].StatusWord);
+        Assert.Equal(source.Hp, model.Party[1].Hp);
+        Assert.Equal(source.MaxHp, model.Party[1].MaxHp);
+        Assert.Equal(source.Wp, model.Party[1].Wp);
+        Assert.Equal(source.MaxWp, model.Party[1].MaxWp);
+        Assert.Equal(source.ReservedWord, model.Party[1].ReservedWord);
+        Assert.Equal(source.StateGate, model.Party[1].StateGate);
+        Assert.Equal(source.Stats, model.Party[1].Stats);
+        Assert.Equal(source.Armor, model.Party[1].Armor);
+        Assert.Equal(source.ArmorLead, model.Party[1].ArmorLead);
+        Assert.Equal(source.ArmorAux, model.Party[1].ArmorAux);
+        Assert.Equal(source.Weapons.Length, model.Party[1].Weapons.Length);
+        for (var index = 0; index < source.Weapons.Length; index += 1)
+        {
+            Assert.Equal(source.Weapons[index].Id, model.Party[1].Weapons[index].Id);
+            Assert.Equal(source.Weapons[index].Uses, model.Party[1].Weapons[index].Uses);
+        }
+        Assert.Equal(source.Magic.Length, model.Party[1].Magic.Length);
+        for (var index = 0; index < source.Magic.Length; index += 1)
+        {
+            Assert.Equal(source.Magic[index].Stored, model.Party[1].Magic[index].Stored);
+            Assert.Equal(source.Magic[index].Current, model.Party[1].Magic[index].Current);
+            Assert.Equal(source.Magic[index].Max, model.Party[1].Magic[index].Max);
+            Assert.Equal(source.Magic[index].Mask, model.Party[1].Magic[index].Mask);
+        }
+
+        // Copied arrays and objects must not alias the source template.
+        var sourceStats = source.Stats.ToArray();
+        var sourceUses = source.Weapons[0].Uses;
+        var sourceMask = source.Magic[0].Mask;
+        model.Party[1].Stats[0] ^= 0xFF;
+        model.Party[1].Weapons[0].Uses ^= 0xFF;
+        model.Party[1].Magic[0].Mask ^= 0xFF;
+        Assert.Equal(sourceStats, source.Stats);
+        Assert.Equal(sourceUses, source.Weapons[0].Uses);
+        Assert.Equal(sourceMask, source.Magic[0].Mask);
+
+        SaveFormat.CopyTemplateBodyToPartyMember(model, 10, 1);
+        var encoded = SaveFormat.EncodeSlot(original, model);
+        var reparsed = SaveFormat.ParseSlot(encoded, 1);
+        Assert.True(reparsed.Checksum.Ok);
+        Assert.Equal(JsonSerializer.Serialize(model.Party[1]), JsonSerializer.Serialize(reparsed.Model!.Party[1]));
+        Assert.Equal(sourceJson, JsonSerializer.Serialize(reparsed.Model!.Templates[10]));
+        TestSupport.AssertBytesEqual(targetName, reparsed.Model!.Party[1].Name);
+
+        Assert.Throws<SaveEditorException>(() => SaveFormat.CopyTemplateBodyToPartyMember(TestSupport.CloneModel(model), 23, 1));
+        Assert.Throws<SaveEditorException>(() => SaveFormat.CopyTemplateBodyToPartyMember(TestSupport.CloneModel(model), -1, 1));
+        Assert.Throws<SaveEditorException>(() => SaveFormat.CopyTemplateBodyToPartyMember(TestSupport.CloneModel(model), 10, 6));
+        Assert.Throws<SaveEditorException>(() => SaveFormat.CopyTemplateBodyToPartyMember(TestSupport.CloneModel(model), 10, -1));
+        Assert.Throws<SaveEditorException>(() => SaveFormat.CopyTemplateBodyToPartyMember(null, 0, 0));
+        var badModel = TestSupport.CloneModel(model);
+        badModel.Templates = new MemberBody[22];
+        Assert.Throws<SaveEditorException>(() => SaveFormat.CopyTemplateBodyToPartyMember(badModel, 0, 1));
+    }
+
+    [Fact]
     public void ReplaceSlot_OnlyChangesTargetSlot_AndPreservesTrailingBytes()
     {
         var bytes = TestSupport.ReadFixture(TestSupport.HawkSrm);

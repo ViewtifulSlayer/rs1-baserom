@@ -22,6 +22,7 @@ public sealed class MainForm : Form
     private readonly TabPage _partyTab = new("Party");
     private readonly TabPage _magicTab = new("Magic");
     private readonly TabPage _inventoryTab = new("Inventory");
+    private readonly TabPage _templatesTab = new("Template Roster");
     private readonly GroupBox _worldGroup = new();
     private readonly GroupBox _partyMemberGroup = new();
 
@@ -52,21 +53,40 @@ public sealed class MainForm : Form
     private readonly NumericUpDown _partyArmorLead = MakeNumeric(0, byte.MaxValue);
 
     private readonly ComboBox _magicMemberSelector = MakeMemberSelector();
-    private readonly ComboBox[] _magicElements = new ComboBox[SaveLayout.MagicColumnCount];
-    private readonly NumericUpDown[] _magicCurrent = CreateInputs(SaveLayout.MagicColumnCount, 0, 127);
-    private readonly NumericUpDown[] _magicMax = CreateInputs(SaveLayout.MagicColumnCount, 0, byte.MaxValue);
-    private readonly NumericUpDown[] _magicMask = CreateInputs(SaveLayout.MagicColumnCount, 0, byte.MaxValue);
-    private readonly Label[] _magicSpellTitles = new Label[SaveLayout.MagicColumnCount];
-    private readonly CheckBox[][] _magicSpellChecks = new CheckBox[SaveLayout.MagicColumnCount][];
-    private readonly GroupBox[] _magicColumnGroups = new GroupBox[SaveLayout.MagicColumnCount];
+    private readonly MagicColumnsEditor _magicColumns = new();
 
     private readonly ItemPickerControl[] _inventoryPickers = CreateItemPickers(SaveLayout.InventorySlots);
     private readonly NumericUpDown[] _inventoryQty = CreateInputs(SaveLayout.InventorySlots, 0, byte.MaxValue);
+
+    private readonly GroupBox _templateCopyGroup = new();
+    private readonly ComboBox _templateCopySource = MakeTemplateCopySourceCombo();
+    private readonly ComboBox _templateCopyTarget = MakeTemplateCopyTargetCombo();
+    private readonly Button _templateCopyButton = new();
+    private readonly ListView _templateRoster = new();
+    private readonly GroupBox _templateGroup = new();
+    private readonly ComboBox _templateCharacterId = MakeCharacterCombo();
+    private readonly Label _templateCharacterInfo = new();
+    private readonly NumericUpDown _templateSexHand = MakeNumeric(0, byte.MaxValue);
+    private readonly NumericUpDown _templateStatusWord = MakeNumeric(0, ushort.MaxValue);
+    private readonly NumericUpDown _templateReservedWord = MakeNumeric(0, ushort.MaxValue);
+    private readonly NumericUpDown _templateStateGate = MakeNumeric(0, ushort.MaxValue);
+    private readonly NumericUpDown _templateArmorLead = MakeNumeric(0, byte.MaxValue);
+    private readonly NumericUpDown _templateHp = MakeNumeric(0, ushort.MaxValue);
+    private readonly NumericUpDown _templateMaxHp = MakeNumeric(0, ushort.MaxValue);
+    private readonly NumericUpDown _templateWp = MakeNumeric(0, byte.MaxValue);
+    private readonly NumericUpDown _templateMaxWp = MakeNumeric(0, byte.MaxValue);
+    private readonly NumericUpDown[] _templateStats = CreateInputs(SaveLayout.StatsCount, 0, byte.MaxValue);
+    private readonly MagicColumnsEditor _templateMagic = new("Template ", "body", 0x14);
+    private readonly ItemPickerControl[] _templateArmor = CreateItemPickers(SaveLayout.ArmorCount);
+    private readonly NumericUpDown[] _templateArmorAux = CreateInputs(SaveLayout.ArmorCount, 0, byte.MaxValue);
+    private readonly ItemPickerControl[] _templateWeaponIds = CreateItemPickers(SaveLayout.WeaponCount);
+    private readonly NumericUpDown[] _templateWeaponUses = CreateInputs(SaveLayout.WeaponCount, 0, byte.MaxValue);
 
     private readonly Label _statusLabel = new();
     private readonly Label _messageLabel = new();
     private int _selectedPartyMember;
     private int _selectedMagicMember;
+    private int _selectedTemplate;
     private bool _updatingControls;
 
     public MainForm()
@@ -235,11 +255,13 @@ public sealed class MainForm : Form
         _partyTab.UseVisualStyleBackColor = true;
         _magicTab.UseVisualStyleBackColor = true;
         _inventoryTab.UseVisualStyleBackColor = true;
-        _tabs.TabPages.AddRange(new[] { _worldTab, _partyTab, _magicTab, _inventoryTab });
+        _templatesTab.UseVisualStyleBackColor = true;
+        _tabs.TabPages.AddRange(new[] { _worldTab, _partyTab, _magicTab, _inventoryTab, _templatesTab });
         BuildWorldTab();
         BuildPartyTab();
         BuildMagicTab();
         BuildInventoryTab();
+        BuildTemplatesTab();
     }
 
     private void BuildWorldTab()
@@ -549,129 +571,9 @@ public sealed class MainForm : Form
             ForeColor = SystemColors.GrayText,
             Margin = new Padding(4, 0, 4, 8)
         });
-        for (var column = 0; column < SaveLayout.MagicColumnCount; column += 1)
-        {
-            BuildMagicColumnGroup(column);
-            scroll.Controls.Add(_magicColumnGroups[column]);
-        }
+        _magicColumns.ColumnsChanged += InputValueChanged;
+        scroll.Controls.Add(_magicColumns);
         _magicTab.Controls.Add(scroll);
-    }
-
-    private void BuildMagicColumnGroup(int column)
-    {
-        var pair = SaveCatalog.MagicPairForColumn(column);
-        var group = new GroupBox
-        {
-            Text = $"Column {column + 1} (record +0x{0x1C + column:X2}) - {pair.FirstElement} / {pair.SecondElement}",
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Padding = new Padding(10),
-            Margin = new Padding(0, 0, 0, 8)
-        };
-        var layout = new TableLayoutPanel
-        {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1,
-            RowCount = 3,
-            Margin = new Padding(0)
-        };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-
-        var fieldsRow = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = true,
-            Margin = new Padding(0, 0, 0, 4)
-        };
-        fieldsRow.Controls.Add(new Label
-        {
-            Text = "Active element",
-            AutoSize = true,
-            Margin = new Padding(4, 6, 4, 3)
-        });
-        var elementCombo = new ComboBox
-        {
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            Width = 120,
-            AccessibleName = $"Column {column + 1} active element",
-            Margin = new Padding(4, 3, 12, 3)
-        };
-        elementCombo.Items.Add(pair.FirstElement);
-        elementCombo.Items.Add(pair.SecondElement);
-        elementCombo.SelectedIndexChanged += (_, _) => MagicElementChanged(column);
-        _magicElements[column] = elementCombo;
-        fieldsRow.Controls.Add(elementCombo);
-
-        WireMagicField(fieldsRow, "Current (0-127)", _magicCurrent[column], $"Column {column + 1} current level");
-        WireMagicField(fieldsRow, "Max (0-255)", _magicMax[column], $"Column {column + 1} max level");
-        WireMagicField(fieldsRow, "Mask (0-255)", _magicMask[column], $"Column {column + 1} spell mask");
-
-        var spellHeader = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = false,
-            Margin = new Padding(0, 0, 0, 4)
-        };
-        _magicSpellTitles[column] = new Label
-        {
-            AutoSize = true,
-            Margin = new Padding(4, 5, 12, 0)
-        };
-        spellHeader.Controls.Add(_magicSpellTitles[column]);
-        var allButton = new Button
-        {
-            Text = "All",
-            AutoSize = true,
-            MinimumSize = new Size(52, 28),
-            Margin = new Padding(0, 0, 6, 0),
-            UseVisualStyleBackColor = true,
-            AccessibleName = $"Column {column + 1} check all spells"
-        };
-        allButton.Click += (_, _) => ApplyMagicMask(column, 0xFF);
-        var noneButton = new Button
-        {
-            Text = "None",
-            AutoSize = true,
-            MinimumSize = new Size(52, 28),
-            Margin = new Padding(0, 0, 6, 0),
-            UseVisualStyleBackColor = true,
-            AccessibleName = $"Column {column + 1} clear all spells"
-        };
-        noneButton.Click += (_, _) => ApplyMagicMask(column, 0);
-        spellHeader.Controls.Add(allButton);
-        spellHeader.Controls.Add(noneButton);
-
-        var spellPanel = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = true,
-            Margin = new Padding(0),
-            Padding = new Padding(2)
-        };
-        var checks = new CheckBox[SaveCatalog.SpellsPerElement];
-        for (var bit = 0; bit < SaveCatalog.SpellsPerElement; bit += 1)
-        {
-            var check = new CheckBox
-            {
-                AutoSize = true,
-                UseVisualStyleBackColor = true,
-                Margin = new Padding(4, 3, 12, 3)
-            };
-            check.CheckedChanged += (_, _) => MagicSpellChanged(column);
-            checks[bit] = check;
-            spellPanel.Controls.Add(check);
-        }
-        _magicSpellChecks[column] = checks;
-
-        layout.Controls.Add(fieldsRow, 0, 0);
-        layout.Controls.Add(spellHeader, 0, 1);
-        layout.Controls.Add(spellPanel, 0, 2);
-        group.Controls.Add(layout);
-        _magicColumnGroups[column] = group;
     }
 
     private void BuildInventoryTab()
@@ -731,19 +633,273 @@ public sealed class MainForm : Form
         _inventoryTab.Controls.Add(scroll);
     }
 
-    private void WireMagicField(FlowLayoutPanel container, string labelText, NumericUpDown input, string accessibleName)
+    private void BuildTemplatesTab()
     {
-        container.Controls.Add(new Label
+        var scroll = CreateTabScrollPanel();
+        scroll.Controls.Add(new Label
         {
-            Text = labelText,
+            Text = "The 23 saved character-template bodies at slot+0x1C8..0x7E3, one 0x44-byte body per template id 0..22 (packed record bytes +0x08..+0x4B, without the name span). These are each character's out-of-party state in the save; names come from the 60-slot character table. Select a template in the roster to patch that body; edits mark the slot dirty and are written only with Save changes.",
+            AutoSize = true,
+            MaximumSize = new Size(920, 0),
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(4, 0, 4, 8)
+        });
+        BuildTemplateCopyGroup();
+        scroll.Controls.Add(_templateCopyGroup);
+        BuildTemplateRosterList();
+        scroll.Controls.Add(_templateRoster);
+        BuildTemplateEditorGroup();
+        scroll.Controls.Add(_templateGroup);
+        _templatesTab.Controls.Add(scroll);
+    }
+
+    private void BuildTemplateCopyGroup()
+    {
+        _templateCopyGroup.Text = "Copy template body to a party member";
+        _templateCopyGroup.AutoSize = true;
+        _templateCopyGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _templateCopyGroup.Padding = new Padding(10);
+        _templateCopyGroup.Margin = new Padding(0, 0, 0, 10);
+        var layout = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+        var fields = new TableLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 2,
+            Padding = new Padding(2)
+        };
+        fields.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        fields.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _templateCopySource.AccessibleName = "Copy template source";
+        _templateCopyTarget.AccessibleName = "Copy template target";
+        AddFieldRow(fields, 0, "Copy from template", _templateCopySource);
+        AddFieldRow(fields, 1, "To party member", _templateCopyTarget);
+        layout.Controls.Add(fields);
+        ConfigureButton(_templateCopyButton, "Copy template body", 150);
+        _templateCopyButton.AccessibleName = "Copy template body to party member";
+        _templateCopyButton.Margin = new Padding(4, 4, 0, 4);
+        _templateCopyButton.Click += (_, _) => CopyTemplateBodyFromUi();
+        layout.Controls.Add(_templateCopyButton);
+        layout.Controls.Add(new Label
+        {
+            Text = "Copies the modeled 0x44-byte template body (character ID, sex/hand, status words, HP/WP, stats, magic columns, armor, and weapons) into the chosen party record. Template bodies do not store the 8-byte name span, so the target keeps its existing name codes; its formation cell and the active member count are unchanged. Edit the target name in the Party tab if needed.",
+            AutoSize = true,
+            MaximumSize = new Size(880, 0),
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(4, 4, 4, 0)
+        });
+        _templateCopyGroup.Controls.Add(layout);
+    }
+
+    private void BuildTemplateRosterList()
+    {
+        _templateRoster.AccessibleName = "Template roster";
+        _templateRoster.View = View.Details;
+        _templateRoster.FullRowSelect = true;
+        _templateRoster.MultiSelect = false;
+        _templateRoster.HideSelection = false;
+        _templateRoster.HeaderStyle = ColumnHeaderStyle.Nonclickable;
+        _templateRoster.Width = 900;
+        _templateRoster.Height = 230;
+        _templateRoster.Margin = new Padding(4, 0, 4, 10);
+        _templateRoster.Columns.Add("Template", 74);
+        _templateRoster.Columns.Add("Character", 170);
+        _templateRoster.Columns.Add("ID", 50);
+        _templateRoster.Columns.Add("Role", 110);
+        _templateRoster.Columns.Add("HP / Max", 95);
+        _templateRoster.Columns.Add("WP / Max", 85);
+        _templateRoster.Columns.Add("Offset", 100);
+        for (var index = 0; index < SaveLayout.TemplateCount; index += 1)
+        {
+            var item = new ListViewItem($"Template {index + 1}");
+            for (var subItem = 0; subItem < 6; subItem += 1)
+            {
+                item.SubItems.Add(string.Empty);
+            }
+            _templateRoster.Items.Add(item);
+        }
+        _templateRoster.SelectedIndexChanged += TemplateRosterSelectionChanged;
+    }
+
+    private void BuildTemplateEditorGroup()
+    {
+        _templateGroup.AutoSize = true;
+        _templateGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _templateGroup.Padding = new Padding(10);
+        _templateGroup.Margin = new Padding(0);
+        var content = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+
+        var identity = CreateSection("Identity and record words (body +0x00..+0x0B, +0x23)");
+        var identityRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Margin = new Padding(0)
+        };
+        identityRow.Controls.Add(new Label
+        {
+            Text = "Character ID (0-59)",
             AutoSize = true,
             Margin = new Padding(4, 6, 4, 3)
         });
-        input.Width = 90;
-        input.AccessibleName = accessibleName;
-        input.Margin = new Padding(4, 3, 12, 3);
-        input.ValueChanged += InputValueChanged;
-        container.Controls.Add(input);
+        _templateCharacterId.AccessibleName = "Selected template character ID";
+        _templateCharacterId.DropDownWidth = 460;
+        _templateCharacterId.Margin = new Padding(4, 3, 8, 3);
+        _templateCharacterId.SelectedIndexChanged += InputValueChanged;
+        identityRow.Controls.Add(_templateCharacterId);
+        _templateCharacterInfo.AutoSize = true;
+        _templateCharacterInfo.ForeColor = SystemColors.GrayText;
+        _templateCharacterInfo.Margin = new Padding(4, 7, 4, 0);
+        identityRow.Controls.Add(_templateCharacterInfo);
+        identity.Controls.Add(identityRow);
+        identity.Controls.Add(new Label
+        {
+            Text = "Template bodies store no name bytes; the in-game name is rebuilt from the ROM name table for the character ID.",
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(4, 4, 4, 4)
+        });
+        WireInput(_templateSexHand, "Template sex/hand byte", 90);
+        WireInput(_templateStatusWord, "Template status word", 90);
+        WireInput(_templateReservedWord, "Template reserved word", 90);
+        WireInput(_templateStateGate, "Template state gate word", 90);
+        WireInput(_templateArmorLead, "Template armor lead byte", 90);
+        identity.Controls.Add(CreateFieldTable(
+            2,
+            ("Sex/hand byte (0-255)", _templateSexHand),
+            ("Status word (0-65535)", _templateStatusWord),
+            ("Reserved word (0-65535)", _templateReservedWord),
+            ("State gate word (0-65535)", _templateStateGate),
+            ("Armor lead byte (0-255)", _templateArmorLead)));
+        content.Controls.Add(identity);
+
+        var vitals = CreateSection("Vitals (body +0x04..+0x07, +0x42..+0x43)");
+        WireInput(_templateHp, "Template HP", 90);
+        WireInput(_templateMaxHp, "Template max HP", 90);
+        WireInput(_templateWp, "Template WP", 90);
+        WireInput(_templateMaxWp, "Template max WP", 90);
+        vitals.Controls.Add(CreateFieldTable(
+            4,
+            ("HP (0-65535)", _templateHp),
+            ("Max HP (0-65535)", _templateMaxHp),
+            ("WP (0-255)", _templateWp),
+            ("Max WP (0-255)", _templateMaxWp)));
+        content.Controls.Add(vitals);
+
+        var stats = CreateSection("Attributes (body +0x0C..+0x13)");
+        var statFields = new (string Label, Control Control)[SaveLayout.StatsCount];
+        for (var index = 0; index < SaveLayout.StatsCount; index += 1)
+        {
+            var label = SaveCatalog.StatLabels[index];
+            WireInput(_templateStats[index], $"Template {label}", 90);
+            statFields[index] = (label, _templateStats[index]);
+        }
+        stats.Controls.Add(CreateFieldTable(2, statFields));
+        content.Controls.Add(stats);
+
+        var magic = CreateSection("Magic columns (body +0x14..+0x22)");
+        magic.Controls.Add(new Label
+        {
+            Text = "Bit 7 of the current byte selects the second element in the pair. Each column stores one active element; mask checkboxes use the verified order bit i = the i-th spell of the active element in name-table order.",
+            AutoSize = true,
+            MaximumSize = new Size(900, 0),
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(4, 0, 4, 8)
+        });
+        _templateMagic.ColumnsChanged += InputValueChanged;
+        magic.Controls.Add(_templateMagic);
+        content.Controls.Add(magic);
+
+        var armor = CreateSection("Armor (seven item/auxiliary pairs, body +0x24..+0x31)");
+        var armorLayout = new TableLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 3,
+            RowCount = SaveLayout.ArmorCount + 1,
+            Padding = new Padding(2)
+        };
+        armorLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        armorLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        armorLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        AddTableHeader(armorLayout, 0, 0, "Armor slot");
+        AddTableHeader(armorLayout, 1, 0, "Item");
+        AddTableHeader(armorLayout, 2, 0, "Auxiliary byte (0-255)");
+        for (var index = 0; index < SaveLayout.ArmorCount; index += 1)
+        {
+            var label = SaveCatalog.ArmorLabels[index];
+            armorLayout.Controls.Add(new Label
+            {
+                Text = label,
+                AutoSize = true,
+                Margin = new Padding(4, 7, 8, 3)
+            }, 0, index + 1);
+            var picker = _templateArmor[index];
+            picker.SetAccessibleLabels($"Template {label} armor item");
+            picker.Margin = new Padding(4, 3, 8, 3);
+            picker.SelectedItemChanged += InputValueChanged;
+            armorLayout.Controls.Add(picker, 1, index + 1);
+            WireInput(_templateArmorAux[index], $"Template {label} armor auxiliary byte", 90);
+            _templateArmorAux[index].Margin = new Padding(4, 3, 4, 3);
+            armorLayout.Controls.Add(_templateArmorAux[index], 2, index + 1);
+        }
+        armor.Controls.Add(armorLayout);
+        content.Controls.Add(armor);
+
+        var weapons = CreateSection("Weapons (eight ID/uses pairs, body +0x32..+0x41)");
+        var weaponLayout = new TableLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 3,
+            RowCount = SaveLayout.WeaponCount + 1,
+            Padding = new Padding(2)
+        };
+        weaponLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        weaponLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        weaponLayout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        AddTableHeader(weaponLayout, 0, 0, "Slot");
+        AddTableHeader(weaponLayout, 1, 0, "Weapon item");
+        AddTableHeader(weaponLayout, 2, 0, "Uses / level (0-255)");
+        for (var index = 0; index < SaveLayout.WeaponCount; index += 1)
+        {
+            weaponLayout.Controls.Add(new Label
+            {
+                Text = $"Weapon {index + 1}",
+                AutoSize = true,
+                Margin = new Padding(4, 7, 8, 3)
+            }, 0, index + 1);
+            var picker = _templateWeaponIds[index];
+            picker.SetAccessibleLabels($"Template Weapon {index + 1} item");
+            picker.Margin = new Padding(4, 3, 8, 3);
+            picker.SelectedItemChanged += InputValueChanged;
+            weaponLayout.Controls.Add(picker, 1, index + 1);
+            WireInput(_templateWeaponUses[index], $"Template Weapon {index + 1} uses", 90);
+            _templateWeaponUses[index].Margin = new Padding(4, 3, 4, 3);
+            weaponLayout.Controls.Add(_templateWeaponUses[index], 2, index + 1);
+        }
+        weapons.Controls.Add(weaponLayout);
+        content.Controls.Add(weapons);
+
+        _templateGroup.Controls.Add(content);
     }
 
     private static FlowLayoutPanel CreateTabScrollPanel()
@@ -901,6 +1057,39 @@ public sealed class MainForm : Form
         return combo;
     }
 
+    private static ComboBox MakeTemplateCopySourceCombo()
+    {
+        var combo = MakeTemplateCopyCombo();
+        for (var index = 0; index < SaveLayout.TemplateCount; index += 1)
+        {
+            combo.Items.Add($"Template {index + 1}");
+        }
+        combo.SelectedIndex = 0;
+        return combo;
+    }
+
+    private static ComboBox MakeTemplateCopyTargetCombo()
+    {
+        var combo = MakeTemplateCopyCombo();
+        for (var index = 0; index < SaveLayout.PartyRecordCount; index += 1)
+        {
+            combo.Items.Add($"Member {index + 1}");
+        }
+        combo.SelectedIndex = 0;
+        return combo;
+    }
+
+    private static ComboBox MakeTemplateCopyCombo()
+    {
+        return new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Width = 430,
+            DropDownWidth = 520,
+            MaxDropDownItems = 20
+        };
+    }
+
     private void EnableDropTargets(Control control)
     {
         control.AllowDrop = true;
@@ -929,6 +1118,7 @@ public sealed class MainForm : Form
             return;
         }
         _selectedPartyMember = _partyMemberSelector.SelectedIndex;
+        _templateCopyTarget.SelectedIndex = _selectedPartyMember;
         RefreshPartyView();
         UpdateUiState();
     }
@@ -941,73 +1131,6 @@ public sealed class MainForm : Form
         }
         _selectedMagicMember = _magicMemberSelector.SelectedIndex;
         RefreshMagicView();
-        UpdateUiState();
-    }
-
-    private void MagicElementChanged(int column)
-    {
-        if (_updatingControls)
-        {
-            return;
-        }
-        var model = _session.Model;
-        if (model is null)
-        {
-            return;
-        }
-        var magic = model.Party[Math.Clamp(_selectedMagicMember, 0, SaveLayout.PartyRecordCount - 1)].Magic[column];
-        var stored = (byte)Math.Clamp(_magicElements[column].SelectedIndex, 0, 1);
-        magic.Stored = stored;
-        WithUpdating(() => UpdateMagicColumnSpells(column, stored, magic.Mask));
-        UpdateUiState();
-    }
-
-    private void MagicSpellChanged(int column)
-    {
-        if (_updatingControls)
-        {
-            return;
-        }
-        var model = _session.Model;
-        if (model is null)
-        {
-            return;
-        }
-        var mask = 0;
-        var checks = _magicSpellChecks[column];
-        for (var bit = 0; bit < checks.Length; bit += 1)
-        {
-            if (checks[bit].Checked)
-            {
-                mask |= 1 << bit;
-            }
-        }
-        var magic = model.Party[Math.Clamp(_selectedMagicMember, 0, SaveLayout.PartyRecordCount - 1)].Magic[column];
-        magic.Stored = (byte)Math.Clamp(_magicElements[column].SelectedIndex, 0, 1);
-        magic.Current = (byte)_magicCurrent[column].Value;
-        magic.Max = (byte)_magicMax[column].Value;
-        magic.Mask = (byte)mask;
-        WithUpdating(() => _magicMask[column].Value = mask);
-        UpdateUiState();
-    }
-
-    private void ApplyMagicMask(int column, int mask)
-    {
-        var model = _session.Model;
-        if (model is null)
-        {
-            return;
-        }
-        var magic = model.Party[Math.Clamp(_selectedMagicMember, 0, SaveLayout.PartyRecordCount - 1)].Magic[column];
-        magic.Stored = (byte)Math.Clamp(_magicElements[column].SelectedIndex, 0, 1);
-        magic.Current = (byte)_magicCurrent[column].Value;
-        magic.Max = (byte)_magicMax[column].Value;
-        magic.Mask = (byte)mask;
-        WithUpdating(() =>
-        {
-            _magicMask[column].Value = mask;
-            UpdateMagicColumnSpells(column, magic.Stored, magic.Mask);
-        });
         UpdateUiState();
     }
 
@@ -1055,14 +1178,7 @@ public sealed class MainForm : Form
         member.ArmorLead = (byte)_partyArmorLead.Value;
 
         var magicMember = model.Party[Math.Clamp(_selectedMagicMember, 0, SaveLayout.PartyRecordCount - 1)];
-        for (var column = 0; column < SaveLayout.MagicColumnCount; column += 1)
-        {
-            var magic = magicMember.Magic[column];
-            magic.Stored = (byte)Math.Clamp(_magicElements[column].SelectedIndex, 0, 1);
-            magic.Current = (byte)_magicCurrent[column].Value;
-            magic.Max = (byte)_magicMax[column].Value;
-            magic.Mask = (byte)_magicMask[column].Value;
-        }
+        _magicColumns.ApplyColumns(magicMember.Magic);
 
         for (var index = 0; index < SaveLayout.InventorySlots; index += 1)
         {
@@ -1070,9 +1186,35 @@ public sealed class MainForm : Form
             model.Inventory[index].Qty = (byte)_inventoryQty[index].Value;
         }
 
+        var template = model.Templates[Math.Clamp(_selectedTemplate, 0, SaveLayout.TemplateCount - 1)];
+        template.CharacterId = (byte)Math.Clamp(_templateCharacterId.SelectedIndex, 0, SaveLayout.CharacterTableCount - 1);
+        template.SexHand = (byte)_templateSexHand.Value;
+        template.StatusWord = (ushort)_templateStatusWord.Value;
+        template.Hp = (ushort)_templateHp.Value;
+        template.MaxHp = (ushort)_templateMaxHp.Value;
+        template.Wp = (byte)_templateWp.Value;
+        template.MaxWp = (byte)_templateMaxWp.Value;
+        template.ReservedWord = (ushort)_templateReservedWord.Value;
+        template.StateGate = (ushort)_templateStateGate.Value;
+        for (var index = 0; index < SaveLayout.StatsCount; index += 1)
+        {
+            template.Stats[index] = (byte)_templateStats[index].Value;
+        }
+        template.ArmorLead = (byte)_templateArmorLead.Value;
+        for (var index = 0; index < SaveLayout.ArmorCount; index += 1)
+        {
+            template.Armor[index] = (byte)Math.Clamp(_templateArmor[index].SelectedItemId, 0, byte.MaxValue);
+            template.ArmorAux[index] = (byte)_templateArmorAux[index].Value;
+        }
+        for (var index = 0; index < SaveLayout.WeaponCount; index += 1)
+        {
+            template.Weapons[index].Id = (byte)Math.Clamp(_templateWeaponIds[index].SelectedItemId, 0, byte.MaxValue);
+            template.Weapons[index].Uses = (byte)_templateWeaponUses[index].Value;
+        }
+        _templateMagic.ApplyColumns(template.Magic);
+
         WithUpdating(() =>
         {
-            SyncMagicSpellChecksFromModel();
             UpdateDerivedLabels();
         });
     }
@@ -1110,6 +1252,12 @@ public sealed class MainForm : Form
             FillMagicControls(model.Party[_selectedMagicMember]);
 
             FillInventoryControls(model);
+
+            _selectedTemplate = Math.Clamp(_selectedTemplate, 0, SaveLayout.TemplateCount - 1);
+            _templateCopySource.SelectedIndex = _selectedTemplate;
+            _templateCopyTarget.SelectedIndex = _selectedPartyMember;
+            FillTemplateControls(model.Templates[_selectedTemplate]);
+            FillTemplateRosterRows(model);
 
             UpdateDerivedLabels();
         });
@@ -1181,15 +1329,36 @@ public sealed class MainForm : Form
 
     private void FillMagicControls(PartyMember member)
     {
-        for (var column = 0; column < SaveLayout.MagicColumnCount; column += 1)
+        _magicColumns.LoadColumns(member.Magic);
+    }
+
+    private void FillTemplateControls(MemberBody template)
+    {
+        _templateCharacterId.SelectedIndex = Math.Clamp((int)template.CharacterId, 0, SaveLayout.CharacterTableCount - 1);
+        _templateSexHand.Value = template.SexHand;
+        _templateStatusWord.Value = template.StatusWord;
+        _templateHp.Value = template.Hp;
+        _templateMaxHp.Value = template.MaxHp;
+        _templateWp.Value = template.Wp;
+        _templateMaxWp.Value = template.MaxWp;
+        _templateReservedWord.Value = template.ReservedWord;
+        _templateStateGate.Value = template.StateGate;
+        for (var index = 0; index < SaveLayout.StatsCount; index += 1)
         {
-            var magic = member.Magic[column];
-            _magicElements[column].SelectedIndex = magic.Stored;
-            _magicCurrent[column].Value = magic.Current;
-            _magicMax[column].Value = magic.Max;
-            _magicMask[column].Value = magic.Mask;
-            UpdateMagicColumnSpells(column, magic.Stored, magic.Mask);
+            _templateStats[index].Value = template.Stats[index];
         }
+        _templateArmorLead.Value = template.ArmorLead;
+        for (var index = 0; index < SaveLayout.ArmorCount; index += 1)
+        {
+            _templateArmor[index].SelectedItemId = template.Armor[index];
+            _templateArmorAux[index].Value = template.ArmorAux[index];
+        }
+        for (var index = 0; index < SaveLayout.WeaponCount; index += 1)
+        {
+            _templateWeaponIds[index].SelectedItemId = template.Weapons[index].Id;
+            _templateWeaponUses[index].Value = template.Weapons[index].Uses;
+        }
+        _templateMagic.LoadColumns(template.Magic);
     }
 
     private void FillInventoryControls(SlotModel model)
@@ -1215,35 +1384,13 @@ public sealed class MainForm : Form
         {
             picker.ResetFilter();
         }
-    }
-
-    private void SyncMagicSpellChecksFromModel()
-    {
-        var model = _session.Model;
-        if (model is null)
+        foreach (var picker in _templateArmor)
         {
-            return;
+            picker.ResetFilter();
         }
-        var member = model.Party[Math.Clamp(_selectedMagicMember, 0, SaveLayout.PartyRecordCount - 1)];
-        for (var column = 0; column < SaveLayout.MagicColumnCount; column += 1)
+        foreach (var picker in _templateWeaponIds)
         {
-            var magic = member.Magic[column];
-            UpdateMagicColumnSpells(column, magic.Stored, magic.Mask);
-        }
-    }
-
-    private void UpdateMagicColumnSpells(int column, int stored, int mask)
-    {
-        var element = SaveCatalog.ElementForColumn(column, stored);
-        _magicSpellTitles[column].Text = $"{element.Name} spells";
-        var checks = _magicSpellChecks[column];
-        for (var bit = 0; bit < checks.Length; bit += 1)
-        {
-            var spell = element.Spells[bit];
-            var check = checks[bit];
-            check.Text = $"0x{spell.BitMask:X2} {spell.Name}";
-            check.AccessibleName = $"Column {column + 1} {element.Name} bit {spell.Bit}: {spell.Name}";
-            check.Checked = (mask & spell.BitMask) != 0;
+            picker.ResetFilter();
         }
     }
 
@@ -1271,6 +1418,16 @@ public sealed class MainForm : Form
         _partyActiveNote.Text = active ? "Active party member" : "Placeholder beyond active party count";
         _partyMemberGroup.Text =
             $"Character {partyIndex + 1}{(string.IsNullOrEmpty(memberName) ? "" : $" - {memberName}")}{(active ? "" : " (placeholder)")}";
+
+        var templateIndex = Math.Clamp(_selectedTemplate, 0, SaveLayout.TemplateCount - 1);
+        var template = model.Templates[templateIndex];
+        var templateCharacter = SaveCatalog.CharacterFor(template.CharacterId);
+        _templateCharacterInfo.Text = templateCharacter is null
+            ? "Unknown character ID"
+            : $"{templateCharacter.Hex} {templateCharacter.Name ?? "(blank table slot)"}{(string.IsNullOrEmpty(templateCharacter.Role) ? "" : $" | {templateCharacter.Role}")}";
+        var templateBase = SaveLayout.TemplateOffset + templateIndex * SaveLayout.TemplateBodySize;
+        _templateGroup.Text =
+            $"Template {templateIndex + 1}{(string.IsNullOrEmpty(templateCharacter?.Name) ? "" : $" - {templateCharacter!.Name}")} (slot+0x{templateBase:X4}..0x{templateBase + SaveLayout.TemplateBodySize - 1:X4})";
         WithUpdating(() =>
         {
             for (var index = 0; index < SaveLayout.PartyRecordCount; index += 1)
@@ -1285,6 +1442,8 @@ public sealed class MainForm : Form
                     _magicMemberSelector.Items[index] = label;
                 }
             }
+            FillTemplateRosterRow(model, templateIndex);
+            UpdateTemplateCopySelectors(model);
         });
     }
 
@@ -1300,6 +1459,160 @@ public sealed class MainForm : Form
         var suffix = string.IsNullOrEmpty(name) ? "" : $" - {name}";
         var placeholder = index >= model.World.PartyCount ? " (placeholder)" : "";
         return $"Member {index + 1}{suffix}{placeholder}";
+    }
+
+    private static string MemberDisplayName(SlotModel model, int index)
+    {
+        var member = model.Party[index];
+        var character = SaveCatalog.CharacterFor(member.CharacterId);
+        var name = character?.Name;
+        if (string.IsNullOrEmpty(name))
+        {
+            name = SaveCatalog.DecodeName(member.Name);
+        }
+        return string.IsNullOrEmpty(name) ? "(blank)" : name;
+    }
+
+    private void TemplateRosterSelectionChanged(object? sender, EventArgs e)
+    {
+        if (_updatingControls || _templateRoster.SelectedIndices.Count == 0)
+        {
+            return;
+        }
+        _selectedTemplate = Math.Clamp(_templateRoster.SelectedIndices[0], 0, SaveLayout.TemplateCount - 1);
+        _templateCopySource.SelectedIndex = _selectedTemplate;
+        RefreshTemplateView();
+        UpdateUiState();
+    }
+
+    private void RefreshTemplateView()
+    {
+        var model = _session.Model;
+        if (model is null)
+        {
+            return;
+        }
+        WithUpdating(() =>
+        {
+            _selectedTemplate = Math.Clamp(_selectedTemplate, 0, SaveLayout.TemplateCount - 1);
+            FillTemplateControls(model.Templates[_selectedTemplate]);
+            UpdateDerivedLabels();
+        });
+    }
+
+    private void CopyTemplateBodyFromUi()
+    {
+        var model = _session.Model;
+        if (model is null)
+        {
+            return;
+        }
+        var sourceIndex = _templateCopySource.SelectedIndex;
+        var targetIndex = _templateCopyTarget.SelectedIndex;
+        if (sourceIndex < 0 || sourceIndex >= SaveLayout.TemplateCount
+            || targetIndex < 0 || targetIndex >= SaveLayout.PartyRecordCount)
+        {
+            _messageLabel.Text = "Choose a source template and target party member.";
+            return;
+        }
+        ApplyInputsToModel();
+        var source = model.Templates[sourceIndex];
+        var sourceCharacter = SaveCatalog.CharacterFor(source.CharacterId);
+        var sourceName = string.IsNullOrEmpty(sourceCharacter?.Name) ? "(blank table slot)" : sourceCharacter!.Name!;
+        var targetName = MemberDisplayName(model, targetIndex);
+        var targetCell = model.World.Formation[targetIndex];
+        SaveFormat.CopyTemplateBodyToPartyMember(model, sourceIndex, targetIndex);
+        _selectedPartyMember = targetIndex;
+        _messageLabel.Text =
+            $"Copied template {sourceIndex + 1} ({sourceName}) body into party member #{targetIndex + 1} {targetName}. " +
+            $"The target's 8-byte name codes and formation cell {targetCell} were kept; the active member count is unchanged. " +
+            "This is an unsaved edit; Revert restores the previous record.";
+        RefreshEditorFromModel();
+        UpdateUiState();
+    }
+
+    private void FillTemplateRosterRows(SlotModel model)
+    {
+        _templateRoster.BeginUpdate();
+        try
+        {
+            for (var index = 0; index < SaveLayout.TemplateCount; index += 1)
+            {
+                FillTemplateRosterRow(model, index);
+            }
+            var selectedIndex = Math.Clamp(_selectedTemplate, 0, SaveLayout.TemplateCount - 1);
+            var item = _templateRoster.Items[selectedIndex];
+            item.Selected = true;
+            if (_templateRoster.IsHandleCreated)
+            {
+                _templateRoster.EnsureVisible(selectedIndex);
+            }
+        }
+        finally
+        {
+            _templateRoster.EndUpdate();
+        }
+    }
+
+    private void FillTemplateRosterRow(SlotModel model, int index)
+    {
+        if (index < 0 || index >= SaveLayout.TemplateCount || index >= _templateRoster.Items.Count)
+        {
+            return;
+        }
+        var template = model.Templates[index];
+        var character = SaveCatalog.CharacterFor(template.CharacterId);
+        var name = string.IsNullOrEmpty(character?.Name) ? "(blank table slot)" : character!.Name!;
+        var item = _templateRoster.Items[index];
+        SetSubItem(item, 1, name);
+        SetSubItem(item, 2, $"0x{template.CharacterId:X2}");
+        SetSubItem(item, 3, character?.Role ?? string.Empty);
+        SetSubItem(item, 4, $"{template.Hp} / {template.MaxHp}");
+        SetSubItem(item, 5, $"{template.Wp} / {template.MaxWp}");
+        SetSubItem(item, 6, $"slot+0x{SaveLayout.TemplateOffset + index * SaveLayout.TemplateBodySize:X4}");
+    }
+
+    private static void SetSubItem(ListViewItem item, int index, string text)
+    {
+        if (index < item.SubItems.Count && !string.Equals(item.SubItems[index].Text, text, StringComparison.Ordinal))
+        {
+            item.SubItems[index].Text = text;
+        }
+    }
+
+    private void UpdateTemplateCopySelectors(SlotModel model)
+    {
+        for (var index = 0; index < SaveLayout.TemplateCount && index < _templateCopySource.Items.Count; index += 1)
+        {
+            var label = BuildTemplateCopySourceLabel(model, index);
+            if (!string.Equals(_templateCopySource.GetItemText(_templateCopySource.Items[index]), label, StringComparison.Ordinal))
+            {
+                _templateCopySource.Items[index] = label;
+            }
+        }
+        for (var index = 0; index < SaveLayout.PartyRecordCount && index < _templateCopyTarget.Items.Count; index += 1)
+        {
+            var label = BuildTemplateCopyTargetLabel(model, index);
+            if (!string.Equals(_templateCopyTarget.GetItemText(_templateCopyTarget.Items[index]), label, StringComparison.Ordinal))
+            {
+                _templateCopyTarget.Items[index] = label;
+            }
+        }
+    }
+
+    private static string BuildTemplateCopySourceLabel(SlotModel model, int index)
+    {
+        var template = model.Templates[index];
+        var character = SaveCatalog.CharacterFor(template.CharacterId);
+        var name = string.IsNullOrEmpty(character?.Name) ? "(blank table slot)" : character!.Name!;
+        return $"Template {index + 1} - {name} (ID 0x{template.CharacterId:X2})";
+    }
+
+    private static string BuildTemplateCopyTargetLabel(SlotModel model, int index)
+    {
+        var member = model.Party[index];
+        var placeholder = index >= model.World.PartyCount ? " (placeholder)" : string.Empty;
+        return $"#{index + 1} {MemberDisplayName(model, index)}{placeholder} [ID 0x{member.CharacterId:X2}, cell {model.World.Formation[index]}]";
     }
 
     private void WithUpdating(Action action)
@@ -1450,6 +1763,7 @@ public sealed class MainForm : Form
             _session.Open(path);
             _selectedPartyMember = 0;
             _selectedMagicMember = 0;
+            _selectedTemplate = 0;
             _messageLabel.Text = $"Opened {Path.GetFileName(_session.FilePath)}.";
             ResetItemFilters();
             RefreshEditorFromModel();
@@ -1533,6 +1847,9 @@ public sealed class MainForm : Form
             return;
         }
         _session.SelectSlot(slotNumber);
+        _selectedPartyMember = 0;
+        _selectedMagicMember = 0;
+        _selectedTemplate = 0;
         _messageLabel.Text = $"Selected slot {slotNumber}.";
         ResetItemFilters();
         RefreshEditorFromModel();
