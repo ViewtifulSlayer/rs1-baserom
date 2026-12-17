@@ -12,6 +12,57 @@ Romancing SaGa (Super Famicom) base-ROM workspace: a five-tier extraction, rebui
 
 The full procedure is in [RUNBOOK.md](RUNBOOK.md). A human-readable overview, generated from the same maps, lives in [`docs/`](docs/); enable GitHub Pages from `/docs` on `main` to publish it at [viewtifulslayer.github.io/rs1-baserom](https://viewtifulslayer.github.io/rs1-baserom/).
 
+## Save editors
+
+Two standalone editors for Romancing SaGa (SFC) `.srm` save files ship with each GitHub Release:
+
+| File | Editor |
+|---|---|
+| `Rs1SaveEditor-<version>-win-x64.exe` | Native Windows desktop editor (.NET 10 WinForms, self-contained single exe, no .NET install required) |
+| `rs1-save-editor-<version>-win-x64.exe` | Portable Node editor: loopback web UI plus the batch `inspect`, `patch` and `copy` CLI commands |
+
+Download them from the [latest release](https://github.com/ViewtifulSlayer/rs1-baserom/releases/latest); each release also includes `SHA256SUMS.txt`. Both are Windows x64 and unsigned, so SmartScreen may warn on first launch. They open and write `.srm` files only: no ROM is read or required, and `.mss` savestates are not edited.
+
+**Japanese and English saves.** Both editors work with Japanese (original v1.1) and English-patched (DDSTranslation v1.2 expanded Rev 1) `.srm` saves. JP and EN saves share the same packed three-slot format and checksum, and the test suites parse and round-trip real JP and EN saves byte-for-byte with both editors. Labels use the bilingual tables where available: the 72-entry save-screen area table shows English and Japanese names in both editors, item/weapon/armor pickers search by English name, Japanese name or item ID, spell names carry their Japanese name as a tooltip in the Node editor, and the eight party name code bytes get a decoded Japanese glyph preview. Slot editing itself is region-agnostic.
+
+### What the editors can do
+
+**Save slots.** Each `.srm` holds three `0xA00`-byte save slots. A slot is active when it has the `CD CD` marker at `+0x9FE`; inactive slots can be selected but not edited. On open, each active slot is checked against its stored checksum (`+0x9FC`, 16-bit LE word sum of `+0x000..+0x9FB`), and both editors show stored vs computed values.
+
+**World.** Gold, jewels, active party member count (0-6), the field-map word (location) and the save-screen area label (display-only label id chosen from the 72-entry English/Japanese table). The 16 unlocked-region bits have checkboxes synchronized with the raw word, `None` / `Safe maps` / `All maps` presets, and labels for the Ligau aliases and the fake Ligau bit. The ten location/area condition bytes have per-bit checkboxes, a safe preset and warnings for bits that dispatch to broken or hidden behavior. The Node web editor also edits the six formation cells, map coordinates X/Y, event rank, message speed, facing, speed, the previous field-map word and coordinates, and the vehicle/travel block (current vehicle, vehicle companion, and four stored vehicle records).
+
+**Party.** Six packed party records. For each member: character ID (0-59 from the 60-slot character table with class/role labels), eight name codes with a decoded Japanese glyph preview, HP / Max HP, WP / Max WP, eight attributes, seven armor slots and eight weapon slots with uses. Armor, weapon and inventory pickers search by English name, Japanese name or item ID, with a coarse category filter and a live match count. The Node web editor also reorders the party (member records and formation cells move together), copies a full packed member record onto another member, and edits the active member count in its Party tab (WinForms exposes the count in World basics). The WinForms Party tab shows the remaining packed record words (sex/hand, status, reserved, state gate, armor lead, armor aux) in a collapsible advanced section.
+
+**Magic.** Five packed columns per member covering the ten elements in pairs: (Fire, Water), (Earth, Wind), (Light, Dark), (Evil, Spirit), (Sorcery, Mirage). Each column edits the active element, current level, max level and the spell mask; the eight verified spells of the active element are checkboxes (with `All` / `None`) kept synchronized with the numeric mask.
+
+**Inventory.** 62 two-byte slots (item ID + quantity) with the searchable item picker; item ID `0xFF` (255) is the empty marker.
+
+**Template Roster.** The 23 saved `0x44`-byte character template bodies at `slot+0x1C8..+0x7E3`, one per template id 0-22, hold each character's out-of-party state. Edit a template body (character ID, vitals, attributes, magic columns, armor, weapons and the packed record words) or copy a template body into a party member; the target keeps its name codes, formation cell and active count.
+
+**Raw Bytes.** A read-only annotated hex view of the whole `0xA00`-byte slot: slot offset, length, hex bytes and a decoded annotation for each modeled and unmodeled field. The WinForms grid can copy cells to the clipboard. Unsaved edits are noted and appear after saving.
+
+**Saving and safety.** Edits stay in memory until **Save changes**. Every write recalculates the slot checksum, rejects the save if the file changed on disk since it was opened, writes a numbered backup next to the file (`save.srm.bak`, then `.bak.1`, `.bak.2`, ...) before writing, and atomically replaces the `.srm`; bytes outside the modeled fields are preserved exactly. **Reload from disk** / **Reload** and **Revert** discard in-memory edits.
+
+**Desktop and browser UI.** WinForms: a left rail with the file card, save slots and section navigation, card clusters with collapsible advanced/location sections, persisted light and dark themes, Open dialog, drag-and-drop, Reload, Revert and Save changes. Node web editor: loopback-only UI (`127.0.0.1`), path entry with quick-pick of local saves, **Browse...** file input, drag-and-drop, an in-page destination prompt with a remembered folder when saving a picked or dropped file for the first time, Reload from disk, Revert, Copy slot (source to target), Save changes and a light/dark mode toggle.
+
+### Batch CLI
+
+The Node editor executable doubles as a scriptable CLI (from source: `node tools/save-editor/cli.mjs` or `npm run save-editor:cli -- --help`):
+
+```bash
+rs1-save-editor.exe --help
+rs1-save-editor.exe inspect save.srm --slot 1 --json
+rs1-save-editor.exe patch save.srm --slot 1 --set world.gold=9999 --set party[0].hp=500 --dry-run
+rs1-save-editor.exe patch save.srm --slot 1 --model slot.json --json
+rs1-save-editor.exe copy save.srm --from 1 --to 2 --overwrite
+```
+
+- `inspect <save.srm> [--slot 1-3] [--json]` validates slots and prints a readable summary or machine-readable JSON, with decoded area-name and field-map labels for active slots.
+- `patch <save.srm> --slot 1-3 (--set <path>=<value> ... | --model <file|->)` edits numeric leaf fields such as `world.gold`, `world.regionUnlocked`, `world.areaConditions[0]`, `party[0].hp`, `party[0].magic[0].mask`, `party[0].weapons[2].id` or `inventory[0].id`, or replaces the slot model from JSON (`--model -` reads stdin and accepts `inspect --slot N --json` output). `--dry-run` validates and reports without writing, `--expect-sha256 <hash>` rejects a changed file and `--json` prints the result. Writes use the same checksum, backup and atomic replace path as the UI.
+- `copy <save.srm> --from 1-3 --to 1-3 [--overwrite]` copies one active slot onto another, preserving unmodeled bytes and recalculating the destination checksum; overwriting an active target needs `--overwrite`.
+
+From a source checkout, `npm run save-editor` starts the web editor, `npm run save-editor:winforms:publish` builds `build/winforms/Rs1SaveEditor.exe`, and `npm run save-editor:build-exe` builds `build/rs1-save-editor.exe` (needs the devDependencies). The save-editor tests are `npm run test:save-editor`, `npm run save-editor:winforms:test` and `npm run test:save-editor-exe`; `npm run pre-release` runs them with the pipeline checks. Full format and field notes are in [RUNBOOK.md](RUNBOOK.md) section 5.25.
+
 ## Status
 
 | Tier | State | What exists |
