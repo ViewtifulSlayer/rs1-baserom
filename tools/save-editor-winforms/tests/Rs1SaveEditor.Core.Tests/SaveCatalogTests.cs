@@ -188,6 +188,22 @@ public sealed class SaveCatalogTests
         Assert.Equal("0x50 [non-area string id]", SaveCatalog.AreaNameText(0x50));
         Assert.Null(SaveCatalog.AreaNameFor(0x50));
 
+        Assert.Equal("Isthmus / イスマス (0x2E)", SaveCatalog.AreaNameSummaryText(0x2E));
+        Assert.Equal("blank save-screen label id 0x45", SaveCatalog.AreaNameSummaryText(0x45));
+        Assert.Equal("non-area string id 0x50", SaveCatalog.AreaNameSummaryText(0x50));
+        Assert.Equal("Isthmus / イスマス - 0x2E", SaveCatalog.AreaNameOptionText(isthmus));
+        Assert.Equal(
+            "Display-only save-screen label: Isthmus / イスマス (0x2E). Does not change location.",
+            SaveCatalog.AreaNameStatusText(0x2E));
+        Assert.Equal(
+            "Blank save-screen label id 0x45; the save screen has no name for this id.",
+            SaveCatalog.AreaNameStatusText(0x45));
+        Assert.Equal(
+            "Non-area string id 0x50; shared class or description string (display only).",
+            SaveCatalog.AreaNameStatusText(0x50));
+        Assert.Equal("Melvir / メルビル - 0x00", SaveCatalog.AreaNameOptionText(SaveCatalog.AreaNames[0]));
+        Assert.Equal("Last Dungeon / ラストダンジョン - 0x4E", SaveCatalog.AreaNameOptionText(SaveCatalog.AreaNameFor(0x4E)!));
+
         Assert.Equal("Empty", SaveCatalog.RawItemName(255));
         Assert.Equal("Rapier", SaveCatalog.RawItemName(0));
     }

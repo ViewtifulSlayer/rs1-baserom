@@ -326,6 +326,40 @@ public static class SaveCatalog
         return $"0x{id:X2} [non-area string id]";
     }
 
+    public static string AreaNameSummaryText(byte id)
+    {
+        var entry = AreaNameFor(id);
+        if (entry is not null)
+        {
+            return $"{entry.En} / {entry.Jp} (0x{id:X2})";
+        }
+        if (id >= 0x45 && id <= 0x4C)
+        {
+            return $"blank save-screen label id 0x{id:X2}";
+        }
+        return $"non-area string id 0x{id:X2}";
+    }
+
+    public static string AreaNameOptionText(AreaNameInfo entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return $"{entry.En} / {entry.Jp} - 0x{entry.Id:X2}";
+    }
+
+    public static string AreaNameStatusText(byte id)
+    {
+        var entry = AreaNameFor(id);
+        if (entry is not null)
+        {
+            return $"Display-only save-screen label: {entry.En} / {entry.Jp} (0x{id:X2}). Does not change location.";
+        }
+        if (id >= 0x45 && id <= 0x4C)
+        {
+            return $"Blank save-screen label id 0x{id:X2}; the save screen has no name for this id.";
+        }
+        return $"Non-area string id 0x{id:X2}; shared class or description string (display only).";
+    }
+
     public static string VehicleName(int id)
     {
         return id >= 0 && id < VehicleNames.Count ? VehicleNames[id] : $"Unknown vehicle {id}";

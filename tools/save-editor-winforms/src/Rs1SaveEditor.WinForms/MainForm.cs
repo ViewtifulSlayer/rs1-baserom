@@ -31,6 +31,9 @@ public sealed class MainForm : Form
     private readonly NumericUpDown _jewelsInput = MakeNumeric(0, byte.MaxValue);
     private readonly NumericUpDown _partyCountInput = MakeNumeric(0, SaveLayout.PartyRecordCount);
     private readonly NumericUpDown _mapWordInput = MakeNumeric(SaveLayout.FieldMapWordMin, SaveLayout.FieldMapWordMax, hex: true);
+    private readonly ComboBox _areaNameSelect = new();
+    private readonly NumericUpDown _areaNameRawInput = MakeNumeric(0, byte.MaxValue);
+    private readonly Label _areaNameStatusLabel = new();
 
     private readonly ComboBox _partyMemberSelector = MakeMemberSelector();
     private readonly Label _partyActiveNote = new();
@@ -193,7 +196,7 @@ public sealed class MainForm : Form
             var slotNumber = index + 1;
             var button = new Button
             {
-                Size = new Size(280, 88),
+                Size = new Size(312, 96),
                 TextAlign = ContentAlignment.MiddleLeft,
                 UseVisualStyleBackColor = true,
                 Margin = new Padding(0, 0, 8, 8),
@@ -295,7 +298,7 @@ public sealed class MainForm : Form
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 2,
-            RowCount = 4,
+            RowCount = 7,
             Padding = new Padding(4)
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -304,12 +307,128 @@ public sealed class MainForm : Form
         AddFieldRow(layout, 1, "Jewels", _jewelsInput);
         AddFieldRow(layout, 2, "Active party members (0-6)", _partyCountInput);
         AddFieldRow(layout, 3, "Field-map word (hex, 0x0500-0x08FF)", _mapWordInput);
+
+        _areaNameSelect.AccessibleName = "Save-screen area label (display only) named id";
+        _areaNameSelect.DropDownStyle = ComboBoxStyle.DropDownList;
+        _areaNameSelect.Width = 430;
+        _areaNameSelect.DropDownWidth = 540;
+        _areaNameSelect.MaxDropDownItems = 20;
+        _areaNameSelect.Margin = new Padding(0, 0, 8, 0);
+        foreach (var entry in SaveCatalog.AreaNames)
+        {
+            _areaNameSelect.Items.Add(SaveCatalog.AreaNameOptionText(entry));
+        }
+        _areaNameSelect.Items.Add("Unlisted / raw id");
+        _areaNameSelect.SelectedIndexChanged += AreaNameSelectChanged;
+        _areaNameRawInput.AccessibleName = "Save-screen area label (display only) raw id (0-255)";
+        _areaNameRawInput.Width = 80;
+        _areaNameRawInput.Margin = new Padding(0, 0, 4, 0);
+        _areaNameRawInput.ValueChanged += AreaNameRawValueChanged;
+        var areaNameRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = false,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+        areaNameRow.Controls.Add(_areaNameSelect);
+        areaNameRow.Controls.Add(_areaNameRawInput);
+        AddFieldRow(layout, 4, "Save-screen area label (display only)", areaNameRow);
+        areaNameRow.Margin = new Padding(4, 3, 4, 3);
+
+        _areaNameStatusLabel.AutoSize = true;
+        _areaNameStatusLabel.AccessibleName = "Save-screen area label status";
+        _areaNameStatusLabel.ForeColor = SystemColors.GrayText;
+        _areaNameStatusLabel.MaximumSize = new Size(920, 0);
+        _areaNameStatusLabel.Margin = new Padding(4, 2, 4, 2);
+        layout.Controls.Add(_areaNameStatusLabel, 0, 5);
+        layout.SetColumnSpan(_areaNameStatusLabel, 2);
+
+        var areaNameHint = new Label
+        {
+            Text = "slot+0x9A3 ($7E:11A3), 8-bit label id. Printed by the $66 text command as the save-screen area name; does not change the field-map word, coordinates, or party location.",
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            MaximumSize = new Size(920, 0),
+            Margin = new Padding(4, 0, 4, 4)
+        };
+        layout.Controls.Add(areaNameHint, 0, 6);
+        layout.SetColumnSpan(areaNameHint, 2);
         _worldGroup.Controls.Add(layout);
 
         _goldInput.ValueChanged += InputValueChanged;
         _jewelsInput.ValueChanged += InputValueChanged;
         _partyCountInput.ValueChanged += InputValueChanged;
         _mapWordInput.ValueChanged += InputValueChanged;
+    }
+
+    private void RefreshAreaNameControls(SlotModel model)
+    {
+        var id = model.World.AreaNameId;
+        _areaNameRawInput.Value = Math.Clamp((int)id, 0, byte.MaxValue);
+        SyncAreaNameSelect(id);
+        _areaNameStatusLabel.Text = SaveCatalog.AreaNameStatusText(id);
+    }
+
+    private void SyncAreaNameSelect(byte id)
+    {
+        if (_areaNameSelect.Items.Count == 0)
+        {
+            return;
+        }
+        var targetIndex = -1;
+        for (var index = 0; index < SaveCatalog.AreaNames.Count; index += 1)
+        {
+            if (SaveCatalog.AreaNames[index].Id == id)
+            {
+                targetIndex = index;
+                break;
+            }
+        }
+        if (targetIndex < 0)
+        {
+            targetIndex = _areaNameSelect.Items.Count - 1;
+        }
+        if (_areaNameSelect.SelectedIndex != targetIndex)
+        {
+            _areaNameSelect.SelectedIndex = targetIndex;
+        }
+    }
+
+    private void AreaNameSelectChanged(object? sender, EventArgs e)
+    {
+        if (_updatingControls || _areaNameSelect.SelectedIndex < 0)
+        {
+            return;
+        }
+        if (_areaNameSelect.SelectedIndex >= SaveCatalog.AreaNames.Count)
+        {
+            _areaNameRawInput.Focus();
+            _areaNameRawInput.Select(0, _areaNameRawInput.Text.Length);
+            return;
+        }
+        var id = (byte)SaveCatalog.AreaNames[_areaNameSelect.SelectedIndex].Id;
+        WithUpdating(() => _areaNameRawInput.Value = id);
+        ApplyAreaNameId(id);
+    }
+
+    private void AreaNameRawValueChanged(object? sender, EventArgs e)
+    {
+        if (_updatingControls)
+        {
+            return;
+        }
+        var id = (byte)_areaNameRawInput.Value;
+        WithUpdating(() => SyncAreaNameSelect(id));
+        ApplyAreaNameId(id);
+    }
+
+    private void ApplyAreaNameId(byte id)
+    {
+        _areaNameStatusLabel.Text = SaveCatalog.AreaNameStatusText(id);
+        ApplyInputsToModel();
+        UpdateUiState();
     }
 
     private void BuildPartyTab()
@@ -1339,6 +1458,7 @@ public sealed class MainForm : Form
         model.World.Jewels = (byte)_jewelsInput.Value;
         model.World.PartyCount = (byte)_partyCountInput.Value;
         model.World.MapWord = (ushort)_mapWordInput.Value;
+        model.World.AreaNameId = (byte)_areaNameRawInput.Value;
 
         var partyIndex = Math.Clamp(_selectedPartyMember, 0, SaveLayout.PartyRecordCount - 1);
         var member = model.Party[partyIndex];
@@ -1438,6 +1558,7 @@ public sealed class MainForm : Form
             _jewelsInput.Value = model.World.Jewels;
             _partyCountInput.Value = model.World.PartyCount;
             _mapWordInput.Value = model.World.MapWord;
+            RefreshAreaNameControls(model);
 
             _selectedPartyMember = Math.Clamp(_selectedPartyMember, 0, SaveLayout.PartyRecordCount - 1);
             _partyMemberSelector.SelectedIndex = _selectedPartyMember;
@@ -1881,7 +2002,8 @@ public sealed class MainForm : Form
                 button.Text =
                     $"{prefix}Slot {slot.Index} - Active{Environment.NewLine}" +
                     $"{checksumLine}{Environment.NewLine}" +
-                    $"Gold {slot.Model.World.Gold} | Party {slot.Model.World.PartyCount}/{SaveLayout.PartyRecordCount}";
+                    $"Gold {slot.Model.World.Gold} | Party {slot.Model.World.PartyCount}/{SaveLayout.PartyRecordCount}{Environment.NewLine}" +
+                    $"Save-screen label: {SaveCatalog.AreaNameSummaryText(slot.Model.World.AreaNameId)}";
             }
             else
             {
@@ -1903,6 +2025,10 @@ public sealed class MainForm : Form
         {
             text.Append(slotInfo.Checksum.Ok ? "file checksum OK" : "file checksum MISMATCH");
             text.Append($" (stored 0x{slotInfo.Checksum.Stored:X4}, computed 0x{slotInfo.Checksum.Computed:X4})");
+            if (_session.Model is { } model)
+            {
+                text.Append($" | Save-screen label: {SaveCatalog.AreaNameSummaryText(model.World.AreaNameId)}");
+            }
         }
         else
         {

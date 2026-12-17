@@ -4846,7 +4846,8 @@ selection/raw-input/revert behavior.
 (`net10.0-windows`). It coexists with the Node web editor: the Core library ports the save
 model and file mechanics, and the native shell covers world basics, full party editing,
 magic editing, inventory editing, the template roster with a template-body copy action,
-read-only Raw Bytes inspection, and searchable item pickers. The Node editor in
+read-only Raw Bytes inspection, the display-only save-screen area label, and searchable
+item pickers. The Node editor in
 `tools/save-editor/` remains the source of the full feature set.
 
 | Path | Role |
@@ -4858,7 +4859,7 @@ read-only Raw Bytes inspection, and searchable item pickers. The Node editor in
 | `src/Rs1SaveEditor.Core/SaveFileService.cs` | `.srm` path validation, SHA-256 stale-file check, `.bak`/`.bak.N` backups, atomic temp-file replace, open and slot-save results |
 | `src/Rs1SaveEditor.Core/SaveEditorSession.cs` | UI-agnostic session state: open, first active slot default, slot selection, JSON-baseline dirty tracking, revert, reload, save |
 | `src/Rs1SaveEditor.Core/SaveErrors.cs` | `SaveEditorException` and error codes (`Validation`, `NotFound`, `Conflict`, `IoError`, `InvalidOperation`) |
-| `src/Rs1SaveEditor.Core/SaveCatalog.cs` | Embedded-catalog lookups: 60 character-table names/roles, 256 item labels/entries with categories and lowercased ID/EN/JP search text, 10 magic elements paired into five columns, 80 verified spell names, kana/kanji name decoding, and raw metadata (seven verified field-map words, 16 region-unlock bits, vehicle names, 72-entry JP/EN area-name table, and raw item/map/region/area text formatting). Core embeds `db-jp/item-technique-names.json`, `db-common/characters/seed.json`, `db-jp/charset/rs1-kana-kanji.json`, and `tools/save-editor/area-names.csv` as manifest resources. |
+| `src/Rs1SaveEditor.Core/SaveCatalog.cs` | Embedded-catalog lookups: 60 character-table names/roles, 256 item labels/entries with categories and lowercased ID/EN/JP search text, 10 magic elements paired into five columns, 80 verified spell names, kana/kanji name decoding, and raw metadata (seven verified field-map words, 16 region-unlock bits, vehicle names, 72-entry JP/EN area-name table with summary/option/status formatting, and raw item/map/region/area text formatting). Core embeds `db-jp/item-technique-names.json`, `db-common/characters/seed.json`, `db-jp/charset/rs1-kana-kanji.json`, and `tools/save-editor/area-names.csv` as manifest resources. |
 | `src/Rs1SaveEditor.Core/SaveRawInspector.cs` | Pure read-only Raw Bytes annotation builder: ordered slot offsets, lengths, labels, and details for party records, all 23 template bodies, template padding, world/vehicle/inventory/area fields, checksum, and slot marker, matching the Node editor's `buildRawAnnotations` |
 | `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Native shell with World, Party, Magic, Inventory, Template Roster, and Raw Bytes tabs |
 | `src/Rs1SaveEditor.WinForms/MagicColumnsEditor.cs` | Shared five-column magic/spell editor control (active element, current, max, mask, relabeling verified spell checkboxes, All/None) used by both the Magic tab and the Template Roster editor |
@@ -4867,11 +4868,21 @@ read-only Raw Bytes inspection, and searchable item pickers. The Node editor in
 
 **Shell scope.** The form opens a `.srm` through the native Open dialog or by dropping one
 onto the window, lists the three save slots with active/empty state, stored checksum,
-gold, and party count, and marks the selected slot. It shows the file path, size,
+gold, party count, and the decoded save-screen area label, and marks the selected slot.
+It shows the file path, size,
 SHA-256, status, and unsaved indicator. The editor has six tabs:
 
-- **World** - gold, jewels, active party members `0-6`, and the hex field-map word
-  `0x0500-0x08FF`.
+- **World** - gold, jewels, active party members `0-6`, the hex field-map word
+  `0x0500-0x08FF`, and the **Save-screen area label (display only)** field. The label id
+  lives at slot+`0x9A3` (`$7E:11A3`); the named selector lists all 72 JP/EN entries
+  (`English / Japanese - 0xID`) plus an **Unlisted / raw id** option, the raw field takes
+  `0-255`, and the status line reports the decoded label or the blank (`0x45-0x4C`) /
+  non-area fallback while stating that the id does not change location. Editing the id
+  updates the model, dirty state, and bottom summary line live, and refreshes the slot
+  card label on save, reload, revert, open, or slot switch; it does not alter the
+  field-map word, coordinates, or party location. Slot cards show
+  `Save-screen label: <English / Japanese> (0xID)` (or the blank/non-area fallback), and
+  the bottom summary line includes the selected slot's label.
 - **Party** - a member selector for the six records, then the full party member editor:
   character ID `0-59` with the character-table name/role, eight name code bytes with a
   decoded JP preview, HP/max HP/WP/max WP, all eight stats (Strength, Vitality, Dexterity,
@@ -4943,11 +4954,13 @@ Party or Magic member selector or the Template Roster selection preserves edits 
 model, and switching tabs, members, or templates refreshes from the same model without
 losing unsaved changes; opening another file or selecting another slot also resets the
 Template Roster selection to template 1 and the copy selectors to member/template 1.
+The World area-label selector, raw id field, and status line reload from the selected
+model on open, slot selection, Reload, Revert, and Save.
 Core parses, validates, and re-encodes the full model (party, templates, inventory,
 world), so unexposed fields survive a save.
 
-**Not yet ported.** Save-screen area label display/selector,
-map/location unlock bits, CLI commands, and theme selection remain web-editor features.
+**Not yet ported.** Map/location unlock bits, CLI commands, and theme selection remain
+web-editor features.
 The WinForms shell uses native system styling.
 
 **Build and verification.** Requires the .NET 10 SDK on Windows. `npm run
@@ -4961,13 +4974,17 @@ the published exe was launched and closed cleanly with window title `RS1 Save Ed
 (exit 0). Temporary in-process harnesses used the real form controls to verify the
 Template Roster and copy action (23 roster rows, every editor field, shared magic
 control, pickers, copy body/name/formation/count, save reparse, reopen reset; 408
-checks), slot-switch selector/filter resets (17 checks), and the Raw Bytes tab (1,984
+checks), slot-switch selector/filter resets (17 checks), the Raw Bytes tab (1,984
 checks: every grid row's offset, length, hex, and annotation matched the Node annotation
 model across the full 0xA00 slot, read-only controls, fixture party/template/global
-values, dirty-notice snapshot behavior, Save refresh/backup, and slot switch); the
-harnesses were removed. Native file-dialog clicks were not automated. RUNBOOK 5.25
-remains the reference for the web editor, and release automation for any portable exe
-stays deferred.
+values, dirty-notice snapshot behavior, Save refresh/backup, and slot switch), and the
+display-only save-screen area label (87 checks: fixture Isthmus/Last Dungeon slot-card
+and summary labels, 72 named options plus unlisted, named/raw sync, blank/non-area
+fallbacks, raw 0-255 bounds, live summary and dirty notice, Revert, Save
+byte/backup/checksum/reparse, slot switching, fallback slot cards after save, and
+slot-card text fit); the harnesses were removed. Native file-dialog clicks were not
+automated. RUNBOOK 5.25 remains the reference for the web editor, and release
+automation for any portable exe stays deferred.
 
 ## 6. Tier 2: Bugfix
 
