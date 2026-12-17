@@ -153,4 +153,42 @@ public sealed class SaveCatalogTests
         Assert.Equal("[3F FE]", SaveCatalog.DecodeName(new byte[] { 0x3F, 0xFE }));
         Assert.Equal("[05]", SaveCatalog.DecodeName(new byte[] { 0x05 }));
     }
+
+    [Fact]
+    public void RawMetadata_MatchTheNodeAnnotationsData()
+    {
+        Assert.Equal(7, SaveCatalog.FieldMaps.Count);
+        Assert.Equal("Crystal City", SaveCatalog.FieldMapFor(0x0612)!.Name);
+        Assert.Equal("field state", SaveCatalog.FieldMapFor(0x0612)!.Qualifier);
+        Assert.Null(SaveCatalog.FieldMapFor(0x061A));
+        Assert.Equal("0x0000 (unset)", SaveCatalog.FieldMapText(0));
+        Assert.Equal("0x0612 [Crystal City (field state)]", SaveCatalog.FieldMapText(0x0612));
+        Assert.Equal("0x061A [unverified]", SaveCatalog.FieldMapText(0x061A));
+        Assert.Equal("0x0800 [Unused vehicle sentinel (observed at 127,127)]", SaveCatalog.FieldMapText(0x0800));
+
+        Assert.Equal(16, SaveCatalog.RegionUnlockBits.Count);
+        Assert.Equal("0x0000 (none)", SaveCatalog.RegionSummary(0));
+        Assert.Equal("0x0001 [East Bafal]", SaveCatalog.RegionSummary(0x0001));
+        Assert.Equal(
+            "0xFB1F [East Bafal, West Bafal, Coral Sea, Walon Isle, Ligau Isle (real), Frontier, Kjaraht, Knights Dominion, Valhalland, Northpoint, North Rosalia, South Rosalia]",
+            SaveCatalog.RegionSummary(0xFB1F));
+
+        Assert.Equal(5, SaveCatalog.VehicleNames.Count);
+        Assert.Equal("Walk", SaveCatalog.VehicleName(0));
+        Assert.Equal("Lady Luck", SaveCatalog.VehicleName(4));
+        Assert.Equal("Unknown vehicle 5", SaveCatalog.VehicleName(5));
+
+        Assert.Equal(72, SaveCatalog.AreaNames.Count);
+        var isthmus = SaveCatalog.AreaNameFor(0x2E);
+        Assert.NotNull(isthmus);
+        Assert.Equal("Isthmus", isthmus!.En);
+        Assert.Equal("イスマス", isthmus.Jp);
+        Assert.Equal("0x2E [Isthmus / イスマス]", SaveCatalog.AreaNameText(0x2E));
+        Assert.Equal("0x45 [blank area-name id]", SaveCatalog.AreaNameText(0x45));
+        Assert.Equal("0x50 [non-area string id]", SaveCatalog.AreaNameText(0x50));
+        Assert.Null(SaveCatalog.AreaNameFor(0x50));
+
+        Assert.Equal("Empty", SaveCatalog.RawItemName(255));
+        Assert.Equal("Rapier", SaveCatalog.RawItemName(0));
+    }
 }

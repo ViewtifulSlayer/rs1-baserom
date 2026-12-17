@@ -23,6 +23,7 @@ public sealed class MainForm : Form
     private readonly TabPage _magicTab = new("Magic");
     private readonly TabPage _inventoryTab = new("Inventory");
     private readonly TabPage _templatesTab = new("Template Roster");
+    private readonly TabPage _rawTab = new("Raw Bytes");
     private readonly GroupBox _worldGroup = new();
     private readonly GroupBox _partyMemberGroup = new();
 
@@ -81,6 +82,13 @@ public sealed class MainForm : Form
     private readonly NumericUpDown[] _templateArmorAux = CreateInputs(SaveLayout.ArmorCount, 0, byte.MaxValue);
     private readonly ItemPickerControl[] _templateWeaponIds = CreateItemPickers(SaveLayout.WeaponCount);
     private readonly NumericUpDown[] _templateWeaponUses = CreateInputs(SaveLayout.WeaponCount, 0, byte.MaxValue);
+
+    private readonly Label _rawTitleLabel = new();
+    private readonly Label _rawDescriptionLabel = new();
+    private readonly Label _rawSummaryLabel = new();
+    private readonly Label _rawDirtyNote = new();
+    private readonly DataGridView _rawGrid = new();
+    private readonly Font _rawHexFont = new("Consolas", 9F);
 
     private readonly Label _statusLabel = new();
     private readonly Label _messageLabel = new();
@@ -256,12 +264,14 @@ public sealed class MainForm : Form
         _magicTab.UseVisualStyleBackColor = true;
         _inventoryTab.UseVisualStyleBackColor = true;
         _templatesTab.UseVisualStyleBackColor = true;
-        _tabs.TabPages.AddRange(new[] { _worldTab, _partyTab, _magicTab, _inventoryTab, _templatesTab });
+        _rawTab.UseVisualStyleBackColor = true;
+        _tabs.TabPages.AddRange(new[] { _worldTab, _partyTab, _magicTab, _inventoryTab, _templatesTab, _rawTab });
         BuildWorldTab();
         BuildPartyTab();
         BuildMagicTab();
         BuildInventoryTab();
         BuildTemplatesTab();
+        BuildRawBytesTab();
     }
 
     private void BuildWorldTab()
@@ -902,6 +912,190 @@ public sealed class MainForm : Form
         _templateGroup.Controls.Add(content);
     }
 
+    private void BuildRawBytesTab()
+    {
+        var layout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 5,
+            Padding = new Padding(10)
+        };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+
+        _rawTitleLabel.AutoSize = true;
+        _rawTitleLabel.AccessibleName = "Raw bytes title";
+        _rawTitleLabel.Margin = new Padding(0, 0, 0, 4);
+        layout.Controls.Add(_rawTitleLabel, 0, 0);
+
+        _rawDescriptionLabel.AutoSize = true;
+        _rawDescriptionLabel.MaximumSize = new Size(920, 0);
+        _rawDescriptionLabel.ForeColor = SystemColors.GrayText;
+        _rawDescriptionLabel.Margin = new Padding(0, 0, 0, 4);
+        layout.Controls.Add(_rawDescriptionLabel, 0, 1);
+
+        _rawSummaryLabel.AutoSize = true;
+        _rawSummaryLabel.AccessibleName = "Raw bytes summary";
+        _rawSummaryLabel.ForeColor = SystemColors.GrayText;
+        _rawSummaryLabel.Margin = new Padding(0, 0, 0, 6);
+        layout.Controls.Add(_rawSummaryLabel, 0, 2);
+
+        _rawDirtyNote.AutoSize = true;
+        _rawDirtyNote.AccessibleName = "Raw bytes dirty notice";
+        _rawDirtyNote.MaximumSize = new Size(900, 0);
+        _rawDirtyNote.BackColor = SystemColors.Info;
+        _rawDirtyNote.ForeColor = SystemColors.InfoText;
+        _rawDirtyNote.BorderStyle = BorderStyle.FixedSingle;
+        _rawDirtyNote.Padding = new Padding(6, 4, 6, 4);
+        _rawDirtyNote.Margin = new Padding(0, 0, 0, 6);
+        _rawDirtyNote.Text = "Unsaved edits exist in this slot. These bytes show the last loaded or saved state; save or revert to refresh this inspector.";
+        _rawDirtyNote.Visible = false;
+        layout.Controls.Add(_rawDirtyNote, 0, 3);
+
+        ConfigureRawGrid();
+        layout.Controls.Add(_rawGrid, 0, 4);
+        _rawTab.Controls.Add(layout);
+    }
+
+    private void ConfigureRawGrid()
+    {
+        _rawGrid.AccessibleName = "Raw bytes table";
+        _rawGrid.Dock = DockStyle.Fill;
+        _rawGrid.ReadOnly = true;
+        _rawGrid.AllowUserToAddRows = false;
+        _rawGrid.AllowUserToDeleteRows = false;
+        _rawGrid.AllowUserToResizeRows = false;
+        _rawGrid.AllowUserToOrderColumns = false;
+        _rawGrid.RowHeadersVisible = false;
+        _rawGrid.MultiSelect = false;
+        _rawGrid.SelectionMode = DataGridViewSelectionMode.CellSelect;
+        _rawGrid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
+        _rawGrid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+        _rawGrid.EnableHeadersVisualStyles = false;
+        _rawGrid.BackgroundColor = SystemColors.Window;
+        _rawGrid.BorderStyle = BorderStyle.FixedSingle;
+        _rawGrid.ClipboardCopyMode = DataGridViewClipboardCopyMode.EnableWithoutHeaderText;
+        _rawGrid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+
+        var offsetColumn = new DataGridViewTextBoxColumn
+        {
+            HeaderText = "Slot offset",
+            Width = 150,
+            ReadOnly = true,
+            SortMode = DataGridViewColumnSortMode.NotSortable,
+            DefaultCellStyle = new DataGridViewCellStyle
+            {
+                Font = _rawHexFont,
+                WrapMode = DataGridViewTriState.False
+            }
+        };
+        var lengthColumn = new DataGridViewTextBoxColumn
+        {
+            HeaderText = "Len",
+            Width = 50,
+            ReadOnly = true,
+            SortMode = DataGridViewColumnSortMode.NotSortable,
+            DefaultCellStyle = new DataGridViewCellStyle
+            {
+                Font = _rawHexFont,
+                Alignment = DataGridViewContentAlignment.MiddleRight,
+                WrapMode = DataGridViewTriState.False
+            }
+        };
+        var hexColumn = new DataGridViewTextBoxColumn
+        {
+            HeaderText = "Raw bytes (hex)",
+            Width = 400,
+            ReadOnly = true,
+            SortMode = DataGridViewColumnSortMode.NotSortable,
+            DefaultCellStyle = new DataGridViewCellStyle
+            {
+                Font = _rawHexFont,
+                WrapMode = DataGridViewTriState.False
+            }
+        };
+        var annotationColumn = new DataGridViewTextBoxColumn
+        {
+            HeaderText = "Annotation",
+            AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
+            ReadOnly = true,
+            SortMode = DataGridViewColumnSortMode.NotSortable,
+            DefaultCellStyle = new DataGridViewCellStyle { WrapMode = DataGridViewTriState.True }
+        };
+        _rawGrid.Columns.AddRange(new DataGridViewColumn[] { offsetColumn, lengthColumn, hexColumn, annotationColumn });
+    }
+
+    private void FillRawBytesTab()
+    {
+        var slot = _session.SelectedSlotInfo;
+        if (!_session.CanEdit || slot is null)
+        {
+            _rawGrid.Rows.Clear();
+            UpdateRawDirtyNote();
+            return;
+        }
+        var raw = slot.RawBytes;
+        _rawTitleLabel.Text = $"Raw bytes - slot {slot.Index} (read-only)";
+        _rawDescriptionLabel.Text =
+            "Read-only annotated hex view of the selected slot. " +
+            $"Slot base file offset 0x{(slot.Index - 1) * SaveLayout.SlotSize:X4}. " +
+            "Bytes reflect the slot as last loaded/saved; unsaved edits are not reflected until Save writes them.";
+        var range = raw.Length > 0 ? $"0x0000..0x{raw.Length - 1:X4}" : "empty";
+        _rawSummaryLabel.Text =
+            $"{(slot.Checksum.Ok ? "Checksum OK" : "Checksum MISMATCH")} | " +
+            $"stored 0x{slot.Checksum.Stored:X4} / computed 0x{slot.Checksum.Computed:X4} | " +
+            $"{raw.Length} bytes ({range})";
+
+        var previousMode = _rawGrid.AutoSizeRowsMode;
+        _rawGrid.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
+        _rawGrid.SuspendLayout();
+        try
+        {
+            _rawGrid.Rows.Clear();
+            if (raw.Length != SaveLayout.SlotSize)
+            {
+                return;
+            }
+            var annotations = SaveRawInspector.Build(raw);
+            foreach (var annotation in annotations)
+            {
+                for (var start = annotation.Offset; start < annotation.Offset + annotation.Length; start += 16)
+                {
+                    var end = Math.Min(annotation.Offset + annotation.Length, start + 16);
+                    var length = end - start;
+                    var offsetText = length == 1
+                        ? $"0x{start:X4}"
+                        : $"0x{start:X4}..0x{end - 1:X4}";
+                    var hexBytes = string.Join(' ', raw.AsSpan(start, length).ToArray().Select(value => value.ToString("X2")));
+                    var label = start > annotation.Offset ? $"{annotation.Label} (continued)" : annotation.Label;
+                    var annotationText = string.IsNullOrEmpty(annotation.Detail)
+                        ? label
+                        : start == annotation.Offset
+                            ? $"{label}{Environment.NewLine}{annotation.Detail}"
+                            : label;
+                    _rawGrid.Rows.Add(offsetText, length.ToString(), hexBytes, annotationText);
+                }
+            }
+            _rawGrid.ClearSelection();
+        }
+        finally
+        {
+            _rawGrid.ResumeLayout();
+            _rawGrid.AutoSizeRowsMode = previousMode;
+        }
+        UpdateRawDirtyNote();
+    }
+
+    private void UpdateRawDirtyNote()
+    {
+        _rawDirtyNote.Visible = _session.IsDirty;
+    }
+
     private static FlowLayoutPanel CreateTabScrollPanel()
     {
         return new FlowLayoutPanel
@@ -1234,6 +1428,8 @@ public sealed class MainForm : Form
         }
         if (!editable || model is null)
         {
+            _rawGrid.Rows.Clear();
+            UpdateRawDirtyNote();
             return;
         }
         WithUpdating(() =>
@@ -1260,6 +1456,7 @@ public sealed class MainForm : Form
             FillTemplateRosterRows(model);
 
             UpdateDerivedLabels();
+            FillRawBytesTab();
         });
     }
 
@@ -1660,6 +1857,7 @@ public sealed class MainForm : Form
 
         UpdateSlotButtons();
         UpdateStatusLabel();
+        UpdateRawDirtyNote();
     }
 
     private void UpdateSlotButtons()
@@ -1895,5 +2093,14 @@ public sealed class MainForm : Form
         {
             e.Cancel = true;
         }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _rawHexFont.Dispose();
+        }
+        base.Dispose(disposing);
     }
 }

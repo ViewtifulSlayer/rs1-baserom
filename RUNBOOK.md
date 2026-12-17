@@ -4846,7 +4846,7 @@ selection/raw-input/revert behavior.
 (`net10.0-windows`). It coexists with the Node web editor: the Core library ports the save
 model and file mechanics, and the native shell covers world basics, full party editing,
 magic editing, inventory editing, the template roster with a template-body copy action,
-and searchable item pickers. The Node editor in
+read-only Raw Bytes inspection, and searchable item pickers. The Node editor in
 `tools/save-editor/` remains the source of the full feature set.
 
 | Path | Role |
@@ -4858,8 +4858,9 @@ and searchable item pickers. The Node editor in
 | `src/Rs1SaveEditor.Core/SaveFileService.cs` | `.srm` path validation, SHA-256 stale-file check, `.bak`/`.bak.N` backups, atomic temp-file replace, open and slot-save results |
 | `src/Rs1SaveEditor.Core/SaveEditorSession.cs` | UI-agnostic session state: open, first active slot default, slot selection, JSON-baseline dirty tracking, revert, reload, save |
 | `src/Rs1SaveEditor.Core/SaveErrors.cs` | `SaveEditorException` and error codes (`Validation`, `NotFound`, `Conflict`, `IoError`, `InvalidOperation`) |
-| `src/Rs1SaveEditor.Core/SaveCatalog.cs` | Embedded-catalog lookups: 60 character-table names/roles, 256 item labels/entries with categories and lowercased ID/EN/JP search text, 10 magic elements paired into five columns, 80 verified spell names, and kana/kanji name decoding. Core embeds `db-jp/item-technique-names.json`, `db-common/characters/seed.json`, and `db-jp/charset/rs1-kana-kanji.json` as manifest resources. |
-| `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Native shell with World, Party, Magic, Inventory, and Template Roster tabs |
+| `src/Rs1SaveEditor.Core/SaveCatalog.cs` | Embedded-catalog lookups: 60 character-table names/roles, 256 item labels/entries with categories and lowercased ID/EN/JP search text, 10 magic elements paired into five columns, 80 verified spell names, kana/kanji name decoding, and raw metadata (seven verified field-map words, 16 region-unlock bits, vehicle names, 72-entry JP/EN area-name table, and raw item/map/region/area text formatting). Core embeds `db-jp/item-technique-names.json`, `db-common/characters/seed.json`, `db-jp/charset/rs1-kana-kanji.json`, and `tools/save-editor/area-names.csv` as manifest resources. |
+| `src/Rs1SaveEditor.Core/SaveRawInspector.cs` | Pure read-only Raw Bytes annotation builder: ordered slot offsets, lengths, labels, and details for party records, all 23 template bodies, template padding, world/vehicle/inventory/area fields, checksum, and slot marker, matching the Node editor's `buildRawAnnotations` |
+| `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Native shell with World, Party, Magic, Inventory, Template Roster, and Raw Bytes tabs |
 | `src/Rs1SaveEditor.WinForms/MagicColumnsEditor.cs` | Shared five-column magic/spell editor control (active element, current, max, mask, relabeling verified spell checkboxes, All/None) used by both the Magic tab and the Template Roster editor |
 | `src/Rs1SaveEditor.WinForms/ItemPickerControl.cs` | Reusable searchable item picker: ID/EN/JP search box, category filter, match count, and a pinned `(current)` entry when the selected item is outside the filtered result |
 | `tests/Rs1SaveEditor.Core.Tests/` | xUnit tests for format, file service, session behavior, and catalog lookups |
@@ -4867,7 +4868,7 @@ and searchable item pickers. The Node editor in
 **Shell scope.** The form opens a `.srm` through the native Open dialog or by dropping one
 onto the window, lists the three save slots with active/empty state, stored checksum,
 gold, and party count, and marks the selected slot. It shows the file path, size,
-SHA-256, status, and unsaved indicator. The editor has five tabs:
+SHA-256, status, and unsaved indicator. The editor has six tabs:
 
 - **World** - gold, jewels, active party members `0-6`, and the hex field-map word
   `0x0500-0x08FF`.
@@ -4907,6 +4908,17 @@ SHA-256, status, and unsaved indicator. The editor has five tabs:
   target selector follows the selected party member, and the copy source selector resets
   to the selected roster template after a copy, matching the Node editor. Copying is an
   unsaved edit; Revert restores the previous record.
+- **Raw Bytes** - read-only annotated hex view of the selected slot at
+  slot+`0x0000..0x09FF`. Shows the slot title, base file offset, checksum summary
+  (stored/computed and OK/MISMATCH), and a read-only grid with Slot offset, Len, Raw
+  bytes (hex), and Annotation columns covering party records/names, all 23 template
+  bodies, template padding, formation, gold/jewels, current field-map word, coordinates,
+  vehicle records, inventory groups, region/area bits, flags, save-screen area label id,
+  checksum, and slot marker. Annotations chunk into rows of at most 16 bytes with
+  `(continued)` labels; the tab has no editable controls. The grid shows the slot bytes
+  as last loaded or saved; unsaved edits show a dirty notice and do not change the grid
+  until Save writes them (Save, Reload, Revert, opening, and slot switches refresh the
+  snapshot).
 
 **Searchable item pickers.** Every item field (seven armor and eight weapon pickers on
 the Party tab, all 62 inventory slots, and seven armor and eight weapon pickers in the
@@ -4934,32 +4946,28 @@ Template Roster selection to template 1 and the copy selectors to member/templat
 Core parses, validates, and re-encodes the full model (party, templates, inventory,
 world), so unexposed fields survive a save.
 
-**Not yet ported.** Raw Bytes, save-screen area label display/selector,
+**Not yet ported.** Save-screen area label display/selector,
 map/location unlock bits, CLI commands, and theme selection remain web-editor features.
 The WinForms shell uses native system styling.
 
 **Build and verification.** Requires the .NET 10 SDK on Windows. `npm run
-save-editor:winforms:test` runs the Core/session/catalog suite (23 tests). `npm run
+save-editor:winforms:test` runs the Core/session/catalog suite (28 tests). `npm run
 save-editor:winforms:publish` publishes a self-contained single-file `win-x64` Release
 build with `IncludeNativeLibrariesForSelfExtract`, single-file compression, and no PDB to
 `build/winforms/Rs1SaveEditor.exe` (about 50 MB, unsigned). `.gitignore` covers `bin/`,
-`obj/`, and `*.csproj.user`; the `build/` output stays ignored. The 23 Core/session/catalog
+`obj/`, and `*.csproj.user`; the `build/` output stays ignored. The 28 Core/session/catalog
 tests pass with no warnings, the existing Node save-editor suite remains at 50/50, and
 the published exe was launched and closed cleanly with window title `RS1 Save Editor`
-(exit 0). A temporary in-process harness used the real form controls (408 checks) to
-verify the fixture's 23 roster rows, selecting templates and loading every editor field,
-template edits updating the model/roster/character info/group title, template magic
-checkboxes and element relabeling, the shared `MagicColumnsEditor` on both the Magic and
-Template Roster tabs, template armor/weapon pickers and filter reset on open, the copy
-action (all modeled body fields, preserved target name codes/formation/active count,
-unchanged source and other members, non-aliased arrays, target selection, message text),
-Save with byte-level reparse of the edited template and copied party record plus backup
-creation, and template selection/copy-selector reset on reopen; the harness was removed.
-A follow-up 17-check in-process harness confirmed that selecting another slot resets the
-Party and Magic member selectors, Template Roster selection, copy selectors, and
-template picker filters; that harness was removed too. Native file-dialog clicks were
-not automated. RUNBOOK 5.25 remains the reference for
-the web editor, and release automation for any portable exe stays deferred.
+(exit 0). Temporary in-process harnesses used the real form controls to verify the
+Template Roster and copy action (23 roster rows, every editor field, shared magic
+control, pickers, copy body/name/formation/count, save reparse, reopen reset; 408
+checks), slot-switch selector/filter resets (17 checks), and the Raw Bytes tab (1,984
+checks: every grid row's offset, length, hex, and annotation matched the Node annotation
+model across the full 0xA00 slot, read-only controls, fixture party/template/global
+values, dirty-notice snapshot behavior, Save refresh/backup, and slot switch); the
+harnesses were removed. Native file-dialog clicks were not automated. RUNBOOK 5.25
+remains the reference for the web editor, and release automation for any portable exe
+stays deferred.
 
 ## 6. Tier 2: Bugfix
 

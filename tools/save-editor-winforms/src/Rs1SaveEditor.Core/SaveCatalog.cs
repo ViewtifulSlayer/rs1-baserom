@@ -36,6 +36,12 @@ public sealed record ItemEntryInfo(
     string Category,
     string SearchText);
 
+public sealed record FieldMapInfo(ushort Word, string Name, string? Qualifier, string Note);
+
+public sealed record RegionUnlockInfo(int Bit, ushort Mask, string Name);
+
+public sealed record AreaNameInfo(int Id, string Label, string En, string Jp);
+
 public static class SaveCatalog
 {
     public const int CharacterCount = SaveLayout.CharacterTableCount;
@@ -47,6 +53,7 @@ public static class SaveCatalog
     private const string NameTableResource = "Rs1SaveEditor.Core.Data.item-technique-names.json";
     private const string CharacterSeedResource = "Rs1SaveEditor.Core.Data.character-seed.json";
     private const string GlyphTableResource = "Rs1SaveEditor.Core.Data.rs1-kana-kanji.json";
+    private const string AreaNamesResource = "Rs1SaveEditor.Core.Data.area-names.csv";
 
     public static readonly IReadOnlyList<string> StatLabels = new[]
     {
@@ -74,6 +81,46 @@ public static class SaveCatalog
         new MagicPairInfo(4, "Sorcery", "Mirage")
     };
 
+    // Verified 16-bit field-map words plus sentinel words observed in the audited
+    // fixtures; matches FIELD_MAPS in tools/save-editor/catalog.mjs.
+    public static readonly IReadOnlyList<FieldMapInfo> FieldMaps = new[]
+    {
+        new FieldMapInfo(0x0612, "Crystal City", "field state", "Crystal City field states hold 0x0612 with $1681 = 0F (RUNBOOK 5.26)."),
+        new FieldMapInfo(0x0762, "Frontier", "EN map-screen state", "EN Frontier map-screen state holds 0x0762 with $1681 = 08 (RUNBOOK 5.26)."),
+        new FieldMapInfo(0x080C, "Frontier", "JP map-screen state", "JP Frontier map-screen state holds 0x080C with $1681 = 08 (RUNBOOK 5.26)."),
+        new FieldMapInfo(0x07A3, "Valhalland", "EN capture", "EN Valhalland capture holds 0x07A3 with $1681 = 0C (RUNBOOK 5.26)."),
+        new FieldMapInfo(0x081D, "Valhalland", "JP capture", "JP Valhalland capture holds 0x081D with $1681 = 0C (RUNBOOK 5.26)."),
+        new FieldMapInfo(0x0800, "Unused vehicle sentinel", "observed at 127,127", "Hawk slot 3 stores 0x0800 at (127,127) as an unused vehicle-record sentinel."),
+        new FieldMapInfo(0x08FE, "Vehicle init sentinel", "initializer value", "The initializer at $01:82B6 writes 0x08FE and (0x38+i, 0x40) to all four vehicle records.")
+    };
+
+    // Region unlock bits at slot+0x89D; names follow RUNBOOK 5.23 and REGION_UNLOCK_BITS
+    // in tools/save-editor/catalog.mjs.
+    public static readonly IReadOnlyList<RegionUnlockInfo> RegionUnlockBits = new[]
+    {
+        new RegionUnlockInfo(0, 0x0001, "East Bafal"),
+        new RegionUnlockInfo(1, 0x0002, "West Bafal"),
+        new RegionUnlockInfo(2, 0x0004, "Coral Sea"),
+        new RegionUnlockInfo(3, 0x0008, "Walon Isle"),
+        new RegionUnlockInfo(4, 0x0010, "Ligau Isle (real)"),
+        new RegionUnlockInfo(5, 0x0020, "Ligau Isle (alias, map 5)"),
+        new RegionUnlockInfo(6, 0x0040, "Ligau Isle (alias, map 6)"),
+        new RegionUnlockInfo(7, 0x0080, "Ligau Isle (alias, map 7)"),
+        new RegionUnlockInfo(8, 0x0100, "Frontier"),
+        new RegionUnlockInfo(9, 0x0200, "Kjaraht"),
+        new RegionUnlockInfo(10, 0x0400, "Ligau Isle (fake)"),
+        new RegionUnlockInfo(11, 0x0800, "Knights Dominion"),
+        new RegionUnlockInfo(12, 0x1000, "Valhalland"),
+        new RegionUnlockInfo(13, 0x2000, "Northpoint"),
+        new RegionUnlockInfo(14, 0x4000, "North Rosalia"),
+        new RegionUnlockInfo(15, 0x8000, "South Rosalia")
+    };
+
+    public static readonly IReadOnlyList<string> VehicleNames = new[]
+    {
+        "Walk", "Horse", "Wagon", "Ship", "Lady Luck"
+    };
+
     // Coarse item-picker categories, derived from the documented name-table ID ranges
     // in RUNBOOK 5.x (weapon slots, consumables, armor, key items/locations). Matches
     // ITEM_CATEGORIES / itemCategoryFor in tools/save-editor/catalog.mjs.
@@ -97,6 +144,8 @@ public static class SaveCatalog
     private static readonly string[] ItemLabelTable;
     private static readonly ItemEntryInfo[] ItemEntryTable;
     private static readonly string[] CharacterLabelTable;
+    private static readonly AreaNameInfo[] AreaNameTable;
+    private static readonly Dictionary<int, AreaNameInfo> AreaNameById;
 
     static SaveCatalog()
     {
@@ -106,6 +155,8 @@ public static class SaveCatalog
         KanaGlyphs = glyphs.Kana;
         DigitGlyphs = glyphs.Digits;
         KanjiGlyphs = glyphs.Kanji;
+        AreaNameTable = LoadAreaNames();
+        AreaNameById = AreaNameTable.ToDictionary(entry => entry.Id);
         ElementTable = BuildElements(ItemTable);
         ItemLabelTable = Enumerable.Range(0, ItemSlotCount)
             .Select(id => $"{id} - {ItemName(id)}")
@@ -121,6 +172,7 @@ public static class SaveCatalog
     public static IReadOnlyList<string> ItemLabels => ItemLabelTable;
     public static IReadOnlyList<ItemEntryInfo> ItemEntries => ItemEntryTable;
     public static IReadOnlyList<string> CharacterLabels => CharacterLabelTable;
+    public static IReadOnlyList<AreaNameInfo> AreaNames => AreaNameTable;
 
     public static CharacterInfo? CharacterFor(int id)
     {
@@ -217,6 +269,88 @@ public static class SaveCatalog
     public static IReadOnlyList<SpellInfo> SpellsForElement(int element)
     {
         return ElementTable[element].Spells;
+    }
+
+    public static FieldMapInfo? FieldMapFor(int word)
+    {
+        foreach (var entry in FieldMaps)
+        {
+            if (entry.Word == word)
+            {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    public static string FieldMapText(ushort word)
+    {
+        if (word == 0)
+        {
+            return "0x0000 (unset)";
+        }
+        var entry = FieldMapFor(word);
+        if (entry is null)
+        {
+            return $"0x{word:X4} [unverified]";
+        }
+        var qualifier = string.IsNullOrEmpty(entry.Qualifier) ? "" : $" ({entry.Qualifier})";
+        return $"0x{word:X4} [{entry.Name}{qualifier}]";
+    }
+
+    public static string RegionSummary(ushort word)
+    {
+        var names = RegionUnlockBits
+            .Where(entry => (word & entry.Mask) != 0)
+            .Select(entry => entry.Name)
+            .ToArray();
+        return names.Length == 0 ? $"0x{word:X4} (none)" : $"0x{word:X4} [{string.Join(", ", names)}]";
+    }
+
+    public static AreaNameInfo? AreaNameFor(int id)
+    {
+        return id >= 0 && id < 256 && AreaNameById.TryGetValue(id, out var entry) ? entry : null;
+    }
+
+    public static string AreaNameText(byte id)
+    {
+        var entry = AreaNameFor(id);
+        if (entry is not null)
+        {
+            return $"0x{id:X2} [{entry.En} / {entry.Jp}]";
+        }
+        if (id >= 0x45 && id <= 0x4C)
+        {
+            return $"0x{id:X2} [blank area-name id]";
+        }
+        return $"0x{id:X2} [non-area string id]";
+    }
+
+    public static string VehicleName(int id)
+    {
+        return id >= 0 && id < VehicleNames.Count ? VehicleNames[id] : $"Unknown vehicle {id}";
+    }
+
+    public static string RawItemName(int id)
+    {
+        if (id == 255)
+        {
+            return "Empty";
+        }
+        if (id < 0 || id >= ItemTable.Length)
+        {
+            return $"Item {id}";
+        }
+        var entry = ItemTable[id];
+        if (!string.IsNullOrEmpty(entry.Name))
+        {
+            return entry.Name!;
+        }
+        if (!string.IsNullOrEmpty(entry.JapaneseName))
+        {
+            return entry.JapaneseName!;
+        }
+        return $"Item {id}";
     }
 
     public static string DecodeName(IReadOnlyList<byte> codes)
@@ -430,6 +564,85 @@ public static class SaveCatalog
             && property.ValueKind == JsonValueKind.String
             ? property.GetString()
             : null;
+    }
+
+    private static AreaNameInfo[] LoadAreaNames()
+    {
+        var assembly = typeof(SaveCatalog).Assembly;
+        using var stream = assembly.GetManifestResourceStream(AreaNamesResource)
+            ?? throw new InvalidOperationException($"Embedded save-editor catalog resource is missing: {AreaNamesResource}");
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        var entries = new List<AreaNameInfo>();
+        var header = reader.ReadLine();
+        if (header is null)
+        {
+            return Array.Empty<AreaNameInfo>();
+        }
+        string? line;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            if (line.Length == 0)
+            {
+                continue;
+            }
+            var fields = ParseCsvLine(line);
+            if (fields.Count < 4 || !int.TryParse(fields[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var id))
+            {
+                continue;
+            }
+            if (id < 0 || id >= 256)
+            {
+                continue;
+            }
+            entries.Add(new AreaNameInfo(id, fields[1], fields[2], fields[3]));
+        }
+        entries.Sort((left, right) => left.Id.CompareTo(right.Id));
+        return entries.ToArray();
+    }
+
+    private static List<string> ParseCsvLine(string line)
+    {
+        var fields = new List<string>();
+        var current = new StringBuilder();
+        var quoted = false;
+        for (var index = 0; index < line.Length; index += 1)
+        {
+            var character = line[index];
+            if (quoted)
+            {
+                if (character == '"')
+                {
+                    if (index + 1 < line.Length && line[index + 1] == '"')
+                    {
+                        current.Append('"');
+                        index += 1;
+                    }
+                    else
+                    {
+                        quoted = false;
+                    }
+                }
+                else
+                {
+                    current.Append(character);
+                }
+            }
+            else if (character == '"')
+            {
+                quoted = true;
+            }
+            else if (character == ',')
+            {
+                fields.Add(current.ToString());
+                current.Clear();
+            }
+            else
+            {
+                current.Append(character);
+            }
+        }
+        fields.Add(current.ToString());
+        return fields;
     }
 
     private static JsonDocument LoadResource(string resourceName)
