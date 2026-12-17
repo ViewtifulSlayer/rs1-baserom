@@ -6,4 +6,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\..\db-jp\item-technique-names.json" LogicalName="Rs1SaveEditor.Core.Data.item-technique-names.json" />
+    <EmbeddedResource Include="..\..\..\..\db-common\characters\seed.json" LogicalName="Rs1SaveEditor.Core.Data.character-seed.json" />
+    <EmbeddedResource Include="..\..\..\..\db-jp\charset\rs1-kana-kanji.json" LogicalName="Rs1SaveEditor.Core.Data.rs1-kana-kanji.json" />
+  </ItemGroup>
+
 </Project>
