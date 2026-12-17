@@ -7,6 +7,7 @@ namespace Rs1SaveEditor.WinForms;
 public sealed class MainForm : Form
 {
     private const string AppTitle = "RS1 Save Editor";
+    private const int WindowMargin = 24;
 
     private readonly SaveEditorSession _session = new();
     private readonly Button _openButton = new ThemedButton();
@@ -145,9 +146,20 @@ public sealed class MainForm : Form
     private void InitializeUi()
     {
         Text = AppTitle;
-        MinimumSize = new Size(1140, 700);
-        Size = new Size(1180, 840);
-        StartPosition = FormStartPosition.CenterScreen;
+        var workingArea = Screen.FromPoint(Cursor.Position).WorkingArea;
+        var availableWidth = Math.Max(320, workingArea.Width - WindowMargin);
+        var availableHeight = Math.Max(240, workingArea.Height - WindowMargin);
+        var minimumSize = new Size(
+            Math.Min(1140, availableWidth),
+            Math.Min(700, availableHeight));
+        MinimumSize = minimumSize;
+        Size = new Size(
+            Math.Max(minimumSize.Width, Math.Min(1180, availableWidth)),
+            Math.Max(minimumSize.Height, Math.Min(840, availableHeight)));
+        StartPosition = FormStartPosition.Manual;
+        Location = new Point(
+            workingArea.Left + Math.Max(0, (workingArea.Width - Width) / 2),
+            workingArea.Top + Math.Max(0, (workingArea.Height - Height) / 2));
         AutoScaleMode = AutoScaleMode.Font;
         _selectedBoldFont = new Font(Font, FontStyle.Bold);
 

@@ -4877,7 +4877,11 @@ The selected slot and section are bold and marked with `> `. The workspace to th
 shows the selected section, or the no-file/inactive-slot message. The bottom status area
 keeps the full decoded save-screen label, file size, SHA-256, unsaved indicator, and
 message line. The 264px rail plus fixed-width item pickers and field tables set the
-minimum window size to 1140x700; the default size is 1180x840. The editor has six sections:
+preferred minimum window size to 1140x700 and the default size to 1180x840; both are
+clamped to the working area of the screen under the cursor (excluding the taskbar) minus
+a 24px margin, and the window opens centered in that working area so it leaves a small
+margin above the taskbar.
+The editor has six sections:
 
 - **World** - gold, jewels, active party members `0-6`, the hex field-map word
   `0x0500-0x08FF`, and the **Save-screen area label (display only)** field. The label id
@@ -5050,7 +5054,10 @@ Template Roster, and Raw Bytes in light and dark themes), and the combo/button l
 fix (12 checks: World area selector name and non-index text, Party character/member
 selectors and item picker label/category, Magic element selector, Template Roster copy
 source/target labels, and disabled Revert/Save changes buttons as ThemedButton in dark
-mode, plus light/dark captures of World, Party, and Magic); the harnesses were removed.
+mode, plus light/dark captures of World, Party, and Magic), and the default-window-size
+clamp (7 checks on a 1280x720 screen with a 680px working area: default size 1180x656,
+minimum 1140x656, and shown bounds vertically centered within the working area with a
+12px margin above the taskbar); the harnesses were removed.
 Native file-dialog clicks were not automated. RUNBOOK 5.25 remains the reference for the
 web editor, and release automation for any portable exe stays deferred.
 
