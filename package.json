@@ -1,6 +1,6 @@
 {
   "name": "@gaialabs/rs1-baserom",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Romancing SaGa (SFC) base ROM: five-tier extraction, rebuild, restoration and expansion toolchain",
