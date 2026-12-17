@@ -114,7 +114,7 @@ public static class SaveCatalog
         new FieldMapInfo(0x080C, "Frontier", "JP map-screen state", "JP Frontier map-screen state holds 0x080C with $1681 = 08 (RUNBOOK 5.26)."),
         new FieldMapInfo(0x07A3, "Valhalland", "EN capture", "EN Valhalland capture holds 0x07A3 with $1681 = 0C (RUNBOOK 5.26)."),
         new FieldMapInfo(0x081D, "Valhalland", "JP capture", "JP Valhalland capture holds 0x081D with $1681 = 0C (RUNBOOK 5.26)."),
-        new FieldMapInfo(0x0800, "Unused vehicle sentinel", "observed at 127,127", "Hawk slot 3 stores 0x0800 at (127,127) as an unused vehicle-record sentinel."),
+        new FieldMapInfo(0x0800, "Unused vehicle sentinel", "observed at 127,127", "Hawke slot 3 stores 0x0800 at (127,127) as an unused vehicle-record sentinel."),
         new FieldMapInfo(0x08FE, "Vehicle init sentinel", "initializer value", "The initializer at $01:82B6 writes 0x08FE and (0x38+i, 0x40) to all four vehicle records.")
     };
 

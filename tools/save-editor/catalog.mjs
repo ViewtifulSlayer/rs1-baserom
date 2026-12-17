@@ -54,7 +54,7 @@ export const FIELD_MAPS = [
     word: 0x0800,
     name: 'Unused vehicle sentinel',
     qualifier: 'observed at 127,127',
-    note: 'Hawk slot 3 stores 0x0800 at (127,127) as an unused vehicle-record sentinel.'
+    note: 'Hawke slot 3 stores 0x0800 at (127,127) as an unused vehicle-record sentinel.'
   },
   {
     word: 0x08FE,

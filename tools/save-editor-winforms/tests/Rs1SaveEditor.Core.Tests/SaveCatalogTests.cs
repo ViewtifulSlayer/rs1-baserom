@@ -11,10 +11,10 @@ public sealed class SaveCatalogTests
         var hawk = SaveCatalog.CharacterFor(3);
         Assert.NotNull(hawk);
         Assert.Equal("0x03", hawk!.Hex);
-        Assert.Equal("Hawk", hawk.Name);
+        Assert.Equal("Hawke", hawk.Name);
         Assert.Equal("protagonist", hawk.Role);
         Assert.False(hawk.Empty);
-        Assert.Equal("0x03 - Hawk (protagonist)", SaveCatalog.CharacterLabel(3));
+        Assert.Equal("0x03 - Hawke (protagonist)", SaveCatalog.CharacterLabel(3));
 
         var blank = SaveCatalog.CharacterFor(0x16);
         Assert.NotNull(blank);

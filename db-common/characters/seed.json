@@ -124,9 +124,9 @@
     },
     {
       "id": "0x03",
-      "nameEn": "Hawk",
+      "nameEn": "Hawke",
       "nameJp": "ホーク",
-      "aliases": ["Hawke"],
+      "aliases": ["Hawk"],
       "role": "protagonist",
       "recruitable": true,
       "vanillaPlayable": true,

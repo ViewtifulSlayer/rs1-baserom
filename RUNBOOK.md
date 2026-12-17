@@ -261,7 +261,7 @@ The confirmed IDs are:
 
 | ID | Character | Role |
 |---|---|---|
-| `0x00`-`0x07` | Albert, Jamil, Gray, Hawk, Aisha, Claudia, Barbara, Sif | Protagonists |
+| `0x00`-`0x07` | Albert, Jamil, Gray, Hawke, Aisha, Claudia, Barbara, Sif | Protagonists |
 | `0x08`-`0x11` | Diana, Galahad, Myriam, Guella-Ha, Elman, Dowd, Sylvan, Brau, Theodore, Neidhart | Subcharacters |
 | `0x12`-`0x13` | Schiele, Haoran | Full NPC data, never join in vanilla |
 | `0x14`-`0x15` | Jean, Raphael | Subcharacters |
@@ -2465,7 +2465,7 @@ Tiger's Nest article text, tables, images or Japanese page titles. Its footer mi
 ### 5.18 The `$10FA` scenario byte is a saved mirror
 
 `$7E:10FA` packs to `slot+0x08FA` inside the `$1000-$11FB` copy from 5.13 and holds the
-protagonist value in every save checked: `0x03` Hawk, `0x04` Aisha and `0x00` Albert. It
+protagonist value in every save checked: `0x03` Hawke, `0x04` Aisha and `0x00` Albert. It
 is not the live scenario selector.
 
 The only direct reference in the 13 bank-`$1D` event scripts is the store block at
@@ -4382,7 +4382,7 @@ save.srm --slot 1 --json`, `patch`, `copy`); `--help` shows server options, and
 `inspect --help` or `patch --help` shows CLI usage. `npm run test:save-editor-exe` copies
 the built exe to a temp directory and checks embedded static assets, `/api/config` tables,
 glyphs, characters, and area names, `/api/open`, `/api/open-dropped`, and `/api/save` on
-a temporary Hawk save with backup and checksum validation, and CLI JSON inspect.
+a temporary Hawke save with backup and checksum validation, and CLI JSON inspect.
 
 **Dark mode.** The top bar has a Dark mode / Light mode toggle. With no saved choice the
 page follows `prefers-color-scheme`; clicking persists `dark` or `light` in
@@ -4486,7 +4486,7 @@ the editor models both bytes together as the 16-bit `world.mapWord` (5.25).
 | `+0x99D` | `$119D` | 1 | Active party member count | `$46` (`$C378`) inserts at slot `$119D` and `INC $119D`; `$47` (`$C2CB`) scans `$119D` records and `DEC $119D`. Also read by the event-rank path `$02:BF37/$02:BFBC`; observed 01-06 across the 69-block audit, and the saved fixtures read 1 or 6 and match the `$10ED` high nibble above. |
 | `+0x9A3` | `$11A3` | 1 | Save-screen area label id (display only) | Main writer `$01:BC13` copies the map-header byte to `$11A3`; the script command `$66` handler at `$00:AB0C` reads it and indexes the JP `$1C:ED40` / EN `$21:B400` name table. This is a printed label, not the map/location word. Live EN save-screen check: `0x2B` shows Crystal City and `0x29` shows Galessa Steppes. `hawk-complete.srm` slot 1 holds `0x2E` (Isthmus); the JP fixture holds `0x2B` (Crystal City). See 5.29. |
 | `+0x9A1` | `$11A1` | 1 | Previous facing/speed byte | Copied from `$11A0` at `$01:BB19`, read at `$01:BB9C` and xor'd with `$10` before restoring `$11A0`. Observed saved values 04/14/84/94. |
-| `+0x8FA` | `$10FA` | 1 | Saved scenario mirror | Covered by the `$10FA` entry in the RAM map and 5.18; equals the party record scenario byte in the saves (03 Hawk, 04 Aisha, 00 Albert). |
+| `+0x8FA` | `$10FA` | 1 | Saved scenario mirror | Covered by the `$10FA` entry in the RAM map and 5.18; equals the party record scenario byte in the saves (03 Hawke, 04 Aisha, 00 Albert). |
 
 **Opaque, padding and mode-dependent ranges.** These are preserved by the editor but remain
 unassigned or only statistically characterised; do not infer game semantics from them:
@@ -4574,7 +4574,7 @@ treating the loop counters as inclusive.
 | `+0x23..+0x43` | `+0x2B..+0x4B` | 33-byte tail (weapon slots at `+0x3A..+0x49`) |
 
 The template bodies are current state, not just base recruitment stats. The JP early save
-has template 0 (`id 0x00`) at 50/56 HP and base stats `04 05 04 04 05 05 05 04`; the Hawk
+has template 0 (`id 0x00`) at 50/56 HP and base stats `04 05 04 04 05 05 05 04`; the Hawke
 endgame save has the same template at 50/682 HP and `20 2a 2e 24 2f 2e 2f 29`, with growth
 across the other ids too. Ids `0x00..0x16` are the 23 records `$45`/`$C412` builds from the
 60-slot character table at `$1E:A208` (protagonists `0x00..0x07`, subcharacters
@@ -4659,7 +4659,7 @@ sources and any of the six party records; **Copy template body** copies the mode
 formation cell, and the active member count, then marks the slot dirty through the normal
 Save/Revert path. This is an editor-side body transfer, not an in-game add/remove.
 `npm run test:save-editor` passes 43/43, including fixture template values (JP template 0:
-50/56 HP and base stats; Hawk template 0: 50/682 HP and grown stats), a template-body edit
+50/56 HP and base stats; Hawke template 0: 50/682 HP and grown stats), a template-body edit
 round-trip, validation ranges, raw-view annotation checks, a happy-dom Template Roster test
 covering all 23 cards and decoded fields, a Template Roster editing test covering per-card
 Edit/Done, field edits across every category, live spell checkbox/mask synchronization and

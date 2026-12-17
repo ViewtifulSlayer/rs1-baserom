@@ -43,7 +43,7 @@ public sealed class RawBytesInspectorTests
         var hawk = At(annotations, 0x08);
         Assert.Equal("Character 1 character ID", hawk.Label);
         Assert.Equal(1, hawk.Length);
-        Assert.Equal("0x03 Hawk", hawk.Detail);
+        Assert.Equal("0x03 Hawke", hawk.Detail);
 
         Assert.Equal("Character 1 sex/hand byte", At(annotations, 0x09).Label);
         Assert.Equal("Character 1 status word", At(annotations, 0x0A).Label);

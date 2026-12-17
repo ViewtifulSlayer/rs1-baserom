@@ -175,7 +175,7 @@ test('party tab edits character IDs and active count and marks placeholder recor
     assert.equal(countSelect().value, '6');
     assert.equal(idSelect().value, '3');
     assert.equal(memberButtons().length, 6);
-    assert.match(memberButtons()[0].textContent, /Hawk/);
+    assert.match(memberButtons()[0].textContent, /Hawke/);
     assert.equal(memberButtons()[0].classList.contains('empty'), false);
     assert.equal(idSelect().options.length, 60);
     assert.match(idSelect().options[0].textContent, /Albert/);
@@ -187,7 +187,7 @@ test('party tab edits character IDs and active count and marks placeholder recor
 
     document.getElementById('revert-btn').click();
     await waitFor(() => idSelect().value === '3', 'character ID revert');
-    assert.match(memberButtons()[0].textContent, /Hawk/);
+    assert.match(memberButtons()[0].textContent, /Hawke/);
     assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
 
     selectOption(window, countSelect(), 2);
@@ -215,13 +215,13 @@ test('party member copy clones the full record, syncs the formation cell, and dr
     const hpInput = () => document.querySelector('input[aria-label="HP"]');
 
     assert.equal(memberButtons().length, 6);
-    assert.match(memberButtons()[0].textContent, /Hawk/);
+    assert.match(memberButtons()[0].textContent, /Hawke/);
     assert.match(memberButtons()[2].textContent, /Sif/);
     const sourceCell = cellOf(0);
     const targetCell = cellOf(2);
     assert.notEqual(sourceCell, targetCell);
 
-    // Change Hawk's HP first so the copy proves deeper record fields travel too.
+    // Change Hawke's HP first so the copy proves deeper record fields travel too.
     setInput(window, hpInput(), 4321);
     assert.equal(hpInput().value, '4321');
 
@@ -231,7 +231,7 @@ test('party member copy clones the full record, syncs the formation cell, and dr
     copyButton().click();
     await waitFor(() => document.querySelector('select[aria-label="Character ID"]').value === '3', 'first member copy to render target');
     assert.match(document.getElementById('banner-text').textContent, /Copied full record #1 to #3 without changing the formation cell/);
-    assert.match(memberButtons()[2].textContent, /Hawk/);
+    assert.match(memberButtons()[2].textContent, /Hawke/);
     assert.equal(cellOf(2), targetCell, 'formation cell stays untouched when the checkbox is off');
     assert.equal(hpInput().value, '4321');
     assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
@@ -268,7 +268,7 @@ test('party order reorder moves records with formation cells and respects the ac
       rows()[memberNumber - 1].querySelector(`button[aria-label="Move member ${memberNumber} ${direction}"]`);
 
     assert.equal(rows().length, 6);
-    assert.deepEqual(names(), ['Hawk', 'Guella-Ha', 'Sif', 'Claudia', 'Aisha', 'Barbara']);
+    assert.deepEqual(names(), ['Hawke', 'Guella-Ha', 'Sif', 'Claudia', 'Aisha', 'Barbara']);
     assert.deepEqual(cells(), ['cell 0', 'cell 1', 'cell 3', 'cell 6', 'cell 7', 'cell 5']);
     assert.equal(moveButton(1, 'up').disabled, true);
     assert.equal(moveButton(6, 'down').disabled, true);
@@ -276,7 +276,7 @@ test('party order reorder moves records with formation cells and respects the ac
 
     moveButton(2, 'down').click();
     await waitFor(() => rowName(2) === 'Guella-Ha', 'Guella-Ha move down');
-    assert.deepEqual(names(), ['Hawk', 'Sif', 'Guella-Ha', 'Claudia', 'Aisha', 'Barbara']);
+    assert.deepEqual(names(), ['Hawke', 'Sif', 'Guella-Ha', 'Claudia', 'Aisha', 'Barbara']);
     assert.deepEqual(cells(), ['cell 0', 'cell 3', 'cell 1', 'cell 6', 'cell 7', 'cell 5']);
     assert.match(document.getElementById('banner-text').textContent, /Moved #2 Guella-Ha to position #3 with formation cell 1/);
     assert.equal(idSelect().value, '11');
@@ -287,27 +287,27 @@ test('party order reorder moves records with formation cells and respects the ac
 
     document.getElementById('revert-btn').click();
     await waitFor(() => rowName(1) === 'Guella-Ha', 'party order revert');
-    assert.deepEqual(names(), ['Hawk', 'Guella-Ha', 'Sif', 'Claudia', 'Aisha', 'Barbara']);
+    assert.deepEqual(names(), ['Hawke', 'Guella-Ha', 'Sif', 'Claudia', 'Aisha', 'Barbara']);
     assert.deepEqual(cells(), ['cell 0', 'cell 1', 'cell 3', 'cell 6', 'cell 7', 'cell 5']);
     assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
 
     selectOption(window, countSelect(), 3);
     await waitFor(() => rows().length === 3, 'reorder rows to follow active count');
-    assert.deepEqual(names(), ['Hawk', 'Guella-Ha', 'Sif']);
+    assert.deepEqual(names(), ['Hawke', 'Guella-Ha', 'Sif']);
     assert.equal(moveButton(3, 'down').disabled, true);
     assert.equal(moveButton(1, 'up').disabled, true);
     assert.equal(moveButton(1, 'down').disabled, false);
 
     moveButton(3, 'up').click();
     await waitFor(() => rowName(1) === 'Sif', 'Sif move up');
-    assert.deepEqual(names(), ['Hawk', 'Sif', 'Guella-Ha']);
+    assert.deepEqual(names(), ['Hawke', 'Sif', 'Guella-Ha']);
     assert.deepEqual(cells(), ['cell 0', 'cell 3', 'cell 1']);
     assert.equal(idSelect().value, '7');
     assert.match(document.getElementById('dirty-indicator').textContent, /Slot 1: unsaved changes/);
 
     selectOption(window, countSelect(), 6);
     await waitFor(() => rows().length === 6, 'reorder rows restored to full count');
-    assert.deepEqual(names(), ['Hawk', 'Sif', 'Guella-Ha', 'Claudia', 'Aisha', 'Barbara']);
+    assert.deepEqual(names(), ['Hawke', 'Sif', 'Guella-Ha', 'Claudia', 'Aisha', 'Barbara']);
     assert.deepEqual(cells(), ['cell 0', 'cell 3', 'cell 1', 'cell 6', 'cell 7', 'cell 5']);
   } finally {
     cleanup();
@@ -572,7 +572,7 @@ test('raw bytes tab shows a complete read-only annotated hex dump with a dirty n
 
     assert.match(rowAt(0).textContent, /Character 1 name codes/);
     assert.match(rowAt(8).textContent, /Character 1 character ID/);
-    assert.match(rowAt(8).textContent, /Hawk/);
+    assert.match(rowAt(8).textContent, /Hawke/);
     assert.match(rowAt(0x1C8).textContent, /Template 1 character ID/);
     assert.match(rowAt(0x1C8).textContent, /0x00 Albert/);
     assert.equal(Number(rowAt(0x1C8).dataset.length), 1);
@@ -887,7 +887,7 @@ test('template roster edits individual out-of-party template bodies with validat
     assert.match(document.querySelector('.template-summary').textContent, /Editing template 1/);
     assert.equal(document.getElementById('dirty-indicator').textContent, 'No changes');
 
-    // Initial values from Hawk slot 1, template 1 (character id 0 / Albert).
+    // Initial values from Hawke slot 1, template 1 (character id 0 / Albert).
     assert.equal(select(0, 'character ID').value, '0');
     assert.equal(input(0, 'sex/hand byte').value, '64');
     assert.equal(input(0, 'status word').value, '0');

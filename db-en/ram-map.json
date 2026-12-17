@@ -1912,10 +1912,10 @@
       "kind": "map",
       "transferOf": "db-jp/ram-map.json#saved_scenario_mirror",
       "jpEvidenceStatus": "observed",
-      "meaning": "EN transfer of the JP cave-overlay scenario mirror at $7E:10FA. The written value matches the protagonist slot in the EN saves checked (0x03 Hawk, 0x04 Aisha) and packs to slot+0x08FA, but no EN reader has been observed; the JP trace found no exact-byte reader in the field, menu or map-entry paths.",
+      "meaning": "EN transfer of the JP cave-overlay scenario mirror at $7E:10FA. The written value matches the protagonist slot in the EN saves checked (0x03 Hawke, 0x04 Aisha) and packs to slot+0x08FA, but no EN reader has been observed; the JP trace found no exact-byte reader in the field, menu or map-entry paths.",
       "evidenceStatus": "observed",
       "verifiedBy": [
-        "EN endgame save artifacts/en-saves/hawk-complete.srm: slot+0x08FA reads 0x03 while record 0 +$0A reads 0x03 and the name is Hawk.",
+        "EN endgame save artifacts/en-saves/hawk-complete.srm: slot+0x08FA reads 0x03 while record 0 +$0A reads 0x03 and the name is Hawke.",
         "EN saves artifacts/rs1-en-save-restored-20261208.srm and rs1-en-saved-slot2-20261208.srm: slot+0x08FA reads 0x04 while record 0 +$0A reads 0x04 and the name is Aisha.",
         "JP save artifacts/rs1-jp-save-20261208.srm slot 0 reads 0x04 at the same packed offset, and the JP Aisha field state reads 0x04 live at $7E:10FA."
       ],

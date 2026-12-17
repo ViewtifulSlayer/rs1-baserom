@@ -91,7 +91,7 @@ test('GET /api/config serves name tables, element spell lists, glyphs, and quick
     assert.equal(json.itemCategories.length, 7);
     assert.equal(json.characters.length, 60);
     assert.equal(json.characters[0].name, 'Albert');
-    assert.equal(json.characters[3].name, 'Hawk');
+    assert.equal(json.characters[3].name, 'Hawke');
     assert.equal(json.characters[11].name, 'Guella-Ha');
     assert.equal(json.characters[59].empty, true);
     assert.equal(json.fieldMaps.length, 7);

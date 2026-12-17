@@ -44,7 +44,7 @@
           "test": "A candidate word must step by exactly 1 per battle entry and must be 0 after a 65536th entry."
         },
         {
-          "statement": "Starting counts are per protagonist: Alberto 0, Jamil 80, Gray 48, Hawk 32, Aisha 64, Claudia 64, Barbara 64, Shif 0.",
+          "statement": "Starting counts are per protagonist: Alberto 0, Jamil 80, Gray 48, Hawke 32, Aisha 64, Claudia 64, Barbara 64, Shif 0.",
           "test": "A fresh save per protagonist must read the listed value at the same address. One mismatch kills the candidate."
         },
         {

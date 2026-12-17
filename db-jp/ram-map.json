@@ -1944,7 +1944,7 @@
         "0x1D:B6CF (event-script store block: $10FA = $13:0C; the preceding $1D:B6CA loads $13:0C from *$13:0A, and $1D:B6D5 uses $13:0C for the $13:B6 table index)"
       ],
       "verifiedBy": [
-        "EN endgame save artifacts/en-saves/hawk-complete.srm: slot+0x08FA reads 0x03 while record 0 +$0A reads 0x03 and the name is Hawk.",
+        "EN endgame save artifacts/en-saves/hawk-complete.srm: slot+0x08FA reads 0x03 while record 0 +$0A reads 0x03 and the name is Hawke.",
         "EN saves artifacts/rs1-en-save-restored-20261208.srm and rs1-en-saved-slot2-20261208.srm: slot+0x08FA reads 0x04 while record 0 +$0A reads 0x04 and the name is Aisha.",
         "JP save artifacts/rs1-jp-save-20261208.srm slot 0 reads 0x04 at slot+0x08FA, matching the JP Aisha field state live $7E:10FA = 0x04.",
         "JP state rs1-jp-field-quiet-20261212.mss reads 0x00 at $7E:10FA while record 0 is Albert (0x00).",

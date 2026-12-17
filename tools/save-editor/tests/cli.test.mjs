@@ -85,7 +85,7 @@ test('inspect prints readable and JSON summaries for real EN and JP saves', () =
     verified: true,
     name: 'Unused vehicle sentinel',
     qualifier: 'observed at 127,127',
-    note: 'Hawk slot 3 stores 0x0800 at (127,127) as an unused vehicle-record sentinel.',
+    note: 'Hawke slot 3 stores 0x0800 at (127,127) as an unused vehicle-record sentinel.',
     summary: '0x0800 [Unused vehicle sentinel (observed at 127,127)]'
   });
 
@@ -106,7 +106,7 @@ test('inspect prints readable and JSON summaries for real EN and JP saves', () =
   assert.match(human.stdout, /Active 6\/6/);
   assert.match(human.stdout, /Save-screen area label \(slot\+0x9A3, display only\): Isthmus \/ イスマス \(0x2E\)/);
   assert.match(human.stdout, /Character 1:/);
-  assert.match(human.stdout, /Hawk \(ID 0x03\)/);
+  assert.match(human.stdout, /Hawke \(ID 0x03\)/);
   assert.match(human.stdout, /Magic: /);
   assert.match(human.stdout, /Inventory \(7 non-empty\):/);
   assert.match(human.stdout, /Slot 3: active/);
@@ -141,7 +141,7 @@ test('party character IDs and active member count patch and inspect with validat
     const human = runCli(['inspect', savePath, '--slot', '1']);
     assert.equal(human.status, 0, human.stderr);
     assert.match(human.stdout, /Active 2\/6/);
-    assert.match(human.stdout, /Hawk \(ID 0x03\)/);
+    assert.match(human.stdout, /Hawke \(ID 0x03\)/);
 
     const badCount = runCli(['patch', savePath, '--slot', '1', '--set', 'world.partyCount=7']);
     assert.notEqual(badCount.status, 0);
