@@ -1,0 +1,158 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (vX.Y.Z); defaults to v<package.json version>'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Resolve release tag
+        id: release
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            tag="$REF_NAME"
+          elif [ -n "$INPUT_TAG" ]; then
+            tag="$INPUT_TAG"
+          else
+            tag="v$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
+          fi
+          case "$tag" in
+            v*) ;;
+            *)
+              echo "::error::Release tag must start with 'v' (got '$tag')."
+              exit 1
+              ;;
+          esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag: $tag (version ${tag#v})"
+
+      # The fixture-based save-editor suites (npm run test:save-editor,
+      # npm run test:save-editor-exe, dotnet test) read .srm files under the
+      # gitignored artifacts/ directory, so this workflow runs only the checks
+      # that work on a fresh checkout and compiles the WinForms solution
+      # without running its tests.
+      - name: Pipeline tests
+        run: npm test
+
+      - name: Data check
+        run: npm run check
+
+      - name: Build WinForms solution
+        run: dotnet build tools/save-editor-winforms/Rs1SaveEditor.slnx -c Release
+
+      - name: Publish WinForms editor
+        run: npm run save-editor:winforms:publish
+
+      - name: Install Node dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build portable Node editor
+        run: npm run save-editor:build-exe
+
+      - name: Smoke test portable Node editor
+        shell: bash
+        run: |
+          ./build/rs1-save-editor.exe --help > /dev/null
+          ./build/rs1-save-editor.exe inspect --help > /dev/null
+
+      - name: Smoke test WinForms editor
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath "build\winforms\Rs1SaveEditor.exe" -PassThru
+          Start-Sleep -Seconds 4
+          if ($process.HasExited) {
+            throw "Rs1SaveEditor.exe exited early with code $($process.ExitCode)."
+          }
+          Write-Host "Started Rs1SaveEditor.exe; window title: '$($process.MainWindowTitle)'"
+          $null = $process.CloseMainWindow()
+          Start-Sleep -Seconds 2
+          if (-not $process.HasExited) {
+            $process.Kill()
+          }
+
+      - name: Assemble release assets
+        shell: bash
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          mkdir -p dist
+          cp build/winforms/Rs1SaveEditor.exe "dist/Rs1SaveEditor-${VERSION}-win-x64.exe"
+          cp build/rs1-save-editor.exe "dist/rs1-save-editor-${VERSION}-win-x64.exe"
+          for file in dist/*.exe; do
+            printf '%s  %s\n' "$(sha256sum "$file" | awk '{print $1}')" "$(basename "$file")"
+          done > dist/SHA256SUMS.txt
+          cat dist/SHA256SUMS.txt
+          ls -l dist
+
+      - name: Write release notes
+        shell: bash
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          cat > dist/release-notes.md <<EOF
+          ## RS1 Save Editor ${TAG}
+
+          ### Downloads
+
+          - \`Rs1SaveEditor-${VERSION}-win-x64.exe\` - native WinForms save editor (self-contained, no .NET install required).
+          - \`rs1-save-editor-${VERSION}-win-x64.exe\` - portable Node-based web save editor with the \`inspect\`, \`patch\`, and \`copy\` CLI commands.
+          - \`SHA256SUMS.txt\` - SHA-256 checksums for the executables.
+
+          ### Notes
+
+          - Windows x64 only. Both executables are unsigned, so Windows SmartScreen may warn on first launch.
+          - No ROMs are included or required. Open a .srm save file created by the game.
+          - Saves verify the slot checksum, write a .bak backup before saving, and keep unsaved edits in memory until Save changes.
+          - The WinForms editor covers World, Party, Magic, Inventory, Template Roster, and Raw Bytes, with light and dark themes.
+          EOF
+          cat dist/release-notes.md
+
+      - name: Create or update GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.exe dist/SHA256SUMS.txt --clobber
+            gh release edit "$TAG" --title "RS1 Save Editor $TAG" --notes-file dist/release-notes.md
+          else
+            gh release create "$TAG" dist/*.exe dist/SHA256SUMS.txt \
+              --title "RS1 Save Editor $TAG" \
+              --notes-file dist/release-notes.md \
+              --target "$GITHUB_SHA"
+          fi

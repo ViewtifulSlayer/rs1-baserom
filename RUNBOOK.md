@@ -4421,10 +4421,20 @@ leaving the UI stuck busy, so they were removed. Tests cover the file-input Brow
 dropped open and save (invalid destination, invalid payloads, stale hash, new file, and
 overwrite backup), the theme toggle, and drag-and-drop handling.
 
-**Release automation (future).** Packaging is manual via
-`npm run save-editor:build-exe`. Automatically building the portable exe as a release
-artifact (CI/tag workflow with the Windows artifact attached to a release) is explicitly
-deferred to a future version and is recorded in the session handoff.
+**Release workflow.** `.github/workflows/release.yml` runs on `v*` tag pushes;
+`workflow_dispatch` also accepts an optional `tag` input and otherwise uses
+`v<package.json version>`. On `windows-latest` with Node 24 and .NET 10 it runs `npm test`
+and `npm run check`, builds the WinForms solution in Release, publishes
+`build/winforms/Rs1SaveEditor.exe` via `npm run save-editor:winforms:publish`, installs
+Node dependencies and builds `build/rs1-save-editor.exe` via
+`npm run save-editor:build-exe`, smoke-tests both executables (the Node exe's `--help`
+and `inspect --help`, and launching and closing the WinForms exe), and creates or updates
+the GitHub Release with `Rs1SaveEditor-<version>-win-x64.exe`,
+`rs1-save-editor-<version>-win-x64.exe`, and `SHA256SUMS.txt`. The fixture-based
+save-editor suites (`npm run test:save-editor`, `npm run test:save-editor-exe`,
+`dotnet test`) are not run in this workflow because their `.srm` fixtures live under the
+gitignored `artifacts/` directory; the workflow compiles the WinForms tests without
+running them.
 
 **Verification.** `npm run test:save-editor` runs 50 tests covering byte-for-byte round
 trips of all active `.srm` fixture slots, field/checksum validation, the 23 saved template
@@ -5059,7 +5069,7 @@ clamp (7 checks on a 1280x720 screen with a 680px working area: default size 118
 minimum 1140x656, and shown bounds vertically centered within the working area with a
 12px margin above the taskbar); the harnesses were removed.
 Native file-dialog clicks were not automated. RUNBOOK 5.25 remains the reference for the
-web editor, and release automation for any portable exe stays deferred.
+web editor, and `.github/workflows/release.yml` packages both editors on version tags.
 
 ## 6. Tier 2: Bugfix
 
