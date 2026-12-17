@@ -153,7 +153,7 @@ public sealed class MagicColumnsEditor : FlowLayoutPanel
             Margin = new Padding(4, 5, 12, 0)
         };
         spellHeader.Controls.Add(_spellTitles[column]);
-        var allButton = new Button
+        var allButton = new ThemedButton
         {
             Text = "All",
             AutoSize = true,
@@ -163,7 +163,7 @@ public sealed class MagicColumnsEditor : FlowLayoutPanel
             AccessibleName = AccessibleNameFor(column, "check all spells")
         };
         allButton.Click += (_, _) => ApplyMask(column, 0xFF);
-        var noneButton = new Button
+        var noneButton = new ThemedButton
         {
             Text = "None",
             AutoSize = true,

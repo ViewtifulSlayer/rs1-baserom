@@ -9,11 +9,11 @@ public sealed class MainForm : Form
     private const string AppTitle = "RS1 Save Editor";
 
     private readonly SaveEditorSession _session = new();
-    private readonly Button _openButton = new();
-    private readonly Button _reloadButton = new();
-    private readonly Button _revertButton = new();
-    private readonly Button _saveButton = new();
-    private readonly Button _themeButton = new();
+    private readonly Button _openButton = new ThemedButton();
+    private readonly Button _reloadButton = new ThemedButton();
+    private readonly Button _revertButton = new ThemedButton();
+    private readonly Button _saveButton = new ThemedButton();
+    private readonly Button _themeButton = new ThemedButton();
     private readonly ThemeSettings _themeSettings;
     private readonly Label _pathLabel = new();
     private readonly Label _metaLabel = new();
@@ -50,7 +50,7 @@ public sealed class MainForm : Form
     private readonly NumericUpDown[] _areaConditionInputs = CreateInputs(SaveLayout.AreaConditionCount, 0, byte.MaxValue);
     private readonly CheckBox[][] _areaConditionChecks = new CheckBox[SaveLayout.AreaConditionCount][];
     private readonly Label[] _areaConditionWarnings = new Label[SaveLayout.AreaConditionCount];
-    private readonly Button _areaFoldToggle = new();
+    private readonly Button _areaFoldToggle = new ThemedButton();
     private readonly FlowLayoutPanel _areaConditionsBody = new();
     private readonly Label _areaSafeSummary = new();
     private readonly Label _areaWarningSummary = new();
@@ -75,7 +75,7 @@ public sealed class MainForm : Form
     private readonly NumericUpDown _partyReservedWord = MakeNumeric(0, ushort.MaxValue);
     private readonly NumericUpDown _partyStateGate = MakeNumeric(0, ushort.MaxValue);
     private readonly NumericUpDown _partyArmorLead = MakeNumeric(0, byte.MaxValue);
-    private readonly Button _partyAdvancedToggle = new();
+    private readonly Button _partyAdvancedToggle = new ThemedButton();
     private readonly FlowLayoutPanel _partyAdvancedBody = new();
 
     private readonly ComboBox _magicMemberSelector = MakeMemberSelector();
@@ -87,7 +87,7 @@ public sealed class MainForm : Form
     private readonly GroupBox _templateCopyGroup = new ThemedGroupBox();
     private readonly ComboBox _templateCopySource = MakeTemplateCopySourceCombo();
     private readonly ComboBox _templateCopyTarget = MakeTemplateCopyTargetCombo();
-    private readonly Button _templateCopyButton = new();
+    private readonly Button _templateCopyButton = new ThemedButton();
     private readonly ListView _templateRoster = new ThemedListView();
     private readonly GroupBox _templateGroup = new ThemedGroupBox();
     private readonly Label _templateOffsetCaption = new();
@@ -248,7 +248,7 @@ public sealed class MainForm : Form
         for (var index = 0; index < SaveLayout.SlotCount; index += 1)
         {
             var slotNumber = index + 1;
-            var button = new Button
+            var button = new ThemedButton
             {
                 TextAlign = ContentAlignment.MiddleLeft,
                 UseVisualStyleBackColor = true,
@@ -272,7 +272,7 @@ public sealed class MainForm : Form
         for (var index = 0; index < _sectionButtons.Length; index += 1)
         {
             var sectionIndex = index;
-            var button = new Button
+            var button = new ThemedButton
             {
                 Text = $"  {_sectionTitles[index]}",
                 AccessibleName = $"Show {_sectionTitles[index]} section",
@@ -546,7 +546,7 @@ public sealed class MainForm : Form
         foreach (var preset in SaveCatalog.RegionUnlockPresets)
         {
             var value = preset.Value;
-            var button = new Button
+            var button = new ThemedButton
             {
                 Text = preset.Name,
                 AccessibleName = $"Apply {preset.Name} preset to region unlocks",
@@ -662,7 +662,7 @@ public sealed class MainForm : Form
         foreach (var preset in SaveCatalog.AreaConditionPresets)
         {
             var capturedPreset = preset;
-            var button = new Button
+            var button = new ThemedButton
             {
                 Text = preset.Name,
                 AccessibleName = $"Apply {preset.Name} preset to area conditions",

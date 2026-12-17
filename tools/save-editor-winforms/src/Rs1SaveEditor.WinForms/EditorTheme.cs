@@ -319,6 +319,11 @@ internal static class ThemeManager
             numeric.ForeColor = palette.InputForeground;
             numeric.BorderStyle = palette.IsDark ? BorderStyle.FixedSingle : metadata.OriginalBorderStyle;
         }
+        else if (control is ThemedButton themedButton)
+        {
+            ApplyButton(themedButton, palette);
+            themedButton.ApplyTheme(palette);
+        }
         else if (control is Button button)
         {
             ApplyButton(button, palette);

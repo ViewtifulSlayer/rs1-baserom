@@ -371,14 +371,54 @@ internal sealed class ThemedComboBox : ComboBox
         }
 
         var textBounds = new Rectangle(e.Bounds.X + 4, e.Bounds.Y, Math.Max(0, e.Bounds.Width - 8), e.Bounds.Height);
+        var text = e.Index >= 0 && e.Index < Items.Count ? GetItemText(Items[e.Index]) : string.Empty;
         TextRenderer.DrawText(
             e.Graphics,
-            GetItemText(e.Index),
+            text,
             Font,
             textBounds,
             foreground,
             background,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+    }
+}
+
+internal sealed class ThemedButton : Button
+{
+    private ThemePalette _palette = ThemePalette.Light;
+
+    internal void ApplyTheme(ThemePalette palette)
+    {
+        _palette = palette;
+        Invalidate();
+    }
+
+    protected override void OnPaint(PaintEventArgs pevent)
+    {
+        if (!_palette.IsDark || Enabled)
+        {
+            base.OnPaint(pevent);
+            return;
+        }
+
+        var graphics = pevent.Graphics;
+        using (var background = new SolidBrush(BackColor))
+        {
+            graphics.FillRectangle(background, ClientRectangle);
+        }
+        using (var border = new Pen(_palette.ButtonBorder))
+        {
+            graphics.DrawRectangle(border, 0, 0, Width - 1, Height - 1);
+        }
+        var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix;
+        flags |= TextAlign switch
+        {
+            ContentAlignment.TopLeft or ContentAlignment.MiddleLeft or ContentAlignment.BottomLeft => TextFormatFlags.Left,
+            ContentAlignment.TopCenter or ContentAlignment.MiddleCenter or ContentAlignment.BottomCenter => TextFormatFlags.HorizontalCenter,
+            _ => TextFormatFlags.Right
+        };
+        var textBounds = new Rectangle(6, 0, Math.Max(0, Width - 12), Height);
+        TextRenderer.DrawText(graphics, Text, Font, textBounds, _palette.MutedText, BackColor, flags);
     }
 }
 

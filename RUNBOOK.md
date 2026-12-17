@@ -4973,9 +4973,12 @@ stored preference the editor follows the Windows color mode, and invalid or unre
 preference files fall back the same way. Themed surfaces include the toolbar, rail file
 card, slot and section buttons, section pages, card group boxes (including fold toggles
 and secondary captions), labels, warnings, dirty note, buttons, text/numeric inputs,
-owner-drawn combo boxes, the Template Roster list
+owner-drawn combo boxes (which render each item's display label rather than its
+index), the Template Roster list
 (owner-drawn headers/rows in dark, with the last column widened to fill the header),
-and the Raw Bytes grid; the DWM dark title-bar attribute is applied when supported.
+and the Raw Bytes grid; disabled buttons in dark mode draw muted text on the button
+surface so Revert and Save changes stay readable; the DWM dark title-bar attribute is
+applied when supported.
 
 **Searchable item pickers.** Every item field (seven armor and eight weapon pickers in
 the Party section, all 62 inventory slots, and seven armor and eight weapon pickers in the
@@ -5043,7 +5046,11 @@ the rendered layout), and the left-rail layout refactor (153 checks: rail file c
 slot/section buttons and selection markers, section switching, fold toggles and live
 broken-bit summary, slot switching, theme surfaces, and horizontal-fit at 1180x840 and
 the 1140x700 minimum, plus on-screen captures of World collapsed/expanded, Party, Magic,
-Template Roster, and Raw Bytes in light and dark themes); the harnesses were removed.
+Template Roster, and Raw Bytes in light and dark themes), and the combo/button legibility
+fix (12 checks: World area selector name and non-index text, Party character/member
+selectors and item picker label/category, Magic element selector, Template Roster copy
+source/target labels, and disabled Revert/Save changes buttons as ThemedButton in dark
+mode, plus light/dark captures of World, Party, and Magic); the harnesses were removed.
 Native file-dialog clicks were not automated. RUNBOOK 5.25 remains the reference for the
 web editor, and release automation for any portable exe stays deferred.
 
