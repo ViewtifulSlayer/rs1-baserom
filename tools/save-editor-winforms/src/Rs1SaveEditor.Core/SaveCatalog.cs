@@ -40,6 +40,30 @@ public sealed record FieldMapInfo(ushort Word, string Name, string? Qualifier, s
 
 public sealed record RegionUnlockInfo(int Bit, ushort Mask, string Name);
 
+public sealed record RegionUnlockPresetInfo(string Id, string Name, string Description, ushort Value);
+
+public sealed record AreaConditionBitInfo(
+    int Bit,
+    byte Mask,
+    string Name,
+    bool Broken = false,
+    bool Empty = false,
+    string Warning = "");
+
+public sealed record AreaConditionByteInfo(
+    int Index,
+    int Offset,
+    ushort Wram,
+    string Name,
+    string Ids,
+    IReadOnlyList<AreaConditionBitInfo> Bits);
+
+public sealed record AreaConditionPresetInfo(
+    string Id,
+    string Name,
+    string Description,
+    IReadOnlyList<byte> Values);
+
 public sealed record AreaNameInfo(int Id, string Label, string En, string Jp);
 
 public static class SaveCatalog
@@ -114,6 +138,132 @@ public static class SaveCatalog
         new RegionUnlockInfo(13, 0x2000, "Northpoint"),
         new RegionUnlockInfo(14, 0x4000, "North Rosalia"),
         new RegionUnlockInfo(15, 0x8000, "South Rosalia")
+    };
+
+    public static readonly IReadOnlyList<RegionUnlockPresetInfo> RegionUnlockPresets = new[]
+    {
+        new RegionUnlockPresetInfo(
+            "safe",
+            "Safe maps",
+            "$109D=$1F, $109E=$FB: all real world maps, excluding fake Ligau (bit 10) and alias bits 5-7.",
+            0xFB1F),
+        new RegionUnlockPresetInfo(
+            "all",
+            "All maps",
+            "$109D=$1F, $109E=$FF: includes fake Ligau (bit 10); alias bits 5-7 remain clear.",
+            0xFF1F),
+        new RegionUnlockPresetInfo(
+            "none",
+            "None",
+            "Clear all 16 region-unlock bits ($0000).",
+            0)
+    };
+
+    // Ten area-condition bytes at slot+0x89F..0x8A8 ($7E:109F-$10A8), each carrying
+    // four bits for an even country id (high nibble) and four for the next odd id
+    // (low nibble). Names, masks and warnings match AREA_CONDITION_BYTES in
+    // tools/save-editor/catalog.mjs / RUNBOOK 5.23.
+    public static readonly IReadOnlyList<AreaConditionByteInfo> AreaConditionBytes = new[]
+    {
+        new AreaConditionByteInfo(
+            0, 0x89F, 0x109F, "Frontier Locations", "4/5",
+            new[]
+            {
+                AreaBit(0, "Village (North)"), AreaBit(1, "Weston"), AreaBit(2, "Vampire"), AreaBit(3, "New Road"),
+                AreaBit(4, "Jewel Beast"), AreaBit(5, "Cave"), AreaBit(6, "Dungeon"), AreaBit(7, "Village (East)")
+            }),
+        new AreaConditionByteInfo(
+            1, 0x8A0, 0x10A0, "Kjaraht Locations", "6/7",
+            new[]
+            {
+                AreaBit(0, "Tarmitta"), AreaBit(1, "Assassins' Guild"), AreaBit(2, "Lake Malar"), EmptyAreaBit(3),
+                AreaBit(4, "To Frontier"), AreaBit(5, "Estamir (South)"),
+                BrokenAreaBit(6, "Doradol", "Broken location: dispatches to a script with no destination (black screen/softlock)."),
+                AreaBit(7, "Copper Pass")
+            }),
+        new AreaConditionByteInfo(
+            2, 0x8A1, 0x10A1, "Knights Dominion Locations", "8/9",
+            new[]
+            {
+                AreaBit(0, "Constance"), AreaBit(1, "Eugenstadt"), AreaBit(2, "Theodore"), AreaBit(3, "To Valhalland"),
+                AreaBit(4, "Copper Pass"), AreaBit(5, "Mirsaburg"), AreaBit(6, "Monsters"), AreaBit(7, "Weiserheim")
+            }),
+        new AreaConditionByteInfo(
+            3, 0x8A2, 0x10A2, "North Rosalia Locations", "10/11",
+            new[]
+            {
+                AreaBit(0, "To Northpoint"), AreaBit(1, "Kaklim Desert (South)"),
+                AreaBit(2, "Old Castle"), AreaBit(3, "Uro"),
+                AreaBit(4, "Northpoint"), AreaBit(5, "Kaklim Desert (North)"), AreaBit(6, "To Rosalia"),
+                UnusedAreaBit(7)
+            }),
+        new AreaConditionByteInfo(
+            4, 0x8A3, 0x10A3, "South Rosalia Locations", "12/13",
+            new[]
+            {
+                AreaBit(0, "Steppes of Galessa (South)"), AreaBit(1, "Mt. Scurve"),
+                AreaBit(2, "Crystal City"), AreaBit(3, "Crystal Lake"),
+                AreaBit(4, "Steppes of Galessa (North)"),
+                UnusedAreaBit(5), UnusedAreaBit(6), UnusedAreaBit(7)
+            }),
+        new AreaConditionByteInfo(
+            5, 0x8A4, 0x10A4, "East Bafal / South Rosalia Locations", "14/15",
+            new[]
+            {
+                AreaBit(0, "Melvir"), AreaBit(1, "To Loban"), AreaBit(2, "Mazewood"), AreaBit(3, "Aurefont"),
+                AreaBit(4, "Altours"), AreaBit(5, "Isthmus"), AreaBit(6, "Yeoville"), AreaBit(7, "Estamir (North)")
+            }),
+        new AreaConditionByteInfo(
+            6, 0x8A5, 0x10A5, "West Bafal Locations", "16/17",
+            new[]
+            {
+                AreaBit(0, "To Isthmus"), AreaBit(1, "To Melvir"), AreaBit(2, "Loban"),
+                AreaBit(3, "Bayre Plateau (West)"), AreaBit(4, "Bayre Plateau (East)"),
+                UnusedAreaBit(5), UnusedAreaBit(6), UnusedAreaBit(7)
+            }),
+        new AreaConditionByteInfo(
+            7, 0x8A6, 0x10A6, "Coral Sea / West Bafal Locations", "18/19",
+            new[]
+            {
+                AreaBit(0, "Walon Isle"), AreaBit(1, "Pirate Coast"), AreaBit(2, "Coral Sea"), AreaBit(3, "Mask Isle"),
+                AreaBit(4, "Bruelle"),
+                BrokenAreaBit(5, "Iron Rock", "Hidden/unsafe location: entering alone can bug and triggers Barbara's ending."),
+                UnusedAreaBit(6), UnusedAreaBit(7)
+            }),
+        new AreaConditionByteInfo(
+            8, 0x8A7, 0x10A7, "Walon Isle / Coral Sea Locations", "20/21",
+            new[]
+            {
+                AreaBit(0, "Godongo"), AreaBit(1, "Jungle"), AreaBit(2, "Oapu"), AreaBit(3, "To Coral Sea"),
+                BrokenAreaBit(4, "Kant Isle", "Broken location: dispatches to a screen-off script, not a map load (softlock)."),
+                AreaBit(5, "To Melvir"), AreaBit(6, "To Ligau Isle"), UnusedAreaBit(7)
+            }),
+        new AreaConditionByteInfo(
+            9, 0x8A8, 0x10A8, "Ligau Isle Locations", "22/23",
+            new[]
+            {
+                EmptyAreaBit(0), EmptyAreaBit(1), EmptyAreaBit(2), EmptyAreaBit(3),
+                AreaBit(4, "To Coral Sea"), AreaBit(5, "Jelton"), AreaBit(6, "Mt. Tomae"), AreaBit(7, "Plains")
+            })
+    };
+
+    public static readonly IReadOnlyList<AreaConditionPresetInfo> AreaConditionPresets = new[]
+    {
+        new AreaConditionPresetInfo(
+            "safe",
+            "Safe areas",
+            "Corrected safe-area values: $109F=$FF, $10A0=$37, $10A1=$EF, $10A2=$7F, $10A3=$1F, $10A4=$FF, $10A5=$1F, $10A6=$1F, $10A7=$6F, $10A8=$F0. Excludes broken Doradol, Iron Rock and Kant Isle, the empty bits, and Copper Pass.",
+            new byte[] { 0xFF, 0x37, 0xEF, 0x7F, 0x1F, 0xFF, 0x1F, 0x1F, 0x6F, 0xF0 }),
+        new AreaConditionPresetInfo(
+            "all",
+            "All areas",
+            "Set all ten bytes to 0xFF, including the three broken location bits and the unused/empty bits.",
+            new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }),
+        new AreaConditionPresetInfo(
+            "none",
+            "None",
+            "Clear all ten area-condition bytes ($00).",
+            new byte[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 })
     };
 
     public static readonly IReadOnlyList<string> VehicleNames = new[]
@@ -305,6 +455,46 @@ public static class SaveCatalog
             .Select(entry => entry.Name)
             .ToArray();
         return names.Length == 0 ? $"0x{word:X4} (none)" : $"0x{word:X4} [{string.Join(", ", names)}]";
+    }
+
+    public static string RegionUnlockNamesText(ushort word)
+    {
+        var names = RegionUnlockBits
+            .Where(entry => (word & entry.Mask) != 0)
+            .Select(entry => entry.Name)
+            .ToArray();
+        return names.Length == 0 ? "none" : string.Join(", ", names);
+    }
+
+    public static IReadOnlyList<AreaConditionBitInfo> AreaConditionWarnings(int byteIndex, byte value)
+    {
+        if (byteIndex < 0 || byteIndex >= AreaConditionBytes.Count)
+        {
+            return Array.Empty<AreaConditionBitInfo>();
+        }
+        return AreaConditionBytes[byteIndex].Bits
+            .Where(entry => entry.Broken && (value & entry.Mask) != 0)
+            .ToArray();
+    }
+
+    private static AreaConditionBitInfo AreaBit(int bit, string name)
+    {
+        return new AreaConditionBitInfo(bit, (byte)(1 << bit), name);
+    }
+
+    private static AreaConditionBitInfo BrokenAreaBit(int bit, string name, string warning)
+    {
+        return new AreaConditionBitInfo(bit, (byte)(1 << bit), name, Broken: true, Warning: warning);
+    }
+
+    private static AreaConditionBitInfo EmptyAreaBit(int bit)
+    {
+        return new AreaConditionBitInfo(bit, (byte)(1 << bit), "(empty)", Empty: true);
+    }
+
+    private static AreaConditionBitInfo UnusedAreaBit(int bit)
+    {
+        return new AreaConditionBitInfo(bit, (byte)(1 << bit), "(unused)", Empty: true);
     }
 
     public static AreaNameInfo? AreaNameFor(int id)

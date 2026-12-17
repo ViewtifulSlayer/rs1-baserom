@@ -207,4 +207,115 @@ public sealed class SaveCatalogTests
         Assert.Equal("Empty", SaveCatalog.RawItemName(255));
         Assert.Equal("Rapier", SaveCatalog.RawItemName(0));
     }
+
+    [Fact]
+    public void RegionUnlockMetadata_MatchesNodePresetsAndNames()
+    {
+        Assert.Equal(3, SaveCatalog.RegionUnlockPresets.Count);
+        var safe = SaveCatalog.RegionUnlockPresets[0];
+        Assert.Equal("safe", safe.Id);
+        Assert.Equal("Safe maps", safe.Name);
+        Assert.Equal((ushort)0xFB1F, safe.Value);
+        Assert.Contains("excluding fake Ligau", safe.Description);
+        var all = SaveCatalog.RegionUnlockPresets[1];
+        Assert.Equal("all", all.Id);
+        Assert.Equal("All maps", all.Name);
+        Assert.Equal((ushort)0xFF1F, all.Value);
+        var none = SaveCatalog.RegionUnlockPresets[2];
+        Assert.Equal("none", none.Id);
+        Assert.Equal("None", none.Name);
+        Assert.Equal((ushort)0, none.Value);
+
+        Assert.Equal("none", SaveCatalog.RegionUnlockNamesText(0));
+        Assert.Equal("East Bafal, West Bafal", SaveCatalog.RegionUnlockNamesText(0x0003));
+        Assert.Equal(
+            "East Bafal, West Bafal, Coral Sea, Walon Isle, Ligau Isle (real), Frontier, Kjaraht, Knights Dominion, Valhalland, Northpoint, North Rosalia, South Rosalia",
+            SaveCatalog.RegionUnlockNamesText(0xFB1F));
+        Assert.Contains("Ligau Isle (fake)", SaveCatalog.RegionUnlockNamesText(0xFF1F));
+        Assert.DoesNotContain("alias", SaveCatalog.RegionUnlockNamesText(0xFF1F));
+    }
+
+    [Fact]
+    public void AreaConditionMetadata_MatchesNodeBitsPresetsAndWarnings()
+    {
+        Assert.Equal(10, SaveCatalog.AreaConditionBytes.Count);
+        Assert.Equal(80, SaveCatalog.AreaConditionBytes.Sum(definition => definition.Bits.Count));
+        var first = SaveCatalog.AreaConditionBytes[0];
+        Assert.Equal(0, first.Index);
+        Assert.Equal(0x89F, first.Offset);
+        Assert.Equal((ushort)0x109F, first.Wram);
+        Assert.Equal("Frontier Locations", first.Name);
+        Assert.Equal("4/5", first.Ids);
+        var last = SaveCatalog.AreaConditionBytes[9];
+        Assert.Equal(9, last.Index);
+        Assert.Equal(0x8A8, last.Offset);
+        Assert.Equal((ushort)0x10A8, last.Wram);
+        Assert.Equal("Ligau Isle Locations", last.Name);
+        Assert.Equal("22/23", last.Ids);
+        Assert.All(SaveCatalog.AreaConditionBytes, definition => Assert.Equal(8, definition.Bits.Count));
+
+        Assert.Equal("Assassins' Guild", SaveCatalog.AreaConditionBytes[1].Bits[1].Name);
+        var empty = SaveCatalog.AreaConditionBytes[1].Bits[3];
+        Assert.Equal("(empty)", empty.Name);
+        Assert.Equal((byte)0x08, empty.Mask);
+        Assert.True(empty.Empty);
+        Assert.Equal("(unused)", SaveCatalog.AreaConditionBytes[3].Bits[7].Name);
+        Assert.Equal("Steppes of Galessa (South)", SaveCatalog.AreaConditionBytes[4].Bits[0].Name);
+        Assert.True(SaveCatalog.AreaConditionBytes[9].Bits[0].Empty);
+        Assert.Equal("Plains", SaveCatalog.AreaConditionBytes[9].Bits[7].Name);
+
+        var broken = SaveCatalog.AreaConditionBytes
+            .SelectMany(definition => definition.Bits)
+            .Where(entry => entry.Broken)
+            .ToArray();
+        Assert.Equal(3, broken.Length);
+        var emptyBits = SaveCatalog.AreaConditionBytes
+            .SelectMany(definition => definition.Bits)
+            .Where(entry => entry.Empty)
+            .ToArray();
+        Assert.Equal(15, emptyBits.Length);
+
+        Assert.Empty(SaveCatalog.AreaConditionWarnings(-1, 0xFF));
+        Assert.Empty(SaveCatalog.AreaConditionWarnings(10, 0xFF));
+        Assert.Empty(SaveCatalog.AreaConditionWarnings(0, 0xFF));
+        Assert.Empty(SaveCatalog.AreaConditionWarnings(1, 0x37));
+        var doradol = Assert.Single(SaveCatalog.AreaConditionWarnings(1, 0x77));
+        Assert.Equal("Doradol", doradol.Name);
+        Assert.Equal((byte)0x40, doradol.Mask);
+        Assert.Equal("Broken location: dispatches to a script with no destination (black screen/softlock).", doradol.Warning);
+        Assert.Empty(SaveCatalog.AreaConditionWarnings(7, 0x1F));
+        var ironRock = Assert.Single(SaveCatalog.AreaConditionWarnings(7, 0x3F));
+        Assert.Equal("Iron Rock", ironRock.Name);
+        Assert.Equal((byte)0x20, ironRock.Mask);
+        Assert.Equal("Hidden/unsafe location: entering alone can bug and triggers Barbara's ending.", ironRock.Warning);
+        Assert.Empty(SaveCatalog.AreaConditionWarnings(8, 0x6F));
+        var kantIsle = Assert.Single(SaveCatalog.AreaConditionWarnings(8, 0xFF));
+        Assert.Equal("Kant Isle", kantIsle.Name);
+        Assert.Equal((byte)0x10, kantIsle.Mask);
+        Assert.Equal("Broken location: dispatches to a screen-off script, not a map load (softlock).", kantIsle.Warning);
+        var allWarnings = SaveCatalog.AreaConditionBytes
+            .Select(definition => SaveCatalog.AreaConditionWarnings(definition.Index, 0xFF))
+            .SelectMany(entries => entries)
+            .Select(entry => entry.Name)
+            .ToArray();
+        Assert.Equal(new[] { "Doradol", "Iron Rock", "Kant Isle" }, allWarnings);
+
+        Assert.Equal(3, SaveCatalog.AreaConditionPresets.Count);
+        var safe = SaveCatalog.AreaConditionPresets[0];
+        Assert.Equal("safe", safe.Id);
+        Assert.Equal("Safe areas", safe.Name);
+        Assert.Equal(new byte[] { 0xFF, 0x37, 0xEF, 0x7F, 0x1F, 0xFF, 0x1F, 0x1F, 0x6F, 0xF0 }, safe.Values);
+        Assert.Empty(
+            safe.Values
+                .Select((value, index) => SaveCatalog.AreaConditionWarnings(index, value))
+                .SelectMany(entries => entries));
+        var all = SaveCatalog.AreaConditionPresets[1];
+        Assert.Equal("all", all.Id);
+        Assert.Equal("All areas", all.Name);
+        Assert.All(all.Values, value => Assert.Equal((byte)0xFF, value));
+        var none = SaveCatalog.AreaConditionPresets[2];
+        Assert.Equal("none", none.Id);
+        Assert.Equal("None", none.Name);
+        Assert.All(none.Values, value => Assert.Equal((byte)0, value));
+    }
 }

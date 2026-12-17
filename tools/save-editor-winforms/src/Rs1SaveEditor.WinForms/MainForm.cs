@@ -25,6 +25,8 @@ public sealed class MainForm : Form
     private readonly TabPage _templatesTab = new("Template Roster");
     private readonly TabPage _rawTab = new("Raw Bytes");
     private readonly GroupBox _worldGroup = new();
+    private readonly GroupBox _regionUnlockGroup = new();
+    private readonly GroupBox _areaConditionsGroup = new();
     private readonly GroupBox _partyMemberGroup = new();
 
     private readonly NumericUpDown _goldInput = MakeNumeric(0, ushort.MaxValue);
@@ -34,6 +36,12 @@ public sealed class MainForm : Form
     private readonly ComboBox _areaNameSelect = new();
     private readonly NumericUpDown _areaNameRawInput = MakeNumeric(0, byte.MaxValue);
     private readonly Label _areaNameStatusLabel = new();
+    private readonly NumericUpDown _regionWordInput = MakeNumeric(0, ushort.MaxValue);
+    private readonly CheckBox[] _regionBitChecks = new CheckBox[SaveCatalog.RegionUnlockBits.Count];
+    private readonly Label _regionSummaryLabel = new();
+    private readonly NumericUpDown[] _areaConditionInputs = CreateInputs(SaveLayout.AreaConditionCount, 0, byte.MaxValue);
+    private readonly CheckBox[][] _areaConditionChecks = new CheckBox[SaveLayout.AreaConditionCount][];
+    private readonly Label[] _areaConditionWarnings = new Label[SaveLayout.AreaConditionCount];
 
     private readonly ComboBox _partyMemberSelector = MakeMemberSelector();
     private readonly Label _partyActiveNote = new();
@@ -282,6 +290,10 @@ public sealed class MainForm : Form
         var scroll = CreateTabScrollPanel();
         BuildWorldGroup();
         scroll.Controls.Add(_worldGroup);
+        BuildRegionUnlockGroup();
+        scroll.Controls.Add(_regionUnlockGroup);
+        BuildAreaConditionsGroup();
+        scroll.Controls.Add(_areaConditionsGroup);
         _worldTab.Controls.Add(scroll);
     }
 
@@ -427,6 +439,412 @@ public sealed class MainForm : Form
     private void ApplyAreaNameId(byte id)
     {
         _areaNameStatusLabel.Text = SaveCatalog.AreaNameStatusText(id);
+        ApplyInputsToModel();
+        UpdateUiState();
+    }
+
+    private void BuildRegionUnlockGroup()
+    {
+        _regionUnlockGroup.Text = "Unlocked world maps (slot+0x89D, $7E:109D-$109E)";
+        _regionUnlockGroup.AutoSize = true;
+        _regionUnlockGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _regionUnlockGroup.Padding = new Padding(10);
+        _regionUnlockGroup.Margin = new Padding(0, 0, 0, 10);
+
+        var content = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+        var toolbar = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Margin = new Padding(0, 0, 0, 4)
+        };
+        toolbar.Controls.Add(new Label
+        {
+            Text = "Word (0-65535)",
+            AutoSize = true,
+            Margin = new Padding(4, 7, 4, 0)
+        });
+        _regionWordInput.Width = 90;
+        _regionWordInput.AccessibleName = "Region unlock word";
+        _regionWordInput.Margin = new Padding(4, 3, 10, 3);
+        _regionWordInput.ValueChanged += RegionWordValueChanged;
+        toolbar.Controls.Add(_regionWordInput);
+        foreach (var preset in SaveCatalog.RegionUnlockPresets)
+        {
+            var value = preset.Value;
+            var button = new Button
+            {
+                Text = preset.Name,
+                AccessibleName = $"Apply {preset.Name} preset to region unlocks",
+                AutoSize = true,
+                MinimumSize = new Size(0, 26),
+                Margin = new Padding(0, 3, 6, 3),
+                UseVisualStyleBackColor = true
+            };
+            button.Click += (_, _) => ApplyRegionPreset(value);
+            toolbar.Controls.Add(button);
+        }
+        content.Controls.Add(toolbar);
+
+        var grid = new TableLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = (SaveCatalog.RegionUnlockBits.Count + 1) / 2,
+            Padding = new Padding(2)
+        };
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        for (var index = 0; index < SaveCatalog.RegionUnlockBits.Count; index += 1)
+        {
+            var definition = SaveCatalog.RegionUnlockBits[index];
+            var checkbox = new CheckBox
+            {
+                Text = $"0x{definition.Mask:X4} {definition.Name}",
+                AccessibleName = $"Region bit {definition.Bit} (0x{definition.Mask:X4}): {definition.Name}",
+                AutoSize = true,
+                Margin = new Padding(4, 3, 12, 3)
+            };
+            checkbox.CheckedChanged += (_, _) => RegionBitCheckChanged();
+            _regionBitChecks[index] = checkbox;
+            grid.Controls.Add(checkbox, index % 2, index / 2);
+        }
+        content.Controls.Add(grid);
+
+        _regionSummaryLabel.AutoSize = true;
+        _regionSummaryLabel.AccessibleName = "Region unlock summary";
+        _regionSummaryLabel.ForeColor = SystemColors.GrayText;
+        _regionSummaryLabel.MaximumSize = new Size(920, 0);
+        _regionSummaryLabel.Margin = new Padding(4, 4, 4, 2);
+        content.Controls.Add(_regionSummaryLabel);
+        content.Controls.Add(new Label
+        {
+            Text = "One bit per world-map number; maps 5-7 are shared-record Ligau aliases, and bit 10 is the fake Ligau map excluded by the safe-maps preset. The raw word stays synchronized with the checkboxes.",
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            MaximumSize = new Size(920, 0),
+            Margin = new Padding(4, 0, 4, 4)
+        });
+        _regionUnlockGroup.Controls.Add(content);
+    }
+
+    private void BuildAreaConditionsGroup()
+    {
+        _areaConditionsGroup.Text = "Location / area unlock bits (slot+0x89F..0x8A8, $7E:109F-$10A8)";
+        _areaConditionsGroup.AutoSize = true;
+        _areaConditionsGroup.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _areaConditionsGroup.Padding = new Padding(10);
+        _areaConditionsGroup.Margin = new Padding(0, 0, 0, 10);
+
+        var content = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+        content.Controls.Add(new Label
+        {
+            Text = "Ten country-pair condition bytes. Each byte stores four bits for an even country id in the high nibble and four for the following odd id in the low nibble. Broken bits are marked and warn when enabled.",
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            MaximumSize = new Size(920, 0),
+            Margin = new Padding(4, 0, 4, 4)
+        });
+
+        var presetRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Margin = new Padding(0, 4, 0, 8)
+        };
+        foreach (var preset in SaveCatalog.AreaConditionPresets)
+        {
+            var capturedPreset = preset;
+            var button = new Button
+            {
+                Text = preset.Name,
+                AccessibleName = $"Apply {preset.Name} preset to area conditions",
+                AutoSize = true,
+                MinimumSize = new Size(0, 26),
+                Margin = new Padding(0, 3, 6, 3),
+                UseVisualStyleBackColor = true
+            };
+            button.Click += (_, _) => ApplyAreaConditionPreset(capturedPreset);
+            presetRow.Controls.Add(button);
+        }
+        content.Controls.Add(presetRow);
+
+        for (var index = 0; index < SaveCatalog.AreaConditionBytes.Count; index += 1)
+        {
+            content.Controls.Add(BuildAreaConditionCard(SaveCatalog.AreaConditionBytes[index]));
+        }
+        content.Controls.Add(new Label
+        {
+            Text = "Safe-areas preset uses the corrected values from RUNBOOK 5.23: Doradol ($10A0 bit 0x40), Iron Rock ($10A6 bit 0x20) and Kant Isle ($10A7 bit 0x10) are left clear because those bits dispatch to broken or hidden behavior.",
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            MaximumSize = new Size(920, 0),
+            Margin = new Padding(4, 4, 4, 4)
+        });
+        _areaConditionsGroup.Controls.Add(content);
+    }
+
+    private GroupBox BuildAreaConditionCard(AreaConditionByteInfo definition)
+    {
+        var card = new GroupBox
+        {
+            Text = $"0x{definition.Wram:X4} (slot+0x{definition.Offset:X4}) - {definition.Name}",
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(8),
+            Margin = new Padding(0, 0, 0, 8)
+        };
+        var content = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+        var header = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Margin = new Padding(0, 0, 0, 4)
+        };
+        header.Controls.Add(new Label
+        {
+            Text = $"country ids {definition.Ids} | low nibble = odd id, high nibble = even id",
+            AutoSize = true,
+            ForeColor = SystemColors.GrayText,
+            Margin = new Padding(4, 7, 10, 0)
+        });
+        header.Controls.Add(new Label
+        {
+            Text = "Byte (0-255)",
+            AutoSize = true,
+            Margin = new Padding(4, 7, 4, 0)
+        });
+        var input = _areaConditionInputs[definition.Index];
+        var byteIndex = definition.Index;
+        input.AccessibleName = $"Area condition byte 0x{definition.Wram:X4}";
+        input.Width = 70;
+        input.Margin = new Padding(4, 3, 4, 3);
+        input.ValueChanged += (_, _) => AreaConditionInputValueChanged(byteIndex);
+        header.Controls.Add(input);
+        content.Controls.Add(header);
+
+        var checks = new CheckBox[definition.Bits.Count];
+        _areaConditionChecks[definition.Index] = checks;
+        var grid = new TableLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 4,
+            Padding = new Padding(2)
+        };
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        for (var bitPosition = 0; bitPosition < definition.Bits.Count; bitPosition += 1)
+        {
+            var bitDefinition = definition.Bits[bitPosition];
+            var flag = bitDefinition.Broken ? " (broken)" : bitDefinition.Empty ? " (empty)" : string.Empty;
+            var checkbox = new CheckBox
+            {
+                Text = $"0x{bitDefinition.Mask:X2} {bitDefinition.Name}{flag}",
+                AccessibleName = $"0x{definition.Wram:X4} bit {bitDefinition.Bit} (0x{bitDefinition.Mask:X2}): {bitDefinition.Name}",
+                AutoSize = true,
+                Margin = new Padding(4, 2, 12, 2)
+            };
+            if (bitDefinition.Broken)
+            {
+                checkbox.ForeColor = Color.DarkRed;
+            }
+            else if (bitDefinition.Empty)
+            {
+                checkbox.ForeColor = SystemColors.GrayText;
+            }
+            checkbox.CheckedChanged += (_, _) => AreaConditionBitChanged(byteIndex);
+            checks[bitPosition] = checkbox;
+            grid.Controls.Add(checkbox, bitPosition % 2, bitPosition / 2);
+        }
+        content.Controls.Add(grid);
+
+        var warning = new Label
+        {
+            AutoSize = true,
+            ForeColor = Color.DarkRed,
+            MaximumSize = new Size(880, 0),
+            Margin = new Padding(4, 4, 4, 0),
+            Visible = false,
+            AccessibleName = $"Area condition 0x{definition.Wram:X4} warnings"
+        };
+        _areaConditionWarnings[definition.Index] = warning;
+        content.Controls.Add(warning);
+        card.Controls.Add(content);
+        return card;
+    }
+
+    private void RefreshWorldBitsControls(SlotModel model)
+    {
+        _regionWordInput.Value = model.World.RegionUnlocked;
+        UpdateRegionBitDisplay(model.World.RegionUnlocked);
+        for (var index = 0; index < SaveLayout.AreaConditionCount; index += 1)
+        {
+            var value = index < model.World.AreaConditions.Length ? model.World.AreaConditions[index] : (byte)0;
+            _areaConditionInputs[index].Value = value;
+            UpdateAreaConditionDisplay(index, value);
+        }
+    }
+
+    private void UpdateRegionBitDisplay(ushort word)
+    {
+        WithUpdating(() =>
+        {
+            for (var index = 0; index < _regionBitChecks.Length; index += 1)
+            {
+                _regionBitChecks[index].Checked = (word & SaveCatalog.RegionUnlockBits[index].Mask) != 0;
+            }
+        });
+        _regionSummaryLabel.Text = $"Unlocked: {SaveCatalog.RegionUnlockNamesText(word)}";
+    }
+
+    private void UpdateAreaConditionDisplay(int index, byte value)
+    {
+        var definition = SaveCatalog.AreaConditionBytes[index];
+        var checks = _areaConditionChecks[index];
+        WithUpdating(() =>
+        {
+            for (var bit = 0; bit < definition.Bits.Count; bit += 1)
+            {
+                checks[bit].Checked = (value & definition.Bits[bit].Mask) != 0;
+            }
+        });
+        var warnings = SaveCatalog.AreaConditionWarnings(index, value);
+        var warningLabel = _areaConditionWarnings[index];
+        if (warnings.Count == 0)
+        {
+            warningLabel.Text = string.Empty;
+            warningLabel.Visible = false;
+        }
+        else
+        {
+            warningLabel.Text = string.Join(
+                Environment.NewLine,
+                warnings.Select(entry => $"{entry.Name}: {entry.Warning}"));
+            warningLabel.Visible = true;
+        }
+    }
+
+    private void RegionWordValueChanged(object? sender, EventArgs e)
+    {
+        if (_updatingControls)
+        {
+            return;
+        }
+        var word = (ushort)_regionWordInput.Value;
+        UpdateRegionBitDisplay(word);
+        ApplyWorldBitsChange();
+    }
+
+    private void RegionBitCheckChanged()
+    {
+        if (_updatingControls)
+        {
+            return;
+        }
+        var word = 0;
+        for (var index = 0; index < _regionBitChecks.Length; index += 1)
+        {
+            if (_regionBitChecks[index].Checked)
+            {
+                word |= SaveCatalog.RegionUnlockBits[index].Mask;
+            }
+        }
+        WithUpdating(() => _regionWordInput.Value = word);
+        UpdateRegionBitDisplay((ushort)word);
+        ApplyWorldBitsChange();
+    }
+
+    private void ApplyRegionPreset(ushort value)
+    {
+        WithUpdating(() => _regionWordInput.Value = value);
+        UpdateRegionBitDisplay(value);
+        ApplyWorldBitsChange();
+    }
+
+    private void AreaConditionInputValueChanged(int index)
+    {
+        if (_updatingControls)
+        {
+            return;
+        }
+        var value = (byte)_areaConditionInputs[index].Value;
+        UpdateAreaConditionDisplay(index, value);
+        ApplyWorldBitsChange();
+    }
+
+    private void AreaConditionBitChanged(int index)
+    {
+        if (_updatingControls)
+        {
+            return;
+        }
+        var definition = SaveCatalog.AreaConditionBytes[index];
+        var checks = _areaConditionChecks[index];
+        var value = 0;
+        for (var bit = 0; bit < definition.Bits.Count; bit += 1)
+        {
+            if (checks[bit].Checked)
+            {
+                value |= definition.Bits[bit].Mask;
+            }
+        }
+        WithUpdating(() => _areaConditionInputs[index].Value = value);
+        UpdateAreaConditionDisplay(index, (byte)value);
+        ApplyWorldBitsChange();
+    }
+
+    private void ApplyAreaConditionPreset(AreaConditionPresetInfo preset)
+    {
+        if (preset.Values.Count != SaveLayout.AreaConditionCount)
+        {
+            return;
+        }
+        WithUpdating(() =>
+        {
+            for (var index = 0; index < SaveLayout.AreaConditionCount; index += 1)
+            {
+                _areaConditionInputs[index].Value = preset.Values[index];
+            }
+        });
+        for (var index = 0; index < SaveLayout.AreaConditionCount; index += 1)
+        {
+            UpdateAreaConditionDisplay(index, preset.Values[index]);
+        }
+        ApplyWorldBitsChange();
+    }
+
+    private void ApplyWorldBitsChange()
+    {
         ApplyInputsToModel();
         UpdateUiState();
     }
@@ -1459,6 +1877,11 @@ public sealed class MainForm : Form
         model.World.PartyCount = (byte)_partyCountInput.Value;
         model.World.MapWord = (ushort)_mapWordInput.Value;
         model.World.AreaNameId = (byte)_areaNameRawInput.Value;
+        model.World.RegionUnlocked = (ushort)_regionWordInput.Value;
+        for (var index = 0; index < SaveLayout.AreaConditionCount; index += 1)
+        {
+            model.World.AreaConditions[index] = (byte)_areaConditionInputs[index].Value;
+        }
 
         var partyIndex = Math.Clamp(_selectedPartyMember, 0, SaveLayout.PartyRecordCount - 1);
         var member = model.Party[partyIndex];
@@ -1559,6 +1982,7 @@ public sealed class MainForm : Form
             _partyCountInput.Value = model.World.PartyCount;
             _mapWordInput.Value = model.World.MapWord;
             RefreshAreaNameControls(model);
+            RefreshWorldBitsControls(model);
 
             _selectedPartyMember = Math.Clamp(_selectedPartyMember, 0, SaveLayout.PartyRecordCount - 1);
             _partyMemberSelector.SelectedIndex = _selectedPartyMember;
