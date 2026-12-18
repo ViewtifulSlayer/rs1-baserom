@@ -6,9 +6,9 @@ Static table map of the bank-9 endpoints reached by the 32 bank-2 far-call edges
 
 - ROM: `roms/romancing-saga-jp.sfc`, 1,048,576 bytes, unheadered LoROM.
 - Bank/file mapping: CPU `$09:8000-$09:FFFF` maps to file offset `0x48000 + (address - 0x8000)`; bank-2 addresses map to `0x10000 + (address - 0x8000)`.
-- Evidence: static disassembly from `artifacts/ghidra/bank9-unresolved-bodies-trace.json` (25 bodies, four MF/XF modes each), `artifacts/ghidra/bank9-nested-helpers-trace.json` (9 helpers, four modes each), `artifacts/ghidra/jp-bank09-calls.json` (call graph), raw JP bytes, and the entry table at `tools/ghidra/entry-points.json`.
-- Status: all 32 bank-2 far-call edges now resolve to declared bank-9 thunk entries. Bank 2 has 0 unresolved call sites. Bank 9 has 250 routines, all entry-confirmed and all with no anonymous body left from this path.
-- Coverage boundary: this map lists the 73 entries on the 32 far-call paths. Other indexed bank-9 routines between these addresses are not repeated here; the full bank-9 set is in `tools/ghidra/entry-points.json`. The 7 outgoing bank-9 to bank-2 edges that remain unresolved are listed under Remaining debt.
+- Evidence: static disassembly from `artifacts/ghidra/bank9-unresolved-bodies-trace.json` (25 bodies, four MF/XF modes each), `artifacts/ghidra/bank9-nested-helpers-trace.json` (9 helpers, four modes each), `artifacts/ghidra/bank2-reverse-trace.json` (2 bank-2 target bodies, four modes each), `artifacts/ghidra/jp-bank09-calls.json` and `jp-bank02-calls.json` (call graphs), raw JP bytes, and the entry table at `tools/ghidra/entry-points.json`.
+- Status: all 32 bank-2 far-call edges resolve to declared bank-9 thunk entries, and all 7 outgoing bank-9 to bank-2 edges resolve to declared bank-2 thunk entries. The JP index has 0 unresolved calls. Bank 2 has 477 routines (376 confirmed declared entries and 101 observed call targets); bank 9 has 250 routines, all entry-confirmed and all with no anonymous body left from this path.
+- Coverage boundary: this map lists the 73 entries on the 32 far-call paths. Other indexed bank-9 routines between these addresses are not repeated here; the full bank-9 set is in `tools/ghidra/entry-points.json`. The 7 outgoing bank-9 to bank-2 edges are listed under Reverse bank-2 targets.
 - Confidence: thunk bytes and JSR/RTL targets are byte-verified. Body extents, instruction counts, prologue shapes and call targets come from four-mode traces; every listed body decodes at MF=0 XF=0 with no BRK/COP and ends in RTS.
 - Companion map: `references/rs1-bank09-scroll-tilemap-api.md` covers the earlier `$09:C7E2-$09:CB13` scroll and tile-row API gap.
 
@@ -147,27 +147,27 @@ These call-discovered routines are reached by `JSR` from the newly mapped bodies
 | `$09:D7EC-$09:D80F` | 36 | 22 | `Bank09_Routine_D82C`, `$D8C6`, `$D8ED`, `$D914`, `$D93B` | `$DBD3` | Walks the child chain at `X+$1C`, calls `$DBD3` for each child and clears the chain. |
 | `$09:D810-$09:D827` | 24 | 16 | `Bank09_Routine_D82C` | none | Masks A to `$00FF` and sets the high byte to `$FF` when bit 7 is set, returning the sign-extended 16-bit value. |
 
-## Remaining debt
+## Reverse bank-2 targets
 
-The 32 bank-2 to bank-9 edges are resolved. The newly declared bank-9 bodies expose 7 reverse bank-9 to bank-2 edges whose targets are still unindexed in bank 2. All 7 target bytes are 4-byte `JSR body; RTL` thunks, but they have not been declared as entries yet.
+All 7 outgoing bank-9 to bank-2 edges resolve to 4-byte `JSR body; RTL` bank-2 thunks now declared in the entry table. Five forward to already-indexed bank-2 bodies; two forward to bodies added in the same pass. `$02:C63F` (`Bank02_IntegerSqrt16`) is a 98-byte body that takes a 16-bit value in X and returns `floor(sqrt(X))` in A using the PPU divider (`$4204`/`$4206`/`$4214`), with X=0/1 shortcuts. `$02:C6C7` (`Bank02_HighBitIndex16`) is a 30-byte body that returns the highest set-bit index of 16-bit X (0-15) in A, or `$FF` for zero; it requires XF=0, while XF=1 hits `BRK $0A` at `$C6D4`.
 
-| From | Target | Source body | Target bytes |
-| --- | --- | --- | --- |
-| `$09:D4A9` | `$02:C4C0` | `Bank09_Routine_D495` | `20 C4 C4 6B` |
-| `$09:D678` | `$02:DD07` | `Bank09_Routine_D654` | `20 0B DD 6B` |
-| `$09:D6A8` | `$02:E24E` | `Bank09_Routine_D654` | `20 52 E2 6B` |
-| `$09:D6AE` | `$02:E2CA` | `Bank09_Routine_D654` | `20 CE E2 6B` |
-| `$09:D71C` | `$02:DD82` | `Bank09_Routine_D6FB` | `20 86 DD 6B` |
-| `$09:EA23` | `$02:C6C3` | `Bank09_Routine_EA03` | `20 C7 C6 6B` |
-| `$09:ED55` | `$02:C63B` | `Bank09_Routine_ECD5` | `20 3F C6 6B` |
+| From | Target thunk | Source body | Target bytes | Target body | Target name |
+| --- | --- | --- | --- | --- | --- |
+| `$09:D4A9` | `$02:C4C0` | `Bank09_Routine_D495` | `20 C4 C4 6B` | `$02:C4C4` | `Bank02_Routine_C4C4` |
+| `$09:D678` | `$02:DD07` | `Bank09_Routine_D654` | `20 0B DD 6B` | `$02:DD0B` | `Bank02_Routine_DD0B` |
+| `$09:D6A8` | `$02:E24E` | `Bank09_Routine_D654` | `20 52 E2 6B` | `$02:E252` | `Bank02_Routine_E252` |
+| `$09:D6AE` | `$02:E2CA` | `Bank09_Routine_D654` | `20 CE E2 6B` | `$02:E2CE` | `Bank02_Routine_E2CE` |
+| `$09:D71C` | `$02:DD82` | `Bank09_Routine_D6FB` | `20 86 DD 6B` | `$02:DD86` | `Bank02_Routine_DD86` |
+| `$09:EA23` | `$02:C6C3` | `Bank09_Routine_EA03` | `20 C7 C6 6B` | `$02:C6C7` | `Bank02_HighBitIndex16` |
+| `$09:ED55` | `$02:C63B` | `Bank09_Routine_ECD5` | `20 3F C6 6B` | `$02:C63F` | `Bank02_IntegerSqrt16` |
 
 ## Verification notes
 
 - All 32 bank-2 stubs begin with `22 lo hi 09 60` and target the 32 listed bank-9 thunks; the index reports 0 unresolved call sites in bank 2.
-- All 32 thunks begin with `20 lo hi 6B`, where the target is `thunk + 4`; all four MF/XF modes decode the same two instructions.
-- The 25 newly declared bodies and the 9 nested helpers decode at MF=0 XF=0 with no BRK/COP and end in RTS. The 7 pre-indexed bodies retain their earlier extents.
-- Four-mode trace notes: six newly traced bodies differ under MF=0 XF=1 (`$D4B5`, `$D654`, `$D6FB`, `$E480`, `$E97A`, `$E9C2`); each difference is recorded in the entry evidence. The remaining 19 newly traced bodies and all 9 nested helpers agree across modes or differ only in instruction count with the same extent.
-- Entry windows do not overlap. After inserting the 9 helpers, the indexed bank-9 set is 250 entries and 250 routines (250 confirmed, 0 stubs); the JP total is 1,206 routines (1,094 confirmed), 2,080 call sites, 264 cross-bank edges and 7 unresolved edges (the reverse bank-2 targets listed above).
+- All 32 bank-9 thunks begin with `20 lo hi 6B`, where the target is `thunk + 4`; all four MF/XF modes decode the same two instructions. The 7 reverse bank-2 thunks use the same `20 lo hi 6B` shape and the same target-next-byte layout.
+- The 25 newly declared bank-9 bodies and the 9 nested helpers decode at MF=0 XF=0 with no BRK/COP and end in RTS. The 7 pre-indexed bank-9 bodies retain their earlier extents. The new bank-2 sqrt body (`$02:C63F`) agrees in all four modes; the high-bit-index body (`$02:C6C7`) requires XF=0, while XF=1 hits `BRK $0A` at `$C6D4` after 12 instructions.
+- Four-mode trace notes: six newly traced bank-9 bodies differ under MF=0 XF=1 (`$D4B5`, `$D654`, `$D6FB`, `$E480`, `$E97A`, `$E9C2`); each difference is recorded in the entry evidence. The remaining 19 newly traced bank-9 bodies and all 9 nested helpers agree across modes or differ only in instruction count with the same extent.
+- Entry windows do not overlap. With the 7 bank-2 thunks and 2 new bank-2 bodies added, bank 2 is 376 entries and 477 routines, bank 9 is 250 entries and 250 routines (250 confirmed, 0 stubs); the JP total is 1,214 routines (1,103 confirmed), 2,087 call sites, 264 cross-bank edges and 0 unresolved.
 
 ## Sources
 
@@ -175,7 +175,9 @@ The 32 bank-2 to bank-9 edges are resolved. The newly declared bank-9 bodies exp
 - `rs1-baserom/artifacts/ghidra/jp-bank09-calls.json` - bank-9 routine and call report after the endpoint entries were added.
 - `rs1-baserom/artifacts/ghidra/bank9-unresolved-bodies-job.json` and `bank9-unresolved-bodies-trace.json` - four-mode traces for 25 newly declared endpoint bodies.
 - `rs1-baserom/artifacts/ghidra/bank9-nested-helpers-job.json` and `bank9-nested-helpers-trace.json` - four-mode traces for the 9 nested helpers.
-- `rs1-baserom/artifacts/ghidra/add_bank09_unresolved_entries.py` and `add_bank09_nested_entries.py` - entry-generation scripts and byte assertions.
+- `rs1-baserom/artifacts/ghidra/bank2-reverse-trace-job.json` and `bank2-reverse-trace.json` - four-mode traces for the 2 newly declared bank-2 target bodies.
+- `rs1-baserom/artifacts/ghidra/jp-bank02-calls.json` - bank-2 routine and call report after the reverse thunk entries were added.
+- `rs1-baserom/artifacts/ghidra/add_bank09_unresolved_entries.py`, `add_bank09_nested_entries.py`, and `add_bank02_reverse_thunks.py` - entry-generation scripts and byte assertions.
 - `rs1-baserom/tools/ghidra/entry-points.json` - declared entries, notes and evidence.
 - `rs1-baserom/db-jp/code/index.json` - JP code index and call resolution.
 - `rs1-baserom/RUNBOOK.md` - 5.22.4 counts and summary.

@@ -10608,7 +10608,23 @@
         "JSR $02:AC3E in Bank02_Routine_AC04",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
-        "Body $C4A1-$C4BF, 31 bytes, ends RTS; next indexed routine Bank02_Routine_C4C4 starts at 0xC4C4"
+        "Body $C4A1-$C4BF, 31 bytes, ends RTS; next entry Bank02_Thunk_C4C0 starts at 0xC4C0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC4C0",
+      "kind": "function",
+      "name": "Bank02_Thunk_C4C0",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 C4 C4 6B is JSR $C4C4; RTL. Bank 9 reaches it with JSL $02:C4C0 at 0x09D4A9 in Bank09_Routine_D495; the target $C4C4 is Bank02_Routine_C4C4.",
+      "evidence": [
+        "JSL $02:C4C0 at 0x09D4A9 in Bank09_Routine_D495",
+        "Entry bytes: 20 C4 C4 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $C4C0-$C4C3, ends RTL; the target $C4C4 starts at the next byte; next entry Bank02_Routine_C4C4 starts at $C4C4"
       ]
     },
     {
@@ -10847,6 +10863,38 @@
     },
     {
       "bank": 2,
+      "address": "0xC63B",
+      "kind": "function",
+      "name": "Bank02_Thunk_C63B",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 3F C6 6B is JSR $C63F; RTL. Bank 9 reaches it with JSL $02:C63B at 0x09ED55 in Bank09_Routine_ECD5; the target $C63F is Bank02_IntegerSqrt16.",
+      "evidence": [
+        "JSL $02:C63B at 0x09ED55 in Bank09_Routine_ECD5",
+        "Entry bytes: 20 3F C6 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $C63B-$C63E, ends RTL; the target $C63F starts at the next byte; next entry Bank02_IntegerSqrt16 starts at $C63F"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC63F",
+      "kind": "function",
+      "name": "Bank02_IntegerSqrt16",
+      "mf": 0,
+      "xf": 0,
+      "window": 98,
+      "note": "98-byte body, 60 instructions, shared PHD/PHP/REP #$20 prologue, no calls out, ends RTS at $C6A0. Integer square root: takes a 16-bit value in X and returns floor(sqrt(X)) in A using the PPU divider ($4204/$4206/$4214), with X=0/1 shortcuts and $7F:8028 as a temporary counter; all four MF/XF probes agree on extent. Reached by JSR $02:C63F from Bank02_Thunk_C63B and from JSR at $02:FDE0 in FUN_00fd75.",
+      "evidence": [
+        "JSR $02:C63F in Bank02_Thunk_C63B, $02:FDE0 in FUN_00fd75",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 60 instructions with no BRK/COP, ending RTS at $C6A0; all four MF/XF probes agree on extent",
+        "Body $C63F-$C6A0, 98 bytes; the window stops at the next entry so it never claims a neighbour's bytes; next entry Bank02_Thunk_C6A1 starts at $C6A1"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC6A1",
       "kind": "function",
       "name": "Bank02_Thunk_C6A1",
@@ -10873,6 +10921,38 @@
         "First index-sensitive instruction at 0xC6B6: E0 00 00 = CPX #$0000",
         "XF=0 body ends RTS at 0xC6C3 after 21 instructions; XF=1 desyncs at 0xC6B6 and ends 0xC6BA after 15",
         "Execution log, 4,000 battle frames: 14 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC6C3",
+      "kind": "function",
+      "name": "Bank02_Thunk_C6C3",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 C7 C6 6B is JSR $C6C7; RTL. Bank 9 reaches it with JSL $02:C6C3 at 0x09EA23 in Bank09_Routine_EA03; the target $C6C7 is Bank02_HighBitIndex16.",
+      "evidence": [
+        "JSL $02:C6C3 at 0x09EA23 in Bank09_Routine_EA03",
+        "Entry bytes: 20 C7 C6 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $C6C3-$C6C6, ends RTL; the target $C6C7 starts at the next byte; next entry Bank02_HighBitIndex16 starts at $C6C7"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC6C7",
+      "kind": "function",
+      "name": "Bank02_HighBitIndex16",
+      "mf": 0,
+      "xf": 0,
+      "window": 30,
+      "note": "30-byte body, 22 instructions, shared PHD/PHP/REP #$20 prologue, no calls out, ends RTS at $C6E4. Highest-set-bit index: shifts 16-bit X through carry for up to 16 ASL steps and returns floor(log2(X)) (0-15) in A, or $FF when X is zero. Reached by JSR $02:C6C7 from Bank02_Thunk_C6C3.",
+      "evidence": [
+        "JSR $02:C6C7 in Bank02_Thunk_C6C3",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the required entry mode: 22 instructions with no BRK/COP, ending RTS at $C6E4; XF=1 hits BRK $0A at $C6D4 after 12 instructions and stops at $C6D6",
+        "Body $C6C7-$C6E4, 30 bytes; the window stops at the next entry so it never claims a neighbour's bytes; next entry Bank02_Thunk_C785 starts at $C785 after 160 unclaimed bytes"
       ]
     },
     {
@@ -11372,6 +11452,22 @@
     },
     {
       "bank": 2,
+      "address": "0xDD07",
+      "kind": "function",
+      "name": "Bank02_Thunk_DD07",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 0B DD 6B is JSR $DD0B; RTL. Bank 9 reaches it with JSL $02:DD07 at 0x09D678 in Bank09_Routine_D654; the target $DD0B is Bank02_Routine_DD0B.",
+      "evidence": [
+        "JSL $02:DD07 at 0x09D678 in Bank09_Routine_D654",
+        "Entry bytes: 20 0B DD 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $DD07-$DD0A, ends RTL; the target $DD0B starts at the next byte; next entry Bank02_Routine_DD0B starts at $DD0B"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xDD0B",
       "kind": "function",
       "name": "Bank02_Routine_DD0B",
@@ -11398,7 +11494,23 @@
         "JSR $02:DDA6 in Bank02_Routine_DD86",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
-        "Body $DD34-$DD81, 78 bytes, ends RTS; next indexed routine Bank02_Routine_DD86 starts at 0xDD86"
+        "Body $DD34-$DD81, 78 bytes, ends RTS; next entry Bank02_Thunk_DD82 starts at 0xDD82"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDD82",
+      "kind": "function",
+      "name": "Bank02_Thunk_DD82",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 86 DD 6B is JSR $DD86; RTL. Bank 9 reaches it with JSL $02:DD82 at 0x09D71C in Bank09_Routine_D6FB; the target $DD86 is Bank02_Routine_DD86.",
+      "evidence": [
+        "JSL $02:DD82 at 0x09D71C in Bank09_Routine_D6FB",
+        "Entry bytes: 20 86 DD 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $DD82-$DD85, ends RTL; the target $DD86 starts at the next byte; next entry Bank02_Routine_DD86 starts at $DD86"
       ]
     },
     {
@@ -11554,6 +11666,22 @@
     },
     {
       "bank": 2,
+      "address": "0xE24E",
+      "kind": "function",
+      "name": "Bank02_Thunk_E24E",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 52 E2 6B is JSR $E252; RTL. Bank 9 reaches it with JSL $02:E24E at 0x09D6A8 in Bank09_Routine_D654; the target $E252 is Bank02_Routine_E252.",
+      "evidence": [
+        "JSL $02:E24E at 0x09D6A8 in Bank09_Routine_D654",
+        "Entry bytes: 20 52 E2 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $E24E-$E251, ends RTL; the target $E252 starts at the next byte; next entry Bank02_Routine_E252 starts at $E252"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xE252",
       "kind": "function",
       "name": "Bank02_Routine_E252",
@@ -11595,7 +11723,23 @@
         "JSR $02:BB68 in Bank02_Routine_BAFA",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
-        "Body $E28B-$E2C9, 63 bytes, ends RTS; next indexed routine Bank02_Thunk_E3F6 starts at 0xE3F6"
+        "Body $E28B-$E2C9, 63 bytes, ends RTS; next entry Bank02_Thunk_E2CA starts at 0xE2CA"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE2CA",
+      "kind": "function",
+      "name": "Bank02_Thunk_E2CA",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 CE E2 6B is JSR $E2CE; RTL. Bank 9 reaches it with JSL $02:E2CA at 0x09D6AE in Bank09_Routine_D654; the target $E2CE is Bank02_Routine_E2CE.",
+      "evidence": [
+        "JSL $02:E2CA at 0x09D6AE in Bank09_Routine_D654",
+        "Entry bytes: 20 CE E2 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $E2CA-$E2CD, ends RTL; the target $E2CE starts at the next byte; next entry Bank02_Routine_E2CE starts at $E2CE"
       ]
     },
     {
