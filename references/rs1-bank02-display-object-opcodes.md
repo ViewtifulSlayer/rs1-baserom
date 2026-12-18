@@ -8,6 +8,7 @@ Static table map of the display-object bytecode handler library in bank `$02` of
 - Bank/file mapping: CPU `$02:8000-$02:FFFF` maps to file offset `0x10000 + (address - 0x8000)`. All addresses below are CPU bank-2 addresses unless written as `$09:xxxx` or `$04:xxxx`.
 - Evidence: static disassembly from `artifacts/ghidra/gap02-bodies.json` and `artifacts/ghidra/obj-handlers.json`; dispatch table bytes read directly from `artifacts/ghidra/jp-bank02.bin`.
 - Confidence: dispatch targets, counts, and all handler widths are static-verified against JP bytes. RUNBOOK 5.22.1 names `$00-$3F` and several control opcodes. Upper-half names and effects in this document are static-only unless they repeat a RUNBOOK name; no upper-half label has been live-tested.
+- Updated 2026-12-18: the four width conflicts (`$02`, `$78`, `$83-$86`, `$F7`) were checked against real `$1E` selector streams, and the bank-9 endpoints reached by `$C4-$C7`, `$D4-$D7`, `$DB`, `$DC`, `$D8`, `$24`, `$25`, `$DE`, and `$DF` are named in `rs1-bank09-scroll-tilemap-api.md`.
 - Existing live/fitted coverage: RUNBOOK 5.22 documents the `$7F` display-object pool, dispatch loop, and `$02:88C4`/`$02:891B` screen setup; it also names selector scripts in `$1E` and the `$F0` call/`$F1` return convention.
 
 ### Node fields used by the handlers
@@ -299,7 +300,7 @@ The remaining 256 - 125 - 4 - 2 = 125 entries are the single-opcode handlers, so
 | `$75` | `$02:975D` | 2 | Two-phase palette op B | Aux class 2. First pass: `$C5C4`, `$C574` (arg), sets `+$02=+$03=1`, repeats. Next pass: `$C53D`, clears `+$02`, calls `$C54C` with A=`$10`; advances 2. |
 | `$76` | `$02:946D` | 2 | Set fixed color | `$7F:8186 = arg`; advances 2. |
 | `$77` | `$02:948D` | 2 | Adjust brightness | Adds signed arg to nibble of `$7F:8184` (bit 7 selects high nibble); clamps; advances 2. |
-| `$78` | `$02:94D0` | 1 | Reset fixed color | `$7F:8186 = $E0`; advances 1 (static; RUNBOOK 5.22.2 says 2). |
+| `$78` | `$02:94D0` | 1 | Reset fixed color | `$7F:8186 = $E0`; advances 1. Verified against 18 real `$1E` opcode occurrences; all parse with width 1. |
 | `$79` | `$02:8BA9` | 2 | Nop 2 | Advance data pointer by 2 (`X = data+2`). |
 | `$7A` | `$02:A966` | 2 | Timed effect A=6 | First pass `$FF37` with A=6, `+$02=arg*2`; while counter nonzero calls `$FF0E` with A=6; at zero calls `$FF5B` with A=6; advances 2. |
 | `$7B` | `$02:A9B1` | 2 | Timed effect A=7 | First pass `$FF37` with A=7, `+$02=arg*2`; while counter nonzero calls `$FF0E` with A=7; at zero calls `$FF5B` with A=7; advances 2. |
@@ -310,7 +311,7 @@ The remaining 256 - 125 - 4 - 2 = 125 entries are the single-opcode handlers, so
 | `$80` | `$02:9C3F` | 1 | Display data call | Calls `$AF20`, packs `$7F:15FB` byte and `$7F:119D` byte, calls `$AF42`; advances 1. |
 | `$81` | `$02:9B86` | 1 | Class-2 call $C55B | Aux class 2: `$C55B` with X=aux pointer; advances 1. |
 | `$82` | `$02:9BB3` | 1 | Class-2 call $C560 | Aux class 2: `$C560` with X=aux pointer; advances 1. |
-| `$83` | `$02:9B38` | 1 | Toggle class-2 flag | Aux class 2: toggles `+$02`; first pass calls `$C565`, second pass calls `$C583`; advances 1 (static; RUNBOOK 5.22.2 says `$83-$86` are 3 bytes). |
+| `$83` | `$02:9B38` | 1 | Toggle class-2 flag | Aux class 2: toggles `+$02`; first pass calls `$C565`, second pass calls `$C583`; advances 1. `$84-$86` are Nop 1 aliases, not operands; the RUNBOOK 3-byte claim is a mis-parse of `$74`'s operand. |
 | `$84-$8E` | `$02:8B94` | 1 | Nop 1 | Advance data pointer by 1 (`X = data+1`). |
 | `$8F` | `$02:9BE0` | 1 | Timed toggle A=4 | Aux class 2: timed two-phase toggle `$C592`/`$C597` with A=`$04`, counter `+$02`; advances 1. |
 | `$90` | `$02:9CEF` | 1 | Open sprite window | `$FFCA`, `$C3C1` stores X to `$7F:8182`, `$8650` with A=0, `$FFBB` with X=`$6000`; advances 1. |
@@ -324,24 +325,24 @@ The remaining 256 - 125 - 4 - 2 = 125 entries are the single-opcode handlers, so
 | `$BA` | `$02:A221` | 1 | Actor call D8F2 | Aux class 4: `$D8F2` with X=`aux+$12`; advances 1. |
 | `$BB` | `$02:A24B` | 2 | Actor call DC04 | Aux class 4: `$DC04` with state `+$02` and `aux+$12`; if nonzero, sets busy from arg multiply; advances 2. |
 | `$BC-$C3` | `$02:8B94` | 1 | Nop 1 | Advance data pointer by 1 (`X = data+1`). |
-| `$C4` | `$02:A359` | 2 | Bank-9 wrapper C85F | Calls `$AA4F` -> `$09:C85F` with arg byte; advances 2. |
-| `$C5` | `$02:A375` | 2 | Bank-9 wrapper C8CE | Calls `$AA5E` -> `$09:C8CE` with arg byte; advances 2. |
-| `$C6` | `$02:A391` | 2 | Bank-9 wrapper C884 | Calls `$AA54` -> `$09:C884` with arg byte; advances 2. |
-| `$C7` | `$02:A3AD` | 2 | Bank-9 wrapper C8A9 | Calls `$AA59` -> `$09:C8A9` with arg byte; advances 2. |
+| `$C4` | `$02:A359` | 2 | Bank-9 Y scroll +arg | Calls `$AA4F` -> `$09:C85F` -> `$C863`: adds arg to BG1 Y shadow `$7F:818E`, then copies shadows to staging via `$C846`; advances 2. |
+| `$C5` | `$02:A375` | 2 | Bank-9 X scroll -arg | Calls `$AA5E` -> `$09:C8CE` -> `$C8D2`: subtracts arg from BG1 X shadow `$7F:818C`, then stages via `$C846`; advances 2. |
+| `$C6` | `$02:A391` | 2 | Bank-9 Y scroll -arg | Calls `$AA54` -> `$09:C884` -> `$C888`: subtracts arg from BG1 Y shadow `$7F:818E`, then stages via `$C846`; advances 2. |
+| `$C7` | `$02:A3AD` | 2 | Bank-9 X scroll +arg | Calls `$AA59` -> `$09:C8A9` -> `$C8AD`: adds arg to BG1 X shadow `$7F:818C`, then stages via `$C846`; advances 2. |
 | `$C8-$CF` | `$02:8B94` | 1 | Nop 1 | Advance data pointer by 1 (`X = data+1`). |
 | `$D0` | `$02:9008` | 3 | Spawn 6 children | Loops six times through `$C56A`/`$FFB6`; each child uses pointer word at data+1 via `$8552`; uses `$8650`/`$84E2`/`$8698`; advances 3. |
 | `$D1` | `$02:9110` | 3 | Spawn 32 children | Loops `$20` times through `$FFB6`/`$FFC0`; each child uses pointer word at data+1; advances 3. |
 | `$D2` | `$02:906F` | 3 | Spawn 6 or 1 child | If `$7F:8182` is zero, six-child `$C56A` loop; otherwise one child; pointer word at data+1; advances 3. |
 | `$D3` | `$02:9173` | 3 | Spawn 16 children | Loops `$10` times with `$FFA2` filter; children use pointer word at data+1; advances 3. |
-| `$D4` | `$02:A3C9` | 2 | Bank-9 wrapper C8F3 | Calls `$AA63` -> `$09:C8F3` with arg byte; advances 2. |
-| `$D5` | `$02:A3E5` | 2 | Bank-9 wrapper C989 | Calls `$AA72` -> `$09:C989` with arg byte; advances 2. |
-| `$D6` | `$02:A401` | 2 | Bank-9 wrapper C925 | Calls `$AA68` -> `$09:C925` with arg byte; advances 2. |
-| `$D7` | `$02:A41D` | 2 | Bank-9 wrapper C957 | Calls `$AA6D` -> `$09:C957` with arg byte; advances 2. |
-| `$D8` | `$02:A4C2` | 4 | Bank-9 two-word call | Word at data+1 -> X, word at data+3 -> A; calls `$AA36` (`$09:C6C6`) then `$AA3B` (`$09:C736`); advances 4. |
+| `$D4` | `$02:A3C9` | 2 | Gated Y scroll +arg | Calls `$AA63` -> `$09:C8F3` -> `$C8F7`: if `$7F:81A2` is nonzero, adds arg to BG1 Y shadow `$7F:818E` and stages via `$C846`; advances 2. |
+| `$D5` | `$02:A3E5` | 2 | Gated X scroll -arg | Calls `$AA72` -> `$09:C989` -> `$C98D`: if `$7F:81A2` is nonzero, subtracts arg from BG1 X shadow `$7F:818C` and stages via `$C846`; advances 2. |
+| `$D6` | `$02:A401` | 2 | Gated Y scroll -arg | Calls `$AA68` -> `$09:C925` -> `$C929`: if `$7F:81A2` is nonzero, subtracts arg from BG1 Y shadow `$7F:818E` and stages via `$C846`; advances 2. |
+| `$D7` | `$02:A41D` | 2 | Gated X scroll +arg | Calls `$AA6D` -> `$09:C957` -> `$C95B`: if `$7F:81A2` is nonzero, adds arg to BG1 X shadow `$7F:818C` and stages via `$C846`; advances 2. |
+| `$D8` | `$02:A4C2` | 4 | Tile-record dispatch + upload | Word at data+1 goes to X, word at data+3 goes to A; calls `$AA36` -> `$09:C6C6` -> `$C6CA` (indexes the 4-byte `$1E:BDE8` record table, calls `$C037`, sets `$7F:81A2`) then `$AA3B` -> `$09:C736` -> `$C73A` (queues `$800` bytes from `$7F:8198` to VRAM `$4000`); advances 4. |
 | `$D9` | `$02:A4E6` | 1 | Fade out | Starts `$2131=$81`; increments `+$02`; writes `A OR $E0` to `$7F:8186`; busy 2; at `$1F` resets counter and advances 1. |
 | `$DA` | `$02:A52B` | 1 | Fade in | Starts `+$02=$1F`; decrements; writes `A OR $E0` to `$7F:8186`; busy 2; at 0 writes `$2131=$43` and advances 1. |
-| `$DB` | `$02:A56D` | 2 | Bank-9 wrapper CAD6 | Calls `$AA9A` -> `$09:CAD6` with arg byte; advances 2. |
-| `$DC` | `$02:A589` | 2 | Bank-9 wrapper CAF4 | Calls `$AA9F` -> `$09:CAF4` with arg byte; advances 2. |
+| `$DB` | `$02:A56D` | 2 | Tile-row upload on $819A | Calls `$AA9A` -> `$09:CAD6` -> `$CADA` -> `$C086` (`Bank09_TileRowUpload_819A`); advances 2. |
+| `$DC` | `$02:A589` | 2 | Tile-row upload on $819C | Calls `$AA9F` -> `$09:CAF4` -> `$CAF8` -> `$C037` (`Bank09_TileRowUpload_819C`); advances 2. |
 | `$DD` | `$02:8B94` | 1 | Nop 1 | Advance data pointer by 1 (`X = data+1`). |
 | `$DE` | `$02:A439` | 1 | Timed alternation AA63/AA68 | Alternates `$AA63`/`$AA68` (`$09:C8F3`/`$C925`) by counter `+$02`; advances 1 when zero. The handler does not initialize `+$02`; first entry at zero wraps to `$FF`. |
 | `$DF` | `$02:A476` | 1 | Timed alternation AA4F/AA54 | Initializes `+$02=2`; alternates `$AA4F`/`$AA54` (`$09:C85F`/`$C884`) with A=4; busy; advances 1 when zero. |
@@ -401,45 +402,45 @@ Four streams called from `$50`, `$5F`, and the `$D0` children. The two callable 
 
 ## Far-call stubs `$02:AA31-$02:AA9F`
 
-Every entry is `JSL target; RTS` at 5 bytes per stub. The first five stubs `$AA31-$AA45` are already in the bank-2 code index; `$AA4A-$AA9F` are the 18 hidden stubs used by the upper-half wrappers and timed actors. No bank-9 endpoint below is semantically named yet; addresses are the verified call targets.
+Every entry is `JSL target; RTS` at 5 bytes per stub. The first five stubs `$AA31-$AA45` are already in the bank-2 code index; `$AA4A-$AA9F` are the 18 hidden stubs used by the upper-half wrappers and timed actors. Endpoint names below come from the statically traced bank-9 bodies; the full range map is in `rs1-bank09-scroll-tilemap-api.md`.
 
 | Stub | JSL target | In-gap callers | Notes |
 | --- | --- | --- | --- |
 | `$02:AA31` | `$09:C000` | - | Indexed stub. |
-| `$02:AA36` | `$09:C6C6` | `$D8` (`$A4C2`) | Indexed stub. |
-| `$02:AA3B` | `$09:C736` | `$D8` (`$A4C2`) | Indexed stub. |
-| `$02:AA40` | `$09:C77D` | - | Indexed stub. |
-| `$02:AA45` | `$09:C7C4` | - | Indexed stub. |
-| `$02:AA4A` | `$09:C7E2` | - | Hidden stub; no in-gap callers. |
-| `$02:AA4F` | `$09:C85F` | `$C4` (`$A359`), `$DF` (`$A476`) | Hidden stub. |
-| `$02:AA54` | `$09:C884` | `$C6` (`$A391`), `$DF` (`$A476`) | Hidden stub. |
-| `$02:AA59` | `$09:C8A9` | `$C7` (`$A3AD`) | Hidden stub. |
-| `$02:AA5E` | `$09:C8CE` | `$C5` (`$A375`) | Hidden stub. |
-| `$02:AA63` | `$09:C8F3` | `$D4` (`$A3C9`), `$DE` (`$A439`) | Hidden stub. |
-| `$02:AA68` | `$09:C925` | `$D6` (`$A401`), `$DE` (`$A439`) | Hidden stub. |
-| `$02:AA6D` | `$09:C957` | `$D7` (`$A41D`) | Hidden stub. |
-| `$02:AA72` | `$09:C989` | `$D5` (`$A3E5`) | Hidden stub. |
-| `$02:AA77` | `$09:C9BB` | - | Hidden stub; no in-gap callers. |
-| `$02:AA7C` | `$09:C9F8` | `$24` (`$A2A6`) | Hidden stub. |
-| `$02:AA81` | `$09:CA1F` | `$24` (`$A2A6`) | Hidden stub. |
-| `$02:AA86` | `$09:CA40` | `$24` (`$A2A6`) | Hidden stub. |
-| `$02:AA8B` | `$09:CA67` | `$25` (`$A2EB`) | Hidden stub. |
-| `$02:AA90` | `$09:CA8E` | `$25` (`$A2EB`) | Hidden stub. |
-| `$02:AA95` | `$09:CAAF` | `$25` (`$A2EB`) | Hidden stub. |
-| `$02:AA9A` | `$09:CAD6` | `$DB` (`$A56D`) | Hidden stub. |
-| `$02:AA9F` | `$09:CAF4` | `$DC` (`$A589`) | Hidden stub. |
+| `$02:AA36` | `$09:C6C6` | `$D8` (`$A4C2`) | Indexed stub; tile-record dispatcher (`$C6CA`). |
+| `$02:AA3B` | `$09:C736` | `$D8` (`$A4C2`) | Indexed stub; queues `$800` bytes from `$7F:8198` to VRAM `$4000` (`$C73A`). |
+| `$02:AA40` | `$09:C77D` | - | Indexed stub; endpoint not named here. |
+| `$02:AA45` | `$09:C7C4` | - | Indexed stub; endpoint `$C7C8` ends at `$C7E2`, the start of the gap map. |
+| `$02:AA4A` | `$09:C7E2` | - | Hidden stub; no in-gap callers. `$C7E6` applies packed signed BG1 X/Y deltas to shadows and PPU registers. |
+| `$02:AA4F` | `$09:C85F` | `$C4` (`$A359`), `$DF` (`$A476`) | Hidden stub; BG1 Y scroll +arg, ungated. |
+| `$02:AA54` | `$09:C884` | `$C6` (`$A391`), `$DF` (`$A476`) | Hidden stub; BG1 Y scroll -arg, ungated. |
+| `$02:AA59` | `$09:C8A9` | `$C7` (`$A3AD`) | Hidden stub; BG1 X scroll +arg, ungated. |
+| `$02:AA5E` | `$09:C8CE` | `$C5` (`$A375`) | Hidden stub; BG1 X scroll -arg, ungated. |
+| `$02:AA63` | `$09:C8F3` | `$D4` (`$A3C9`), `$DE` (`$A439`) | Hidden stub; gated BG1 Y scroll +arg. |
+| `$02:AA68` | `$09:C925` | `$D6` (`$A401`), `$DE` (`$A439`) | Hidden stub; gated BG1 Y scroll -arg. |
+| `$02:AA6D` | `$09:C957` | `$D7` (`$A41D`) | Hidden stub; gated BG1 X scroll +arg. |
+| `$02:AA72` | `$09:C989` | `$D5` (`$A3E5`) | Hidden stub; gated BG1 X scroll -arg. |
+| `$02:AA77` | `$09:C9BB` | - | Hidden stub; no in-gap callers. `$C9BF` flushes staged scroll to PPU `$210D/$210E`. |
+| `$02:AA7C` | `$09:C9F8` | `$24` (`$A2A6`) | Hidden stub; slot A (`$7F:819A`) shift-left/requeue. |
+| `$02:AA81` | `$09:CA1F` | `$24` (`$A2A6`) | Hidden stub; slot A save 32 bytes to handle+`$200`. |
+| `$02:AA86` | `$09:CA40` | `$24` (`$A2A6`) | Hidden stub; slot A restore/requeue. |
+| `$02:AA8B` | `$09:CA67` | `$25` (`$A2EB`) | Hidden stub; slot B (`$7F:819C`) shift-left/requeue. |
+| `$02:AA90` | `$09:CA8E` | `$25` (`$A2EB`) | Hidden stub; slot B save 32 bytes to handle+`$200`. |
+| `$02:AA95` | `$09:CAAF` | `$25` (`$A2EB`) | Hidden stub; slot B restore/requeue. |
+| `$02:AA9A` | `$09:CAD6` | `$DB` (`$A56D`) | Hidden stub; tile-row upload on channel `$819A` via `$C086`. |
+| `$02:AA9F` | `$09:CAF4` | `$DC` (`$A589`) | Hidden stub; tile-row upload on channel `$819C` via `$C037`. |
 
 Direct wrapper opcodes pass one byte argument and advance 2: `$C4-$C7`, `$D4-$D7`, `$DB`, `$DC`. Timed actor opcodes also reach stubs: `$24` uses `$AA81`/`$AA7C`/`$AA86`, `$25` uses `$AA90`/`$AA8B`/`$AA95`, `$DE` uses `$AA63`/`$AA68`, and `$DF` uses `$AA4F`/`$AA54`.
 
-## Static discrepancies and open items
+## Static discrepancies and resolved checks
 
-- **`$02` width conflict.** Handler `$02:95DB` returns `X = data+2` on the successful class-2 path (`$9608-$960B`: `LDX <$08>; INX; INX`), so this map gives width 2. RUNBOOK 5.22.2 says `$02` is 1 byte. Either the stream fit or the RUNBOOK statement needs re-checking against a script that uses `$02`.
-- **`$78` width conflict.** Handler `$02:94D0` returns `X = data+1` (`LDA <$08>; CLC; ADC #1; TAX` at `$94E1-$94E9`), so this map gives width 1. RUNBOOK 5.22.2 says `$78` is 2 bytes.
-- **`$83-$86` width conflict.** Handler `$02:9B38` returns `X = data+1` on both toggle passes, and `$84-$86` dispatch to Nop 1 (`$8B94`, +1). RUNBOOK 5.22.2 says `$83-$86` are 3 bytes. The stream `$83 08 04` parses with the static widths as `$83` (toggle) followed by `$08 04` (Set frame, width 2), not as a 3-byte `$83` operand.
-- **`$F7` behavior conflict.** Static body `$02:8D2F` loads the word at frame `+$1C` and returns it as X without popping, so it jumps to that address; it is paired with `$F6` in the `$94ED`/`$94F2`/`$94FD` loops. RUNBOOK 5.22.3 describes `$F7` as reading the current repeat count between `$F4` and `$F5`; that usage would jump to the count word in the static body and should be checked against real selector streams.
-- **Upper-half labels are static.** `$A0`, `$B9`, `$BB`, `$80`, `$90-$92`, `$E0`, the `$E2-$EB` tilemap-buffer wrappers, and all bank-9 wrapper names are behavioral labels from call targets; they are not semantic game names and have not been live-verified.
+- **`$02` width resolved.** Parsed all 256 `$1E:D0F8` entry roots plus 20 selector bodies and followed spawn, `$F0`, `$F9`, and `$44` targets (471 stream roots). `$02` has zero occurrences as an opcode in those streams, so the RUNBOOK 5.22.2 1-byte claim has no `$1E` stream-fit evidence. Handler `$02:95DB` returns `X = data+2` on the class-2 success path (`$9608-$960B`: `LDX <$08>; INX; INX`), so width 2 is retained.
+- **`$78` width resolved.** 18 real opcode occurrences in the 471-root graph all resolve with width 1. Example: id 70 (`$D9CA`) decodes as `$78` reset-color followed by `$40` child spawns at `$D9D6` and `$D9DC`; forcing width 2 re-groups those bytes and changes 15 root parses (5 end differently). Width 1 is confirmed.
+- **`$83-$86` width resolved.** There are zero `$83-$86` opcode occurrences in the graph. IDs 26-29 end with bytes `74 07 83|84|85|86 08 04 FF`; handler `$02:96EB` for `$74` reads data[1] and data[2] and returns data+3, so the `$83-$86` byte is `$74`'s second argument, followed by `$08 04` (Set frame) and `$FF`. The dispatch table also maps `$83` to `$9B38` and `$84-$86` to Nop 1 (`$8B94`), all width 1. The RUNBOOK 5.22.2 3-byte claim is a mis-parse of that tail.
+- **`$F7` behavior resolved.** One real occurrence appears at `$FEDE` (reached from id 253/$FD via `$FE9E -> $FEBF/$FED4 -> $FEDE`). It decodes as `$FEEC F6` (push `$FEED`), `$FEED F4 03 00` (repeat 3 at `$FEF0`), `$FEF0 05 03`, `$FEF2 7D`, `$FEF3 F5`, `$FEF4 08 02`, `$FEF6 F7`. `$F7` reads the stack-top word (`$FEED`, the `$F6` return address) without popping, making an outer loop; it is not a repeat-count read between `$F4` and `$F5`. Handler `$02:8D2F` confirms the stack-top return, and RUNBOOK 5.22.3 should be corrected for this opcode.
+- **Upper-half labels are static.** `$A0`, `$B9`, `$BB`, `$80`, `$90-$92`, `$E0`, the `$E2-$EB` tilemap-buffer wrappers, and bank-9 endpoint names are behavioral labels from static call targets and bodies; they are not semantic game names and have not been live-verified.
 - **Unsettled helpers.** `$81FC-$821D` is described only by its direct sequence (`$81B2` on `$7F:8180`, then clear); `$A330` and `$A9FC` have no in-gap `JSR` references and their callers outside the gap are not traced here. `$8B09`, `$8BBF`, `$8BD6`, `$8BEE` likewise have no in-gap direct callers.
-- **Bank-9 endpoints.** `$09:C6C6`, `$09:C736`, `$09:C85F-$09:CAF4` are recorded as addresses only. Naming them is the next step for interpreting the bank-9 wrappers and timed stubs.
+- **Bank-9 endpoints named.** `$09:C6C6`/`$09:C736` and the hidden endpoints `$09:C85F-$09:CAF4` are mapped in `rs1-bank09-scroll-tilemap-api.md`; the bank-2 wrapper and timed-stub names now reflect their shadow/PPU and tile-row behavior. The two hidden stubs without in-gap callers (`$AA4A`, `$AA77`) have endpoints `$C7E6` and `$C9BF` recorded there.
 
 ## Sources
 
@@ -450,3 +451,6 @@ Direct wrapper opcodes pass one byte argument and advance 2: `$C4-$C7`, `$D4-$D7
 - `rs1-baserom/artifacts/ghidra/gap02-ef.json` - helper bodies `$E435-$E56E` for the `$E2-$EB` wrappers.
 - `rs1-baserom/RUNBOOK.md` - 5.22, 5.22.1, 5.22.2, 5.22.3 display-object pool, names, selectors, and width notes.
 - `rs1-baserom/db-jp/code/index.json` - indexed bank-2 routines and far-call stubs.
+- `rs1-baserom/references/rs1-bank09-scroll-tilemap-api.md` - bank-9 endpoint range map and caller-opcode table for the hidden stubs.
+- `rs1-baserom/artifacts/ghidra/bank9-hidden-trace.json` - four-mode traces for 18 bank-9 endpoint bodies.
+- `rs1-baserom/artifacts/ghidra/bank9-helpers-trace.json` - four-mode traces for helper `$C846` and tile-row helpers `$DFB9`/`$E020`/`$E04A`.
