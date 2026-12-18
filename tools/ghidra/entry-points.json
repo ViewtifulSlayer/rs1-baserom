@@ -10619,9 +10619,9 @@
       "mf": 0,
       "xf": 0,
       "window": 4,
-      "note": "4-byte thunk: 20 C4 C4 6B is JSR $C4C4; RTL. Bank 9 reaches it with JSL $02:C4C0 at 0x09D4A9 in Bank09_Routine_D495; the target $C4C4 is Bank02_Routine_C4C4.",
+      "note": "4-byte thunk: 20 C4 C4 6B is JSR $C4C4; RTL. Bank 9 reaches it with JSL $02:C4C0 at 0x09D4A9 in Bank09_AllocSpriteWindowRecord; the target $C4C4 is Bank02_Routine_C4C4.",
       "evidence": [
-        "JSL $02:C4C0 at 0x09D4A9 in Bank09_Routine_D495",
+        "JSL $02:C4C0 at 0x09D4A9 in Bank09_AllocSpriteWindowRecord",
         "Entry bytes: 20 C4 C4 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
         "Body $C4C0-$C4C3, ends RTL; the target $C4C4 starts at the next byte; next entry Bank02_Routine_C4C4 starts at $C4C4"
@@ -14915,94 +14915,94 @@
         "JSR $09:D40E in Bank09_Thunk_D40A",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: it decodes 47 instructions with no BRK/COP to RTS at $D46C, while XF=1 desyncs on a BRK after 19 instructions",
-        "Body $D40E-$D46B; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Routine_D495 starts at $D495 after 41 unclaimed bytes"
+        "Body $D40E-$D46B; the window stops there so it never claims a neighbour's bytes; next entry Bank09_AllocSpriteWindowRecord starts at $D495 after 41 unclaimed bytes"
       ]
     },
     {
       "bank": 9,
       "address": "0xD495",
       "kind": "function",
-      "name": "Bank09_Routine_D495",
+      "name": "Bank09_AllocSpriteWindowRecord",
       "mf": 0,
       "xf": 0,
       "window": 32,
-      "note": "32-byte body, 20 instructions, PHD/PHP/REP #$20/PHA/TSC/INC A/INC A/TCD/PLA prologue, calls $02:C4C0, ends RTS at $D4B4. Allocator helper: calls $02:C4C0 with A=$0120 after loading X from $7F:81E8, then writes 7 to the first byte of the returned record. Reached by JSR $09:D495 in Bank09_SpriteWindowOpen.",
+      "note": "32-byte body, 20 instructions, PHD/PHP/REP #$20/PHA/TSC/INC A/INC A/TCD/PLA prologue, calls $02:C4C0, ends RTS at $D4B4. Allocates the 32-byte sprite-window record from $7F:81E8 through $02:C4C0 with A=$0120 and writes type 7 to its first byte. Reached by JSR $09:D495 in Bank09_SpriteWindowOpen.",
       "evidence": [
         "JSR $09:D495 in Bank09_SpriteWindowOpen",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 20 instructions with no BRK/COP, ending RTS at $D4B4; MF=0 XF=1 agrees exactly",
-        "Body $D495-$D4B4, 32 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D4B5 starts at $D4B5"
+        "Body $D495-$D4B4, 32 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_AllocNodeChain starts at $D4B5"
       ]
     },
     {
       "bank": 9,
       "address": "0xD4B5",
       "kind": "function",
-      "name": "Bank09_Routine_D4B5",
+      "name": "Bank09_AllocNodeChain",
       "mf": 0,
       "xf": 0,
       "window": 91,
-      "note": "91-byte body, 47 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$04/TCD/TCS prologue, calls $DB30, $D510, ends RTS at $D50F. Walks the count in the stack argument down the list headed at $7F:81EC, unlinks each node, clears its +$06 link and calls $DB30; calls $D510 when $DB30 returns zero; returns the selected X node in the stack slot. Reached by JSR $09:D4B5 in Bank09_Routine_D5B0.",
+      "note": "91-byte body, 47 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$04/TCD/TCS prologue, calls $DB30, $D510, ends RTS at $D50F. Allocates a chain of 8-byte nodes from the $7F:81EC free list: unlinks each node, clears +$06, calls $DB30 to attach a sprite record, and calls $D510 to free the chain when $DB30 returns zero; returns the chain head in X. Reached by JSR $09:D4B5 in Bank09_EmitTileRecordRect.",
       "evidence": [
-        "JSR $09:D4B5 in Bank09_Routine_D5B0",
+        "JSR $09:D4B5 in Bank09_EmitTileRecordRect",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 47 instructions with no BRK/COP, ending RTS at $D50F; MF=0 XF=1 stops at $D510 after 37 instructions with 1 undecodable byte(s)",
-        "Body $D4B5-$D50F, 91 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D510 starts at $D510"
+        "Body $D4B5-$D50F, 91 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_FreeNodeChain starts at $D510"
       ]
     },
     {
       "bank": 9,
       "address": "0xD510",
       "kind": "function",
-      "name": "Bank09_Routine_D510",
+      "name": "Bank09_FreeNodeChain",
       "mf": 0,
       "xf": 0,
       "window": 50,
-      "note": "50-byte body, 28 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, calls $DB94, ends RTS at $D541. Frees a node chain starting at X: calls $DB94 when word +$00 is nonzero, clears +$00, pushes the node onto the $7F:81EC free-list head and follows +$06 to the next node. Reached by JSR $09:D510 in Bank09_Routine_D4B5, Bank09_SpriteWindowClose.",
+      "note": "50-byte body, 28 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, calls $DB94, ends RTS at $D541. Frees a node chain starting at X: calls $DB94 when word +$00 is nonzero, clears +$00, pushes the node onto the $7F:81EC free-list head and follows +$06 to the next node. Reached by JSR $09:D510 in Bank09_AllocNodeChain, Bank09_SpriteWindowClose.",
       "evidence": [
-        "JSR $09:D510 in Bank09_Routine_D4B5, Bank09_SpriteWindowClose",
+        "JSR $09:D510 in Bank09_AllocNodeChain, Bank09_SpriteWindowClose",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 28 instructions with no BRK/COP, ending RTS at $D541; MF=0 XF=1 agrees exactly",
-        "Body $D510-$D541, 50 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D542 starts at $D542"
+        "Body $D510-$D541, 50 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_ComputeTilemapOffset starts at $D542"
       ]
     },
     {
       "bank": 9,
       "address": "0xD542",
       "kind": "function",
-      "name": "Bank09_Routine_D542",
+      "name": "Bank09_ComputeTilemapOffset",
       "mf": 0,
       "xf": 0,
       "window": 61,
-      "note": "61-byte body, 40 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$02/TCD/TCS prologue, no calls out, ends RTS at $D57E. PPU hardware-multiply coordinate helper: writes $20 to $4202 while interrupts are disabled, reads $4216, combines it with the X/Y stack arguments and returns the computed 16-bit index in X. Reached by JSR $09:D542 in Bank09_SpriteWindowOpen.",
+      "note": "61-byte body, 40 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$02/TCD/TCS prologue, no calls out, ends RTS at $D57E. Computes a tilemap offset with the PPU multiplier: writes $20 to $4202 while interrupts are disabled, reads $4216, and returns ((A*$20 + X)*2 + Y) in X. Reached by JSR $09:D542 in Bank09_SpriteWindowOpen.",
       "evidence": [
         "JSR $09:D542 in Bank09_SpriteWindowOpen",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 40 instructions with no BRK/COP, ending RTS at $D57E; MF=0 XF=1 agrees exactly",
-        "Body $D542-$D57E, 61 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D57F starts at $D57F"
+        "Body $D542-$D57E, 61 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_ComputeRowFactor starts at $D57F"
       ]
     },
     {
       "bank": 9,
       "address": "0xD57F",
       "kind": "function",
-      "name": "Bank09_Routine_D57F",
+      "name": "Bank09_ComputeRowFactor",
       "mf": 0,
       "xf": 0,
       "window": 49,
-      "note": "49-byte body, 32 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, no calls out, ends RTS at $D5AF. PPU hardware-multiply row helper: rounds its 16-bit argument with ADC #$0101 and AND #$FEFE, divides by two, writes the factor to $4202 and returns $4216 in the 8-bit high byte. Reached by JSR $09:D57F in Bank09_Routine_D5B0.",
+      "note": "49-byte body, 32 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, no calls out, ends RTS at $D5AF. Computes a tile-row factor with the PPU multiplier: rounds the 16-bit argument with ADC #$0101 and AND #$FEFE, halves it, writes the factor to $4202 and returns $4216 in the 8-bit high byte. Reached by JSR $09:D57F in Bank09_EmitTileRecordRect.",
       "evidence": [
-        "JSR $09:D57F in Bank09_Routine_D5B0",
+        "JSR $09:D57F in Bank09_EmitTileRecordRect",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 32 instructions with no BRK/COP, ending RTS at $D5AF; MF=0 XF=1 agrees exactly",
-        "Body $D57F-$D5AF, 49 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D5B0 starts at $D5B0"
+        "Body $D57F-$D5AF, 49 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_EmitTileRecordRect starts at $D5B0"
       ]
     },
     {
       "bank": 9,
       "address": "0xD5B0",
       "kind": "function",
-      "name": "Bank09_Routine_D5B0",
+      "name": "Bank09_EmitTileRecordRect",
       "mf": 0,
       "xf": 0,
       "window": 160,
@@ -15075,14 +15075,14 @@
         "JSR $09:D6FB in Bank09_Thunk_D6F7",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 34 instructions with no BRK/COP, ending RTS at $D732; MF=0 XF=1 stops at $D726 after 26 instructions with 1 undecodable byte(s)",
-        "Body $D6FB-$D732, 56 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D733 starts at $D733"
+        "Body $D6FB-$D732, 56 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_RefreshChildPositions starts at $D733"
       ]
     },
     {
       "bank": 9,
       "address": "0xD733",
       "kind": "function",
-      "name": "Bank09_Routine_D733",
+      "name": "Bank09_RefreshChildPositions",
       "mf": 0,
       "xf": 0,
       "window": 185,
@@ -15091,30 +15091,30 @@
         "JSR $09:D733 in Bank09_SpriteWindowSetLayout, Bank09_Class7MoveUp, Bank09_Class7MoveRight, Bank09_Class7MoveLeft, Bank09_Class7MoveDown",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 91 instructions with no BRK/COP, ending RTS at $D7EB; MF=0 XF=1 agrees exactly",
-        "Body $D733-$D7EB, 185 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D7EC starts at $D7EC"
+        "Body $D733-$D7EB, 185 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_CommitChildChain starts at $D7EC"
       ]
     },
     {
       "bank": 9,
       "address": "0xD7EC",
       "kind": "function",
-      "name": "Bank09_Routine_D7EC",
+      "name": "Bank09_CommitChildChain",
       "mf": 0,
       "xf": 0,
       "window": 36,
-      "note": "36-byte body, 22 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, calls $DBD3, ends RTS at $D80F. Releases the child chain at X+$1C: walks Y=X+$1C, loads each child at Y+$00, calls $DBD3, advances through the child link at +$06 and clears the chain. Reached by JSR $09:D7EC in Bank09_SpriteWindowSetLayout, Bank09_Class7MoveUp, Bank09_Class7MoveRight, Bank09_Class7MoveLeft, Bank09_Class7MoveDown.",
+      "note": "36-byte body, 22 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, calls $DBD3, ends RTS at $D80F. Commits the child chain at X+$1C: walks Y=X+$1C, loads each child at Y+$00, calls $DBD3 to commit the child sprite record, and advances through the child link at +$06. Reached by JSR $09:D7EC in Bank09_SpriteWindowSetLayout, Bank09_Class7MoveUp, Bank09_Class7MoveRight, Bank09_Class7MoveLeft, Bank09_Class7MoveDown.",
       "evidence": [
         "JSR $09:D7EC in Bank09_SpriteWindowSetLayout, Bank09_Class7MoveUp, Bank09_Class7MoveRight, Bank09_Class7MoveLeft, Bank09_Class7MoveDown",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 22 instructions with no BRK/COP, ending RTS at $D80F; MF=0 XF=1 agrees exactly",
-        "Body $D7EC-$D80F, 36 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D810 starts at $D810"
+        "Body $D7EC-$D80F, 36 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_SignExtend8To16 starts at $D810"
       ]
     },
     {
       "bank": 9,
       "address": "0xD810",
       "kind": "function",
-      "name": "Bank09_Routine_D810",
+      "name": "Bank09_SignExtend8To16",
       "mf": 0,
       "xf": 0,
       "window": 24,
@@ -15360,7 +15360,7 @@
       "window": 201,
       "note": "PHD / PHP / REP #$20 / PHB prologue; no calls; ends RTS at $DAC5.",
       "evidence": [
-        "JSR $09:DBE6 in Bank09_Routine_DBD3",
+        "JSR $09:DBE6 in Bank09_CommitSpriteRecord",
         "JSR $09:DD7D in Bank09_Routine_DCF2",
         "Entry bytes: 0B 08 C2 20 8B 48",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
@@ -15379,7 +15379,7 @@
       "evidence": [
         "JSR $09:DAC6 in FUN_000XDB43 at $09:0XDB43",
         "Entry bytes: 0B 08 C2 20 48 3B",
-        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $DAC6-$DB2B decodes at that width to 58 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_DB30 starts at $DB30"
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $DAC6-$DB2B decodes at that width to 58 instructions with no BRK/COP, ending RTS; next entry Bank09_AllocSpriteRecord starts at $DB30"
       ]
     },
     {
@@ -15395,18 +15395,18 @@
         "JSL $09:DB2C in bank-2 stub $02:C411 (22 2C DB 09 60 -> JSL $09:DB2C; RTS)",
         "Entry bytes: 20 30 DB 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $DB2C-$DB2F, ends RTL; the target $DB30 is Bank09_Routine_DB30"
+        "Body $DB2C-$DB2F, ends RTL; the target $DB30 is Bank09_AllocSpriteRecord"
       ]
     },
     {
       "bank": 9,
       "address": "0xDB30",
       "kind": "function",
-      "name": "Bank09_Routine_DB30",
+      "name": "Bank09_AllocSpriteRecord",
       "mf": 0,
       "xf": 0,
       "window": 36,
-      "note": "36-byte body, 25 instructions, shared PHD/PHP/REP #$20 prologue, calls $DAC6, 1 indexed store (STA !$0xa,X), ends RTS at $DB53.",
+      "note": "36-byte body, 25 instructions, shared PHD/PHP/REP #$20 prologue, calls $DAC6, 1 indexed store (STA !$0xa,X), ends RTS at $DB53. Allocates a 16-byte sprite record from the $7F:81EE pool with type A through $DAC6 and marks +$0A active; returns the record pointer in X or 0.",
       "evidence": [
         "JSR $09:DB30 in FUN_000XE0FD at $09:0XE0FD",
         "Entry bytes: 0B 08 C2 20 48 3B",
@@ -15456,7 +15456,7 @@
         "JSR $09:DB90 in Bank09_Thunk_DB90",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
-        "Body $DB94-$DBCE, 59 bytes, ends RTS; next indexed routine Bank09_Routine_DBD3 starts at 0xDBD3"
+        "Body $DB94-$DBCE, 59 bytes, ends RTS; next indexed routine Bank09_CommitSpriteRecord starts at 0xDBD3"
       ]
     },
     {
@@ -15472,23 +15472,23 @@
         "JSL $09:DBCF in bank-2 stub $02:C402 (22 CF DB 09 60 -> JSL $09:DBCF; RTS)",
         "Entry bytes: 20 D3 DB 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $DBCF-$DBD2, ends RTL; the target $DBD3 is Bank09_Routine_DBD3"
+        "Body $DBCF-$DBD2, ends RTL; the target $DBD3 is Bank09_CommitSpriteRecord"
       ]
     },
     {
       "bank": 9,
       "address": "0xDBD3",
       "kind": "function",
-      "name": "Bank09_Routine_DBD3",
+      "name": "Bank09_CommitSpriteRecord",
       "mf": 0,
       "xf": 0,
       "window": 26,
-      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_D9FD; ends RTS at $DBEC.",
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_D9FD; ends RTS at $DBEC. Commits the sprite record at X to the $7F:81F0 OAM shadow table through $D9FD.",
       "evidence": [
         "JSR $09:E66A in Bank09_Routine_E653",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
-        "Body $DBD3-$DBEC, 26 bytes, ends RTS; next indexed routine Bank09_Routine_DBF1 starts at 0xDBF1"
+        "Body $DBD3-$DBEC, 26 bytes, ends RTS; next indexed routine Bank09_SetSpriteAttr starts at 0xDBF1"
       ]
     },
     {
@@ -15504,18 +15504,18 @@
         "JSL $09:DBED in bank-2 stub $02:C3FD (22 ED DB 09 60 -> JSL $09:DBED; RTS)",
         "Entry bytes: 20 F1 DB 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $DBED-$DBF0, ends RTL; the target $DBF1 is Bank09_Routine_DBF1"
+        "Body $DBED-$DBF0, ends RTL; the target $DBF1 is Bank09_SetSpriteAttr"
       ]
     },
     {
       "bank": 9,
       "address": "0xDBF1",
       "kind": "function",
-      "name": "Bank09_Routine_DBF1",
+      "name": "Bank09_SetSpriteAttr",
       "mf": 0,
       "xf": 0,
       "window": 36,
-      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $DC14.",
+      "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $DC14. Sets record +$09 to A when it differs and sets the $7F:81F2 dirty flag.",
       "evidence": [
         "JSR $09:E697 in Bank09_Routine_E67A",
         "Entry bytes: 0B 08 C2 20 48 3B",
@@ -16063,7 +16063,7 @@
       "evidence": [
         "JSR $09:E323 in FUN_000XE468 at $09:0XE468",
         "Entry bytes: 0B 08 C2 20 48 3B",
-        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $E323-$E372 decodes at that width to 51 instructions with no BRK/COP, ending RTS; next entry Bank09_Routine_E377 starts at $E377"
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $E323-$E372 decodes at that width to 51 instructions with no BRK/COP, ending RTS; next entry Bank09_UploadDescriptorToVram starts at $E377"
       ]
     },
     {
@@ -16079,18 +16079,18 @@
         "JSL $09:E373 in bank-2 stub $02:C53D (22 73 E3 09 60 -> JSL $09:E373; RTS)",
         "Entry bytes: 20 77 E3 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $E373-$E376, ends RTL; the target $E377 is Bank09_Routine_E377"
+        "Body $E373-$E376, ends RTL; the target $E377 is Bank09_UploadDescriptorToVram"
       ]
     },
     {
       "bank": 9,
       "address": "0xE377",
       "kind": "function",
-      "name": "Bank09_Routine_E377",
+      "name": "Bank09_UploadDescriptorToVram",
       "mf": 0,
       "xf": 0,
       "window": 102,
-      "note": "102-byte body, 65 instructions, shared PHD/PHP/REP #$20 prologue, calls $EED4, $DEAF, ends RTS at $E3DC.",
+      "note": "102-byte body, 65 instructions, shared PHD/PHP/REP #$20 prologue, calls $EED4, $DEAF, ends RTS at $E3DC. Computes VRAM $AC40 + index*$20 (index bit 7 adds $18 after masking), queues a 32-byte $7F DMA transfer through $EED4, then enqueues a wait record through $DEAF.",
       "evidence": [
         "JSR $09:E377 in FUN_000XE3F9 at $09:0XE3F9",
         "Entry bytes: 0B 08 C2 20 8B 48",
@@ -16216,7 +16216,7 @@
       "mf": 0,
       "xf": 0,
       "window": 39,
-      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_DBD3; ends RTS at $E679.",
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_CommitSpriteRecord; ends RTS at $E679.",
       "evidence": [
         "JSR $09:E808 in Bank09_Routine_E7AD",
         "Entry bytes: 0B 08 C2 20 48 3B",
@@ -16232,7 +16232,7 @@
       "mf": 0,
       "xf": 0,
       "window": 46,
-      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_Routine_DBF1; ends RTS at $E6A7.",
+      "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank09_SetSpriteAttr; ends RTS at $E6A7.",
       "evidence": [
         "JSR $09:E803 in Bank09_Routine_E7AD",
         "Entry bytes: 0B 08 C2 20 48 3B",

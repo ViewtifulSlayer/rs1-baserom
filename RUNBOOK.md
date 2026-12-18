@@ -2986,8 +2986,15 @@ their `JSL` to the matching bank-9 thunks, so each of the new target thunks list
 in `callers`; the 14 wrapper handlers resolve `JSR` edges into those stubs. The 32 bank-2 to
 bank-9 calls that were unresolved after the handler pass now resolve to 32 declared bank-9 thunks
 and 32 endpoint bodies (25 newly declared, 7 already indexed); 9 call-discovered nested helpers
-were declared as well. The 25 newly declared endpoint bodies carry behavioral names in the
-reference; the 7 pre-existing bodies and 9 nested helpers retain positional names. The final 7
+were declared as well. All 32 endpoint bodies and all 9 nested helpers carry behavioral names in
+the reference; the 3 pre-existing tile-row helpers retain their earlier names and the other 4
+pre-existing bodies are named in this pass (`$DB30` `Bank09_AllocSpriteRecord`, `$DBD3`
+`Bank09_CommitSpriteRecord`, `$DBF1` `Bank09_SetSpriteAttr`, `$E377`
+`Bank09_UploadDescriptorToVram`). The 9 nested helpers are `$D495` `Bank09_AllocSpriteWindowRecord`,
+`$D4B5` `Bank09_AllocNodeChain`, `$D510` `Bank09_FreeNodeChain`, `$D542`
+`Bank09_ComputeTilemapOffset`, `$D57F` `Bank09_ComputeRowFactor`, `$D5B0`
+`Bank09_EmitTileRecordRect`, `$D733` `Bank09_RefreshChildPositions`, `$D7EC`
+`Bank09_CommitChildChain`, and `$D810` `Bank09_SignExtend8To16`. The final 7
 bank-9 to bank-2 calls resolve to declared 4-byte bank-2 thunks (`$02:C4C0`, `$02:DD07`, `$02:E24E`, `$02:E2CA`, `$02:DD82`, `$02:C6C3`, `$02:C63B`),
 five over already-indexed bodies and two over newly declared target bodies `$02:C63F`
 `Bank02_IntegerSqrt16` (98 bytes) and `$02:C6C7` `Bank02_HighBitIndex16` (30 bytes); bank 2 has
