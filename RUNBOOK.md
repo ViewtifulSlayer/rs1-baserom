@@ -2366,8 +2366,11 @@ current page selector) to `$1125` before jumping to `$C06A`, in script 8 of the 
 table, which no map record dispatches.
 
 The running totals above are chronological. The authoritative counts are in
-`db-jp/code/index.json`: 832 routines (822 confirmed), 1,522 call sites and 0 unresolved, with EN
-at 354 routines (353 confirmed) and 637 call sites.
+`db-jp/code/index.json`: 890 routines (880 confirmed), 1,581 call sites and 0 unresolved, with EN
+at 354 routines (353 confirmed) and 637 call sites. The JP additions are the 37 bank-9 scroll and
+tile-row gap entries (`$09:C7E2-$09:CB13`), three named tile-row helpers (`$DFB9`, `$E020`,
+`$E04A`), and the 18 hidden bank-2 far-call stubs (`$02:AA4A-$02:AA9F`, bodies ending at
+`$02:AAA3`), which now feed those bank-9 thunks.
 
 ### 5.16 The equipment-change gates at `+$0B`
 
@@ -2655,7 +2658,8 @@ Per-frame work goes through `$02:8443`: it reads the first byte of `[node+$0A]`,
 and executes `JSR ($821E,X)`. The handler's returned X is the next data pointer, which
 `$02:8476` writes back to `+$0A`; a handler that returns 0 makes `$02:8443` free the node. Most
 opcodes are two bytes, `$8B94` advances one byte and `$8BA9` two. The first 64 entries are named
-in 5.22.1; the slot-script control entries are named in 5.22.2.
+in 5.22.1; the slot-script control entries are named in 5.22.2; the full upper-half opcode map
+and bank-9 scroll/tile-row additions are in 5.22.4 and `references/rs1-bank02-display-object-opcodes.md`.
 
 `$02:8492` counts live nodes by walking 0x40 slots and skipping `+$03 != 0` or `+$01` bit 3,
 and the `$02:8840` caller polls that count. `$02:84E2` frees recursively: it takes children
@@ -2683,7 +2687,8 @@ as `display_object_pool`, both at `observed`; the request array is `display_obje
 ### 5.22.1 The `$02:821E` opcode table and the `$1E` object class
 
 The dispatcher's table has 256 words, `$02:821E-$02:841D`. This section names the first 64,
-`$00-$3F`; the upper-half control entries used by the display-object scripts are named in 5.22.2. The
+`$00-$3F`; the upper-half entries are summarized in 5.22.4 and fully tabled in
+`references/rs1-bank02-display-object-opcodes.md`. The
 handler receives the node in the direct-page `$06` slot, the data pointer in `$08`, and the
 node's `+$0A` data block; the aux record at `node+$10` carries the render class at `+$00`:
 `2` is the sprite path, `4` the battle-actor path and `7` the direct-position path. The handler
@@ -2832,11 +2837,13 @@ missed it. A `$F0` is always three bytes, so `F0 2B E7 F0 36 D3` is two calls, n
 descriptor operand; the same holds for `$11 A8 F0` only where a descriptor really is being
 loaded. Id `$10` runs `$1F 07 00` (a three-byte VRAM upload) before its second and third calls.
 
-Widths used in 5.22.3 that the earlier opcode map had wrong: `$02` (animation tick) is 1
-byte, `$1C` (descriptor hide) 1 byte, `$1F` (VRAM upload) 3 bytes, `$7D` (busy 1) 1 byte,
-`$78` 2 bytes and `$83`-`$86` 3 bytes. `$7E` (busy arg) stays 2 bytes. The evidence is that
-each stream must end exactly on `$F1`/`$FF`/`$F9` and on the next id's start, and that the
-handlers' returned X matches these widths.
+Widths checked against real `$1E` selector streams (256 `$1E:D0F8` roots plus 20 selector
+bodies and followed spawn/`$F0`/`$F9`/`$44` targets, 471 roots): `$02` has zero occurrences, so
+its static width 2 is retained; `$78` is 1 byte across 18 real occurrences; `$83` is 1 byte and
+`$84-$86` are Nop 1 aliases, all width 1, because the bytes `74 07 83|84|85|86 08 04 FF` are
+`$74`'s second operand followed by `$08 04` and `$FF`, not four 3-byte opcodes. `$1C`
+(descriptor hide) is 1 byte, `$1F` (VRAM upload) 3 bytes, `$7D` (busy 1) 1 byte, and `$7E`
+(busy arg) is 2 bytes. The `$F7` behavior is corrected in 5.22.3.
 
 The 32 words and the five-byte heads are byte-identical between the JP and EN images (checked
 2026-12-13); no EN request array or node has been read live.
@@ -2852,7 +2859,7 @@ stream, and all twenty unique selectors decode to `$F1` or to a `$F9` jump that 
 | --- | --- | --- |
 | `$F4` | `$8C95` | Push a repeat frame. Count is the word at data+1, body is data+3, width 3. The frame is stored in the node at `+$1A` (body) and `+$1C` (count). |
 | `$F5` | `$8CCA` | Repeat. Decrements the frame count; while nonzero it jumps to the saved body, otherwise it returns data+1. |
-| `$F7` | `$8D2F` | Read the current repeat count from the frame. Used only between `$F4` and `$F5`. |
+| `$F7` | `$8D2F` | Loop to frame `+$1C`. Returns the word at frame `+$1C` without popping; pairs with `$F6` and acts as a loop tail. One real occurrence at `$FEDE`; not a repeat-count read between `$F4` and `$F5`. |
 | `$F8` | `$8D4C` | Wait for children. While `node+$14` (first child) is nonzero it returns the same pointer, so the opcode repeats; once the child list is empty it returns data+1. |
 | `$F9` | `$8D9D` | Tail jump. Returns the word at data+1 without pushing a return address; used for the shared continuations `$EB17` and `$EB1F`. |
 | `$40` / `$FE` | `$8E15` | Spawn one child at the word at data+1; width 3. `$FE` is an alias. |
@@ -2929,6 +2936,40 @@ id evidence. The one captured setup is the battle screen, where request byte 0 h
 entry to `$02:88C4`. Id `$18` is `$D3D5`, whose chain calls the shared row selector `$D3ED`;
 live node 0's data pointer is `$D3EE`, that selector after its `$3E`, so the byte and the node
 agree.
+
+### 5.22.4 Upper-half opcodes and the bank-9 scroll/tile-row API
+
+The display-object handler library in the gap `$02:895C-$02:AA30` (8,405 bytes) is tiled by
+`references/rs1-bank02-display-object-opcodes.md`: 148 routines plus two embedded bytecode
+islands, and all 256 words of `$02:821E-$02:841D` dispatch to 128 distinct targets inside the
+gap. The upper-half table covers the `$C4-$C7`, `$D4-$D7`, `$DB`, `$DC`, `$D8`, `$24`, `$25`,
+`$DE` and `$DF` wrappers that call bank 9, plus the remaining `$40-$FF` handlers and the
+`$E2-$EB` tilemap-buffer wrappers. Those upper-half names are static behavioral labels, not
+game names; the first 64 entries and the `$F0` selector bodies retain the live-confirmed
+evidence in 5.22.1-5.22.3.
+
+The 18 hidden far-call stubs at `$02:AA4A-$02:AA9F` are declared as `Bank02_FarCall_<target>`
+entries (`mf=0`, `xf=0`, 5 bytes each) and tile contiguously through `$02:AAA3`, before the
+existing `$02:AAA4` stub. Sixteen have wrapper call sites in the unindexed bank-2 gap
+(`$C4-$C7`, `$D4-$D7`, `$DB`, `$DC`, `$24`, `$25`, `$DE`, `$DF`); `$AA4A` and `$AA77` have no
+in-gap wrapper caller. Every stub is `22 lo hi 09 60` (`JSL $09:xxxx; RTS`) and lands on a
+declared bank-9 thunk.
+
+The bank-9 gap `$09:C7E2-$09:CB13` (818 bytes) is indexed as 37 entries: 18 thunks, 18 endpoint
+bodies, shared staging helper `$C846`, and two zero padding bytes at `$CB12-$CB13`. Three
+call-discovered helpers are declared as well: `$DFB9` `Bank09_TileRowShiftBuffer` (57 bytes,
+36 instructions, ends `$DFF1`), `$E020` `Bank09_TileRowSaveBackup` (38 bytes, 27 instructions,
+ends `$E045`), and `$E04A` `Bank09_TileRowRestoreBackup` (39 bytes, 28 instructions, ends
+`$E070`), all `mf=0`, `xf=0`, ending `RTS`, and calling `$02:C7E8`. The scroll wrappers update
+the BG1 shadows at `$7F:818C/$818E`, stage through `$C846` into `$7F:819E/$81A0` behind gate
+`$7F:81A2`, and flush through PPU `$210D/$210E`; the tile-row wrappers use handles
+`$7F:819A/$819C`, backup at handle+`$200`, and upload targets `$C086`/`$C037`. The full range
+map and opcode caller table are in `references/rs1-bank09-scroll-tilemap-api.md`.
+
+The current JP index is 890 routines (880 confirmed), 1,581 call sites, 216 cross-bank edges
+and 0 unresolved; bank 2 is 219 routines and bank 9 is 184, all confirmed. The 18 new bank-2
+stubs resolve their `JSL` to the matching bank-9 thunks, so each of the new target thunks lists
+its bank-2 stub in `callers`.
 
 ### 5.23 The `$7E:109D-$10A8` region and area bitfields
 

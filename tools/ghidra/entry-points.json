@@ -6760,6 +6760,298 @@
     },
     {
       "bank": 2,
+      "address": "0xAA4A",
+      "kind": "function",
+      "name": "Bank02_FarCall_C7E2",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 E2 C7 09 60 is JSL $09:C7E2; RTS. Bank 2 reaches Bank09_Thunk_C7E2 through it, which JSRs Bank09_BG1ScrollDeltaDirect.",
+      "evidence": [
+        "No display-object wrapper in $895C-$AA30 calls it; declared as part of the hidden stub block $AA4A-$AA9F",
+        "Entry bytes: 22 E2 C7 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA4A-$AA4E decodes to 2 instructions ending RTS",
+        "Target $09:C7E2 is the declared Bank09_Thunk_C7E2, a 4-byte JSR/RTL thunk over Bank09_BG1ScrollDeltaDirect"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA4F",
+      "kind": "function",
+      "name": "Bank02_FarCall_C85F",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 5F C8 09 60 is JSL $09:C85F; RTS. Bank 2 reaches Bank09_Thunk_C85F through it, which JSRs Bank09_BG1ScrollYAdd.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A359 (opcode $C4) calls JSR $02:AA4F",
+        "Unindexed display-object wrapper $02:A476 (opcode $DF) calls JSR $02:AA4F",
+        "Entry bytes: 22 5F C8 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA4F-$AA53 decodes to 2 instructions ending RTS",
+        "Target $09:C85F is the declared Bank09_Thunk_C85F, a 4-byte JSR/RTL thunk over Bank09_BG1ScrollYAdd"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA54",
+      "kind": "function",
+      "name": "Bank02_FarCall_C884",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 84 C8 09 60 is JSL $09:C884; RTS. Bank 2 reaches Bank09_Thunk_C884 through it, which JSRs Bank09_BG1ScrollYSub.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A391 (opcode $C6) calls JSR $02:AA54",
+        "Unindexed display-object wrapper $02:A476 (opcode $DF) calls JSR $02:AA54",
+        "Entry bytes: 22 84 C8 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA54-$AA58 decodes to 2 instructions ending RTS",
+        "Target $09:C884 is the declared Bank09_Thunk_C884, a 4-byte JSR/RTL thunk over Bank09_BG1ScrollYSub"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA59",
+      "kind": "function",
+      "name": "Bank02_FarCall_C8A9",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 A9 C8 09 60 is JSL $09:C8A9; RTS. Bank 2 reaches Bank09_Thunk_C8A9 through it, which JSRs Bank09_BG1ScrollXAdd.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A3AD (opcode $C7) calls JSR $02:AA59",
+        "Entry bytes: 22 A9 C8 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA59-$AA5D decodes to 2 instructions ending RTS",
+        "Target $09:C8A9 is the declared Bank09_Thunk_C8A9, a 4-byte JSR/RTL thunk over Bank09_BG1ScrollXAdd"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA5E",
+      "kind": "function",
+      "name": "Bank02_FarCall_C8CE",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 CE C8 09 60 is JSL $09:C8CE; RTS. Bank 2 reaches Bank09_Thunk_C8CE through it, which JSRs Bank09_BG1ScrollXSub.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A375 (opcode $C5) calls JSR $02:AA5E",
+        "Entry bytes: 22 CE C8 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA5E-$AA62 decodes to 2 instructions ending RTS",
+        "Target $09:C8CE is the declared Bank09_Thunk_C8CE, a 4-byte JSR/RTL thunk over Bank09_BG1ScrollXSub"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA63",
+      "kind": "function",
+      "name": "Bank02_FarCall_C8F3",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 F3 C8 09 60 is JSL $09:C8F3; RTS. Bank 2 reaches Bank09_Thunk_C8F3 through it, which JSRs Bank09_BG1ScrollYAddGated.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A3C9 (opcode $D4) calls JSR $02:AA63",
+        "Unindexed display-object wrapper $02:A439 (opcode $DE) calls JSR $02:AA63",
+        "Entry bytes: 22 F3 C8 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA63-$AA67 decodes to 2 instructions ending RTS",
+        "Target $09:C8F3 is the declared Bank09_Thunk_C8F3, a 4-byte JSR/RTL thunk over Bank09_BG1ScrollYAddGated"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA68",
+      "kind": "function",
+      "name": "Bank02_FarCall_C925",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 25 C9 09 60 is JSL $09:C925; RTS. Bank 2 reaches Bank09_Thunk_C925 through it, which JSRs Bank09_BG1ScrollYSubGated.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A401 (opcode $D6) calls JSR $02:AA68",
+        "Unindexed display-object wrapper $02:A439 (opcode $DE) calls JSR $02:AA68",
+        "Entry bytes: 22 25 C9 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA68-$AA6C decodes to 2 instructions ending RTS",
+        "Target $09:C925 is the declared Bank09_Thunk_C925, a 4-byte JSR/RTL thunk over Bank09_BG1ScrollYSubGated"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA6D",
+      "kind": "function",
+      "name": "Bank02_FarCall_C957",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 57 C9 09 60 is JSL $09:C957; RTS. Bank 2 reaches Bank09_Thunk_C957 through it, which JSRs Bank09_BG1ScrollXAddGated.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A41D (opcode $D7) calls JSR $02:AA6D",
+        "Entry bytes: 22 57 C9 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA6D-$AA71 decodes to 2 instructions ending RTS",
+        "Target $09:C957 is the declared Bank09_Thunk_C957, a 4-byte JSR/RTL thunk over Bank09_BG1ScrollXAddGated"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA72",
+      "kind": "function",
+      "name": "Bank02_FarCall_C989",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 89 C9 09 60 is JSL $09:C989; RTS. Bank 2 reaches Bank09_Thunk_C989 through it, which JSRs Bank09_BG1ScrollXSubGated.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A3E5 (opcode $D5) calls JSR $02:AA72",
+        "Entry bytes: 22 89 C9 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA72-$AA76 decodes to 2 instructions ending RTS",
+        "Target $09:C989 is the declared Bank09_Thunk_C989, a 4-byte JSR/RTL thunk over Bank09_BG1ScrollXSubGated"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA77",
+      "kind": "function",
+      "name": "Bank02_FarCall_C9BB",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 BB C9 09 60 is JSL $09:C9BB; RTS. Bank 2 reaches Bank09_Thunk_C9BB through it, which JSRs Bank09_BG1ScrollFlush.",
+      "evidence": [
+        "No display-object wrapper in $895C-$AA30 calls it; declared as part of the hidden stub block $AA4A-$AA9F",
+        "Entry bytes: 22 BB C9 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA77-$AA7B decodes to 2 instructions ending RTS",
+        "Target $09:C9BB is the declared Bank09_Thunk_C9BB, a 4-byte JSR/RTL thunk over Bank09_BG1ScrollFlush"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA7C",
+      "kind": "function",
+      "name": "Bank02_FarCall_C9F8",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 F8 C9 09 60 is JSL $09:C9F8; RTS. Bank 2 reaches Bank09_Thunk_C9F8 through it, which JSRs Bank09_TileRowShiftA.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A2A6 (opcode $24) calls JSR $02:AA7C",
+        "Entry bytes: 22 F8 C9 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA7C-$AA80 decodes to 2 instructions ending RTS",
+        "Target $09:C9F8 is the declared Bank09_Thunk_C9F8, a 4-byte JSR/RTL thunk over Bank09_TileRowShiftA"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA81",
+      "kind": "function",
+      "name": "Bank02_FarCall_CA1F",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 1F CA 09 60 is JSL $09:CA1F; RTS. Bank 2 reaches Bank09_Thunk_CA1F through it, which JSRs Bank09_TileRowSaveA.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A2A6 (opcode $24) calls JSR $02:AA81",
+        "Entry bytes: 22 1F CA 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA81-$AA85 decodes to 2 instructions ending RTS",
+        "Target $09:CA1F is the declared Bank09_Thunk_CA1F, a 4-byte JSR/RTL thunk over Bank09_TileRowSaveA"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA86",
+      "kind": "function",
+      "name": "Bank02_FarCall_CA40",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 40 CA 09 60 is JSL $09:CA40; RTS. Bank 2 reaches Bank09_Thunk_CA40 through it, which JSRs Bank09_TileRowRestoreA.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A2A6 (opcode $24) calls JSR $02:AA86",
+        "Entry bytes: 22 40 CA 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA86-$AA8A decodes to 2 instructions ending RTS",
+        "Target $09:CA40 is the declared Bank09_Thunk_CA40, a 4-byte JSR/RTL thunk over Bank09_TileRowRestoreA"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA8B",
+      "kind": "function",
+      "name": "Bank02_FarCall_CA67",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 67 CA 09 60 is JSL $09:CA67; RTS. Bank 2 reaches Bank09_Thunk_CA67 through it, which JSRs Bank09_TileRowShiftB.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A2EB (opcode $25) calls JSR $02:AA8B",
+        "Entry bytes: 22 67 CA 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA8B-$AA8F decodes to 2 instructions ending RTS",
+        "Target $09:CA67 is the declared Bank09_Thunk_CA67, a 4-byte JSR/RTL thunk over Bank09_TileRowShiftB"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA90",
+      "kind": "function",
+      "name": "Bank02_FarCall_CA8E",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 8E CA 09 60 is JSL $09:CA8E; RTS. Bank 2 reaches Bank09_Thunk_CA8E through it, which JSRs Bank09_TileRowSaveB.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A2EB (opcode $25) calls JSR $02:AA90",
+        "Entry bytes: 22 8E CA 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA90-$AA94 decodes to 2 instructions ending RTS",
+        "Target $09:CA8E is the declared Bank09_Thunk_CA8E, a 4-byte JSR/RTL thunk over Bank09_TileRowSaveB"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA95",
+      "kind": "function",
+      "name": "Bank02_FarCall_CAAF",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 AF CA 09 60 is JSL $09:CAAF; RTS. Bank 2 reaches Bank09_Thunk_CAAF through it, which JSRs Bank09_TileRowRestoreB.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A2EB (opcode $25) calls JSR $02:AA95",
+        "Entry bytes: 22 AF CA 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA95-$AA99 decodes to 2 instructions ending RTS",
+        "Target $09:CAAF is the declared Bank09_Thunk_CAAF, a 4-byte JSR/RTL thunk over Bank09_TileRowRestoreB"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA9A",
+      "kind": "function",
+      "name": "Bank02_FarCall_CAD6",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 D6 CA 09 60 is JSL $09:CAD6; RTS. Bank 2 reaches Bank09_Thunk_CAD6 through it, which JSRs Bank09_TileRowQueue819A.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A56D (opcode $DB) calls JSR $02:AA9A",
+        "Entry bytes: 22 D6 CA 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA9A-$AA9E decodes to 2 instructions ending RTS",
+        "Target $09:CAD6 is the declared Bank09_Thunk_CAD6, a 4-byte JSR/RTL thunk over Bank09_TileRowQueue819A"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xAA9F",
+      "kind": "function",
+      "name": "Bank02_FarCall_CAF4",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call trampoline: 22 F4 CA 09 60 is JSL $09:CAF4; RTS. Bank 2 reaches Bank09_Thunk_CAF4 through it, which JSRs Bank09_TileRowQueue819C.",
+      "evidence": [
+        "Unindexed display-object wrapper $02:A589 (opcode $DC) calls JSR $02:AA9F",
+        "Entry bytes: 22 F4 CA 09 60",
+        "Entry mode MF=0 XF=0: the stub is JSL/RTS, so $AA9F-$AAA3 decodes to 2 instructions ending RTS",
+        "Target $09:CAF4 is the declared Bank09_Thunk_CAF4, a 4-byte JSR/RTL thunk over Bank09_TileRowQueue819C"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xAAA4",
       "kind": "function",
       "name": "Bank02_FarCall_CB14",

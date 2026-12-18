@@ -44,7 +44,7 @@ The **Width** column below is the normal byte step from one opcode to the next (
 | `$821E-$841D` | 512 | Data table | 256-word handler dispatch table | 256 little-endian words; 128 distinct handler targets; all lie inside `$895C-$AA30`. |
 | `$841E-$895B` | 1,342 | Routines | Display-object pool, spawn, and frame routines | Indexed routines described in RUNBOOK 5.22 (`$841E` pool setup, `$8443` per-frame dispatch, `$84E2` recursive free, `$8552` create/spawn, `$85E8`, `$8650`, `$8698`, `$86DF` wrapper, `$8712`, `$874A`, `$8776`, `$87AE`, `$87F4`, `$883A`, `$88A0`, `$88C4` screen setup, `$891B` screen setup). |
 | `$895C-$AA30` | 8,405 | Routines + data | Display-object opcode handler library | 148 routines + 2 embedded bytecode islands, covering every byte with no unclassified leftovers. See the detailed range map below. |
-| `$AA31-$AA9F` | 111 | Far-call stubs | Stub zone `$AA31-$AA9F` | 5 indexed stubs (`$AA31-$AA45`) + 18 hidden stubs (`$AA4A-$AA9F`); every stub is `JSL target; RTS`. |
+| `$AA31-$AAA3` | 115 | Far-call stubs | Stub zone `$AA31-$AAA3` | 23 indexed stubs (`$AA31-$AA45` and `$AA4A-$AA9F`); every stub is `JSL target; RTS`. The 18 stubs at `$AA4A-$AA9F` are declared as `Bank02_FarCall_<target>` entries. |
 | `$AAA4-$AAC1` | 30 | Far-call stubs | Next indexed stub block | Six stubs: `$09:CB14`, `$09:CB4E`, `$09:CD9E`, `$09:CE8E`, `$09:CEC1`, `$09:CFC1`. `$AAC2` is the next routine. |
 
 ## Detailed range map: `$895C-$AA30`
@@ -402,7 +402,7 @@ Four streams called from `$50`, `$5F`, and the `$D0` children. The two callable 
 
 ## Far-call stubs `$02:AA31-$02:AA9F`
 
-Every entry is `JSL target; RTS` at 5 bytes per stub. The first five stubs `$AA31-$AA45` are already in the bank-2 code index; `$AA4A-$AA9F` are the 18 hidden stubs used by the upper-half wrappers and timed actors. Endpoint names below come from the statically traced bank-9 bodies; the full range map is in `rs1-bank09-scroll-tilemap-api.md`.
+Every entry is `JSL target; RTS` at 5 bytes per stub. The first five stubs `$AA31-$AA45` and the 18 hidden stubs `$AA4A-$AA9F` are all in the bank-2 code index; the 18 were declared as `Bank02_FarCall_<target>` entries and are used by the upper-half wrappers and timed actors. Endpoint names below come from the statically traced bank-9 bodies; the full range map is in `rs1-bank09-scroll-tilemap-api.md`.
 
 | Stub | JSL target | In-gap callers | Notes |
 | --- | --- | --- | --- |

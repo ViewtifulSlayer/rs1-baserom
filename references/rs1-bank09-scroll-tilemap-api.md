@@ -1,6 +1,6 @@
 # RS1 Bank 09 Scroll and Tile-Row API Map (JP)
 
-Static table map of the banking API gap in bank `$09` of the JP SNES ROM (`Romancing Sa-Ga`). The map covers `$09:C7E2-$09:CB13` (818 bytes), the 18 hidden bank-2 stubs at `$02:AA4A-$02:AA9F` that name its exported thunks, and the adjacent indexed endpoints called by the `$D8` two-word opcode and the tile-row upload wrappers.
+Static table map of the banking API gap in bank `$09` of the JP SNES ROM (`Romancing Sa-Ga`). The map covers `$09:C7E2-$09:CB13` (818 bytes), the 18 bank-2 far-call stubs at `$02:AA4A-$02:AA9F` that name its exported thunks, and the adjacent indexed endpoints called by the `$D8` two-word opcode and the tile-row upload wrappers.
 
 ## Scope and status
 
@@ -8,7 +8,7 @@ Static table map of the banking API gap in bank `$09` of the JP SNES ROM (`Roman
 - Bank/file mapping: CPU `$09:8000-$09:FFFF` maps to file offset `0x48000 + (address - 0x8000)`. All addresses below are CPU bank-9 addresses unless written `$02:xxxx` or `$1E:xxxx`.
 - Evidence: static disassembly from `artifacts/ghidra/bank9-hidden-trace.json` (18 endpoint bodies, four modes each), `artifacts/ghidra/bank9-helpers-trace.json` (helper `$C846` plus `$DFB9`, `$E020`, `$E04A`), raw JP bytes, and the indexed context bodies in `artifacts/ghidra/jp-bank09-listing.txt`.
 - Confidence: all 18 endpoint bodies decode cleanly at MF=0 XF=0 and all four-mode traces agree on the body extent. `$C9BF` is the only body that requires XF=0; XF=1 reads a `BRK` after 20 instructions and stops at `$C9DA`.
-- Coverage boundary: this map tiles `$C7E2-$CB13` exactly. `$C9BB` and `$C7E2` have no in-gap callers; their endpoint behavior is static-only. External helpers `$DFB9`, `$DEAF`, `$E020`, `$E04A`, `$C037`, and `$C086` are named only by their call roles. No emulator test was run for this map.
+- Coverage boundary: this map tiles `$C7E2-$CB13` exactly. `$C9BB` and `$C7E2` have no in-gap callers; their endpoint behavior is static-only. The tile-row helpers `$DFB9` (`Bank09_TileRowShiftBuffer`), `$E020` (`Bank09_TileRowSaveBackup`), and `$E04A` (`Bank09_TileRowRestoreBackup`) are declared entries; `$DEAF`, `$C037`, and `$C086` are indexed as named routines. No emulator test was run for this map.
 
 ## Bank context range map
 
@@ -172,4 +172,4 @@ Both `$C037` and `$C086` are already indexed. They compute a 32-byte source row 
 - `rs1-baserom/artifacts/ghidra/jp-bank09-listing.txt` - indexed bank-9 context disassembly, including `$C037`, `$C086`, `$C6CA`, and `$C73A`.
 - `rs1-baserom/references/rs1-bank02-display-object-opcodes.md` - bank-2 wrapper handlers, hidden stub table, and caller opcodes.
 - `rs1-baserom/db-jp/code/index.json` - indexed bank-9 entries and gap bounds (`$C7E2` to `$CB14`).
-- `rs1-baserom/tools/ghidra/entry-points.json` - indexed entries `$C037`, `$C086`, `$C6CA`, `$C73A` and their notes.
+- `rs1-baserom/tools/ghidra/entry-points.json` - indexed entries `$C037`, `$C086`, `$C6CA`, `$C73A`, the three declared tile-row helpers `$DFB9`, `$E020`, `$E04A`, and the bank-2 far-call stubs `$AA4A-$AA9F` targeting the 18 gap thunks.
