@@ -2366,12 +2366,15 @@ current page selector) to `$1125` before jumping to `$C06A`, in script 8 of the 
 table, which no map record dispatches.
 
 The running totals above are chronological. The authoritative counts are in
-`db-jp/code/index.json`: 904 routines (894 confirmed), 1,601 call sites and 0 unresolved, with EN
+`db-jp/code/index.json`: 1,140 routines (1,028 confirmed), 1,979 call sites and 32 unresolved, with EN
 at 354 routines (353 confirmed) and 637 call sites. The JP additions are the 37 bank-9 scroll and
 tile-row gap entries (`$09:C7E2-$09:CB13`), three named tile-row helpers (`$DFB9`, `$E020`,
 `$E04A`), the 18 hidden bank-2 far-call stubs (`$02:AA4A-$02:AA9F`, bodies ending at
-`$02:AAA3`), which feed those bank-9 thunks, and the 14 `Bank02_DisplayObject_*` wrapper
-handlers (`$02:A2A6-$02:A589`) that call those stubs.
+`$02:AAA3`), which feed those bank-9 thunks, the 14 `Bank02_DisplayObject_*` wrapper
+handlers (`$02:A2A6-$02:A589`) that call those stubs, and the remaining 134
+`Bank02_DisplayObject_*` handlers (`$02:895C-$02:A9FC`) in the display-object gap. Rebuilding
+bank 2 also added 102 call-target routines outside the gap as observed entries; the 32
+unresolved calls are bank-2 handlers jumping to bank-9 endpoints outside the indexed bank-9 range.
 
 ### 5.16 The equipment-change gates at `+$0B`
 
@@ -2967,10 +2970,14 @@ the BG1 shadows at `$7F:818C/$818E`, stage through `$C846` into `$7F:819E/$81A0`
 `$7F:819A/$819C`, backup at handle+`$200`, and upload targets `$C086`/`$C037`. The full range
 map and opcode caller table are in `references/rs1-bank09-scroll-tilemap-api.md`.
 
-The current JP index is 904 routines (894 confirmed), 1,601 call sites, 216 cross-bank edges
-and 0 unresolved; bank 2 is 233 routines and bank 9 is 184, all confirmed. The 18 new bank-2
-stubs resolve their `JSL` to the matching bank-9 thunks, so each of the new target thunks lists
-its bank-2 stub in `callers`; the 14 wrapper handlers resolve `JSR` edges into those stubs. A
+The current JP index is 1,140 routines (1,028 confirmed), 1,979 call sites, 251 cross-bank edges
+and 32 unresolved; bank 2 is 469 routines (367 confirmed declared entries, including all 148 gap
+handlers, plus 102 observed call targets outside the gap) and bank 9 is 184, all confirmed. All
+148 routines in the `$02:895C-$AA30` gap are indexed as `Bank02_DisplayObject_*` entries (134
+added on 2026-12-18; the two bytecode islands remain data); the 32 unresolved calls are bank-2
+handlers jumping to bank-9 endpoints outside the indexed `$09:C7E2-$09:CB13` range. The 18 new
+bank-2 stubs resolve their `JSL` to the matching bank-9 thunks, so each of the new target thunks
+lists its bank-2 stub in `callers`; the 14 wrapper handlers resolve `JSR` edges into those stubs. A
 2026-12-18 Mesen2 smoke test called `$09:C85F` with A=5 (Y shadow `$7F:818E` `$1234` ->
 `$1239`, staging `$7F:819E=$ABCD`/`$7F:81A0=$1239`) and `$09:CA1F` with `$7F:819A=$D000`
 (copied 32 bytes `$7F:D000` -> `$7F:D200`), confirming the scroll-add and tile-row save paths.

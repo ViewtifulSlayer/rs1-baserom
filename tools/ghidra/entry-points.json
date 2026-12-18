@@ -6680,7 +6680,1767 @@
         "JSR $02:8034 in Bank02_Thunk_8034",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
-        "Body $891B-$895B, 65 bytes, ends RTS; next indexed routine Bank02_FarCall_CE8E starts at 0xAAB3"
+        "Body $891B-$895B, 65 bytes, ends RTS; next indexed routine Bank02_DisplayObject_PushByte starts at 0x895C"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x895C",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PushByte",
+      "mf": 0,
+      "xf": 0,
+      "window": 40,
+      "note": "Push byte on node stack. 40-byte helper, 27 instructions, ends RTS at $8983.",
+      "evidence": [
+        "No in-gap JSR references $02:895C; declared from the bank-2 display-object handler map",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 27 instructions with no BRK/COP, ending RTS at $8983; the MF=0 XF=1 probe agrees exactly",
+        "Body $895C-$8983, 40 bytes, ends RTS at $8983; next indexed routine Bank02_DisplayObject_PopByte starts at 0x8984"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8984",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PopByte",
+      "mf": 0,
+      "xf": 0,
+      "window": 33,
+      "note": "Pop byte from node stack. 33-byte helper, 22 instructions, ends RTS at $89A4.",
+      "evidence": [
+        "No in-gap JSR references $02:8984; declared from the bank-2 display-object handler map",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 22 instructions with no BRK/COP, ending RTS at $89A4; the MF=0 XF=1 probe agrees exactly",
+        "Body $8984-$89A4, 33 bytes, ends RTS at $89A4; next indexed routine Bank02_DisplayObject_PushWord starts at 0x89A5"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x89A5",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PushWord",
+      "mf": 0,
+      "xf": 0,
+      "window": 39,
+      "note": "Push word on node stack. 39-byte helper, 27 instructions, ends RTS at $89CB.",
+      "evidence": [
+        "JSR $02:89A5 in Bank02_DisplayObject_TimedActorCallD832",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 27 instructions with no BRK/COP, ending RTS at $89CB; the MF=0 XF=1 probe agrees exactly",
+        "Body $89A5-$89CB, 39 bytes, ends RTS at $89CB; next indexed routine Bank02_DisplayObject_PopWord starts at 0x89CC"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x89CC",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PopWord",
+      "mf": 0,
+      "xf": 0,
+      "window": 42,
+      "note": "Pop word from node stack. 42-byte helper, 28 instructions, ends RTS at $89F5.",
+      "evidence": [
+        "JSR $02:89CC in Bank02_DisplayObject_TimedActorCallD832",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 28 instructions with no BRK/COP, ending RTS at $89F5; the MF=0 XF=1 probe agrees exactly",
+        "Body $89CC-$89F5, 42 bytes, ends RTS at $89F5; next indexed routine Bank02_DisplayObject_SetNodeXYFromAux starts at 0x89F6"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x89F6",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_SetNodeXYFromAux",
+      "mf": 0,
+      "xf": 0,
+      "window": 44,
+      "note": "Set node X/Y from aux+$10 record plus half tile size. 44-byte helper, 25 instructions, ends RTS at $8A21.",
+      "evidence": [
+        "JSR $02:89F6 in Bank02_DisplayObject_DescriptorRelease",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 25 instructions with no BRK/COP, ending RTS at $8A21; the MF=0 XF=1 probe agrees exactly",
+        "Body $89F6-$8A21, 44 bytes, ends RTS at $8A21; next indexed routine Bank02_DisplayObject_CopyNodeXYFromDescriptor starts at 0x8A22"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8A22",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_CopyNodeXYFromDescriptor",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Copy node X/Y from node+$12 descriptor. 28-byte helper, 17 instructions, ends RTS at $8A3D.",
+      "evidence": [
+        "JSR $02:8A22 in Bank02_DisplayObject_SpawnChildAliasFE, Bank02_DisplayObject_SpawnCenteredChild, Bank02_DisplayObject_SpawnFixedOffsetChild, Bank02_DisplayObject_SpawnRectangleChildren, Bank02_DisplayObject_DetachChildren",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 17 instructions with no BRK/COP, ending RTS at $8A3D; the MF=0 XF=1 probe agrees exactly",
+        "Body $8A22-$8A3D, 28 bytes, ends RTS at $8A3D; next indexed routine Bank02_DisplayObject_SetAuxXYFromNode starts at 0x8A3E"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8A3E",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_SetAuxXYFromNode",
+      "mf": 0,
+      "xf": 0,
+      "window": 51,
+      "note": "Set aux+$10 X/Y from node X/Y minus half tile size. 51-byte helper, 28 instructions, ends RTS at $8A70.",
+      "evidence": [
+        "JSR $02:8A3E in Bank02_DisplayObject_DetachChildren, Bank02_DisplayObject_LinkSprite",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 28 instructions with no BRK/COP, ending RTS at $8A70; the MF=0 XF=1 probe agrees exactly",
+        "Body $8A3E-$8A70, 51 bytes, ends RTS at $8A70; next indexed routine Bank02_DisplayObject_StoreNodeXYToDescriptor starts at 0x8A71"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8A71",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_StoreNodeXYToDescriptor",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Store node X/Y to node+$12 descriptor. 28-byte helper, 17 instructions, ends RTS at $8A8C.",
+      "evidence": [
+        "JSR $02:8A71 in Bank02_DisplayObject_SpawnCenteredChild, Bank02_DisplayObject_SpawnFixedOffsetChild, Bank02_DisplayObject_SpawnRectangleChildren, Bank02_DisplayObject_DescriptorRelease",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 17 instructions with no BRK/COP, ending RTS at $8A8C; the MF=0 XF=1 probe agrees exactly",
+        "Body $8A71-$8A8C, 28 bytes, ends RTS at $8A8C; next indexed routine Bank02_DisplayObject_PushCallFrameAndSwitch starts at 0x8A8D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8A8D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PushCallFrameAndSwitch",
+      "mf": 0,
+      "xf": 0,
+      "window": 63,
+      "note": "Push call frame and switch to sub-script. 63-byte helper, 37 instructions, ends RTS at $8ACB.",
+      "evidence": [
+        "JSR $02:8A8D in Bank02_DisplayObject_CallSubScript, Bank02_DisplayObject_CallSubScript9C7D, Bank02_DisplayObject_CallSubScript9CB3",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 37 instructions with no BRK/COP, ending RTS at $8ACB; the MF=0 XF=1 probe agrees exactly",
+        "Body $8A8D-$8ACB, 63 bytes, ends RTS at $8ACB; next indexed routine Bank02_DisplayObject_PopCallFrameAndReturn starts at 0x8ACC"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8ACC",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PopCallFrameAndReturn",
+      "mf": 0,
+      "xf": 0,
+      "window": 61,
+      "note": "Pop call frame and return from sub-script. 61-byte helper, 36 instructions, ends RTS at $8B08.",
+      "evidence": [
+        "JSR $02:8ACC in Bank02_DisplayObject_PopCallFrame",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 36 instructions with no BRK/COP, ending RTS at $8B08; the MF=0 XF=1 probe agrees exactly",
+        "Body $8ACC-$8B08, 61 bytes, ends RTS at $8B08; next indexed routine Bank02_DisplayObject_ReadNodeStackByte starts at 0x8B09"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8B09",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ReadNodeStackByte",
+      "mf": 0,
+      "xf": 0,
+      "window": 44,
+      "note": "Read node-stack byte at indexed offset. 44-byte helper, 29 instructions, ends RTS at $8B34.",
+      "evidence": [
+        "No in-gap JSR references $02:8B09; declared from the bank-2 display-object handler map",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "Entry mode MF=0 XF=0: the body decodes 29 instructions with no BRK/COP, ending RTS at $8B34; the MF=0 XF=1 probe agrees exactly",
+        "Body $8B09-$8B34, 44 bytes, ends RTS at $8B34; next indexed routine Bank02_DisplayObject_PushPositionRecord starts at 0x8B35"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8B35",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PushPositionRecord",
+      "mf": 0,
+      "xf": 0,
+      "window": 47,
+      "note": "Push 4-byte node position record. 47-byte helper, 28 instructions, ends RTS at $8B63.",
+      "evidence": [
+        "JSR $02:8B35 in Bank02_DisplayObject_PushNodePosition, Bank02_DisplayObject_SpawnCenteredChild, Bank02_DisplayObject_SpawnFixedOffsetChild, Bank02_DisplayObject_SpawnRectangleChildren",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 28 instructions with no BRK/COP, ending RTS at $8B63; the MF=0 XF=1 probe agrees exactly",
+        "Body $8B35-$8B63, 47 bytes, ends RTS at $8B63; next indexed routine Bank02_DisplayObject_PopPositionRecord starts at 0x8B64"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8B64",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PopPositionRecord",
+      "mf": 0,
+      "xf": 0,
+      "window": 48,
+      "note": "Pop 4-byte node position record. 48-byte helper, 28 instructions, ends RTS at $8B93.",
+      "evidence": [
+        "JSR $02:8B64 in Bank02_DisplayObject_PopNodePosition, Bank02_DisplayObject_SpawnCenteredChild, Bank02_DisplayObject_SpawnFixedOffsetChild, Bank02_DisplayObject_SpawnRectangleChildren",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 28 instructions with no BRK/COP, ending RTS at $8B93; the MF=0 XF=1 probe agrees exactly",
+        "Body $8B64-$8B93, 48 bytes, ends RTS at $8B93; next indexed routine Bank02_DisplayObject_Nop1 starts at 0x8B94"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8B94",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Nop1",
+      "mf": 0,
+      "xf": 0,
+      "window": 21,
+      "note": "Display-object 125 opcode aliases handler (Nop 1). Advance data pointer by 1 (X = data+1). 21-byte body, 16 instructions, ends RTS at $8BA8.",
+      "evidence": [
+        "Dispatch-table handler for 125 opcode aliases: $02:821E + 2*opcode -> $02:8B94",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 16 instructions with no BRK/COP, ending RTS at $8BA8; the MF=0 XF=1 probe agrees exactly",
+        "Body $8B94-$8BA8, 21 bytes, ends RTS at $8BA8; next indexed routine Bank02_DisplayObject_Nop2 starts at 0x8BA9"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8BA9",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Nop2",
+      "mf": 0,
+      "xf": 0,
+      "window": 22,
+      "note": "Display-object opcodes $29, $2D, $2F, $79 handler (Nop 2). Advance data pointer by 2 (X = data+2). 22-byte body, 17 instructions, ends RTS at $8BBE.",
+      "evidence": [
+        "Dispatch-table handler for opcodes $29, $2D, $2F, $79: $02:821E + 2*opcode -> $02:8BA9",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 17 instructions with no BRK/COP, ending RTS at $8BBE; the MF=0 XF=1 probe agrees exactly",
+        "Body $8BA9-$8BBE, 22 bytes, ends RTS at $8BBE; next indexed routine Bank02_DisplayObject_ReturnDataPlus3 starts at 0x8BBF"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8BBF",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ReturnDataPlus3",
+      "mf": 0,
+      "xf": 0,
+      "window": 23,
+      "note": "Return data+3 helper. 23-byte helper, 18 instructions, ends RTS at $8BD5.",
+      "evidence": [
+        "No in-gap JSR references $02:8BBF; declared from the bank-2 display-object handler map",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 18 instructions with no BRK/COP, ending RTS at $8BD5; the MF=0 XF=1 probe agrees exactly",
+        "Body $8BBF-$8BD5, 23 bytes, ends RTS at $8BD5; next indexed routine Bank02_DisplayObject_ReturnDataPlus4 starts at 0x8BD6"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8BD6",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ReturnDataPlus4",
+      "mf": 0,
+      "xf": 0,
+      "window": 24,
+      "note": "Return data+4 helper. 24-byte helper, 19 instructions, ends RTS at $8BED.",
+      "evidence": [
+        "No in-gap JSR references $02:8BD6; declared from the bank-2 display-object handler map",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 19 instructions with no BRK/COP, ending RTS at $8BED; the MF=0 XF=1 probe agrees exactly",
+        "Body $8BD6-$8BED, 24 bytes, ends RTS at $8BED; next indexed routine Bank02_DisplayObject_ReturnDataPlus5 starts at 0x8BEE"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8BEE",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ReturnDataPlus5",
+      "mf": 0,
+      "xf": 0,
+      "window": 25,
+      "note": "Return data+5 helper. 25-byte helper, 20 instructions, ends RTS at $8C06.",
+      "evidence": [
+        "No in-gap JSR references $02:8BEE; declared from the bank-2 display-object handler map",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 20 instructions with no BRK/COP, ending RTS at $8C06; the MF=0 XF=1 probe agrees exactly",
+        "Body $8BEE-$8C06, 25 bytes, ends RTS at $8C06; next indexed routine Bank02_DisplayObject_CallSelector starts at 0x8C07"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8C07",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_CallSelector",
+      "mf": 0,
+      "xf": 0,
+      "window": 50,
+      "note": "Display-object opcode $F0 handler (Call selector). Adds 3 to data pointer, pushes return address on node stack (+$1D offset), returns word at data+1 as next X. 50-byte body, 30 instructions, ends RTS at $8C38.",
+      "evidence": [
+        "Dispatch-table handler for opcode $F0: $02:821E + 2*$F0 -> $02:8C07",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 30 instructions with no BRK/COP, ending RTS at $8C38; MF=0 XF=1 stops at $8C34 after 26 instructions with 1 undecodable byte(s)",
+        "Body $8C07-$8C38, 50 bytes, ends RTS at $8C38; next indexed routine Bank02_DisplayObject_ReturnFromSelector starts at 0x8C39"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8C39",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ReturnFromSelector",
+      "mf": 0,
+      "xf": 0,
+      "window": 42,
+      "note": "Display-object opcode $F1 handler (Return from selector). Pops saved return address from node stack into X. 42-byte body, 26 instructions, ends RTS at $8C62.",
+      "evidence": [
+        "Dispatch-table handler for opcode $F1: $02:821E + 2*$F1 -> $02:8C39",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 26 instructions with no BRK/COP, ending RTS at $8C62; the MF=0 XF=1 probe agrees exactly",
+        "Body $8C39-$8C62, 42 bytes, ends RTS at $8C62; next indexed routine Bank02_DisplayObject_PushNodePosition starts at 0x8C63"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8C63",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PushNodePosition",
+      "mf": 0,
+      "xf": 0,
+      "window": 25,
+      "note": "Display-object opcode $F2 handler (Push node position). $8B35 pushes 4-byte position record; advances 1. 25-byte body, 18 instructions, ends RTS at $8C7B.",
+      "evidence": [
+        "Dispatch-table handler for opcode $F2: $02:821E + 2*$F2 -> $02:8C63",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 18 instructions with no BRK/COP, ending RTS at $8C7B; the MF=0 XF=1 probe agrees exactly",
+        "Body $8C63-$8C7B, 25 bytes, ends RTS at $8C7B; next indexed routine Bank02_DisplayObject_PopNodePosition starts at 0x8C7C"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8C7C",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PopNodePosition",
+      "mf": 0,
+      "xf": 0,
+      "window": 25,
+      "note": "Display-object opcode $F3 handler (Pop node position). $8B64 restores position; advances 1. 25-byte body, 18 instructions, ends RTS at $8C94.",
+      "evidence": [
+        "Dispatch-table handler for opcode $F3: $02:821E + 2*$F3 -> $02:8C7C",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 18 instructions with no BRK/COP, ending RTS at $8C94; the MF=0 XF=1 probe agrees exactly",
+        "Body $8C7C-$8C94, 25 bytes, ends RTS at $8C94; next indexed routine Bank02_DisplayObject_RepeatStart starts at 0x8C95"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8C95",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_RepeatStart",
+      "mf": 0,
+      "xf": 0,
+      "window": 53,
+      "note": "Display-object opcode $F4 handler (Repeat start). Pushes count word at data+1 at frame +$1C and body pointer data+3 at +$1A; continues at data+3. 53-byte body, 31 instructions, ends RTS at $8CC9.",
+      "evidence": [
+        "Dispatch-table handler for opcode $F4: $02:821E + 2*$F4 -> $02:8C95",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 31 instructions with no BRK/COP, ending RTS at $8CC9; MF=0 XF=1 stops at $8CB9 after 22 instructions with 1 undecodable byte(s)",
+        "Body $8C95-$8CC9, 53 bytes, ends RTS at $8CC9; next indexed routine Bank02_DisplayObject_RepeatEnd starts at 0x8CCA"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8CCA",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_RepeatEnd",
+      "mf": 0,
+      "xf": 0,
+      "window": 56,
+      "note": "Display-object opcode $F5 handler (Repeat end). Decrements count; if nonzero jumps to saved body (+$1A), else pops frame and advances 1. 56-byte body, 33 instructions, ends RTS at $8D01.",
+      "evidence": [
+        "Dispatch-table handler for opcode $F5: $02:821E + 2*$F5 -> $02:8CCA",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 33 instructions with no BRK/COP, ending RTS at $8D01; the MF=0 XF=1 probe agrees exactly",
+        "Body $8CCA-$8D01, 56 bytes, ends RTS at $8D01; next indexed routine Bank02_DisplayObject_PushReturnAndContinue starts at 0x8D02"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8D02",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PushReturnAndContinue",
+      "mf": 0,
+      "xf": 0,
+      "window": 45,
+      "note": "Display-object opcode $F6 handler (Push return and continue). Pushes return data+1 at node stack +$1C; continues at data+1. 45-byte body, 28 instructions, ends RTS at $8D2E.",
+      "evidence": [
+        "Dispatch-table handler for opcode $F6: $02:821E + 2*$F6 -> $02:8D02",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 28 instructions with no BRK/COP, ending RTS at $8D2E; the MF=0 XF=1 probe agrees exactly",
+        "Body $8D02-$8D2E, 45 bytes, ends RTS at $8D2E; next indexed routine Bank02_DisplayObject_LoopToFrame1C starts at 0x8D2F"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8D2F",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_LoopToFrame1C",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "Display-object opcode $F7 handler (Loop to frame +$1C). Returns word at frame +$1C as next X without popping. Pairs with $F6; used as a loop tail. 29-byte body, 20 instructions, ends RTS at $8D4B.",
+      "evidence": [
+        "Dispatch-table handler for opcode $F7: $02:821E + 2*$F7 -> $02:8D2F",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 20 instructions with no BRK/COP, ending RTS at $8D4B; the MF=0 XF=1 probe agrees exactly",
+        "Body $8D2F-$8D4B, 29 bytes, ends RTS at $8D4B; next indexed routine Bank02_DisplayObject_WaitForChildren starts at 0x8D4C"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8D4C",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_WaitForChildren",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "Display-object opcode $F8 handler (Wait for children). Repeats current pointer while node+$14 (first child) is nonzero; advances 1 when zero. 36-byte body, 23 instructions, ends RTS at $8D6F.",
+      "evidence": [
+        "Dispatch-table handler for opcode $F8: $02:821E + 2*$F8 -> $02:8D4C",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 23 instructions with no BRK/COP, ending RTS at $8D6F; the MF=0 XF=1 probe agrees exactly",
+        "Body $8D4C-$8D6F, 36 bytes, ends RTS at $8D6F; next indexed routine Bank02_DisplayObject_WaitOnAB02 starts at 0x8D70"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8D70",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_WaitOnAB02",
+      "mf": 0,
+      "xf": 0,
+      "window": 45,
+      "note": "Display-object opcode $FC handler (Wait on AB02). Calls $AB02; repeats current pointer while result is nonzero; advances 1 when zero. 45-byte body, 28 instructions, ends RTS at $8D9C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $FC: $02:821E + 2*$FC -> $02:8D70",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 28 instructions with no BRK/COP, ending RTS at $8D9C; the MF=0 XF=1 probe agrees exactly",
+        "Body $8D70-$8D9C, 45 bytes, ends RTS at $8D9C; next indexed routine Bank02_DisplayObject_TailJump starts at 0x8D9D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8D9D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TailJump",
+      "mf": 0,
+      "xf": 0,
+      "window": 19,
+      "note": "Display-object opcode $F9 handler (Tail jump). Returns word at data+1 as next X without pushing a return address. 19-byte body, 15 instructions, ends RTS at $8DAF.",
+      "evidence": [
+        "Dispatch-table handler for opcode $F9: $02:821E + 2*$F9 -> $02:8D9D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 15 instructions with no BRK/COP, ending RTS at $8DAF; MF=0 XF=1 stops at $8DAB after 11 instructions with 1 undecodable byte(s)",
+        "Body $8D9D-$8DAF, 19 bytes, ends RTS at $8DAF; next indexed routine Bank02_DisplayObject_ClassGate starts at 0x8DB0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8DB0",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ClassGate",
+      "mf": 0,
+      "xf": 0,
+      "window": 44,
+      "note": "Display-object opcode $44 handler (Class gate). Aux class 2: advances 3. Other classes: jumps to word at data+1. 44-byte body, 26 instructions, ends RTS at $8DDB.",
+      "evidence": [
+        "Dispatch-table handler for opcode $44: $02:821E + 2*$44 -> $02:8DB0",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 26 instructions with no BRK/COP, ending RTS at $8DDB; MF=0 XF=1 stops at $8DDC after 24 instructions with 1 undecodable byte(s)",
+        "Body $8DB0-$8DDB, 44 bytes, ends RTS at $8DDB; next indexed routine Bank02_DisplayObject_CallSubScript starts at 0x8DDC"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8DDC",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_CallSubScript",
+      "mf": 0,
+      "xf": 0,
+      "window": 32,
+      "note": "Display-object opcode $FA handler (Call sub-script). Loads Y=word data+1 and A=byte data+3, calls $8A8D; enters a sub-script frame. 32-byte body, 21 instructions, ends RTS at $8DFB.",
+      "evidence": [
+        "Dispatch-table handler for opcode $FA: $02:821E + 2*$FA -> $02:8DDC",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 21 instructions with no BRK/COP, ending RTS at $8DFB; MF=0 XF=1 stops at $8DEA after 11 instructions with 1 undecodable byte(s)",
+        "Body $8DDC-$8DFB, 32 bytes, ends RTS at $8DFB; next indexed routine Bank02_DisplayObject_PopCallFrame starts at 0x8DFC"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8DFC",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PopCallFrame",
+      "mf": 0,
+      "xf": 0,
+      "window": 25,
+      "note": "Display-object opcode $FB handler (Pop call frame). Loads A=byte data+1, calls $8ACC; returns old data pointer. 25-byte body, 17 instructions, ends RTS at $8E14.",
+      "evidence": [
+        "Dispatch-table handler for opcode $FB: $02:821E + 2*$FB -> $02:8DFC",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 17 instructions with no BRK/COP, ending RTS at $8E14; MF=0 XF=1 stops at $8E0C after 12 instructions with 1 undecodable byte(s)",
+        "Body $8DFC-$8E14, 25 bytes, ends RTS at $8E14; next indexed routine Bank02_DisplayObject_SpawnChildAliasFE starts at 0x8E15"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8E15",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_SpawnChildAliasFE",
+      "mf": 0,
+      "xf": 0,
+      "window": 43,
+      "note": "Display-object opcodes $40, $FE handler (Spawn child (alias FE)). Calls $8A22, then $8552 with Y=word at data+1 and A=node+$0C; calls $8698; advances 3. 43-byte body, 26 instructions, ends RTS at $8E3F.",
+      "evidence": [
+        "Dispatch-table handler for opcodes $40, $FE: $02:821E + 2*opcode -> $02:8E15",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 26 instructions with no BRK/COP, ending RTS at $8E3F; MF=0 XF=1 stops at $8E28 after 13 instructions with 1 undecodable byte(s)",
+        "Body $8E15-$8E3F, 43 bytes, ends RTS at $8E3F; next indexed routine Bank02_DisplayObject_EndFreeNode starts at 0x8E40"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8E40",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_EndFreeNode",
+      "mf": 0,
+      "xf": 0,
+      "window": 18,
+      "note": "Display-object opcode $FF handler (End/free node). Returns X=0 so dispatcher frees the node. 18-byte body, 14 instructions, ends RTS at $8E51.",
+      "evidence": [
+        "Dispatch-table handler for opcode $FF: $02:821E + 2*$FF -> $02:8E40",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 14 instructions with no BRK/COP, ending RTS at $8E51; MF=0 XF=1 stops at $8E50 after 12 instructions with 1 undecodable byte(s)",
+        "Body $8E40-$8E51, 18 bytes, ends RTS at $8E51; next indexed routine Bank02_DisplayObject_ScaledBusyCounter starts at 0x8E52"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8E52",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ScaledBusyCounter",
+      "mf": 0,
+      "xf": 0,
+      "window": 58,
+      "note": "Display-object opcode $70 handler (Scaled busy counter). Scales arg byte via $CB90; stores hardware multiply result ($4202/$4216) in +$03; advances 2. 58-byte body, 35 instructions, ends RTS at $8E8B.",
+      "evidence": [
+        "Dispatch-table handler for opcode $70: $02:821E + 2*$70 -> $02:8E52",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 35 instructions with no BRK/COP, ending RTS at $8E8B; MF=0 XF=1 stops at $8E62 after 12 instructions with 1 undecodable byte(s)",
+        "Body $8E52-$8E8B, 58 bytes, ends RTS at $8E8B; next indexed routine Bank02_DisplayObject_BusyArg starts at 0x8E8C"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8E8C",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BusyArg",
+      "mf": 0,
+      "xf": 0,
+      "window": 55,
+      "note": "Display-object opcode $7E handler (Busy arg). Sets +$03 via hardware multiply from arg; advances 2. 55-byte body, 34 instructions, ends RTS at $8EC2.",
+      "evidence": [
+        "Dispatch-table handler for opcode $7E: $02:821E + 2*$7E -> $02:8E8C",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 34 instructions with no BRK/COP, ending RTS at $8EC2; MF=0 XF=1 stops at $8E9C after 12 instructions with 1 undecodable byte(s)",
+        "Body $8E8C-$8EC2, 55 bytes, ends RTS at $8EC2; next indexed routine Bank02_DisplayObject_Busy1 starts at 0x8EC3"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8EC3",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Busy1",
+      "mf": 0,
+      "xf": 0,
+      "window": 31,
+      "note": "Display-object opcode $7D handler (Busy 1). Sets +$03=1; advances 1. 31-byte body, 21 instructions, ends RTS at $8EE1.",
+      "evidence": [
+        "Dispatch-table handler for opcode $7D: $02:821E + 2*$7D -> $02:8EC3",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 21 instructions with no BRK/COP, ending RTS at $8EE1; the MF=0 XF=1 probe agrees exactly",
+        "Body $8EC3-$8EE1, 31 bytes, ends RTS at $8EE1; next indexed routine Bank02_DisplayObject_Busy2 starts at 0x8EE2"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8EE2",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Busy2",
+      "mf": 0,
+      "xf": 0,
+      "window": 31,
+      "note": "Display-object opcode $7F handler (Busy 2). Sets +$03=2; advances 1. 31-byte body, 21 instructions, ends RTS at $8F00.",
+      "evidence": [
+        "Dispatch-table handler for opcode $7F: $02:821E + 2*$7F -> $02:8EE2",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 21 instructions with no BRK/COP, ending RTS at $8F00; the MF=0 XF=1 probe agrees exactly",
+        "Body $8EE2-$8F00, 31 bytes, ends RTS at $8F00; next indexed routine Bank02_DisplayObject_ClearHideBit starts at 0x8F01"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8F01",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ClearHideBit",
+      "mf": 0,
+      "xf": 0,
+      "window": 73,
+      "note": "Clear hide bit 3 on nodes matching node+$1A/+$1B. 73-byte helper, 41 instructions, ends RTS at $8F49.",
+      "evidence": [
+        "JSR $02:8F01 in Bank02_DisplayObject_ScrollCompare, Bank02_DisplayObject_AnimationTick",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "Entry mode MF=0 XF=0: the body decodes 41 instructions with no BRK/COP, ending RTS at $8F49; the MF=0 XF=1 probe agrees exactly",
+        "Body $8F01-$8F49, 73 bytes, ends RTS at $8F49; next indexed routine Bank02_DisplayObject_ShowAllNodes starts at 0x8F4A"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8F4A",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ShowAllNodes",
+      "mf": 0,
+      "xf": 0,
+      "window": 58,
+      "note": "Display-object opcode $3C handler (Show all nodes). Clears +$01 bit 3 on all 64 pool slots at $7F:8180; advances 1. 58-byte body, 35 instructions, ends RTS at $8F83.",
+      "evidence": [
+        "Dispatch-table handler for opcode $3C: $02:821E + 2*$3C -> $02:8F4A",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 35 instructions with no BRK/COP, ending RTS at $8F83; the MF=0 XF=1 probe agrees exactly",
+        "Body $8F4A-$8F83, 58 bytes, ends RTS at $8F83; next indexed routine Bank02_DisplayObject_HideUnlessSoleNode starts at 0x8F84"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8F84",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_HideUnlessSoleNode",
+      "mf": 0,
+      "xf": 0,
+      "window": 80,
+      "note": "Display-object opcode $3E handler (Hide unless sole node). Counts nodes with type != 0 and hide bit 3 clear; sets own +$01 bit 3 unless the count is 1; advances 1. 80-byte body, 45 instructions, ends RTS at $8FD3.",
+      "evidence": [
+        "Dispatch-table handler for opcode $3E: $02:821E + 2*$3E -> $02:8F84",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 45 instructions with no BRK/COP, ending RTS at $8FD3; the MF=0 XF=1 probe agrees exactly",
+        "Body $8F84-$8FD3, 80 bytes, ends RTS at $8FD3; next indexed routine Bank02_DisplayObject_ScrollCompare starts at 0x8FD4"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x8FD4",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ScrollCompare",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "Display-object opcode $3D handler (Scroll compare). $FD75 with X=aux+$12, Y=aux+$1A, A=arg; if result < arg, calls $8F01 and returns 0; else advances 2. 52-byte body, 30 instructions, ends RTS at $9007.",
+      "evidence": [
+        "Dispatch-table handler for opcode $3D: $02:821E + 2*$3D -> $02:8FD4",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 30 instructions with no BRK/COP, ending RTS at $9007; MF=0 XF=1 stops at $8FED after 16 instructions with 1 undecodable byte(s)",
+        "Body $8FD4-$9007, 52 bytes, ends RTS at $9007; next indexed routine Bank02_DisplayObject_Spawn6Children starts at 0x9008"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9008",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Spawn6Children",
+      "mf": 0,
+      "xf": 0,
+      "window": 103,
+      "note": "Display-object opcode $D0 handler (Spawn 6 children). Loops six times through $C56A/$FFB6; each child uses pointer word at data+1 via $8552; uses $8650/$84E2/$8698; advances 3. 103-byte body, 56 instructions, ends RTS at $906E.",
+      "evidence": [
+        "Dispatch-table handler for opcode $D0: $02:821E + 2*$D0 -> $02:9008",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 56 instructions with no BRK/COP, ending RTS at $906E; MF=0 XF=1 stops at $902D after 22 instructions with 1 undecodable byte(s)",
+        "Body $9008-$906E, 103 bytes, ends RTS at $906E; next indexed routine Bank02_DisplayObject_Spawn6Or1Child starts at 0x906F"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x906F",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Spawn6Or1Child",
+      "mf": 0,
+      "xf": 0,
+      "window": 161,
+      "note": "Display-object opcode $D2 handler (Spawn 6 or 1 child). If $7F:8182 is zero, six-child $C56A loop; otherwise one child; pointer word at data+1; advances 3. 161-byte body, 82 instructions, ends RTS at $910F.",
+      "evidence": [
+        "Dispatch-table handler for opcode $D2: $02:821E + 2*$D2 -> $02:906F",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 82 instructions with no BRK/COP, ending RTS at $910F; MF=0 XF=1 stops at $90DC after 27 instructions with 2 undecodable byte(s)",
+        "Body $906F-$910F, 161 bytes, ends RTS at $910F; next indexed routine Bank02_DisplayObject_Spawn32Children starts at 0x9110"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9110",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Spawn32Children",
+      "mf": 0,
+      "xf": 0,
+      "window": 99,
+      "note": "Display-object opcode $D1 handler (Spawn 32 children). Loops $20 times through $FFB6/$FFC0; each child uses pointer word at data+1; advances 3. 99-byte body, 54 instructions, ends RTS at $9172.",
+      "evidence": [
+        "Dispatch-table handler for opcode $D1: $02:821E + 2*$D1 -> $02:9110",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 54 instructions with no BRK/COP, ending RTS at $9172; MF=0 XF=1 stops at $9133 after 21 instructions with 1 undecodable byte(s)",
+        "Body $9110-$9172, 99 bytes, ends RTS at $9172; next indexed routine Bank02_DisplayObject_Spawn16Children starts at 0x9173"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9173",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Spawn16Children",
+      "mf": 0,
+      "xf": 0,
+      "window": 110,
+      "note": "Display-object opcode $D3 handler (Spawn 16 children). Loops $10 times with $FFA2 filter; children use pointer word at data+1; advances 3. 110-byte body, 59 instructions, ends RTS at $91E0.",
+      "evidence": [
+        "Dispatch-table handler for opcode $D3: $02:821E + 2*$D3 -> $02:9173",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 59 instructions with no BRK/COP, ending RTS at $91E0; MF=0 XF=1 stops at $9198 after 22 instructions with 1 undecodable byte(s)",
+        "Body $9173-$91E0, 110 bytes, ends RTS at $91E0; next indexed routine Bank02_DisplayObject_SpawnChild starts at 0x91E1"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x91E1",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_SpawnChild",
+      "mf": 0,
+      "xf": 0,
+      "window": 56,
+      "note": "Display-object opcode $3B handler (Spawn child). $8552 with Y=word at data+1 and A=node+$0C; sets child +$1A=data[3], +$1B=data[4], calls $8698; advances 5. 56-byte body, 32 instructions, ends RTS at $9218.",
+      "evidence": [
+        "Dispatch-table handler for opcode $3B: $02:821E + 2*$3B -> $02:91E1",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 32 instructions with no BRK/COP, ending RTS at $9218; MF=0 XF=1 stops at $91EF after 11 instructions with 1 undecodable byte(s)",
+        "Body $91E1-$9218, 56 bytes, ends RTS at $9218; next indexed routine Bank02_DisplayObject_FlushSpawnRequests starts at 0x9219"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9219",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_FlushSpawnRequests",
+      "mf": 0,
+      "xf": 0,
+      "window": 127,
+      "note": "Display-object opcode $3F handler (Flush spawn requests). Loops $20 entries through $FFB6/$FFC0/$FFB1, spawns children with $8552/$8698; advances 3. 127-byte body, 69 instructions, ends RTS at $9297.",
+      "evidence": [
+        "Dispatch-table handler for opcode $3F: $02:821E + 2*$3F -> $02:9219",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 69 instructions with no BRK/COP, ending RTS at $9297; MF=0 XF=1 stops at $923C after 21 instructions with 1 undecodable byte(s)",
+        "Body $9219-$9297, 127 bytes, ends RTS at $9297; next indexed routine Bank02_DisplayObject_SpawnCenteredChild starts at 0x9298"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9298",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_SpawnCenteredChild",
+      "mf": 0,
+      "xf": 0,
+      "window": 111,
+      "note": "Display-object opcode $41 handler (Spawn centered child). Pushes node position ($8B35), centers via $CB90 and calls $F6BB; spawns child with $8552/$8698; restores position ($8B64, $8A71); advances 3. 111-byte body, 60 instructions, ends RTS at $9306.",
+      "evidence": [
+        "Dispatch-table handler for opcode $41: $02:821E + 2*$41 -> $02:9298",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 60 instructions with no BRK/COP, ending RTS at $9306; MF=0 XF=1 stops at $92E5 after 43 instructions with 1 undecodable byte(s)",
+        "Body $9298-$9306, 111 bytes, ends RTS at $9306; next indexed routine Bank02_DisplayObject_SpawnFixedOffsetChild starts at 0x9307"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9307",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_SpawnFixedOffsetChild",
+      "mf": 0,
+      "xf": 0,
+      "window": 102,
+      "note": "Display-object opcode $42 handler (Spawn fixed-offset child). Uses $F713 with fixed $A0/$30 offset; same spawn and position restore sequence; advances 3. 102-byte body, 55 instructions, ends RTS at $936C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $42: $02:821E + 2*$42 -> $02:9307",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 55 instructions with no BRK/COP, ending RTS at $936C; MF=0 XF=1 stops at $934B after 38 instructions with 1 undecodable byte(s)",
+        "Body $9307-$936C, 102 bytes, ends RTS at $936C; next indexed routine Bank02_DisplayObject_SpawnRectangleChildren starts at 0x936D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x936D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_SpawnRectangleChildren",
+      "mf": 0,
+      "xf": 0,
+      "window": 165,
+      "note": "Display-object opcode $43 handler (Spawn rectangle children). Builds rectangle args from data[3..6], calls $F713, spawns with $8552/$8698, restores node position; advances 7. 165-byte body, 85 instructions, ends RTS at $9411.",
+      "evidence": [
+        "Dispatch-table handler for opcode $43: $02:821E + 2*$43 -> $02:936D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 85 instructions with no BRK/COP, ending RTS at $9411; MF=0 XF=1 stops at $9381 after 13 instructions with 1 undecodable byte(s)",
+        "Body $936D-$9411, 165 bytes, ends RTS at $9411; next indexed routine Bank02_DisplayObject_CallBank04_8004 starts at 0x9412"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9412",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_CallBank04_8004",
+      "mf": 0,
+      "xf": 0,
+      "window": 19,
+      "note": "Call $04:8004 helper: executes JSL $04:8004; RTS. 19-byte body, 14 instructions, ends RTS at $9424.",
+      "evidence": [
+        "JSR $02:9412 in Bank02_DisplayObject_Bank04Command",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 14 instructions with no BRK/COP, ending RTS at $9424; the MF=0 XF=1 probe agrees exactly",
+        "Body $9412-$9424, 19 bytes, ends RTS at $9424; next indexed routine Bank02_DisplayObject_Bank04Command starts at 0x9425"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9425",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Bank04Command",
+      "mf": 0,
+      "xf": 0,
+      "window": 72,
+      "note": "Display-object opcode $22 handler (Bank-4 command). Writes $7F:1701=arg, $1702=$0F, $1703=$2F ($6F if aux class != 4), $1700=1, calls $9412 ($04:8004); advances 2. 72-byte body, 35 instructions, ends RTS at $946C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $22: $02:821E + 2*$22 -> $02:9425",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 35 instructions with no BRK/COP, ending RTS at $946C; MF=0 XF=1 stops at $9435 after 12 instructions with 1 undecodable byte(s)",
+        "Body $9425-$946C, 72 bytes, ends RTS at $946C; next indexed routine Bank02_DisplayObject_SetFixedColor starts at 0x946D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x946D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_SetFixedColor",
+      "mf": 0,
+      "xf": 0,
+      "window": 32,
+      "note": "Display-object opcode $76 handler (Set fixed color). $7F:8186 = arg; advances 2. 32-byte body, 21 instructions, ends RTS at $948C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $76: $02:821E + 2*$76 -> $02:946D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 21 instructions with no BRK/COP, ending RTS at $948C; MF=0 XF=1 stops at $947D after 12 instructions with 1 undecodable byte(s)",
+        "Body $946D-$948C, 32 bytes, ends RTS at $948C; next indexed routine Bank02_DisplayObject_AdjustBrightness starts at 0x948D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x948D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_AdjustBrightness",
+      "mf": 0,
+      "xf": 0,
+      "window": 67,
+      "note": "Display-object opcode $77 handler (Adjust brightness). Adds signed arg to nibble of $7F:8184 (bit 7 selects high nibble); clamps; advances 2. 67-byte body, 40 instructions, ends RTS at $94CF.",
+      "evidence": [
+        "Dispatch-table handler for opcode $77: $02:821E + 2*$77 -> $02:948D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 40 instructions with no BRK/COP, ending RTS at $94CF; MF=0 XF=1 stops at $949D after 12 instructions with 1 undecodable byte(s)",
+        "Body $948D-$94CF, 67 bytes, ends RTS at $94CF; next indexed routine Bank02_DisplayObject_ResetFixedColor starts at 0x94D0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x94D0",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ResetFixedColor",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "Display-object opcode $78 handler (Reset fixed color). $7F:8186 = $E0; advances 1. Verified against 18 real $1E opcode occurrences; all parse with width 1. 29-byte body, 20 instructions, ends RTS at $94EC.",
+      "evidence": [
+        "Dispatch-table handler for opcode $78: $02:821E + 2*$78 -> $02:94D0",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 20 instructions with no BRK/COP, ending RTS at $94EC; the MF=0 XF=1 probe agrees exactly",
+        "Body $94D0-$94EC, 29 bytes, ends RTS at $94EC; next bytes are the embedded bytecode island $94ED-$9501; next indexed routine Bank02_DisplayObject_TimedSpawnLoop starts at 0x9502"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9502",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TimedSpawnLoop",
+      "mf": 0,
+      "xf": 0,
+      "window": 79,
+      "note": "Display-object opcode $7C handler (Timed spawn loop). First pass +$02=arg, spawns child id 2 on script $94F7 via $8552; busy while counter is nonzero; at zero frees children through $84E2; advances 2. 79-byte body, 41 instructions, ends RTS at $9550.",
+      "evidence": [
+        "Dispatch-table handler for opcode $7C: $02:821E + 2*$7C -> $02:9502",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 41 instructions with no BRK/COP, ending RTS at $9550; MF=0 XF=1 stops at $9551 after 34 instructions with 1 undecodable byte(s)",
+        "Body $9502-$9550, 79 bytes, ends RTS at $9550; next indexed routine Bank02_DisplayObject_PaletteB starts at 0x9551"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9551",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PaletteB",
+      "mf": 0,
+      "xf": 0,
+      "window": 51,
+      "note": "Display-object opcode $01 handler (Palette B). Aux class 2: $C56F on aux+$12 with arg byte; advances 2. 51-byte body, 29 instructions, ends RTS at $9583.",
+      "evidence": [
+        "Dispatch-table handler for opcode $01: $02:821E + 2*$01 -> $02:9551",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 29 instructions with no BRK/COP, ending RTS at $9583; MF=0 XF=1 stops at $9584 after 26 instructions with 1 undecodable byte(s)",
+        "Body $9551-$9583, 51 bytes, ends RTS at $9583; next indexed routine Bank02_DisplayObject_PaletteA starts at 0x9584"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9584",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_PaletteA",
+      "mf": 0,
+      "xf": 0,
+      "window": 87,
+      "note": "Display-object opcode $00 handler (Palette A). Aux class 2 only. First pass: arg byte at data+1 -> $C574 on aux+$12; sets +$02=+$03=1 and repeats current pointer. Next pass: clears +$02, calls $C54C with A=$10, advances 2. 87-byte body, 44 instructions, ends RTS at $95DA.",
+      "evidence": [
+        "Dispatch-table handler for opcode $00: $02:821E + 2*$00 -> $02:9584",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 44 instructions with no BRK/COP, ending RTS at $95DA; MF=0 XF=1 stops at $95DB after 34 instructions with 1 undecodable byte(s)",
+        "Body $9584-$95DA, 87 bytes, ends RTS at $95DA; next indexed routine Bank02_DisplayObject_AnimationTick starts at 0x95DB"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x95DB",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_AnimationTick",
+      "mf": 0,
+      "xf": 0,
+      "window": 67,
+      "note": "Display-object opcode $02 handler (Animation tick). Aux class 2: $C5BA with X=aux+$12, Y=aux+$1A, A=arg; if returned frame is below arg, calls $8F01 and returns 0 (frees node); else advances 2. 67-byte body, 36 instructions, ends RTS at $961D.",
+      "evidence": [
+        "Dispatch-table handler for opcode $02: $02:821E + 2*$02 -> $02:95DB",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 36 instructions with no BRK/COP, ending RTS at $961D; MF=0 XF=1 stops at $95F3 after 15 instructions with 1 undecodable byte(s)",
+        "Body $95DB-$961D, 67 bytes, ends RTS at $961D; next indexed routine Bank02_DisplayObject_MultiplyCounter starts at 0x961E"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x961E",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_MultiplyCounter",
+      "mf": 0,
+      "xf": 0,
+      "window": 67,
+      "note": "Display-object opcode $03 handler (Multiply counter). Aux class 2: writes arg to $4202, stores $4216 low to +$03; advances 2. 67-byte body, 39 instructions, ends RTS at $9660.",
+      "evidence": [
+        "Dispatch-table handler for opcode $03: $02:821E + 2*$03 -> $02:961E",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 39 instructions with no BRK/COP, ending RTS at $9660; MF=0 XF=1 stops at $9661 after 25 instructions with 1 undecodable byte(s)",
+        "Body $961E-$9660, 67 bytes, ends RTS at $9660; next indexed routine Bank02_DisplayObject_Class2CallC579_11 starts at 0x9661"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9661",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Class2CallC579_11",
+      "mf": 0,
+      "xf": 0,
+      "window": 46,
+      "note": "Display-object opcode $71 handler (Class-2 call $C579 A=$11). Aux class 2: $C579 with A=$11; advances 1. 46-byte body, 27 instructions, ends RTS at $968E.",
+      "evidence": [
+        "Dispatch-table handler for opcode $71: $02:821E + 2*$71 -> $02:9661",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 27 instructions with no BRK/COP, ending RTS at $968E; the MF=0 XF=1 probe agrees exactly",
+        "Body $9661-$968E, 46 bytes, ends RTS at $968E; next indexed routine Bank02_DisplayObject_Class2CallC579_12 starts at 0x968F"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x968F",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Class2CallC579_12",
+      "mf": 0,
+      "xf": 0,
+      "window": 46,
+      "note": "Display-object opcode $72 handler (Class-2 call $C579 A=$12). Aux class 2: $C579 with A=$12; advances 1. 46-byte body, 27 instructions, ends RTS at $96BC.",
+      "evidence": [
+        "Dispatch-table handler for opcode $72: $02:821E + 2*$72 -> $02:968F",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 27 instructions with no BRK/COP, ending RTS at $96BC; the MF=0 XF=1 probe agrees exactly",
+        "Body $968F-$96BC, 46 bytes, ends RTS at $96BC; next indexed routine Bank02_DisplayObject_Class2CallC579_00 starts at 0x96BD"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x96BD",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Class2CallC579_00",
+      "mf": 0,
+      "xf": 0,
+      "window": 46,
+      "note": "Display-object opcode $73 handler (Class-2 call $C579 A=$00). Aux class 2: $C579 with A=$00; advances 1. 46-byte body, 27 instructions, ends RTS at $96EA.",
+      "evidence": [
+        "Dispatch-table handler for opcode $73: $02:821E + 2*$73 -> $02:96BD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 27 instructions with no BRK/COP, ending RTS at $96EA; the MF=0 XF=1 probe agrees exactly",
+        "Body $96BD-$96EA, 46 bytes, ends RTS at $96EA; next indexed routine Bank02_DisplayObject_TwoPhasePaletteOp starts at 0x96EB"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x96EB",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TwoPhasePaletteOp",
+      "mf": 0,
+      "xf": 0,
+      "window": 114,
+      "note": "Display-object opcode $74 handler (Two-phase palette op). Aux class 2. First pass: $C5BF (data[2]), $C574 (data[1]), sets +$02=+$03=1, repeats. Next pass: $C53D with aux+$12, aux+$15; clears +$02, calls $C54C with A=$10; advances 3. 114-byte body, 54 instructions, ends RTS at $975C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $74: $02:821E + 2*$74 -> $02:96EB",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 54 instructions with no BRK/COP, ending RTS at $975C; MF=0 XF=1 stops at $975D after 39 instructions with 1 undecodable byte(s)",
+        "Body $96EB-$975C, 114 bytes, ends RTS at $975C; next indexed routine Bank02_DisplayObject_TwoPhasePaletteOpB starts at 0x975D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x975D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TwoPhasePaletteOpB",
+      "mf": 0,
+      "xf": 0,
+      "window": 109,
+      "note": "Display-object opcode $75 handler (Two-phase palette op B). Aux class 2. First pass: $C5C4, $C574 (arg), sets +$02=+$03=1, repeats. Next pass: $C53D, clears +$02, calls $C54C with A=$10; advances 2. 109-byte body, 52 instructions, ends RTS at $97C9.",
+      "evidence": [
+        "Dispatch-table handler for opcode $75: $02:821E + 2*$75 -> $02:975D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 52 instructions with no BRK/COP, ending RTS at $97C9; MF=0 XF=1 stops at $97CA after 42 instructions with 1 undecodable byte(s)",
+        "Body $975D-$97C9, 109 bytes, ends RTS at $97C9; next indexed routine Bank02_DisplayObject_SetFrame starts at 0x97CA"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x97CA",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_SetFrame",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "Display-object opcode $08 handler (Set frame). Aux class 2: $C41B with arg, then $C54C; advances 2. 52-byte body, 29 instructions, ends RTS at $97FD.",
+      "evidence": [
+        "Dispatch-table handler for opcode $08: $02:821E + 2*$08 -> $02:97CA",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 29 instructions with no BRK/COP, ending RTS at $97FD; MF=0 XF=1 stops at $97FE after 25 instructions with 1 undecodable byte(s)",
+        "Body $97CA-$97FD, 52 bytes, ends RTS at $97FD; next indexed routine Bank02_DisplayObject_MoveUp starts at 0x97FE"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x97FE",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_MoveUp",
+      "mf": 0,
+      "xf": 0,
+      "window": 68,
+      "note": "Display-object opcode $04 handler (Move up). Aux class 2: $C592; aux class 7: $C3D5; arg byte; advances 2. 68-byte body, 36 instructions, ends RTS at $9841.",
+      "evidence": [
+        "Dispatch-table handler for opcode $04: $02:821E + 2*$04 -> $02:97FE",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 36 instructions with no BRK/COP, ending RTS at $9841; MF=0 XF=1 stops at $9842 after 29 instructions with 2 undecodable byte(s)",
+        "Body $97FE-$9841, 68 bytes, ends RTS at $9841; next indexed routine Bank02_DisplayObject_MoveDown starts at 0x9842"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9842",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_MoveDown",
+      "mf": 0,
+      "xf": 0,
+      "window": 68,
+      "note": "Display-object opcode $05 handler (Move down). Aux class 2: $C5A1; aux class 7: $C3E4; arg byte; advances 2. 68-byte body, 36 instructions, ends RTS at $9885.",
+      "evidence": [
+        "Dispatch-table handler for opcode $05: $02:821E + 2*$05 -> $02:9842",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 36 instructions with no BRK/COP, ending RTS at $9885; MF=0 XF=1 stops at $9886 after 29 instructions with 2 undecodable byte(s)",
+        "Body $9842-$9885, 68 bytes, ends RTS at $9885; next indexed routine Bank02_DisplayObject_MoveRight starts at 0x9886"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9886",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_MoveRight",
+      "mf": 0,
+      "xf": 0,
+      "window": 68,
+      "note": "Display-object opcode $06 handler (Move right). Aux class 2: $C597; aux class 7: $C3DA; arg byte; advances 2. 68-byte body, 36 instructions, ends RTS at $98C9.",
+      "evidence": [
+        "Dispatch-table handler for opcode $06: $02:821E + 2*$06 -> $02:9886",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 36 instructions with no BRK/COP, ending RTS at $98C9; MF=0 XF=1 stops at $98CA after 29 instructions with 2 undecodable byte(s)",
+        "Body $9886-$98C9, 68 bytes, ends RTS at $98C9; next indexed routine Bank02_DisplayObject_MoveLeft starts at 0x98CA"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x98CA",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_MoveLeft",
+      "mf": 0,
+      "xf": 0,
+      "window": 68,
+      "note": "Display-object opcode $07 handler (Move left). Aux class 2: $C59C; aux class 7: $C3DF; arg byte; advances 2. 68-byte body, 36 instructions, ends RTS at $990D.",
+      "evidence": [
+        "Dispatch-table handler for opcode $07: $02:821E + 2*$07 -> $02:98CA",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 36 instructions with no BRK/COP, ending RTS at $990D; MF=0 XF=1 stops at $990E after 29 instructions with 2 undecodable byte(s)",
+        "Body $98CA-$990D, 68 bytes, ends RTS at $990D; next indexed routine Bank02_DisplayObject_BlitSprite starts at 0x990E"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x990E",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BlitSprite",
+      "mf": 0,
+      "xf": 0,
+      "window": 83,
+      "note": "Display-object opcode $0C handler (Blit sprite). Aux class 2: $C41B with data[4]; packs data[1..3] and calls $F53F; aux class 4 ORs #$11 into flags; advances 5. 83-byte body, 49 instructions, ends RTS at $9960.",
+      "evidence": [
+        "Dispatch-table handler for opcode $0C: $02:821E + 2*$0C -> $02:990E",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 49 instructions with no BRK/COP, ending RTS at $9960; MF=0 XF=1 stops at $9961 after 25 instructions with 1 undecodable byte(s)",
+        "Body $990E-$9960, 83 bytes, ends RTS at $9960; next indexed routine Bank02_DisplayObject_Wait starts at 0x9961"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9961",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Wait",
+      "mf": 0,
+      "xf": 0,
+      "window": 92,
+      "note": "Display-object opcode $09 handler (Wait). Aux class 2: +$02=arg*2; uses $C51F or $C515 by bit 0; busy while counter is nonzero; advances 2 when zero. 92-byte body, 46 instructions, ends RTS at $99BC.",
+      "evidence": [
+        "Dispatch-table handler for opcode $09: $02:821E + 2*$09 -> $02:9961",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 46 instructions with no BRK/COP, ending RTS at $99BC; MF=0 XF=1 stops at $99BD after 44 instructions with 1 undecodable byte(s)",
+        "Body $9961-$99BC, 92 bytes, ends RTS at $99BC; next indexed routine Bank02_DisplayObject_DrawSprite starts at 0x99BD"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x99BD",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_DrawSprite",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "Display-object opcode $0A handler (Draw sprite). Aux class 2: $C53D on aux+$12 with arg; advances 2. 52-byte body, 29 instructions, ends RTS at $99F0.",
+      "evidence": [
+        "Dispatch-table handler for opcode $0A: $02:821E + 2*$0A -> $02:99BD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 29 instructions with no BRK/COP, ending RTS at $99F0; MF=0 XF=1 stops at $99F1 after 25 instructions with 1 undecodable byte(s)",
+        "Body $99BD-$99F0, 52 bytes, ends RTS at $99F0; next indexed routine Bank02_DisplayObject_QueueAnimation starts at 0x99F1"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x99F1",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_QueueAnimation",
+      "mf": 0,
+      "xf": 0,
+      "window": 125,
+      "note": "Display-object opcode $0B handler (Queue animation). Aux class 2: first pass $C52E on aux+$12, +$02=arg*2; then $C524/$C515; $C4FC at end; busy; advances 2. 125-byte body, 60 instructions, ends RTS at $9A6D.",
+      "evidence": [
+        "Dispatch-table handler for opcode $0B: $02:821E + 2*$0B -> $02:99F1",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "Entry mode MF=0 XF=0: the body decodes 60 instructions with no BRK/COP, ending RTS at $9A6D; MF=0 XF=1 stops at $9A6E after 58 instructions with 1 undecodable byte(s)",
+        "Body $99F1-$9A6D, 125 bytes, ends RTS at $9A6D; next indexed routine Bank02_DisplayObject_DetachChildren starts at 0x9A6E"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9A6E",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_DetachChildren",
+      "mf": 0,
+      "xf": 0,
+      "window": 63,
+      "note": "Display-object opcode $0D handler (Detach children). Aux class 2: $8A22, $8A3E, $C54C with A=$0F; advances 1. 63-byte body, 36 instructions, ends RTS at $9AAC.",
+      "evidence": [
+        "Dispatch-table handler for opcode $0D: $02:821E + 2*$0D -> $02:9A6E",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "Entry mode MF=0 XF=0: the body decodes 36 instructions with no BRK/COP, ending RTS at $9AAC; the MF=0 XF=1 probe agrees exactly",
+        "Body $9A6E-$9AAC, 63 bytes, ends RTS at $9AAC; next indexed routine Bank02_DisplayObject_LinkSprite starts at 0x9AAD"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9AAD",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_LinkSprite",
+      "mf": 0,
+      "xf": 0,
+      "window": 139,
+      "note": "Display-object opcode $0E handler (Link sprite). Aux class 2: first pass $FFBB, stores aux+$18, $C53D with aux+$15, $B133, $85E8, $8A3E, sets +$02=1, calls $C57E; later pass clears +$02, calls $C583; advances 1. 139-byte body, 65 instructions, ends RTS at $9B37.",
+      "evidence": [
+        "Dispatch-table handler for opcode $0E: $02:821E + 2*$0E -> $02:9AAD",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "Entry mode MF=0 XF=0: the body decodes 65 instructions with no BRK/COP, ending RTS at $9B37; MF=0 XF=1 stops at $9B38 after 51 instructions with 1 undecodable byte(s)",
+        "Body $9AAD-$9B37, 139 bytes, ends RTS at $9B37; next indexed routine Bank02_DisplayObject_ToggleClass2Flag starts at 0x9B38"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9B38",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ToggleClass2Flag",
+      "mf": 0,
+      "xf": 0,
+      "window": 78,
+      "note": "Display-object opcode $83 handler (Toggle class-2 flag). Aux class 2: toggles +$02; first pass calls $C565, second pass calls $C583; advances 1. $84-$86 are Nop 1 aliases, not operands; the RUNBOOK 3-byte claim is a mis-parse of $74's operand. 78-byte body, 42 instructions, ends RTS at $9B85.",
+      "evidence": [
+        "Dispatch-table handler for opcode $83: $02:821E + 2*$83 -> $02:9B38",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "Entry mode MF=0 XF=0: the body decodes 42 instructions with no BRK/COP, ending RTS at $9B85; the MF=0 XF=1 probe agrees exactly",
+        "Body $9B38-$9B85, 78 bytes, ends RTS at $9B85; next indexed routine Bank02_DisplayObject_Class2CallC55B starts at 0x9B86"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9B86",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Class2CallC55B",
+      "mf": 0,
+      "xf": 0,
+      "window": 45,
+      "note": "Display-object opcode $81 handler (Class-2 call $C55B). Aux class 2: $C55B with X=aux pointer; advances 1. 45-byte body, 27 instructions, ends RTS at $9BB2.",
+      "evidence": [
+        "Dispatch-table handler for opcode $81: $02:821E + 2*$81 -> $02:9B86",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 27 instructions with no BRK/COP, ending RTS at $9BB2; the MF=0 XF=1 probe agrees exactly",
+        "Body $9B86-$9BB2, 45 bytes, ends RTS at $9BB2; next indexed routine Bank02_DisplayObject_Class2CallC560 starts at 0x9BB3"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9BB3",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Class2CallC560",
+      "mf": 0,
+      "xf": 0,
+      "window": 45,
+      "note": "Display-object opcode $82 handler (Class-2 call $C560). Aux class 2: $C560 with X=aux pointer; advances 1. 45-byte body, 27 instructions, ends RTS at $9BDF.",
+      "evidence": [
+        "Dispatch-table handler for opcode $82: $02:821E + 2*$82 -> $02:9BB3",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 27 instructions with no BRK/COP, ending RTS at $9BDF; the MF=0 XF=1 probe agrees exactly",
+        "Body $9BB3-$9BDF, 45 bytes, ends RTS at $9BDF; next indexed routine Bank02_DisplayObject_TimedToggleA4 starts at 0x9BE0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9BE0",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TimedToggleA4",
+      "mf": 0,
+      "xf": 0,
+      "window": 95,
+      "note": "Display-object opcode $8F handler (Timed toggle A=4). Aux class 2: timed two-phase toggle $C592/$C597 with A=$04, counter +$02; advances 1. 95-byte body, 49 instructions, ends RTS at $9C3E.",
+      "evidence": [
+        "Dispatch-table handler for opcode $8F: $02:821E + 2*$8F -> $02:9BE0",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 49 instructions with no BRK/COP, ending RTS at $9C3E; the MF=0 XF=1 probe agrees exactly",
+        "Body $9BE0-$9C3E, 95 bytes, ends RTS at $9C3E; next indexed routine Bank02_DisplayObject_DisplayDataCall starts at 0x9C3F"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9C3F",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_DisplayDataCall",
+      "mf": 0,
+      "xf": 0,
+      "window": 40,
+      "note": "Display-object opcode $80 handler (Display data call). Calls $AF20, packs $7F:15FB byte and $7F:119D byte, calls $AF42; advances 1. 40-byte body, 24 instructions, ends RTS at $9C66.",
+      "evidence": [
+        "Dispatch-table handler for opcode $80: $02:821E + 2*$80 -> $02:9C3F",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 24 instructions with no BRK/COP, ending RTS at $9C66; the MF=0 XF=1 probe agrees exactly",
+        "Body $9C3F-$9C66, 40 bytes, ends RTS at $9C66; next bytes are the embedded bytecode island $9C67-$9CCA; next indexed routine Bank02_DisplayObject_CallSubScript9C7D starts at 0x9CCB"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9CCB",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_CallSubScript9C7D",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "Display-object opcode $50 handler (Call sub-script $9C7D). Stores continuation data+1 in node+$0A; calls $8A8D with A=2, Y=$9C7D; on return advances 1. 36-byte body, 22 instructions, ends RTS at $9CEE.",
+      "evidence": [
+        "Dispatch-table handler for opcode $50: $02:821E + 2*$50 -> $02:9CCB",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 22 instructions with no BRK/COP, ending RTS at $9CEE; the MF=0 XF=1 probe agrees exactly",
+        "Body $9CCB-$9CEE, 36 bytes, ends RTS at $9CEE; next indexed routine Bank02_DisplayObject_OpenSpriteWindow starts at 0x9CEF"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9CEF",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_OpenSpriteWindow",
+      "mf": 0,
+      "xf": 0,
+      "window": 46,
+      "note": "Display-object opcode $90 handler (Open sprite window). $FFCA, $C3C1 stores X to $7F:8182, $8650 with A=0, $FFBB with X=$6000; advances 1. 46-byte body, 25 instructions, ends RTS at $9D1C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $90: $02:821E + 2*$90 -> $02:9CEF",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 25 instructions with no BRK/COP, ending RTS at $9D1C; MF=0 XF=1 stops at $9D0D after 17 instructions with 0 undecodable byte(s)",
+        "Body $9CEF-$9D1C, 46 bytes, ends RTS at $9D1C; next indexed routine Bank02_DisplayObject_WindowLayoutParams starts at 0x9D1D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9D1D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_WindowLayoutParams",
+      "mf": 0,
+      "xf": 0,
+      "window": 62,
+      "note": "Display-object opcode $92 handler (Window layout params). Uses $7F:8182; $C3D0, then $C3CB with A=$0F and args data[1..2] plus computed coordinates; advances 3. 62-byte body, 40 instructions, ends RTS at $9D5A.",
+      "evidence": [
+        "Dispatch-table handler for opcode $92: $02:821E + 2*$92 -> $02:9D1D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 40 instructions with no BRK/COP, ending RTS at $9D5A; MF=0 XF=1 stops at $9D37 after 18 instructions with 1 undecodable byte(s)",
+        "Body $9D1D-$9D5A, 62 bytes, ends RTS at $9D5A; next indexed routine Bank02_DisplayObject_CloseSpriteWindow starts at 0x9D5B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9D5B",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_CloseSpriteWindow",
+      "mf": 0,
+      "xf": 0,
+      "window": 38,
+      "note": "Display-object opcode $91 handler (Close sprite window). $C3C6 with X=$7F:8182, $FFBB with X=$6000, clears $7F:8182; advances 1. 38-byte body, 22 instructions, ends RTS at $9D80.",
+      "evidence": [
+        "Dispatch-table handler for opcode $91: $02:821E + 2*$91 -> $02:9D5B",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 22 instructions with no BRK/COP, ending RTS at $9D80; MF=0 XF=1 stops at $9D6E after 13 instructions with 0 undecodable byte(s)",
+        "Body $9D5B-$9D80, 38 bytes, ends RTS at $9D80; next indexed routine Bank02_DisplayObject_CallSubScript9CB3 starts at 0x9D81"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9D81",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_CallSubScript9CB3",
+      "mf": 0,
+      "xf": 0,
+      "window": 35,
+      "note": "Display-object opcode $5F handler (Call sub-script $9CB3). Stores continuation data+1 in node+$0A; calls $8A8D with A=2, Y=$9CB3; on return advances 1. 35-byte body, 21 instructions, ends RTS at $9DA3.",
+      "evidence": [
+        "Dispatch-table handler for opcode $5F: $02:821E + 2*$5F -> $02:9D81",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 21 instructions with no BRK/COP, ending RTS at $9DA3; the MF=0 XF=1 probe agrees exactly",
+        "Body $9D81-$9DA3, 35 bytes, ends RTS at $9DA3; next indexed routine Bank02_DisplayObject_ActorDraw starts at 0x9DA4"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9DA4",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorDraw",
+      "mf": 0,
+      "xf": 0,
+      "window": 50,
+      "note": "Display-object opcode $2A handler (Actor draw). Aux class 4: $E7FA, $E28B; advances 1. 50-byte body, 29 instructions, ends RTS at $9DD5.",
+      "evidence": [
+        "Dispatch-table handler for opcode $2A: $02:821E + 2*$2A -> $02:9DA4",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 29 instructions with no BRK/COP, ending RTS at $9DD5; the MF=0 XF=1 probe agrees exactly",
+        "Body $9DA4-$9DD5, 50 bytes, ends RTS at $9DD5; next indexed routine Bank02_DisplayObject_ActorHide starts at 0x9DD6"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9DD6",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorHide",
+      "mf": 0,
+      "xf": 0,
+      "window": 57,
+      "note": "Display-object opcode $2B handler (Actor hide). Aux class 4: $E271 with A=0, $E28B; advances 1. 57-byte body, 32 instructions, ends RTS at $9E0E.",
+      "evidence": [
+        "Dispatch-table handler for opcode $2B: $02:821E + 2*$2B -> $02:9DD6",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 32 instructions with no BRK/COP, ending RTS at $9E0E; the MF=0 XF=1 probe agrees exactly",
+        "Body $9DD6-$9E0E, 57 bytes, ends RTS at $9E0E; next indexed routine Bank02_DisplayObject_ActorPaletteA starts at 0x9E0F"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9E0F",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorPaletteA",
+      "mf": 0,
+      "xf": 0,
+      "window": 65,
+      "note": "Display-object opcode $20 handler (Actor palette A). Aux class 4: $E5DB with arg; $E271 with A=$10 and X=aux+$12, Y=aux+$14; $E28B; advances 2. 65-byte body, 35 instructions, ends RTS at $9E4F.",
+      "evidence": [
+        "Dispatch-table handler for opcode $20: $02:821E + 2*$20 -> $02:9E0F",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 35 instructions with no BRK/COP, ending RTS at $9E4F; MF=0 XF=1 stops at $9E50 after 25 instructions with 1 undecodable byte(s)",
+        "Body $9E0F-$9E4F, 65 bytes, ends RTS at $9E4F; next indexed routine Bank02_DisplayObject_ActorPaletteClear starts at 0x9E50"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9E50",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorPaletteClear",
+      "mf": 0,
+      "xf": 0,
+      "window": 57,
+      "note": "Display-object opcode $23 handler (Actor palette clear). Aux class 4: $E271 with A=0, X=aux+$12, Y=aux+$14; $E28B; advances 1. 57-byte body, 32 instructions, ends RTS at $9E88.",
+      "evidence": [
+        "Dispatch-table handler for opcode $23: $02:821E + 2*$23 -> $02:9E50",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 32 instructions with no BRK/COP, ending RTS at $9E88; the MF=0 XF=1 probe agrees exactly",
+        "Body $9E50-$9E88, 57 bytes, ends RTS at $9E88; next indexed routine Bank02_DisplayObject_ActorAnimC starts at 0x9E89"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9E89",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorAnimC",
+      "mf": 0,
+      "xf": 0,
+      "window": 69,
+      "note": "Display-object opcode $26 handler (Actor anim C). Timed $E67F/$E65C/$E69C with +$02=arg*2; advances 2 when done. 69-byte body, 37 instructions, ends RTS at $9ECD.",
+      "evidence": [
+        "Dispatch-table handler for opcode $26: $02:821E + 2*$26 -> $02:9E89",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 37 instructions with no BRK/COP, ending RTS at $9ECD; MF=0 XF=1 stops at $9ECE after 35 instructions with 1 undecodable byte(s)",
+        "Body $9E89-$9ECD, 69 bytes, ends RTS at $9ECD; next indexed routine Bank02_DisplayObject_ActorPaletteLoop starts at 0x9ECE"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9ECE",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorPaletteLoop",
+      "mf": 0,
+      "xf": 0,
+      "window": 127,
+      "note": "Display-object opcode $27 handler (Actor palette loop). Aux class 4: six-step loop using $E5DB/$E271/$E28B and alternating $E622/$E63F; clears on exit; advances 1. 127-byte body, 61 instructions, ends RTS at $9F4C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $27: $02:821E + 2*$27 -> $02:9ECE",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 61 instructions with no BRK/COP, ending RTS at $9F4C; the MF=0 XF=1 probe agrees exactly",
+        "Body $9ECE-$9F4C, 127 bytes, ends RTS at $9F4C; next indexed routine Bank02_DisplayObject_Class4TimedActorSequence starts at 0x9F4D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9F4D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Class4TimedActorSequence",
+      "mf": 0,
+      "xf": 0,
+      "window": 172,
+      "note": "Display-object opcode $E0 handler (Class-4 timed actor sequence). Aux class 4 actor sequence using $E3FA, $BBB2, $BBF6; +$03 busy comes from hardware multiply of arg; advances 2 when counter is zero. 172-byte body, 87 instructions, ends RTS at $9FF8.",
+      "evidence": [
+        "Dispatch-table handler for opcode $E0: $02:821E + 2*$E0 -> $02:9F4D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 87 instructions with no BRK/COP, ending RTS at $9FF8; MF=0 XF=1 stops at $9FF9 after 70 instructions with 1 undecodable byte(s)",
+        "Body $9F4D-$9FF8, 172 bytes, ends RTS at $9FF8; next indexed routine Bank02_DisplayObject_CommitBuffer starts at 0x9FF9"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0x9FF9",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_CommitBuffer",
+      "mf": 0,
+      "xf": 0,
+      "window": 23,
+      "note": "Display-object opcode $E2 handler (Commit buffer). $E28B; advances 1. 23-byte body, 17 instructions, ends RTS at $A00F.",
+      "evidence": [
+        "Dispatch-table handler for opcode $E2: $02:821E + 2*$E2 -> $02:9FF9",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 17 instructions with no BRK/COP, ending RTS at $A00F; the MF=0 XF=1 probe agrees exactly",
+        "Body $9FF9-$A00F, 23 bytes, ends RTS at $A00F; next indexed routine Bank02_DisplayObject_CommitBufferHelper starts at 0xA010"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA010",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_CommitBufferHelper",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "Display-object opcode $E3 handler (Commit buffer + helper). $E28B, $E435 inside SEI; advances 1. 29-byte body, 21 instructions, ends RTS at $A02C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $E3: $02:821E + 2*$E3 -> $02:A010",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 21 instructions with no BRK/COP, ending RTS at $A02C; the MF=0 XF=1 probe agrees exactly",
+        "Body $A010-$A02C, 29 bytes, ends RTS at $A02C; next indexed routine Bank02_DisplayObject_BufferCallE44E starts at 0xA02D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA02D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BufferCallE44E",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Display-object opcode $E4 handler (Buffer call E44E). $E44E with arg byte; advances 2. 28-byte body, 19 instructions, ends RTS at $A048.",
+      "evidence": [
+        "Dispatch-table handler for opcode $E4: $02:821E + 2*$E4 -> $02:A02D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 19 instructions with no BRK/COP, ending RTS at $A048; MF=0 XF=1 stops at $A03B after 11 instructions with 1 undecodable byte(s)",
+        "Body $A02D-$A048, 28 bytes, ends RTS at $A048; next indexed routine Bank02_DisplayObject_BufferCallE4B1 starts at 0xA049"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA049",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BufferCallE4B1",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Display-object opcode $E5 handler (Buffer call E4B1). $E4B1 with arg byte; advances 2. 28-byte body, 19 instructions, ends RTS at $A064.",
+      "evidence": [
+        "Dispatch-table handler for opcode $E5: $02:821E + 2*$E5 -> $02:A049",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 19 instructions with no BRK/COP, ending RTS at $A064; MF=0 XF=1 stops at $A057 after 11 instructions with 1 undecodable byte(s)",
+        "Body $A049-$A064, 28 bytes, ends RTS at $A064; next indexed routine Bank02_DisplayObject_BufferCallE46F starts at 0xA065"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA065",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BufferCallE46F",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Display-object opcode $E6 handler (Buffer call E46F). $E46F with arg byte; advances 2. 28-byte body, 19 instructions, ends RTS at $A080.",
+      "evidence": [
+        "Dispatch-table handler for opcode $E6: $02:821E + 2*$E6 -> $02:A065",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 19 instructions with no BRK/COP, ending RTS at $A080; MF=0 XF=1 stops at $A073 after 11 instructions with 1 undecodable byte(s)",
+        "Body $A065-$A080, 28 bytes, ends RTS at $A080; next indexed routine Bank02_DisplayObject_BufferCallE490 starts at 0xA081"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA081",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BufferCallE490",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Display-object opcode $E7 handler (Buffer call E490). $E490 with arg byte; advances 2. 28-byte body, 19 instructions, ends RTS at $A09C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $E7: $02:821E + 2*$E7 -> $02:A081",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 19 instructions with no BRK/COP, ending RTS at $A09C; MF=0 XF=1 stops at $A08F after 11 instructions with 1 undecodable byte(s)",
+        "Body $A081-$A09C, 28 bytes, ends RTS at $A09C; next indexed routine Bank02_DisplayObject_BufferCallE4D2 starts at 0xA09D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA09D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BufferCallE4D2",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Display-object opcode $E8 handler (Buffer call E4D2). $E4D2 with arg byte; advances 2. 28-byte body, 19 instructions, ends RTS at $A0B8.",
+      "evidence": [
+        "Dispatch-table handler for opcode $E8: $02:821E + 2*$E8 -> $02:A09D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 19 instructions with no BRK/COP, ending RTS at $A0B8; MF=0 XF=1 stops at $A0AB after 11 instructions with 1 undecodable byte(s)",
+        "Body $A09D-$A0B8, 28 bytes, ends RTS at $A0B8; next indexed routine Bank02_DisplayObject_BufferCallE506 starts at 0xA0B9"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA0B9",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BufferCallE506",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Display-object opcode $E9 handler (Buffer call E506). $E506 with arg byte; advances 2. 28-byte body, 19 instructions, ends RTS at $A0D4.",
+      "evidence": [
+        "Dispatch-table handler for opcode $E9: $02:821E + 2*$E9 -> $02:A0B9",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 19 instructions with no BRK/COP, ending RTS at $A0D4; MF=0 XF=1 stops at $A0C7 after 11 instructions with 1 undecodable byte(s)",
+        "Body $A0B9-$A0D4, 28 bytes, ends RTS at $A0D4; next indexed routine Bank02_DisplayObject_BufferCallE53A starts at 0xA0D5"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA0D5",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BufferCallE53A",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Display-object opcode $EA handler (Buffer call E53A). $E53A with arg byte; advances 2. 28-byte body, 19 instructions, ends RTS at $A0F0.",
+      "evidence": [
+        "Dispatch-table handler for opcode $EA: $02:821E + 2*$EA -> $02:A0D5",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 19 instructions with no BRK/COP, ending RTS at $A0F0; MF=0 XF=1 stops at $A0E3 after 11 instructions with 1 undecodable byte(s)",
+        "Body $A0D5-$A0F0, 28 bytes, ends RTS at $A0F0; next indexed routine Bank02_DisplayObject_BufferCallE56E starts at 0xA0F1"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA0F1",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BufferCallE56E",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Display-object opcode $EB handler (Buffer call E56E). $E56E with arg byte; advances 2. 28-byte body, 19 instructions, ends RTS at $A10C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $EB: $02:821E + 2*$EB -> $02:A0F1",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 19 instructions with no BRK/COP, ending RTS at $A10C; MF=0 XF=1 stops at $A0FF after 11 instructions with 1 undecodable byte(s)",
+        "Body $A0F1-$A10C, 28 bytes, ends RTS at $A10C; next indexed routine Bank02_DisplayObject_FinalizeBuffer starts at 0xA10D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA10D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_FinalizeBuffer",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "Display-object opcode $EE handler (Finalize buffer). $E85E, $E28B, clears $212D; advances 1. 36-byte body, 22 instructions, ends RTS at $A130.",
+      "evidence": [
+        "Dispatch-table handler for opcode $EE: $02:821E + 2*$EE -> $02:A10D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 22 instructions with no BRK/COP, ending RTS at $A130; the MF=0 XF=1 probe agrees exactly",
+        "Body $A10D-$A130, 36 bytes, ends RTS at $A130; next indexed routine Bank02_DisplayObject_TimedPlusMinus4Adjustment starts at 0xA131"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA131",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TimedPlusMinus4Adjustment",
+      "mf": 0,
+      "xf": 0,
+      "window": 76,
+      "note": "Display-object opcode $EF handler (Timed +/-4 adjustment). Timed two-frame $E44E/$E46F with A=$04; busy counter +$02; advances 1. 76-byte body, 39 instructions, ends RTS at $A17C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $EF: $02:821E + 2*$EF -> $02:A131",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 39 instructions with no BRK/COP, ending RTS at $A17C; the MF=0 XF=1 probe agrees exactly",
+        "Body $A131-$A17C, 76 bytes, ends RTS at $A17C; next indexed routine Bank02_DisplayObject_ActorCallD7AF starts at 0xA17D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA17D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorCallD7AF",
+      "mf": 0,
+      "xf": 0,
+      "window": 42,
+      "note": "Display-object opcode $B8 handler (Actor call D7AF). Aux class 4: $D7AF with X=aux+$12; advances 1. 42-byte body, 25 instructions, ends RTS at $A1A6.",
+      "evidence": [
+        "Dispatch-table handler for opcode $B8: $02:821E + 2*$B8 -> $02:A17D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 25 instructions with no BRK/COP, ending RTS at $A1A6; the MF=0 XF=1 probe agrees exactly",
+        "Body $A17D-$A1A6, 42 bytes, ends RTS at $A1A6; next indexed routine Bank02_DisplayObject_TimedActorCallD832 starts at 0xA1A7"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA1A7",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TimedActorCallD832",
+      "mf": 0,
+      "xf": 0,
+      "window": 122,
+      "note": "Display-object opcode $B9 handler (Timed actor call D832). Aux class 4: maintains a stack frame and calls $D832; if nonzero, sets busy from arg multiply; advances 2 when zero. 122-byte body, 62 instructions, ends RTS at $A220.",
+      "evidence": [
+        "Dispatch-table handler for opcode $B9: $02:821E + 2*$B9 -> $02:A1A7",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 62 instructions with no BRK/COP, ending RTS at $A220; MF=0 XF=1 stops at $A221 after 46 instructions with 1 undecodable byte(s)",
+        "Body $A1A7-$A220, 122 bytes, ends RTS at $A220; next indexed routine Bank02_DisplayObject_ActorCallD8F2 starts at 0xA221"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA221",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorCallD8F2",
+      "mf": 0,
+      "xf": 0,
+      "window": 42,
+      "note": "Display-object opcode $BA handler (Actor call D8F2). Aux class 4: $D8F2 with X=aux+$12; advances 1. 42-byte body, 25 instructions, ends RTS at $A24A.",
+      "evidence": [
+        "Dispatch-table handler for opcode $BA: $02:821E + 2*$BA -> $02:A221",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 25 instructions with no BRK/COP, ending RTS at $A24A; the MF=0 XF=1 probe agrees exactly",
+        "Body $A221-$A24A, 42 bytes, ends RTS at $A24A; next indexed routine Bank02_DisplayObject_ActorCallDC04 starts at 0xA24B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA24B",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorCallDC04",
+      "mf": 0,
+      "xf": 0,
+      "window": 91,
+      "note": "Display-object opcode $BB handler (Actor call DC04). Aux class 4: $DC04 with state +$02 and aux+$12; if nonzero, sets busy from arg multiply; advances 2. 91-byte body, 49 instructions, ends RTS at $A2A5.",
+      "evidence": [
+        "Dispatch-table handler for opcode $BB: $02:821E + 2*$BB -> $02:A24B",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 49 instructions with no BRK/COP, ending RTS at $A2A5; MF=0 XF=1 stops at $A2A6 after 33 instructions with 1 undecodable byte(s)",
+        "Body $A24B-$A2A5, 91 bytes, ends RTS at $A2A5; next indexed routine Bank02_DisplayObject_ActorAnimA starts at 0xA2A6"
       ]
     },
     {
@@ -6697,7 +8457,7 @@
         "JSR $AA81 Bank02_FarCall_CA1F, $AA7C Bank02_FarCall_C9F8, $AA86 Bank02_FarCall_CA40 in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 37 instructions ending RTS at $A2EA",
-        "Body $A2A6-$A2EA, 69 bytes, ends RTS; next body in the bank-2 reference starts at $A2EB"
+        "Body $A2A6-$A2EA, 69 bytes, ends RTS; next indexed routine Bank02_DisplayObject_ActorAnimB starts at 0xA2EB"
       ]
     },
     {
@@ -6714,7 +8474,23 @@
         "JSR $AA90 Bank02_FarCall_CA8E, $AA8B Bank02_FarCall_CA67, $AA95 Bank02_FarCall_CAAF in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 37 instructions ending RTS at $A32F",
-        "Body $A2EB-$A32F, 69 bytes, ends RTS; next body in the bank-2 reference starts at $A330"
+        "Body $A2EB-$A32F, 69 bytes, ends RTS; next indexed routine Bank02_DisplayObject_LazyCounterInit starts at 0xA330"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA330",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_LazyCounterInit",
+      "mf": 0,
+      "xf": 0,
+      "window": 41,
+      "note": "Lazy counter init from data+1; return data+2. 41-byte helper, 25 instructions, ends RTS at $A358.",
+      "evidence": [
+        "No in-gap JSR references $02:A330; declared from the bank-2 display-object handler map",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 25 instructions with no BRK/COP, ending RTS at $A358; MF=0 XF=1 stops at $A359 after 23 instructions with 1 undecodable byte(s)",
+        "Body $A330-$A358, 41 bytes, ends RTS at $A358; next indexed routine Bank02_DisplayObject_BG1ScrollYAdd starts at 0xA359"
       ]
     },
     {
@@ -6731,7 +8507,7 @@
         "JSR $AA4F Bank02_FarCall_C85F in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A374",
-        "Body $A359-$A374, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A375"
+        "Body $A359-$A374, 28 bytes, ends RTS; next indexed routine Bank02_DisplayObject_BG1ScrollXSub starts at 0xA375"
       ]
     },
     {
@@ -6748,7 +8524,7 @@
         "JSR $AA5E Bank02_FarCall_C8CE in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A390",
-        "Body $A375-$A390, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A391"
+        "Body $A375-$A390, 28 bytes, ends RTS; next indexed routine Bank02_DisplayObject_BG1ScrollYSub starts at 0xA391"
       ]
     },
     {
@@ -6765,7 +8541,7 @@
         "JSR $AA54 Bank02_FarCall_C884 in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A3AC",
-        "Body $A391-$A3AC, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A3AD"
+        "Body $A391-$A3AC, 28 bytes, ends RTS; next indexed routine Bank02_DisplayObject_BG1ScrollXAdd starts at 0xA3AD"
       ]
     },
     {
@@ -6782,7 +8558,7 @@
         "JSR $AA59 Bank02_FarCall_C8A9 in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A3C8",
-        "Body $A3AD-$A3C8, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A3C9"
+        "Body $A3AD-$A3C8, 28 bytes, ends RTS; next indexed routine Bank02_DisplayObject_BG1ScrollYAddGated starts at 0xA3C9"
       ]
     },
     {
@@ -6799,7 +8575,7 @@
         "JSR $AA63 Bank02_FarCall_C8F3 in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A3E4",
-        "Body $A3C9-$A3E4, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A3E5"
+        "Body $A3C9-$A3E4, 28 bytes, ends RTS; next indexed routine Bank02_DisplayObject_BG1ScrollXSubGated starts at 0xA3E5"
       ]
     },
     {
@@ -6816,7 +8592,7 @@
         "JSR $AA72 Bank02_FarCall_C989 in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A400",
-        "Body $A3E5-$A400, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A401"
+        "Body $A3E5-$A400, 28 bytes, ends RTS; next indexed routine Bank02_DisplayObject_BG1ScrollYSubGated starts at 0xA401"
       ]
     },
     {
@@ -6833,7 +8609,7 @@
         "JSR $AA68 Bank02_FarCall_C925 in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A41C",
-        "Body $A401-$A41C, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A41D"
+        "Body $A401-$A41C, 28 bytes, ends RTS; next indexed routine Bank02_DisplayObject_BG1ScrollXAddGated starts at 0xA41D"
       ]
     },
     {
@@ -6850,7 +8626,7 @@
         "JSR $AA6D Bank02_FarCall_C957 in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A438",
-        "Body $A41D-$A438, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A439"
+        "Body $A41D-$A438, 28 bytes, ends RTS; next indexed routine Bank02_DisplayObject_TimedAlternateGatedYScroll starts at 0xA439"
       ]
     },
     {
@@ -6867,7 +8643,7 @@
         "JSR $AA63 Bank02_FarCall_C8F3, $AA68 Bank02_FarCall_C925 in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 34 instructions ending RTS at $A475",
-        "Body $A439-$A475, 61 bytes, ends RTS; next body in the bank-2 reference starts at $A476"
+        "Body $A439-$A475, 61 bytes, ends RTS; next indexed routine Bank02_DisplayObject_TimedAlternateYScroll starts at 0xA476"
       ]
     },
     {
@@ -6884,7 +8660,55 @@
         "JSR $AA4F Bank02_FarCall_C85F, $AA54 Bank02_FarCall_C884 in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 39 instructions ending RTS at $A4C1",
-        "Body $A476-$A4C1, 76 bytes, ends RTS; next body in the bank-2 reference starts at $A4C2"
+        "Body $A476-$A4C1, 76 bytes, ends RTS; next indexed routine Bank02_DisplayObject_Bank09TwoWordCall starts at 0xA4C2"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA4C2",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_Bank09TwoWordCall",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "Display-object opcode $D8 handler (Bank-9 two-word call). Word at data+1 goes to X, word at data+3 goes to A; calls $AA36 -> $09:C6C6 -> $C6CA (indexes the 4-byte $1E:BDE8 record table, calls $C037, sets $7F:81A2) then $AA3B -> $09:C736 -> $C73A (queues $800 bytes from $7F:8198 to VRAM $4000); advances 4. 36-byte body, 24 instructions, ends RTS at $A4E5.",
+      "evidence": [
+        "Dispatch-table handler for opcode $D8: $02:821E + 2*$D8 -> $02:A4C2",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 24 instructions with no BRK/COP, ending RTS at $A4E5; MF=0 XF=1 stops at $A4D0 after 11 instructions with 1 undecodable byte(s)",
+        "Body $A4C2-$A4E5, 36 bytes, ends RTS at $A4E5; next indexed routine Bank02_DisplayObject_FadeOut starts at 0xA4E6"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA4E6",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_FadeOut",
+      "mf": 0,
+      "xf": 0,
+      "window": 69,
+      "note": "Display-object opcode $D9 handler (Fade out). Starts $2131=$81; increments +$02; writes A OR $E0 to $7F:8186; busy 2; at $1F resets counter and advances 1. 69-byte body, 36 instructions, ends RTS at $A52A.",
+      "evidence": [
+        "Dispatch-table handler for opcode $D9: $02:821E + 2*$D9 -> $02:A4E6",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 36 instructions with no BRK/COP, ending RTS at $A52A; the MF=0 XF=1 probe agrees exactly",
+        "Body $A4E6-$A52A, 69 bytes, ends RTS at $A52A; next indexed routine Bank02_DisplayObject_FadeIn starts at 0xA52B"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA52B",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_FadeIn",
+      "mf": 0,
+      "xf": 0,
+      "window": 66,
+      "note": "Display-object opcode $DA handler (Fade in). Starts +$02=$1F; decrements; writes A OR $E0 to $7F:8186; busy 2; at 0 writes $2131=$43 and advances 1. 66-byte body, 35 instructions, ends RTS at $A56C.",
+      "evidence": [
+        "Dispatch-table handler for opcode $DA: $02:821E + 2*$DA -> $02:A52B",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 35 instructions with no BRK/COP, ending RTS at $A56C; the MF=0 XF=1 probe agrees exactly",
+        "Body $A52B-$A56C, 66 bytes, ends RTS at $A56C; next indexed routine Bank02_DisplayObject_TileRowUpload_819A starts at 0xA56D"
       ]
     },
     {
@@ -6901,7 +8725,7 @@
         "JSR $AA9A Bank02_FarCall_CAD6 in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A588",
-        "Body $A56D-$A588, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A589"
+        "Body $A56D-$A588, 28 bytes, ends RTS; next indexed routine Bank02_DisplayObject_TileRowUpload_819C starts at 0xA589"
       ]
     },
     {
@@ -6918,7 +8742,327 @@
         "JSR $AA9F Bank02_FarCall_CAF4 in this wrapper",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A5A4",
-        "Body $A589-$A5A4, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A5A5"
+        "Body $A589-$A5A4, 28 bytes, ends RTS; next indexed routine Bank02_DisplayObject_VramTilemapUpload starts at 0xA5A5"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA5A5",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_VramTilemapUpload",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "Display-object opcode $1F handler (VRAM tilemap upload). $F24B with word at data+1; advances 3. 36-byte body, 24 instructions, ends RTS at $A5C8.",
+      "evidence": [
+        "Dispatch-table handler for opcode $1F: $02:821E + 2*$1F -> $02:A5A5",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 24 instructions with no BRK/COP, ending RTS at $A5C8; MF=0 XF=1 stops at $A5B5 after 12 instructions with 1 undecodable byte(s)",
+        "Body $A5A5-$A5C8, 36 bytes, ends RTS at $A5C8; next indexed routine Bank02_DisplayObject_DescriptorHide starts at 0xA5C9"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA5C9",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_DescriptorHide",
+      "mf": 0,
+      "xf": 0,
+      "window": 32,
+      "note": "Display-object opcode $1C handler (Descriptor hide). $F48A on aux+$12; advances 1. 32-byte body, 21 instructions, ends RTS at $A5E8.",
+      "evidence": [
+        "Dispatch-table handler for opcode $1C: $02:821E + 2*$1C -> $02:A5C9",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 21 instructions with no BRK/COP, ending RTS at $A5E8; the MF=0 XF=1 probe agrees exactly",
+        "Body $A5C9-$A5E8, 32 bytes, ends RTS at $A5E8; next indexed routine Bank02_DisplayObject_DescriptorRelease starts at 0xA5E9"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA5E9",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_DescriptorRelease",
+      "mf": 0,
+      "xf": 0,
+      "window": 51,
+      "note": "Display-object opcode $1D handler (Descriptor release). $89F6, $8A71, $F4AF with A=$0E on aux+$12; advances 1. 51-byte body, 31 instructions, ends RTS at $A61B.",
+      "evidence": [
+        "Dispatch-table handler for opcode $1D: $02:821E + 2*$1D -> $02:A5E9",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "Entry mode MF=0 XF=0: the body decodes 31 instructions with no BRK/COP, ending RTS at $A61B; the MF=0 XF=1 probe agrees exactly",
+        "Body $A5E9-$A61B, 51 bytes, ends RTS at $A61B; next indexed routine Bank02_DisplayObject_DescriptorLoadB starts at 0xA61C"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA61C",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_DescriptorLoadB",
+      "mf": 0,
+      "xf": 0,
+      "window": 38,
+      "note": "Display-object opcode $12 handler (Descriptor load B). $F1E2 from word at data+1; advances 3. 38-byte body, 26 instructions, ends RTS at $A641.",
+      "evidence": [
+        "Dispatch-table handler for opcode $12: $02:821E + 2*$12 -> $02:A61C",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 26 instructions with no BRK/COP, ending RTS at $A641; MF=0 XF=1 stops at $A62C after 12 instructions with 1 undecodable byte(s)",
+        "Body $A61C-$A641, 38 bytes, ends RTS at $A641; next indexed routine Bank02_DisplayObject_DescriptorLoadA starts at 0xA642"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA642",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_DescriptorLoadA",
+      "mf": 0,
+      "xf": 0,
+      "window": 38,
+      "note": "Display-object opcode $11 handler (Descriptor load A). $F1AE from word at data+1; advances 3. 38-byte body, 26 instructions, ends RTS at $A667.",
+      "evidence": [
+        "Dispatch-table handler for opcode $11: $02:821E + 2*$11 -> $02:A642",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 26 instructions with no BRK/COP, ending RTS at $A667; MF=0 XF=1 stops at $A652 after 12 instructions with 1 undecodable byte(s)",
+        "Body $A642-$A667, 38 bytes, ends RTS at $A667; next indexed routine Bank02_DisplayObject_DescriptorClearAndLoad starts at 0xA668"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA668",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_DescriptorClearAndLoad",
+      "mf": 0,
+      "xf": 0,
+      "window": 41,
+      "note": "Display-object opcode $10 handler (Descriptor clear and load). $F2E9, then $F1AE from word at data+1; advances 3. 41-byte body, 27 instructions, ends RTS at $A690.",
+      "evidence": [
+        "Dispatch-table handler for opcode $10: $02:821E + 2*$10 -> $02:A668",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 27 instructions with no BRK/COP, ending RTS at $A690; MF=0 XF=1 stops at $A67B after 13 instructions with 1 undecodable byte(s)",
+        "Body $A668-$A690, 41 bytes, ends RTS at $A690; next indexed routine Bank02_DisplayObject_DescriptorCopy starts at 0xA691"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA691",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_DescriptorCopy",
+      "mf": 0,
+      "xf": 0,
+      "window": 42,
+      "note": "Display-object opcode $13 handler (Descriptor copy). $FD20 with X=aux+$12, from word at data+1; advances 3. 42-byte body, 27 instructions, ends RTS at $A6BA.",
+      "evidence": [
+        "Dispatch-table handler for opcode $13: $02:821E + 2*$13 -> $02:A691",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 27 instructions with no BRK/COP, ending RTS at $A6BA; MF=0 XF=1 stops at $A6A1 after 12 instructions with 1 undecodable byte(s)",
+        "Body $A691-$A6BA, 42 bytes, ends RTS at $A6BA; next indexed routine Bank02_DisplayObject_DescriptorRefresh starts at 0xA6BB"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA6BB",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_DescriptorRefresh",
+      "mf": 0,
+      "xf": 0,
+      "window": 40,
+      "note": "Display-object opcode $1E handler (Descriptor refresh). $C41B with arg, then $F4AF; advances 2. 40-byte body, 24 instructions, ends RTS at $A6E2.",
+      "evidence": [
+        "Dispatch-table handler for opcode $1E: $02:821E + 2*$1E -> $02:A6BB",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 24 instructions with no BRK/COP, ending RTS at $A6E2; MF=0 XF=1 stops at $A6CB after 12 instructions with 1 undecodable byte(s)",
+        "Body $A6BB-$A6E2, 40 bytes, ends RTS at $A6E2; next indexed routine Bank02_DisplayObject_ActorCallF510 starts at 0xA6E3"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA6E3",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorCallF510",
+      "mf": 0,
+      "xf": 0,
+      "window": 37,
+      "note": "Display-object opcode $A0 handler (Actor call F510). $F510 with X=aux+$12, A=arg; advances 2. 37-byte body, 23 instructions, ends RTS at $A707.",
+      "evidence": [
+        "Dispatch-table handler for opcode $A0: $02:821E + 2*$A0 -> $02:A6E3",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 23 instructions with no BRK/COP, ending RTS at $A707; MF=0 XF=1 stops at $A6F3 after 12 instructions with 1 undecodable byte(s)",
+        "Body $A6E3-$A707, 37 bytes, ends RTS at $A707; next indexed routine Bank02_DisplayObject_BlitA starts at 0xA708"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA708",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BlitA",
+      "mf": 0,
+      "xf": 0,
+      "window": 71,
+      "note": "Display-object opcode $14 handler (Blit A). $C41B with data[4], packs data[1..3], calls $F53F; aux class 4 ORs #$11; advances 5. 71-byte body, 44 instructions, ends RTS at $A74E.",
+      "evidence": [
+        "Dispatch-table handler for opcode $14: $02:821E + 2*$14 -> $02:A708",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 44 instructions with no BRK/COP, ending RTS at $A74E; MF=0 XF=1 stops at $A718 after 12 instructions with 1 undecodable byte(s)",
+        "Body $A708-$A74E, 71 bytes, ends RTS at $A74E; next indexed routine Bank02_DisplayObject_BlitC starts at 0xA74F"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA74F",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BlitC",
+      "mf": 0,
+      "xf": 0,
+      "window": 71,
+      "note": "Display-object opcode $16 handler (Blit C). Same wrapper as $14, calls $F5A7; advances 5. 71-byte body, 44 instructions, ends RTS at $A795.",
+      "evidence": [
+        "Dispatch-table handler for opcode $16: $02:821E + 2*$16 -> $02:A74F",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 44 instructions with no BRK/COP, ending RTS at $A795; MF=0 XF=1 stops at $A75F after 12 instructions with 1 undecodable byte(s)",
+        "Body $A74F-$A795, 71 bytes, ends RTS at $A795; next indexed routine Bank02_DisplayObject_BlitD starts at 0xA796"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA796",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BlitD",
+      "mf": 0,
+      "xf": 0,
+      "window": 71,
+      "note": "Display-object opcode $17 handler (Blit D). Same wrapper as $14, calls $F60E; advances 5. 71-byte body, 44 instructions, ends RTS at $A7DC.",
+      "evidence": [
+        "Dispatch-table handler for opcode $17: $02:821E + 2*$17 -> $02:A796",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 44 instructions with no BRK/COP, ending RTS at $A7DC; MF=0 XF=1 stops at $A7A6 after 12 instructions with 1 undecodable byte(s)",
+        "Body $A796-$A7DC, 71 bytes, ends RTS at $A7DC; next indexed routine Bank02_DisplayObject_BlitB starts at 0xA7DD"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA7DD",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BlitB",
+      "mf": 0,
+      "xf": 0,
+      "window": 71,
+      "note": "Display-object opcode $15 handler (Blit B). Same wrapper as $14, calls $F665; advances 5. 71-byte body, 44 instructions, ends RTS at $A823.",
+      "evidence": [
+        "Dispatch-table handler for opcode $15: $02:821E + 2*$15 -> $02:A7DD",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 44 instructions with no BRK/COP, ending RTS at $A823; MF=0 XF=1 stops at $A7ED after 12 instructions with 1 undecodable byte(s)",
+        "Body $A7DD-$A823, 71 bytes, ends RTS at $A823; next indexed routine Bank02_DisplayObject_BlitACentered starts at 0xA824"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA824",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BlitACentered",
+      "mf": 0,
+      "xf": 0,
+      "window": 79,
+      "note": "Display-object opcode $18 handler (Blit A centered). Adds +$09 / 2 to the first coordinate, then $F53F; advances 5. 79-byte body, 49 instructions, ends RTS at $A872.",
+      "evidence": [
+        "Dispatch-table handler for opcode $18: $02:821E + 2*$18 -> $02:A824",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 49 instructions with no BRK/COP, ending RTS at $A872; MF=0 XF=1 stops at $A834 after 12 instructions with 1 undecodable byte(s)",
+        "Body $A824-$A872, 79 bytes, ends RTS at $A872; next indexed routine Bank02_DisplayObject_BlitBCentered starts at 0xA873"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA873",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BlitBCentered",
+      "mf": 0,
+      "xf": 0,
+      "window": 79,
+      "note": "Display-object opcode $19 handler (Blit B centered). Same centering, then $F60E; advances 5. 79-byte body, 49 instructions, ends RTS at $A8C1.",
+      "evidence": [
+        "Dispatch-table handler for opcode $19: $02:821E + 2*$19 -> $02:A873",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 49 instructions with no BRK/COP, ending RTS at $A8C1; MF=0 XF=1 stops at $A883 after 12 instructions with 1 undecodable byte(s)",
+        "Body $A873-$A8C1, 79 bytes, ends RTS at $A8C1; next indexed routine Bank02_DisplayObject_BlitAMirrored starts at 0xA8C2"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA8C2",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BlitAMirrored",
+      "mf": 0,
+      "xf": 0,
+      "window": 82,
+      "note": "Display-object opcode $1A handler (Blit A mirrored). Subtracts the centered coordinate and negates it, then $F53F; advances 5. 82-byte body, 51 instructions, ends RTS at $A913.",
+      "evidence": [
+        "Dispatch-table handler for opcode $1A: $02:821E + 2*$1A -> $02:A8C2",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 51 instructions with no BRK/COP, ending RTS at $A913; MF=0 XF=1 stops at $A8D2 after 12 instructions with 1 undecodable byte(s)",
+        "Body $A8C2-$A913, 82 bytes, ends RTS at $A913; next indexed routine Bank02_DisplayObject_BlitBMirrored starts at 0xA914"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA914",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BlitBMirrored",
+      "mf": 0,
+      "xf": 0,
+      "window": 82,
+      "note": "Display-object opcode $1B handler (Blit B mirrored). Same mirroring, then $F60E; advances 5. 82-byte body, 51 instructions, ends RTS at $A965.",
+      "evidence": [
+        "Dispatch-table handler for opcode $1B: $02:821E + 2*$1B -> $02:A914",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 51 instructions with no BRK/COP, ending RTS at $A965; MF=0 XF=1 stops at $A924 after 12 instructions with 1 undecodable byte(s)",
+        "Body $A914-$A965, 82 bytes, ends RTS at $A965; next indexed routine Bank02_DisplayObject_TimedEffectA6 starts at 0xA966"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA966",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TimedEffectA6",
+      "mf": 0,
+      "xf": 0,
+      "window": 75,
+      "note": "Display-object opcode $7A handler (Timed effect A=6). First pass $FF37 with A=6, +$02=arg*2; while counter nonzero calls $FF0E with A=6; at zero calls $FF5B with A=6; advances 2. 75-byte body, 40 instructions, ends RTS at $A9B0.",
+      "evidence": [
+        "Dispatch-table handler for opcode $7A: $02:821E + 2*$7A -> $02:A966",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 40 instructions with no BRK/COP, ending RTS at $A9B0; MF=0 XF=1 stops at $A9B1 after 38 instructions with 1 undecodable byte(s)",
+        "Body $A966-$A9B0, 75 bytes, ends RTS at $A9B0; next indexed routine Bank02_DisplayObject_TimedEffectA7 starts at 0xA9B1"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA9B1",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TimedEffectA7",
+      "mf": 0,
+      "xf": 0,
+      "window": 75,
+      "note": "Display-object opcode $7B handler (Timed effect A=7). First pass $FF37 with A=7, +$02=arg*2; while counter nonzero calls $FF0E with A=7; at zero calls $FF5B with A=7; advances 2. 75-byte body, 40 instructions, ends RTS at $A9FB.",
+      "evidence": [
+        "Dispatch-table handler for opcode $7B: $02:821E + 2*$7B -> $02:A9B1",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 40 instructions with no BRK/COP, ending RTS at $A9FB; MF=0 XF=1 stops at $A9FC after 38 instructions with 1 undecodable byte(s)",
+        "Body $A9B1-$A9FB, 75 bytes, ends RTS at $A9FB; next indexed routine Bank02_DisplayObject_CommitDisplayShadows starts at 0xA9FC"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA9FC",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_CommitDisplayShadows",
+      "mf": 0,
+      "xf": 0,
+      "window": 53,
+      "note": "Commit display shadows to $7F:8185/$7F:8187 and $21:00/$21:32. 53-byte helper, 30 instructions, ends RTS at $AA30.",
+      "evidence": [
+        "No in-gap JSR references $02:A9FC; declared from the bank-2 display-object handler map",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the body decodes 30 instructions with no BRK/COP, ending RTS at $AA30; the MF=0 XF=1 probe agrees exactly",
+        "Body $A9FC-$AA30, 53 bytes, ends RTS at $AA30; next indexed routine Bank02_FarCall_C000 starts at 0xAA31"
       ]
     },
     {
