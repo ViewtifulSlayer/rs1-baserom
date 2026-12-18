@@ -9,7 +9,7 @@
   "counts": {
     "kana": 159,
     "digits": 10,
-    "kanji": 101
+    "kanji": 102
   },
   "kana": {
     "0x4D": "ヴ",
@@ -211,6 +211,7 @@
     "0x1D": "精",
     "0x1E": "神",
     "0x1F": "鳥",
+    "0x20": "攻",
     "0x21": "撃",
     "0x22": "防",
     "0x23": "御",
@@ -316,6 +317,7 @@
   },
   "notes": [
     "The identity map is stored here once; the family glyph maps in db-jp/text.json carry per-family usage evidence and must stay equal to this file.",
+    "0x20 is 攻, used by the 80-slot technique table (4じゅう攻撃 at slot 61); the item and monster families do not use it.",
     "0xF3 is absent: it duplicates ヴ and no slot in either family uses it.",
     "The town-overlay codec (rs1-town) does not use this page. Its base tiles are a separate page, so these identities must not be applied to jp-town-blocks."
   ]

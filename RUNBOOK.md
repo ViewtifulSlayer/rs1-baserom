@@ -198,8 +198,8 @@ patch's two-line font page; the country/town-symbol family sits at the identical
 pointer table, with byte-identical symbol records and English country labels
 decoded from the live label pages. Both are registered as tables.
 
-Progress is uneven by design. Five tables per ROM are registered and confirmed,
-and the three text families round-trip byte-identically; code banks, RAM entries
+Progress is uneven by design. Nine JP and five EN tables are registered and confirmed,
+and the five JP and three EN text families round-trip byte-identically; code banks, RAM entries
 and ROM byte naming remain partial. Because a newly discovered bank or address
 moves its denominator, those percentages are a map-depth gauge, not a
 completion estimate. Regenerate the README table with `npm run progress`;
@@ -4283,7 +4283,7 @@ the other fourteen still have no proven launcher.
 **The other fourteen remain unproven.** A static launcher audit of the remaining
 high-bank switch sources (200, 252, 593, 803, 862, 891, 900, 974, 975, 979, 983, 984,
 986 and 992) found no literal route. Walking all 1020 non-empty command-pool spans
-(4514 blocks) for `$00-$03` switches and `$1B` pushes names none of the fifteen in
+(4337 blocks) for `$00-$03` switches and `$1B` pushes names none of the fifteen in
 either entry or tail blocks, and a scan of Table B at `$00:F000` finds no hit either.
 The direct `$9F2A` call sites resolve to fixed values or the map-record word as well:
 `$00:932C` loads X = `$0100` (256); `$00:9309`/`$9317`/`$9340` enter `$9F42` with
@@ -4338,15 +4338,15 @@ and a forced `$15F0`:
   remained active.
 
 The synthetic job proves the handler mechanics only. A corrected command-pool walk
-(adding the one-byte operand of entry opcodes `$04-$0F`) covers 4421 blocks and
-301 `$1E` commands, none with operand `$0C`; Table B at `$00:F000` has 3 `$1E`
+(adding the one-byte operand of entry opcodes `$04-$0F`) covers 4337 blocks and
+302 `$1E` commands, none with operand `$0C`; Table B at `$00:F000` has 3 `$1E`
 commands, none with operand `$0C`; the only raw `1E 0C` pair in banks `$1A`-`$1C`
 is `$1C:$C10D`, outside any decoded command, and no `1E 0C` pair occurs in
 `$00:F100`-`$FFFF`.
 
 **The `$15F0` writer audit.** Vanilla scripts can write `$15F0 = $F0`/`$F4`,
 but only through command-pool entry opcode `$0F`, which is not an event-script
-launch. Of 661 entry commands `$04-$0F` in the pool, 39 carry operand `$F0` (37)
+launch. Of 657 entry commands `$04-$0F` in the pool, 39 carry operand `$F0` (37)
 or `$F4` (2; `$1A:$86D0` and `$1B:$C375`, both tail blocks); all 39 use opcode
 `$0F`. `$00:A17C` writes `$15F1 = $0F` and `$15F0 = $00F0`/`$00F4`, then
 `$01:BEAC` dispatches handler index 15, `$BEFC`. `$BEFC` takes `($15F0 >> 3)`
@@ -4380,9 +4380,11 @@ is not a proven launcher for any of the fourteen.
 or above `$036A`: four on entry blocks (410, 411 and 412 at `$1B:$8078`, `$80AB`, `$80D5` push
 936; 627 at `$1B:$AFB4` pushes 883) and three in tails (843 -> 886, 890 -> 925, 1009 -> 886).
 The other 13 `$1B` operands sit in tails and name values above 1023; those six distinct values
-are the difference between the 581 in-range targets and the 587 count noted above. `$1B` reads
-its 16-bit index little-endian in memory: `$B385` stores the second operand byte to `$1C` and
-the first to `$1D`, then `LDX $1C`.
+are the difference between the 581 in-range targets and the 587 count noted above. `$1B` takes
+its 16-bit index big-endian in the stream (the first operand byte is the high byte): `$B385`
+stores the second operand byte to `$1C` and the first to `$1D`, then `LDX $1C` loads the stored
+word little-endian. Reading the stream operand little-endian mis-sorts the 438 pushes into 428
+out-of-range and loses the 425 in-range / 13 out-of-range split recorded above.
 
 **The `$01:CF5C` record-range gate and its bank-`$18` script loader.** The `$109D` nibble
 accessor has one caller in the ROM: `$01:BCDB` (`JSR $CF0D`), inside the map/event script
@@ -4544,6 +4546,58 @@ produced a live `$F3` pass at frame 25468: `$01:C3EF` logged A = `$F3` with X =
 hit in that run. The state was then reloaded unmodified; slot 10's block at
 `$7E:A4A0` reads `01 F4 DD DD` again. This confirms `$F4` live and `$F3`
 synthetically; the remaining handler entries are still static-only.
+
+#### 5.24.10 The command pool as tracked code
+
+5.24.9's census now lives in tracked code instead of the scratch `artifacts/pool-census.mjs`:
+
+| Path | Role |
+|---|---|
+| `src/lib/command-pool-spec.mjs` | The 76-entry main opcode table (5.24.3) and the 122-entry `$40` sub-table (5.24.5), transcribed with handlers, operand counts and effects. A test parses the two RUNBOOK tables and fails on any drift. |
+| `src/lib/command-pool.mjs` | Boundary-table reader, block walker, index builder, ASCII `.asm` renderer and index validator. |
+| `src/commands/pool.mjs` | `npm run pool` summary, `pool --write`, `pool --asm`, `pool --check`, `pool --entry=N`. |
+| `db-jp/code/pool.json` | The tracked index (2.98 MB): 1024 entries, command-aligned blocks, switches, `$1B` pushes, roster edits, unresolved walks and wrap spans. |
+| `artifacts/dump/jp-command-pool.asm` | The generated entry-by-entry `.asm` dump (5.6 MB, gitignored, ASCII-only). |
+
+The boundary reader takes the split word `$1C:A61E = $036A`, the 1025 little-endian words at
+`$1C:A620-$AE21` (file `0xE2620-0xE2E21`) and the final raw word `0x0000` that becomes the
+last limit `$8000`. Entry *i* maps to `bank = $1A + (i >= $036A ? 2 : 0) + ((raw & 0x8000) ? 1 : 0)`,
+`start = raw | $8000`, `limit = nextRaw | $8000`; the split is the one place where the raw
+word steps backward (`$FFEC` to `$01A0`).
+
+The counting rule is the one 5.24.9's main table used: the primary census covers the 1020
+non-wrap spans (the raw-empty spans are 146, 408, 873 and 1023; 408 and 873 are the wrap
+spans), and every block after a control transfer is walked to the span limit. It reproduces
+every verified total: 4337 blocks, 11758 entry commands, 60148 all-block commands, 1728
+switches (42 high, 17 entry-block), 438 `$1B` pushes (425 in-range, 7 of them high, 13
+out-of-range), 302 `$1E` commands (87 entry), `$40` 106 entry / 406 all-block (15 / 38
+distinct subs), `$40 $45-$48` 67 hits in 52 entries (8 in 6 entries at entry blocks; `$46` 36,
+`$47` 31, `$45`/`$48` 0), 39 dead spans, and the entry-end histogram `stop` 271, `switch`
+457, `limit-exact` 253, `switch-exact` 30, `restart-exact` 2, `overran` 7. The 4421/4514
+block and 301 `$1E` counts corrected in 5.24.9 came from intermediate walks; 4337 and 302
+are canonical.
+
+With the two wrap spans included the index also holds `withWrap`: 1022 decoded spans, 4362
+blocks, 11762 entry commands and 60597 all-block commands. Entry 408 crosses `$1A:$FFFB` into
+`$1B:$8042` (4 blocks, 42 commands); entry 873 crosses `$1B:$FFEC` into `$1C:$81A0` (21 blocks,
+407 commands). Entry 873's `$1C:$8000-$819F` tail is text-like data decoded provisionally
+under the width rules and is flagged as such in `wrapSpans`.
+
+The `.asm` dump is deterministic and ASCII-only. Each entry is labelled `entry_NNNN:` with a
+header naming its span and status; commands use `0xBB:0xAAAA` addresses, raw operand bytes,
+an opcode mnemonic (`op_11`, `entry_cmd 0x06 0x1A`, `sub_73 0xE7`, `switch 0x0199`, `stop`,
+`push_job 0x036F`, `event_script 0x0C`, `raw_5A` for the undecoded `$4C+` range) and the
+5.24.3/5.24.5 effect comment. Switch and push targets print as `-> entry_NNNN`. A block that
+stops on an unknown subcommand or opcode prints `; unresolved: ...` and the remaining span
+bytes as `.byte` lines (for example entry 367 after `no sub $E9` at `$1A:$F9FC`); an overran
+walk prints its end address instead (entry 876 ends with `$40 4B` overrunning at
+`$1C:$81D5`).
+
+`npm run pool:check` validates the tracked index (schema, 1024 entries, summary totals,
+switch/push/roster-edit counts, unresolved count) and `check` runs the same validation.
+`npm run pool:write` regenerates the index from the JP ROM; `npm run pool:asm` regenerates
+the dump. `--entry=N` prints one entry; `--target=en` is refused because EN banks are not
+decoded.
 
 ### 5.25 Standalone save editor and batch CLI
 
@@ -5368,6 +5422,81 @@ minimum 1140x656, and shown bounds vertically centered within the working area w
 Native file-dialog clicks were not automated. RUNBOOK 5.25 remains the reference for the
 web editor, and `.github/workflows/release.yml` packages both editors on version tags.
 
+### 5.31 Bank `$1C` text and name tables
+
+The bank `$1C` cluster after the command pool now carries two decoded text families and one
+partially decoded table. All three sit in the same `rs1-kana-kanji` codec and are registered
+in `db-jp/tables/index.json`, `db-jp/text.json` and `db-jp/regions.json`.
+
+| Table | CPU span (file) | Shape | Status | Data home |
+|---|---|---|---|---|
+| `technique-names-80` | `$1C:DE20-$1C:E140` (`0x0E5E20-0x0E6140`) | 80 slots, stride 10 | mapped, text family `jp-technique-names-80` | `db-jp/text.json` |
+| `template-names` | `$1C:E140-$1C:E1F8` (`0x0E6140-0x0E61F8`) | 23 slots, stride 8 | mapped, text family `jp-template-names` | `db-jp/text.json` |
+| `area-names` | `$1C:ED40-$1C:F540` (`0x0E6D40-0x0E7540`) | 256 slots, stride 8 | partial, no text family | `null` (table entry only) |
+
+**`jp-technique-names-80`.** 80 slots of 10 bytes, 43 non-empty and 37 empty; 196 tokens and
+zero unresolved glyphs after the canonical kanji addition below. Slot 61 is the only kanji
+slot (`4` + `じゅう` + kanji `0x20` + `撃`, i.e. `4じゅう攻撃`), so this family carries two
+kanji pairs in total. The decoded names are attack and technique names (for example `ほのお`,
+`ふぶき`, `いなずま`, `どくぎり`, `マヒにらみ`, `のろいのめ`, `トリプルアタック`). The id stays
+neutral (`technique-names-80`) because the exact game role is still provisional; the table
+sits immediately after the mapped item-name table and immediately before the template names.
+
+**`jp-template-names`.** 23 slots of 8 bytes, 22 non-empty (slot `0x16` is empty) and 88
+tokens with zero unresolved glyphs. Slots `0x00-0x15` are Albert, Jamil, Gray, Hawk, Aisha,
+Claudia, Barbara, Sif, Diana, Galahad, Myriam, Guella-Ha, Elman, Dowd, Sylvan, Brau, Theodore,
+Neidhart, Schiele, Haoran, Jean and Raphael. This is the name source for `$C412`
+(`$1C:E140 + id*8`), the 23 saved template records (5.24.8); `$C412` builds the rest of the
+record from the character table at `$1E:A208 + id*64`.
+
+**`area-names`.** 256 slots of 8 bytes at `$1C:ED40-$1C:F540`; 124 non-empty, 18 full, 613
+tokens and 37 unresolved glyphs (`0xF7` x18, `0xF9` x5, `0xFA` x3, `0x46` x3, `0x17` x2, `0x16`
+x1, `0x1F` x1, `0xFF` x1, `0xFB` x1, `0xF3` x1, `0x37` x1). Slots `0x00-0x44` and `0x4D-0x4F`
+hold 72 place names, `0x45-0x4C` are blank, and `0x50+` hold shared class/gender and
+spell-description strings. The place-range unresolved glyphs are `0xF7` x6 and `0x37` x1 in
+slot 29 (`マラル湖`). It is registered as a table entry (`area-names`, `observed`, `dataHome`
+`null`) and a `partial` region, not as a text family, until the unresolved glyphs settle. The
+72-entry save-screen table in 5.29 is a derived subset of this 256-slot table; the shared
+terminal tile `0xF7` is still open.
+
+**Canonical charset.** `db-jp/charset/rs1-kana-kanji.json` now has 159 kana, 10 digits and
+102 kanji: kanji `0x20` = `攻`, from slot 61 and the Japanese wiki name `4じゅう攻撃`. The four
+`rs1-kana-kanji` families' glyph maps (`jp-monster-names`, `jp-item-technique-names`,
+`jp-technique-names-80`, `jp-template-names`) all equal the canonical map, and `check` requires
+zero unresolved tokens on each; `jp-town-blocks` remains the separate `rs1-town` font-page
+family. `node src/cli.mjs text verify --target=jp --write` records byte-identical round-trip
+proofs for both new families.
+
+**Registry totals.** JP now registers 9 tables (5 prior plus `technique-names-80`,
+`template-names`, `area-names` and `command-pool-boundary`) and 5 text families; EN stays at
+5 tables and 3 families. JP declares 7 new regions: `command_pool_1a`, `command_pool_1b` and
+`command_pool_1c` (`partial`, the decoded spans), `command_pool_boundary` (`mapped`,
+`$1C:A61E-$AE22`), `technique_names_80` and `template_names` (`mapped`) and `area_names`
+(`partial`). The 10 bytes `$1C:A614-$A61D` between the last pool span and the split word stay
+unmapped.
+
+**Follow-on roadmap and Blue guardrails.** The next mapping phases in order: map bank `$1E`
+display-object and character data (`$1E:D0F8` 256-word table, streams `$1E:D2FA-$1E:FE9E`,
+`$1E:BDE8` records, and the character table neighborhood); map bank `$1D` event/battle data
+(the 13 scripts at `$1D:8000` and `$1D:B4C9-$1D:BE2E`, the `$1D:D900` and `$1D:E180` tables,
+the `$1D:F550` lead, and the text-context commands to locate the dialogue pool); verify the
+`$09:AC00` (`0x4AC00`, 128 x 6 B) event-battle conversation-table lead; then build the general
+`.asm` exporter over the code index and the remaining bank-`$00` command handlers. For the
+future all-10-schools Blue build, slot `0x16` is the natural low-risk unused slot: the
+character table has populated records at `0x00-0x15`, enemy-data at `0x1C-0x1E`, and the name
+table has slot `0x16` empty; the saved template roster covers ids `0x00-0x16` (higher ids are
+rebuilt through `$C412(operand - $17)` with no saved template body). All ten schools already
+have a layout (`+$26..+$2F` current, `+$30..+$39` max, `+$3A..+$43` masks in Fire, Water,
+Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage order). The critical constraint: the
+vanilla save packer `$00:8702` and loader `$874D` persist only one element of each pair (the
+primary triple when non-zero, otherwise the secondary triple), so an all-10 Blue loses the
+five secondary schools across a vanilla save/reload; a durable build needs a deliberate
+code/storage change (the smallest candidate is a Blue-specific load hook that restores the
+five dropped schools from a ROM table, with a save-format extension as the more invasive
+alternative). Roster edits use command-pool `$40 $46/$47` and `$C378/$C2CB`; character-record
+fields `+$15..+$57` remain unmapped and must be mapped before writing Blue stats; graphics
+are a separate later inventory.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition
@@ -5649,8 +5778,8 @@ Do not ship a later label while an earlier gate is open.
    confirmation. **Resolved:** `0x0F2208`, stride 64, 60 slots, `layout-v1`,
    confidence 1.
 4. Text codec for JP and EN; resolved by the first located family. **Resolved:**
-   `rs1-kana-kanji`, `rs1-town`, `rs1-town-en` and `ddst-latin`; six families
-   round-trip (three per target).
+   `rs1-kana-kanji`, `rs1-town`, `rs1-town-en` and `ddst-latin`; eight families
+   round-trip (five JP, three EN).
 5. The four B-side characters; resolved after the dump.
 6. Purse upgrade cost and cap; resolved in the economy module.
 7. SRAM target and whether the 16 KB gate uses Fated as a comparison or an independent implementation.
@@ -5667,7 +5796,7 @@ Items 1-4 are complete as of 2026-12-07; items 5-10 remain in order.
 3. Run `characters discover`, confirm the table with class and equipment fields, dump
    both targets. **Done:** `0x0F2208`, stride 64, 60 slots.
 4. Locate one text family per target and prove a byte-identical round-trip. **Done:**
-   six families across both targets (three per target).
+   eight families across both targets (five JP, three EN).
 5. Deep-extract Tiger pages 81, 82, 126, 117 and 118 into validation fixtures.
 6. Reproduce the Gray duplicate bug and decide Tier 2 versus protagonist regression.
 7. Locate the QoL hooks: movement speed, encounter accumulator, text delay.

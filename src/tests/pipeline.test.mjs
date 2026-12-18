@@ -450,7 +450,7 @@ test('rs1-kana-kanji resolves the full monster glyph map', {
   assert.ok(glyphs, 'JP monster family should have a glyph map');
   assert.equal(Object.keys(glyphs.kana).length, 159);
   assert.equal(Object.keys(glyphs.digits).length, 10);
-  assert.equal(Object.keys(glyphs.kanji).length, 101);
+  assert.equal(Object.keys(glyphs.kanji).length, 102);
   assert.equal(glyphs.coverage.katakanaCodes, 58);
   assert.equal(glyphs.coverage.unresolvedTokens, 0);
 
@@ -510,7 +510,7 @@ test('rs1-kana-kanji resolves the 504-slot item and technique table', {
   assert.equal(family.slotCount, 504);
   assert.equal(Object.keys(glyphs.kana).length, 159);
   assert.equal(Object.keys(glyphs.digits).length, 10);
-  assert.equal(Object.keys(glyphs.kanji).length, 101);
+  assert.equal(Object.keys(glyphs.kanji).length, 102);
   assert.equal(glyphs.coverage.nonEmptySlots, 471);
   assert.equal(glyphs.coverage.unresolvedTokens, 0);
 
@@ -899,10 +899,10 @@ test('canonical charset matches every JP family glyph map', () => {
   assert.equal(canonical.id, 'rs1-kana-kanji');
   assert.equal(canonical.counts.kana, 159);
   assert.equal(canonical.counts.digits, 10);
-  assert.equal(canonical.counts.kanji, 101);
+  assert.equal(canonical.counts.kanji, 102);
   assert.equal(Object.keys(canonical.kana).length, 159);
   assert.equal(Object.keys(canonical.digits).length, 10);
-  assert.equal(Object.keys(canonical.kanji).length, 101);
+  assert.equal(Object.keys(canonical.kanji).length, 102);
 
   // Every identity map key must be a single byte, and the digits must be exactly
   // 0x80-0x89 mapping to 0-9.
@@ -927,7 +927,7 @@ test('canonical charset matches every JP family glyph map', () => {
 
   // The family maps in db-jp/text.json keep their own usage evidence, but their
   // identity maps must not drift from this file.
-  for (const id of ['jp-monster-names', 'jp-item-technique-names']) {
+  for (const id of ['jp-monster-names', 'jp-item-technique-names', 'jp-technique-names-80', 'jp-template-names']) {
     const glyphs = jp.families.find((family) => family.id === id).glyphs;
     assert.ok(glyphs, `${id} should have a glyph map`);
     assert.deepEqual(glyphs.kana, canonical.kana, `${id} kana`);

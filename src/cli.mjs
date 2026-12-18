@@ -10,6 +10,7 @@ import { runModules } from './commands/modules.mjs';
 import { runCharacters } from './commands/characters.mjs';
 import { runDump } from './commands/dump.mjs';
 import { runText } from './commands/text.mjs';
+import { runPool } from './commands/pool.mjs';
 import { runTigers } from './commands/tigers.mjs';
 import { runInventory } from './commands/inventory.mjs';
 import { runProgress } from './commands/progress.mjs';
@@ -36,6 +37,7 @@ Commands:
   characters dump      Dump records from a confirmed candidate
   dump                 Write the confirmed text and table families to readable files
   text verify          Prove fixed-width text families round-trip byte-identically
+  pool                 Decode the JP bank-$1A/$1B/$1C command pool; --write/--asm/--entry=N
   index:tigers         Index all 98 Tiger's Nest pages
   inventory            Summarize the patch/claim inventory
   progress             Print the README progress table; --write updates README.md
@@ -103,6 +105,10 @@ async function main() {
   if (command === 'text') {
     const sub = positional[1] ?? 'verify';
     finish(runText(sub, targetsFrom(flags), flags));
+    return;
+  }
+  if (command === 'pool') {
+    finish(runPool(flags));
     return;
   }
   if (command === 'gate') {

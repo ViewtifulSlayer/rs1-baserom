@@ -4,6 +4,7 @@ import { buildRegions, loadRegionSpec } from '../lib/regions.mjs';
 import { loadModules, loadPresets, loadTiers, validateModules } from '../lib/modules.mjs';
 import { checkTigerIndex } from '../lib/tigers.mjs';
 import { decodeHex, getCodec } from '../lib/text.mjs';
+import { validatePoolIndex } from '../lib/command-pool.mjs';
 import { heading, info, kv, ok, printJson, warn } from '../lib/report.mjs';
 
 const ROLES = new Set([
@@ -943,6 +944,22 @@ function checkTableIndex(index, target) {
   return { errors, warnings, counts: { tables: entries.length } };
 }
 
+function checkCommandPool(index) {
+  const result = validatePoolIndex(index);
+  return {
+    errors: result.errors,
+    warnings: result.warnings,
+    counts: {
+      entries: index.entries?.length ?? 0,
+      decoded: index.summary?.decoded ?? 0,
+      blocks: index.summary?.blocks ?? 0,
+      commands: index.summary?.allCommands ?? 0,
+      switches: index.summary?.switches ?? 0,
+      unresolved: index.unresolved?.length ?? 0
+    }
+  };
+}
+
 const CODE_SOURCES = new Set(['entry', 'cdl', 'jsr', 'jsl', 'jml']);
 const CODE_OPS = new Set(['JSR', 'JSL', 'JML']);
 const CODE_RESOLUTIONS = new Set([
@@ -1221,6 +1238,19 @@ export function runCheck(flags = {}) {
       warnings.push(...codeCheck.warnings);
       sections[`code_${target}`] = { present: true, ...codeCheck.counts };
     }
+
+    if (target === 'jp') {
+      const poolPath = join(targetDir(target), 'code', 'pool.json');
+      if (!exists(poolPath)) {
+        warnings.push('JP command-pool index is missing; run npm run pool:write.');
+        sections.pool_jp = { present: false };
+      } else {
+        const poolCheck = checkCommandPool(readJson(poolPath));
+        errors.push(...poolCheck.errors);
+        warnings.push(...poolCheck.warnings);
+        sections.pool_jp = { present: true, ...poolCheck.counts };
+      }
+    }
   }
 
   const result = {
@@ -1259,6 +1289,9 @@ export function runCheck(flags = {}) {
     kv(`${target.toUpperCase()} code index`, code?.present
       ? `${code.entries} routines (${code.confirmed} confirmed), ${code.calls} call sites, ${code.unresolved} unresolved`
       : 'missing');
+  }
+  if (sections.pool_jp?.present) {
+    kv('JP command pool', `${sections.pool_jp.entries} entries, ${sections.pool_jp.decoded} decoded, ${sections.pool_jp.blocks} blocks, ${sections.pool_jp.commands} commands, ${sections.pool_jp.switches} switches, ${sections.pool_jp.unresolved} unresolved`);
   }
   for (const target of ['jp', 'en']) {
     const symbolSection = sections[`text_${target}`]?.countryTownSymbols;

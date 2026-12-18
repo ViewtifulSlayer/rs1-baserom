@@ -240,15 +240,17 @@ test('RUNBOOK 4.6 summary counts match collectProgress()', () => {
   };
 
   assert.match(section, /Current totals are generated in the README progress table/);
-  const tables = count(/([A-Za-z]+) tables per ROM are registered/, 'tables-per-ROM');
-  assert.equal(tables, metrics.jp.tableEntries);
-  assert.equal(tables, metrics.en.tableEntries);
+  const tables = section.match(/([A-Za-z]+) JP and ([A-Za-z]+) EN tables are registered/);
+  assert.ok(tables, 'RUNBOOK 4.6 tables-per-target summary is missing');
+  assert.equal(numberWord(tables[1], 'RUNBOOK 4.6 JP tables'), metrics.jp.tableEntries);
+  assert.equal(numberWord(tables[2], 'RUNBOOK 4.6 EN tables'), metrics.en.tableEntries);
 
-  const families = count(/([A-Za-z]+) text families round-trip byte-identically/, 'text-family');
-  for (const target of [metrics.jp, metrics.en]) {
-    assert.equal(families, target.families);
-    assert.equal(families, target.familiesRoundTrip);
-  }
+  const families = section.match(/([A-Za-z]+) JP and ([A-Za-z]+) EN text families round-trip byte-identically/);
+  assert.ok(families, 'RUNBOOK 4.6 text-family summary is missing');
+  assert.equal(numberWord(families[1], 'RUNBOOK 4.6 JP families'), metrics.jp.families);
+  assert.equal(numberWord(families[2], 'RUNBOOK 4.6 EN families'), metrics.en.families);
+  assert.equal(numberWord(families[1], 'RUNBOOK 4.6 JP families'), metrics.jp.familiesRoundTrip);
+  assert.equal(numberWord(families[2], 'RUNBOOK 4.6 EN families'), metrics.en.familiesRoundTrip);
 });
 
 test('RUNBOOK 12 and 13 family counts match collectProgress()', () => {
@@ -259,26 +261,26 @@ test('RUNBOOK 12 and 13 family counts match collectProgress()', () => {
   const targets = [metrics.jp, metrics.en];
 
   const decisions = runbookSection(runbook, '## 12. Open decisions', '\n## 13. First work sessions', '12');
-  const decision = decisions.match(/([A-Za-z]+) families\s+round-trip \(([A-Za-z]+) per target\)/);
+  const decision = decisions.match(/([A-Za-z]+) families\s+round-trip \(([A-Za-z]+) JP, ([A-Za-z]+) EN\)/);
   assert.ok(decision, 'RUNBOOK 12 family summary is missing');
   const decisionTotal = numberWord(decision[1], 'RUNBOOK 12 total family');
   assert.equal(decisionTotal, totalFamilies);
   assert.equal(decisionTotal, totalRoundTrip);
-  const decisionPerTarget = numberWord(decision[2], 'RUNBOOK 12 per-target family');
-  for (const target of targets) {
-    assert.equal(decisionPerTarget, target.families);
-    assert.equal(decisionPerTarget, target.familiesRoundTrip);
-  }
+  assert.deepEqual(
+    [numberWord(decision[2], 'RUNBOOK 12 JP family'), numberWord(decision[3], 'RUNBOOK 12 EN family')],
+    [metrics.jp.families, metrics.en.families]
+  );
+  for (const target of targets) assert.equal(target.families, target.familiesRoundTrip);
 
   const sessions = runbookSection(runbook, '## 13. First work sessions', '\n## 14. Definition of done', '13');
-  const session = sessions.match(/([A-Za-z]+) families\s+across both targets \(([A-Za-z]+) per target\)/);
+  const session = sessions.match(/([A-Za-z]+) families\s+across both targets \(([A-Za-z]+) JP, ([A-Za-z]+) EN\)/);
   assert.ok(session, 'RUNBOOK 13 family summary is missing');
   const sessionTotal = numberWord(session[1], 'RUNBOOK 13 total family');
   assert.equal(sessionTotal, totalFamilies);
   assert.equal(sessionTotal, totalRoundTrip);
-  const sessionPerTarget = numberWord(session[2], 'RUNBOOK 13 per-target family');
-  for (const target of targets) {
-    assert.equal(sessionPerTarget, target.families);
-    assert.equal(sessionPerTarget, target.familiesRoundTrip);
-  }
+  assert.deepEqual(
+    [numberWord(session[2], 'RUNBOOK 13 JP family'), numberWord(session[3], 'RUNBOOK 13 EN family')],
+    [metrics.jp.families, metrics.en.families]
+  );
+  for (const target of targets) assert.equal(target.families, target.familiesRoundTrip);
 });

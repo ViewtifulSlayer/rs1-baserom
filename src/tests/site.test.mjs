@@ -81,11 +81,12 @@ test('site metrics render the cards, both targets and the bank chart', () => {
 test('landing-page family and proof counts match collectProgress()', () => {
   const metrics = collectProgress();
   const html = readFileSync(join(PATHS.root, 'docs', 'index.html'), 'utf8');
-  const families = wordCount(html, /<h3>([A-Za-z]+) families, byte for byte<\/h3>/, 'Text card families');
-  assert.equal(families, metrics.jp.families);
-  assert.equal(families, metrics.en.families);
-  assert.equal(families, metrics.jp.familiesRoundTrip);
-  assert.equal(families, metrics.en.familiesRoundTrip);
+  const jpFamilies = wordCount(html, /<h3>([A-Za-z]+) JP, [A-Za-z]+ EN, byte for byte<\/h3>/, 'Text card JP families');
+  const enFamilies = wordCount(html, /<h3>[A-Za-z]+ JP, ([A-Za-z]+) EN, byte for byte<\/h3>/, 'Text card EN families');
+  assert.equal(jpFamilies, metrics.jp.families);
+  assert.equal(enFamilies, metrics.en.families);
+  assert.equal(metrics.jp.families, metrics.jp.familiesRoundTrip);
+  assert.equal(metrics.en.families, metrics.en.familiesRoundTrip);
 
   const proofs = wordCount(html, /All ([A-Za-z]+) proofs match\./, 'Text card proofs');
   assert.equal(proofs, metrics.jp.familiesRoundTrip + metrics.en.familiesRoundTrip);

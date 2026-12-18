@@ -91,6 +91,93 @@
         "42 records across 16 maps: 7 country strings and 35 town symbols. Maps 2, 5, 6, 7 and 10 are empty; maps 0 and 1 share a byte-identical country record.",
         "All 35 town-symbol identities are decoded. This table follows the 16 town-block pointers at 0xC8040; editing one requires preserving the other."
       ]
+    },
+    {
+      "id": "technique-names-80",
+      "name": "Technique names (80 entries)",
+      "location": {
+        "fileOffset": "0x0E5E20",
+        "bank": "$1C",
+        "bankBase": "0xC0000"
+      },
+      "record": {
+        "stride": 10,
+        "count": 80,
+        "layout": "10-byte fixed record; 0x00 terminates the name, 0x20 is the kanji marker (2-byte glyph), 0x21-0x29 are kana, 0x30-0x39 are digits"
+      },
+      "dataHome": "db-jp/text.json#families[jp-technique-names-80]",
+      "evidenceStatus": "confirmed",
+      "codeRefs": ["0x00C3D4"],
+      "notes": [
+        "80 records, 10 bytes each, at $1C:9E20-$1C:A13F. All 80 names decode with zero unresolved glyphs.",
+        "The 0x20 kanji marker consumes two bytes; the second byte is a glyph index, not a character.",
+        "Referenced by the technique-name routine at 0x00C3D4."
+      ]
+    },
+    {
+      "id": "template-names",
+      "name": "Template names (23 entries)",
+      "location": {
+        "fileOffset": "0x0E6140",
+        "bank": "$1C",
+        "bankBase": "0xC0000"
+      },
+      "record": {
+        "stride": 8,
+        "count": 23,
+        "layout": "8-byte fixed record; same codec as technique names"
+      },
+      "dataHome": "db-jp/text.json#families[jp-template-names]",
+      "evidenceStatus": "confirmed",
+      "codeRefs": ["0x00C412"],
+      "notes": [
+        "23 records, 8 bytes each, at $1C:A140-$1C:A1F7. All 23 names decode with zero unresolved glyphs.",
+        "Referenced by the template-name routine at 0x00C412."
+      ]
+    },
+    {
+      "id": "area-names",
+      "name": "Area names (256 slots)",
+      "location": {
+        "fileOffset": "0x0E6D40",
+        "bank": "$1C",
+        "bankBase": "0xC0000"
+      },
+      "record": {
+        "stride": 8,
+        "count": 256,
+        "layout": "8-byte fixed record; same codec as technique names"
+      },
+      "dataHome": null,
+      "evidenceStatus": "observed",
+      "codeRefs": ["0x00ED40"],
+      "notes": [
+        "256 slots of 8 bytes at $1C:ED40-$1C:F53F. 124 non-empty, 18 full, 613 tokens, 37 unresolved glyphs.",
+        "Referenced by $40 $66 ($ED40 + $11A3 * 8). Not registered as a text family until the unresolved glyphs are settled.",
+        "The save editor's 72-entry area-name table is a derived subset; the ROM table has 256 slots."
+      ]
+    },
+    {
+      "id": "command-pool-boundary",
+      "name": "Command-pool boundary table",
+      "location": {
+        "fileOffset": "0x0E261E",
+        "bank": "$1C",
+        "bankBase": "0xC0000"
+      },
+      "record": {
+        "stride": 2,
+        "count": 1025,
+        "layout": "split word $036A followed by 1025 little-endian boundary words (1024 entries plus final limit $8000)"
+      },
+      "dataHome": "db-jp/code/pool.json",
+      "evidenceStatus": "confirmed",
+      "codeRefs": ["0x00C000"],
+      "notes": [
+        "1024 command boundaries at $1C:2620-$1C:2E1F, followed by the final limit $8000. The split word $036A at $1C:261E is the table's lead-in.",
+        "Boundaries are monotonic from $0000 to $8000; the pool is 1024 commands over 32768 bytes.",
+        "The decoder and per-command index live in db-jp/code/pool.json."
+      ]
     }
   ]
 }

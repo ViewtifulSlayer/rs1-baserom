@@ -157,6 +157,97 @@
         "db-jp/character-locator.json status confirmed; HP at +1 matched against 25 documented values and the record layout checked against four class and stat rows.",
         "`node src/cli.mjs characters dump --target=jp` enumerates all 60 slots, including the blank templates."
       ]
+    },
+    {
+      "id": "command_pool_1a",
+      "kind": "script",
+      "start": "0x0D0000",
+      "end": "0x0D8000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $1A command-pool spans, $8000-$FFFF. 407 primary spans cover $8000-$FFFA; the last 5 bytes ($FFFB-$FFFF) are the first block of wrap span 408. The primary census decodes 1,020 spans into 4,337 blocks; 7 of the 39 dead spans are in this bank.",
+      "evidence": [
+        "db-jp/code/pool.json: 407 decoded entries in bank $1A, plus wrap span 408; 4,337 blocks and 11,758 entry commands in the primary census.",
+        "`node src/cli.mjs pool --write` decodes the boundary table at $1C:A620 and validates the index."
+      ]
+    },
+    {
+      "id": "command_pool_1b",
+      "kind": "script",
+      "start": "0x0D8000",
+      "end": "0x0E0000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $1B command-pool spans, $8000-$FFFF. 464 primary spans cover $8042-$FFEB; $8000-$8041 is the continuation of wrap span 408 and $FFEC-$FFFF is the start of wrap span 873. 23 of the 39 dead spans are in this bank.",
+      "evidence": [
+        "db-jp/code/pool.json: 464 decoded entries in bank $1B, plus wrap spans 408 and 873; 1,728 switches and 438 $1B pushes in the primary census.",
+        "`node src/cli.mjs pool --asm` writes the entry-by-entry ASM dump to artifacts/dump/jp-command-pool.asm."
+      ]
+    },
+    {
+      "id": "command_pool_1c",
+      "kind": "script",
+      "start": "0x0E0000",
+      "end": "0x0E2614",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $1C command-pool spans, $8000-$A613. 149 primary spans cover $81A0-$A613; $8000-$819F is the continuation of wrap span 873, text-like data decoded provisionally under the width rules. The 10 bytes $A614-$A61D stay unmapped before the boundary table.",
+      "evidence": [
+        "db-jp/code/pool.json: 149 decoded entries in bank $1C, plus the wrap span 873 tail; 9 of the 39 dead spans are in this bank.",
+        "Entry 873's $1C tail is flagged provisional in db-jp/code/pool.json wrapSpans."
+      ]
+    },
+    {
+      "id": "command_pool_boundary",
+      "kind": "table",
+      "start": "0x0E261E",
+      "end": "0x0E2E22",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Command-pool boundary table: split word $036A at $1C:A61E, then 1025 little-endian boundary words at $1C:A620-$AE21 (1024 entries plus the final limit $8000). Entry i starts at word(i) and ends at word(i+1); entries 0-873 use the $1A/$1B pair and 874-1023 use $1C.",
+      "evidence": [
+        "db-jp/code/pool.json table block records split 874, 1025 words and the final limit $8000.",
+        "RUNBOOK 5.24.9 decodes $A01A and the live switch probe at $A04F."
+      ]
+    },
+    {
+      "id": "technique_names_80",
+      "kind": "text",
+      "start": "0x0E5E20",
+      "end": "0x0E6140",
+      "status": "mapped",
+      "tier": 1,
+      "note": "80-slot technique/skill name table, 10 bytes per record, codec rs1-kana-kanji. 43 slots are non-empty; the role is provisional until confirmed. Round-trips byte-identically.",
+      "evidence": [
+        "db-jp/text.json family jp-technique-names-80; 80 x 10 B, 43 non-empty, 196 tokens, 0 unresolved after kanji 0x20 = 攻 was added.",
+        "`node src/cli.mjs text verify --target=jp --write` records the byte-identical round-trip proof."
+      ]
+    },
+    {
+      "id": "template_names",
+      "kind": "text",
+      "start": "0x0E6140",
+      "end": "0x0E61F8",
+      "status": "mapped",
+      "tier": 1,
+      "note": "23-slot character template name table, 8 bytes per record, codec rs1-kana-kanji. Slots 0x00-0x15 are populated (22 non-empty; slot 0x16 is empty). This is the name source for $C412's 23 saved template records.",
+      "evidence": [
+        "db-jp/text.json family jp-template-names; 23 x 8 B, 22 non-empty, 88 tokens, 0 unresolved.",
+        "RUNBOOK 5.24.8 records $C412 filling +$00..+$07 from $1C:E140 + index*8."
+      ]
+    },
+    {
+      "id": "area_names",
+      "kind": "text",
+      "start": "0x0E6D40",
+      "end": "0x0E7540",
+      "status": "partial",
+      "tier": 1,
+      "note": "Save-screen area-name table at $1C:ED40, 256 slots of 8 bytes, codec rs1-kana-kanji. 124 slots are non-empty, 18 full, 613 tokens, 37 unresolved (0xF7 x18, 0xF9 x5, 0xFA x3, 0x46 x3, 0x17 x2, 0x16 x1, 0x1F x1, 0xFF x1, 0xFB x1, 0xF3 x1, 0x37 x1). Not registered as a text family until the unresolved glyphs are settled; referenced by $40 $66 ($ED40 + $11A3 * 8).",
+      "evidence": [
+        "db-jp/tables/index.json entry area-names records the bounds and the partial status with dataHome null.",
+        "RUNBOOK 5.29 records the save-screen area-name table and selector; the 72-entry editor table is a separate derived view."
+      ]
     }
   ],
   "reserved": [],
