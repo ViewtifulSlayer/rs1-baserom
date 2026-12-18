@@ -6685,6 +6685,244 @@
     },
     {
       "bank": 2,
+      "address": "0xA2A6",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorAnimA",
+      "mf": 0,
+      "xf": 0,
+      "window": 69,
+      "note": "Actor animation A. On a fresh node calls $AA81 (Bank02_FarCall_CA1F -> Bank09_TileRowSaveA), shifts slot A through $AA7C (Bank02_FarCall_C9F8 -> Bank09_TileRowShiftA), sets timeout from data[1]*2, marks +$03 busy while +$02 counts down, then calls $AA86 (Bank02_FarCall_CA40 -> Bank09_TileRowRestoreA) and advances 2 when the counter reaches zero.",
+      "evidence": [
+        "Dispatch-table handler for opcode $24: $02:821E + 2*$24 -> $02:A2A6",
+        "JSR $AA81 Bank02_FarCall_CA1F, $AA7C Bank02_FarCall_C9F8, $AA86 Bank02_FarCall_CA40 in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 37 instructions ending RTS at $A2EA",
+        "Body $A2A6-$A2EA, 69 bytes, ends RTS; next body in the bank-2 reference starts at $A2EB"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA2EB",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_ActorAnimB",
+      "mf": 0,
+      "xf": 0,
+      "window": 69,
+      "note": "Actor animation B. Mirrors ActorAnimA on slot B: first pass $AA90 (Bank02_FarCall_CA8E -> Bank09_TileRowSaveB), each pass $AA8B (Bank02_FarCall_CA67 -> Bank09_TileRowShiftB), and at zero $AA95 (Bank02_FarCall_CAAF -> Bank09_TileRowRestoreB); sets +$03 busy while +$02 counts down, then advances 2.",
+      "evidence": [
+        "Dispatch-table handler for opcode $25: $02:821E + 2*$25 -> $02:A2EB",
+        "JSR $AA90 Bank02_FarCall_CA8E, $AA8B Bank02_FarCall_CA67, $AA95 Bank02_FarCall_CAAF in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 37 instructions ending RTS at $A32F",
+        "Body $A2EB-$A32F, 69 bytes, ends RTS; next body in the bank-2 reference starts at $A330"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA359",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BG1ScrollYAdd",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "BG1 Y scroll +arg opcode $C4. Loads data[1] into Y, calls $AA4F (Bank02_FarCall_C85F -> Bank09_Thunk_C85F -> Bank09_BG1ScrollYAdd), returns data+2 in X, and ends RTS.",
+      "evidence": [
+        "Dispatch-table handler for opcode $C4: $02:821E + 2*$C4 -> $02:A359",
+        "JSR $AA4F Bank02_FarCall_C85F in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A374",
+        "Body $A359-$A374, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A375"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA375",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BG1ScrollXSub",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "BG1 X scroll -arg opcode $C5. Loads data[1] into Y, calls $AA5E (Bank02_FarCall_C8CE -> Bank09_Thunk_C8CE -> Bank09_BG1ScrollXSub), returns data+2 in X, and ends RTS.",
+      "evidence": [
+        "Dispatch-table handler for opcode $C5: $02:821E + 2*$C5 -> $02:A375",
+        "JSR $AA5E Bank02_FarCall_C8CE in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A390",
+        "Body $A375-$A390, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A391"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA391",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BG1ScrollYSub",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "BG1 Y scroll -arg opcode $C6. Loads data[1] into Y, calls $AA54 (Bank02_FarCall_C884 -> Bank09_Thunk_C884 -> Bank09_BG1ScrollYSub), returns data+2 in X, and ends RTS.",
+      "evidence": [
+        "Dispatch-table handler for opcode $C6: $02:821E + 2*$C6 -> $02:A391",
+        "JSR $AA54 Bank02_FarCall_C884 in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A3AC",
+        "Body $A391-$A3AC, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A3AD"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA3AD",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BG1ScrollXAdd",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "BG1 X scroll +arg opcode $C7. Loads data[1] into Y, calls $AA59 (Bank02_FarCall_C8A9 -> Bank09_Thunk_C8A9 -> Bank09_BG1ScrollXAdd), returns data+2 in X, and ends RTS.",
+      "evidence": [
+        "Dispatch-table handler for opcode $C7: $02:821E + 2*$C7 -> $02:A3AD",
+        "JSR $AA59 Bank02_FarCall_C8A9 in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A3C8",
+        "Body $A3AD-$A3C8, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A3C9"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA3C9",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BG1ScrollYAddGated",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Gated BG1 Y scroll +arg opcode $D4. Loads data[1] into Y, calls $AA63 (Bank02_FarCall_C8F3 -> Bank09_Thunk_C8F3 -> Bank09_BG1ScrollYAddGated), returns data+2 in X, and ends RTS.",
+      "evidence": [
+        "Dispatch-table handler for opcode $D4: $02:821E + 2*$D4 -> $02:A3C9",
+        "JSR $AA63 Bank02_FarCall_C8F3 in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A3E4",
+        "Body $A3C9-$A3E4, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A3E5"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA3E5",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BG1ScrollXSubGated",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Gated BG1 X scroll -arg opcode $D5. Loads data[1] into Y, calls $AA72 (Bank02_FarCall_C989 -> Bank09_Thunk_C989 -> Bank09_BG1ScrollXSubGated), returns data+2 in X, and ends RTS.",
+      "evidence": [
+        "Dispatch-table handler for opcode $D5: $02:821E + 2*$D5 -> $02:A3E5",
+        "JSR $AA72 Bank02_FarCall_C989 in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A400",
+        "Body $A3E5-$A400, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A401"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA401",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BG1ScrollYSubGated",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Gated BG1 Y scroll -arg opcode $D6. Loads data[1] into Y, calls $AA68 (Bank02_FarCall_C925 -> Bank09_Thunk_C925 -> Bank09_BG1ScrollYSubGated), returns data+2 in X, and ends RTS.",
+      "evidence": [
+        "Dispatch-table handler for opcode $D6: $02:821E + 2*$D6 -> $02:A401",
+        "JSR $AA68 Bank02_FarCall_C925 in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A41C",
+        "Body $A401-$A41C, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A41D"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA41D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_BG1ScrollXAddGated",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Gated BG1 X scroll +arg opcode $D7. Loads data[1] into Y, calls $AA6D (Bank02_FarCall_C957 -> Bank09_Thunk_C957 -> Bank09_BG1ScrollXAddGated), returns data+2 in X, and ends RTS.",
+      "evidence": [
+        "Dispatch-table handler for opcode $D7: $02:821E + 2*$D7 -> $02:A41D",
+        "JSR $AA6D Bank02_FarCall_C957 in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A438",
+        "Body $A41D-$A438, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A439"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA439",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TimedAlternateGatedYScroll",
+      "mf": 0,
+      "xf": 0,
+      "window": 61,
+      "note": "Timed alternation of gated BG1 Y scroll opcode $DE. Uses node+$02 to alternate $AA63 (Bank02_FarCall_C8F3 -> Bank09_BG1ScrollYAddGated) and $AA68 (Bank02_FarCall_C925 -> Bank09_BG1ScrollYSubGated), sets +$03 busy while the counter is nonzero, and advances 1 when it reaches zero.",
+      "evidence": [
+        "Dispatch-table handler for opcode $DE: $02:821E + 2*$DE -> $02:A439",
+        "JSR $AA63 Bank02_FarCall_C8F3, $AA68 Bank02_FarCall_C925 in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 34 instructions ending RTS at $A475",
+        "Body $A439-$A475, 61 bytes, ends RTS; next body in the bank-2 reference starts at $A476"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA476",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TimedAlternateYScroll",
+      "mf": 0,
+      "xf": 0,
+      "window": 76,
+      "note": "Timed alternation of BG1 Y scroll opcode $DF. Initializes node+$02 to 2 when zero, alternates $AA4F (Bank02_FarCall_C85F -> Bank09_BG1ScrollYAdd) and $AA54 (Bank02_FarCall_C884 -> Bank09_BG1ScrollYSub) with A=4, sets +$03 busy while the counter is nonzero, and advances 1 when it reaches zero.",
+      "evidence": [
+        "Dispatch-table handler for opcode $DF: $02:821E + 2*$DF -> $02:A476",
+        "JSR $AA4F Bank02_FarCall_C85F, $AA54 Bank02_FarCall_C884 in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 39 instructions ending RTS at $A4C1",
+        "Body $A476-$A4C1, 76 bytes, ends RTS; next body in the bank-2 reference starts at $A4C2"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA56D",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TileRowUpload_819A",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Tile-row upload on channel $819A opcode $DB. Loads data[1] into Y, calls $AA9A (Bank02_FarCall_CAD6 -> Bank09_Thunk_CAD6 -> Bank09_TileRowQueue819A), returns data+2 in X, and ends RTS.",
+      "evidence": [
+        "Dispatch-table handler for opcode $DB: $02:821E + 2*$DB -> $02:A56D",
+        "JSR $AA9A Bank02_FarCall_CAD6 in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A588",
+        "Body $A56D-$A588, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A589"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xA589",
+      "kind": "function",
+      "name": "Bank02_DisplayObject_TileRowUpload_819C",
+      "mf": 0,
+      "xf": 0,
+      "window": 28,
+      "note": "Tile-row upload on channel $819C opcode $DC. Loads data[1] into Y, calls $AA9F (Bank02_FarCall_CAF4 -> Bank09_Thunk_CAF4 -> Bank09_TileRowQueue819C), returns data+2 in X, and ends RTS.",
+      "evidence": [
+        "Dispatch-table handler for opcode $DC: $02:821E + 2*$DC -> $02:A589",
+        "JSR $AA9F Bank02_FarCall_CAF4 in this wrapper",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "Entry mode MF=0 XF=0: the dispatch context uses 16-bit X and the body decodes 19 instructions ending RTS at $A5A4",
+        "Body $A589-$A5A4, 28 bytes, ends RTS; next body in the bank-2 reference starts at $A5A5"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xAA31",
       "kind": "function",
       "name": "Bank02_FarCall_C000",

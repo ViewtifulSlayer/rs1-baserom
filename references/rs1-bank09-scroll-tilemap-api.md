@@ -8,7 +8,7 @@ Static table map of the banking API gap in bank `$09` of the JP SNES ROM (`Roman
 - Bank/file mapping: CPU `$09:8000-$09:FFFF` maps to file offset `0x48000 + (address - 0x8000)`. All addresses below are CPU bank-9 addresses unless written `$02:xxxx` or `$1E:xxxx`.
 - Evidence: static disassembly from `artifacts/ghidra/bank9-hidden-trace.json` (18 endpoint bodies, four modes each), `artifacts/ghidra/bank9-helpers-trace.json` (helper `$C846` plus `$DFB9`, `$E020`, `$E04A`), raw JP bytes, and the indexed context bodies in `artifacts/ghidra/jp-bank09-listing.txt`.
 - Confidence: all 18 endpoint bodies decode cleanly at MF=0 XF=0 and all four-mode traces agree on the body extent. `$C9BF` is the only body that requires XF=0; XF=1 reads a `BRK` after 20 instructions and stops at `$C9DA`.
-- Coverage boundary: this map tiles `$C7E2-$CB13` exactly. `$C9BB` and `$C7E2` have no in-gap callers; their endpoint behavior is static-only. The tile-row helpers `$DFB9` (`Bank09_TileRowShiftBuffer`), `$E020` (`Bank09_TileRowSaveBackup`), and `$E04A` (`Bank09_TileRowRestoreBackup`) are declared entries; `$DEAF`, `$C037`, and `$C086` are indexed as named routines. No emulator test was run for this map.
+- Coverage boundary: this map tiles `$C7E2-$CB13` exactly. `$C9BB` and `$C7E2` have no in-gap callers; their endpoint behavior is static-only. The tile-row helpers `$DFB9` (`Bank09_TileRowShiftBuffer`), `$E020` (`Bank09_TileRowSaveBackup`), and `$E04A` (`Bank09_TileRowRestoreBackup`) are declared entries; `$DEAF`, `$C037`, and `$C086` are indexed as named routines. Live smoke test on 2026-12-18: calling `$09:C85F` with A=5 increased `$7F:818E` from `$1234` to `$1239` and staged `$7F:819E=$ABCD`/`$7F:81A0=$1239`; calling `$09:CA1F` with `$7F:819A=$D000` copied 32 bytes from `$7F:D000` to `$7F:D200`. See Verification notes.
 
 ## Bank context range map
 
@@ -162,7 +162,10 @@ Both `$C037` and `$C086` are already indexed. They compute a 32-byte source row 
 - All 18 hidden stubs at `$02:AA4A-$02:AA9F` land exactly on the 18 thunk entries listed in the table above.
 - Body extents chain to the next thunk with no overlaps: `$C7E6` ends at `$C846`, `$C846` ends at `$C85F`, `$C863` ends at `$C884`, and so on to `$CAF8` ending at `$CB12`.
 - Four-mode trace results agree for all thunks and bodies except `$C9BF`, whose XF=1 decode hits a `BRK`; XF=0 is the usable mode and matches its paired thunk `$C9BB`.
-- Static-only naming: the scroll and tile-row names come from register writes, shadow/staging addresses, and helper call targets. No live emulator check was performed for this map.
+- Live emulator smoke test (2026-12-18, Mesen2 MCP, JP ROM SHA-1 `6ab826e716869d4065307186a09925dde7cd488d`, paused at frame 26235; pre-test snapshot restored afterwards):
+  - `$09:C85F` (`Bank09_Thunk_C85F`, body `$C863`) called with A=`$0005` from a `$7E:F000` WRAM stub with DBR=`$7F`: stopped at `$09:C883` (RTS) with A=`$1239`; `$7F:818C` remained `$ABCD`, `$7F:818E` changed `$1234` -> `$1239`, `$7F:819E` became `$ABCD`, `$7F:81A0` became `$1239`, and `$7F:81A2` stayed zero. Confirms the thunk/body path, `AND #$00FF` argument mask, 16-bit Y-shadow add, and `$C846` staging copy.
+  - `$09:CA1F` (`Bank09_Thunk_CA1F`, body `$CA23`) called with `$7F:819A=$D000` and a 32-byte source `$7F:D000` = `00..1F`: stopped at `$09:CA3F` (RTS) with X=`$D020`, Y=`$D200`, DBR=`$7F`; `$7F:D200` matched the source bytes, `$7F:D000` was unchanged, and `$7F:819A` stayed `$D000`. Confirms the `$E020` save path and `$02:C7E8` copy.
+- Static-only naming remains for the other 16 endpoints: the scroll and tile-row names come from register writes, shadow/staging addresses, and helper call targets. The two smoke-tested thunks do not write PPU `$210D/$210E`; no PPU write path was exercised live.
 
 ## Sources
 
@@ -172,4 +175,5 @@ Both `$C037` and `$C086` are already indexed. They compute a 32-byte source row 
 - `rs1-baserom/artifacts/ghidra/jp-bank09-listing.txt` - indexed bank-9 context disassembly, including `$C037`, `$C086`, `$C6CA`, and `$C73A`.
 - `rs1-baserom/references/rs1-bank02-display-object-opcodes.md` - bank-2 wrapper handlers, hidden stub table, and caller opcodes.
 - `rs1-baserom/db-jp/code/index.json` - indexed bank-9 entries and gap bounds (`$C7E2` to `$CB14`).
+- `rs1-baserom/artifacts/ghidra/bank9-smoke-before.mss` and `bank9-smoke-before.mss.json` - pre-test live snapshot for the 2026-12-18 Mesen2 smoke test; the emulator was restored from it afterwards.
 - `rs1-baserom/tools/ghidra/entry-points.json` - indexed entries `$C037`, `$C086`, `$C6CA`, `$C73A`, the three declared tile-row helpers `$DFB9`, `$E020`, `$E04A`, and the bank-2 far-call stubs `$AA4A-$AA9F` targeting the 18 gap thunks.

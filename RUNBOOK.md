@@ -2366,11 +2366,12 @@ current page selector) to `$1125` before jumping to `$C06A`, in script 8 of the 
 table, which no map record dispatches.
 
 The running totals above are chronological. The authoritative counts are in
-`db-jp/code/index.json`: 890 routines (880 confirmed), 1,581 call sites and 0 unresolved, with EN
+`db-jp/code/index.json`: 904 routines (894 confirmed), 1,601 call sites and 0 unresolved, with EN
 at 354 routines (353 confirmed) and 637 call sites. The JP additions are the 37 bank-9 scroll and
 tile-row gap entries (`$09:C7E2-$09:CB13`), three named tile-row helpers (`$DFB9`, `$E020`,
-`$E04A`), and the 18 hidden bank-2 far-call stubs (`$02:AA4A-$02:AA9F`, bodies ending at
-`$02:AAA3`), which now feed those bank-9 thunks.
+`$E04A`), the 18 hidden bank-2 far-call stubs (`$02:AA4A-$02:AA9F`, bodies ending at
+`$02:AAA3`), which feed those bank-9 thunks, and the 14 `Bank02_DisplayObject_*` wrapper
+handlers (`$02:A2A6-$02:A589`) that call those stubs.
 
 ### 5.16 The equipment-change gates at `+$0B`
 
@@ -2950,10 +2951,10 @@ evidence in 5.22.1-5.22.3.
 
 The 18 hidden far-call stubs at `$02:AA4A-$02:AA9F` are declared as `Bank02_FarCall_<target>`
 entries (`mf=0`, `xf=0`, 5 bytes each) and tile contiguously through `$02:AAA3`, before the
-existing `$02:AAA4` stub. Sixteen have wrapper call sites in the unindexed bank-2 gap
-(`$C4-$C7`, `$D4-$D7`, `$DB`, `$DC`, `$24`, `$25`, `$DE`, `$DF`); `$AA4A` and `$AA77` have no
-in-gap wrapper caller. Every stub is `22 lo hi 09 60` (`JSL $09:xxxx; RTS`) and lands on a
-declared bank-9 thunk.
+existing `$02:AAA4` stub. Sixteen have wrapper call sites among the 14 `Bank02_DisplayObject_*`
+handlers now declared at `$02:A2A6-$02:A589` (`$C4-$C7`, `$D4-$D7`, `$DB`, `$DC`, `$24`, `$25`,
+`$DE`, `$DF`); `$AA4A` and `$AA77` have no in-gap wrapper caller. Every stub is
+`22 lo hi 09 60` (`JSL $09:xxxx; RTS`) and lands on a declared bank-9 thunk.
 
 The bank-9 gap `$09:C7E2-$09:CB13` (818 bytes) is indexed as 37 entries: 18 thunks, 18 endpoint
 bodies, shared staging helper `$C846`, and two zero padding bytes at `$CB12-$CB13`. Three
@@ -2966,10 +2967,15 @@ the BG1 shadows at `$7F:818C/$818E`, stage through `$C846` into `$7F:819E/$81A0`
 `$7F:819A/$819C`, backup at handle+`$200`, and upload targets `$C086`/`$C037`. The full range
 map and opcode caller table are in `references/rs1-bank09-scroll-tilemap-api.md`.
 
-The current JP index is 890 routines (880 confirmed), 1,581 call sites, 216 cross-bank edges
-and 0 unresolved; bank 2 is 219 routines and bank 9 is 184, all confirmed. The 18 new bank-2
+The current JP index is 904 routines (894 confirmed), 1,601 call sites, 216 cross-bank edges
+and 0 unresolved; bank 2 is 233 routines and bank 9 is 184, all confirmed. The 18 new bank-2
 stubs resolve their `JSL` to the matching bank-9 thunks, so each of the new target thunks lists
-its bank-2 stub in `callers`.
+its bank-2 stub in `callers`; the 14 wrapper handlers resolve `JSR` edges into those stubs. A
+2026-12-18 Mesen2 smoke test called `$09:C85F` with A=5 (Y shadow `$7F:818E` `$1234` ->
+`$1239`, staging `$7F:819E=$ABCD`/`$7F:81A0=$1239`) and `$09:CA1F` with `$7F:819A=$D000`
+(copied 32 bytes `$7F:D000` -> `$7F:D200`), confirming the scroll-add and tile-row save paths.
+The pre-test snapshot is `artifacts/ghidra/bank9-smoke-before.mss`; the emulator was restored
+from it afterwards.
 
 ### 5.23 The `$7E:109D-$10A8` region and area bitfields
 
