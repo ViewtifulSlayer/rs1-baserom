@@ -10869,9 +10869,9 @@
       "mf": 0,
       "xf": 0,
       "window": 4,
-      "note": "4-byte thunk: 20 3F C6 6B is JSR $C63F; RTL. Bank 9 reaches it with JSL $02:C63B at 0x09ED55 in Bank09_Routine_ECD5; the target $C63F is Bank02_IntegerSqrt16.",
+      "note": "4-byte thunk: 20 3F C6 6B is JSR $C63F; RTL. Bank 9 reaches it with JSL $02:C63B at 0x09ED55 in Bank09_AnimationTick; the target $C63F is Bank02_IntegerSqrt16.",
       "evidence": [
-        "JSL $02:C63B at 0x09ED55 in Bank09_Routine_ECD5",
+        "JSL $02:C63B at 0x09ED55 in Bank09_AnimationTick",
         "Entry bytes: 20 3F C6 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
         "Body $C63B-$C63E, ends RTL; the target $C63F starts at the next byte; next entry Bank02_IntegerSqrt16 starts at $C63F"
@@ -10931,9 +10931,9 @@
       "mf": 0,
       "xf": 0,
       "window": 4,
-      "note": "4-byte thunk: 20 C7 C6 6B is JSR $C6C7; RTL. Bank 9 reaches it with JSL $02:C6C3 at 0x09EA23 in Bank09_Routine_EA03; the target $C6C7 is Bank02_HighBitIndex16.",
+      "note": "4-byte thunk: 20 C7 C6 6B is JSR $C6C7; RTL. Bank 9 reaches it with JSL $02:C6C3 at 0x09EA23 in Bank09_Class2AssignLinkIndex; the target $C6C7 is Bank02_HighBitIndex16.",
       "evidence": [
-        "JSL $02:C6C3 at 0x09EA23 in Bank09_Routine_EA03",
+        "JSL $02:C6C3 at 0x09EA23 in Bank09_Class2AssignLinkIndex",
         "Entry bytes: 20 C7 C6 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
         "Body $C6C3-$C6C6, ends RTL; the target $C6C7 starts at the next byte; next entry Bank02_HighBitIndex16 starts at $C6C7"
@@ -11458,9 +11458,9 @@
       "mf": 0,
       "xf": 0,
       "window": 4,
-      "note": "4-byte thunk: 20 0B DD 6B is JSR $DD0B; RTL. Bank 9 reaches it with JSL $02:DD07 at 0x09D678 in Bank09_Routine_D654; the target $DD0B is Bank02_Routine_DD0B.",
+      "note": "4-byte thunk: 20 0B DD 6B is JSR $DD0B; RTL. Bank 9 reaches it with JSL $02:DD07 at 0x09D678 in Bank09_SpriteWindowOpen; the target $DD0B is Bank02_Routine_DD0B.",
       "evidence": [
-        "JSL $02:DD07 at 0x09D678 in Bank09_Routine_D654",
+        "JSL $02:DD07 at 0x09D678 in Bank09_SpriteWindowOpen",
         "Entry bytes: 20 0B DD 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
         "Body $DD07-$DD0A, ends RTL; the target $DD0B starts at the next byte; next entry Bank02_Routine_DD0B starts at $DD0B"
@@ -11505,9 +11505,9 @@
       "mf": 0,
       "xf": 0,
       "window": 4,
-      "note": "4-byte thunk: 20 86 DD 6B is JSR $DD86; RTL. Bank 9 reaches it with JSL $02:DD82 at 0x09D71C in Bank09_Routine_D6FB; the target $DD86 is Bank02_Routine_DD86.",
+      "note": "4-byte thunk: 20 86 DD 6B is JSR $DD86; RTL. Bank 9 reaches it with JSL $02:DD82 at 0x09D71C in Bank09_SpriteWindowClose; the target $DD86 is Bank02_Routine_DD86.",
       "evidence": [
-        "JSL $02:DD82 at 0x09D71C in Bank09_Routine_D6FB",
+        "JSL $02:DD82 at 0x09D71C in Bank09_SpriteWindowClose",
         "Entry bytes: 20 86 DD 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
         "Body $DD82-$DD85, ends RTL; the target $DD86 starts at the next byte; next entry Bank02_Routine_DD86 starts at $DD86"
@@ -11672,9 +11672,9 @@
       "mf": 0,
       "xf": 0,
       "window": 4,
-      "note": "4-byte thunk: 20 52 E2 6B is JSR $E252; RTL. Bank 9 reaches it with JSL $02:E24E at 0x09D6A8 in Bank09_Routine_D654; the target $E252 is Bank02_Routine_E252.",
+      "note": "4-byte thunk: 20 52 E2 6B is JSR $E252; RTL. Bank 9 reaches it with JSL $02:E24E at 0x09D6A8 in Bank09_SpriteWindowOpen; the target $E252 is Bank02_Routine_E252.",
       "evidence": [
-        "JSL $02:E24E at 0x09D6A8 in Bank09_Routine_D654",
+        "JSL $02:E24E at 0x09D6A8 in Bank09_SpriteWindowOpen",
         "Entry bytes: 20 52 E2 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
         "Body $E24E-$E251, ends RTL; the target $E252 starts at the next byte; next entry Bank02_Routine_E252 starts at $E252"
@@ -11734,9 +11734,9 @@
       "mf": 0,
       "xf": 0,
       "window": 4,
-      "note": "4-byte thunk: 20 CE E2 6B is JSR $E2CE; RTL. Bank 9 reaches it with JSL $02:E2CA at 0x09D6AE in Bank09_Routine_D654; the target $E2CE is Bank02_Routine_E2CE.",
+      "note": "4-byte thunk: 20 CE E2 6B is JSR $E2CE; RTL. Bank 9 reaches it with JSL $02:E2CA at 0x09D6AE in Bank09_SpriteWindowOpen; the target $E2CE is Bank02_Routine_E2CE.",
       "evidence": [
-        "JSL $02:E2CA at 0x09D6AE in Bank09_Routine_D654",
+        "JSL $02:E2CA at 0x09D6AE in Bank09_SpriteWindowOpen",
         "Entry bytes: 20 CE E2 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
         "Body $E2CA-$E2CD, ends RTL; the target $E2CE starts at the next byte; next entry Bank02_Routine_E2CE starts at $E2CE"
@@ -14867,14 +14867,14 @@
         "JSL $09:D3E5 in bank-2 stub $02:AB02 (22 E5 D3 09 60 -> JSL $09:D3E5; RTS)",
         "Entry bytes: 20 E9 D3 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $D3E5-$D3E8, ends RTL; the target $D3E9 is Bank09_Routine_D3E9"
+        "Body $D3E5-$D3E8, ends RTL; the target $D3E9 is Bank09_WaitCounterDelta"
       ]
     },
     {
       "bank": 9,
       "address": "0xD3E9",
       "kind": "function",
-      "name": "Bank09_Routine_D3E9",
+      "name": "Bank09_WaitCounterDelta",
       "mf": 0,
       "xf": 0,
       "window": 33,
@@ -14926,9 +14926,9 @@
       "mf": 0,
       "xf": 0,
       "window": 32,
-      "note": "32-byte body, 20 instructions, PHD/PHP/REP #$20/PHA/TSC/INC A/INC A/TCD/PLA prologue, calls $02:C4C0, ends RTS at $D4B4. Allocator helper: calls $02:C4C0 with A=$0120 after loading X from $7F:81E8, then writes 7 to the first byte of the returned record. Reached by JSR $09:D495 in Bank09_Routine_D654.",
+      "note": "32-byte body, 20 instructions, PHD/PHP/REP #$20/PHA/TSC/INC A/INC A/TCD/PLA prologue, calls $02:C4C0, ends RTS at $D4B4. Allocator helper: calls $02:C4C0 with A=$0120 after loading X from $7F:81E8, then writes 7 to the first byte of the returned record. Reached by JSR $09:D495 in Bank09_SpriteWindowOpen.",
       "evidence": [
-        "JSR $09:D495 in Bank09_Routine_D654",
+        "JSR $09:D495 in Bank09_SpriteWindowOpen",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 20 instructions with no BRK/COP, ending RTS at $D4B4; MF=0 XF=1 agrees exactly",
         "Body $D495-$D4B4, 32 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D4B5 starts at $D4B5"
@@ -14958,9 +14958,9 @@
       "mf": 0,
       "xf": 0,
       "window": 50,
-      "note": "50-byte body, 28 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, calls $DB94, ends RTS at $D541. Frees a node chain starting at X: calls $DB94 when word +$00 is nonzero, clears +$00, pushes the node onto the $7F:81EC free-list head and follows +$06 to the next node. Reached by JSR $09:D510 in Bank09_Routine_D4B5, Bank09_Routine_D6FB.",
+      "note": "50-byte body, 28 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, calls $DB94, ends RTS at $D541. Frees a node chain starting at X: calls $DB94 when word +$00 is nonzero, clears +$00, pushes the node onto the $7F:81EC free-list head and follows +$06 to the next node. Reached by JSR $09:D510 in Bank09_Routine_D4B5, Bank09_SpriteWindowClose.",
       "evidence": [
-        "JSR $09:D510 in Bank09_Routine_D4B5, Bank09_Routine_D6FB",
+        "JSR $09:D510 in Bank09_Routine_D4B5, Bank09_SpriteWindowClose",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 28 instructions with no BRK/COP, ending RTS at $D541; MF=0 XF=1 agrees exactly",
         "Body $D510-$D541, 50 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D542 starts at $D542"
@@ -14974,9 +14974,9 @@
       "mf": 0,
       "xf": 0,
       "window": 61,
-      "note": "61-byte body, 40 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$02/TCD/TCS prologue, no calls out, ends RTS at $D57E. PPU hardware-multiply coordinate helper: writes $20 to $4202 while interrupts are disabled, reads $4216, combines it with the X/Y stack arguments and returns the computed 16-bit index in X. Reached by JSR $09:D542 in Bank09_Routine_D654.",
+      "note": "61-byte body, 40 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$02/TCD/TCS prologue, no calls out, ends RTS at $D57E. PPU hardware-multiply coordinate helper: writes $20 to $4202 while interrupts are disabled, reads $4216, combines it with the X/Y stack arguments and returns the computed 16-bit index in X. Reached by JSR $09:D542 in Bank09_SpriteWindowOpen.",
       "evidence": [
-        "JSR $09:D542 in Bank09_Routine_D654",
+        "JSR $09:D542 in Bank09_SpriteWindowOpen",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 40 instructions with no BRK/COP, ending RTS at $D57E; MF=0 XF=1 agrees exactly",
         "Body $D542-$D57E, 61 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D57F starts at $D57F"
@@ -15006,9 +15006,9 @@
       "mf": 0,
       "xf": 0,
       "window": 160,
-      "note": "160-byte body, 93 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$0C/TCD/TCS prologue, calls $D57F, $D4B5, ends RTS at $D64F. Emits a rectangle of tile records: calls $D57F and $D4B5, loops over the row and column counts derived from stack arguments, reads a word per source entry at Y, writes layout fields into X-linked records and advances Y by 4 or $80 per row. Reached by JSR $09:D5B0 in Bank09_Routine_D654.",
+      "note": "160-byte body, 93 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$0C/TCD/TCS prologue, calls $D57F, $D4B5, ends RTS at $D64F. Emits a rectangle of tile records: calls $D57F and $D4B5, loops over the row and column counts derived from stack arguments, reads a word per source entry at Y, writes layout fields into X-linked records and advances Y by 4 or $80 per row. Reached by JSR $09:D5B0 in Bank09_SpriteWindowOpen.",
       "evidence": [
-        "JSR $09:D5B0 in Bank09_Routine_D654",
+        "JSR $09:D5B0 in Bank09_SpriteWindowOpen",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 93 instructions with no BRK/COP, ending RTS at $D64F; MF=0 XF=1 agrees exactly",
         "Body $D5B0-$D64F, 160 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D650 starts at $D650"
@@ -15027,14 +15027,14 @@
         "JSL $09:D650 in bank-2 stub $02:C3C1 (22 50 D6 09 60 -> JSL $09:D650; RTS)",
         "Entry bytes: 20 54 D6 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $D650-$D653, ends RTL; the target $D654 is Bank09_Routine_D654"
+        "Body $D650-$D653, ends RTL; the target $D654 is Bank09_SpriteWindowOpen"
       ]
     },
     {
       "bank": 9,
       "address": "0xD654",
       "kind": "function",
-      "name": "Bank09_Routine_D654",
+      "name": "Bank09_SpriteWindowOpen",
       "mf": 0,
       "xf": 0,
       "window": 163,
@@ -15059,14 +15059,14 @@
         "JSL $09:D6F7 in bank-2 stub $02:C3C6 (22 F7 D6 09 60 -> JSL $09:D6F7; RTS)",
         "Entry bytes: 20 FB D6 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $D6F7-$D6FA, ends RTL; the target $D6FB is Bank09_Routine_D6FB"
+        "Body $D6F7-$D6FA, ends RTL; the target $D6FB is Bank09_SpriteWindowClose"
       ]
     },
     {
       "bank": 9,
       "address": "0xD6FB",
       "kind": "function",
-      "name": "Bank09_Routine_D6FB",
+      "name": "Bank09_SpriteWindowClose",
       "mf": 0,
       "xf": 0,
       "window": 56,
@@ -15086,9 +15086,9 @@
       "mf": 0,
       "xf": 0,
       "window": 185,
-      "note": "185-byte body, 91 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$08/TCD/TCS prologue, calls $DBF1, ends RTS at $D7EB. Refreshes child sprite positions from X: reads flags at X+$01, subtracts X+$1A from X+$04 and X+$1B from X+$06 into local bases, walks the Y=X+$1C child chain, applies bit-$40/$80 centering to the child coordinates and calls $DBF1 per child. Reached by JSR $09:D733 in Bank09_Routine_D82C, Bank09_Routine_D8C6, Bank09_Routine_D8ED, Bank09_Routine_D914, Bank09_Routine_D93B.",
+      "note": "185-byte body, 91 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$08/TCD/TCS prologue, calls $DBF1, ends RTS at $D7EB. Refreshes child sprite positions from X: reads flags at X+$01, subtracts X+$1A from X+$04 and X+$1B from X+$06 into local bases, walks the Y=X+$1C child chain, applies bit-$40/$80 centering to the child coordinates and calls $DBF1 per child. Reached by JSR $09:D733 in Bank09_SpriteWindowSetLayout, Bank09_Class7MoveUp, Bank09_Class7MoveRight, Bank09_Class7MoveLeft, Bank09_Class7MoveDown.",
       "evidence": [
-        "JSR $09:D733 in Bank09_Routine_D82C, Bank09_Routine_D8C6, Bank09_Routine_D8ED, Bank09_Routine_D914, Bank09_Routine_D93B",
+        "JSR $09:D733 in Bank09_SpriteWindowSetLayout, Bank09_Class7MoveUp, Bank09_Class7MoveRight, Bank09_Class7MoveLeft, Bank09_Class7MoveDown",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 91 instructions with no BRK/COP, ending RTS at $D7EB; MF=0 XF=1 agrees exactly",
         "Body $D733-$D7EB, 185 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D7EC starts at $D7EC"
@@ -15102,9 +15102,9 @@
       "mf": 0,
       "xf": 0,
       "window": 36,
-      "note": "36-byte body, 22 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, calls $DBD3, ends RTS at $D80F. Releases the child chain at X+$1C: walks Y=X+$1C, loads each child at Y+$00, calls $DBD3, advances through the child link at +$06 and clears the chain. Reached by JSR $09:D7EC in Bank09_Routine_D82C, Bank09_Routine_D8C6, Bank09_Routine_D8ED, Bank09_Routine_D914, Bank09_Routine_D93B.",
+      "note": "36-byte body, 22 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, calls $DBD3, ends RTS at $D80F. Releases the child chain at X+$1C: walks Y=X+$1C, loads each child at Y+$00, calls $DBD3, advances through the child link at +$06 and clears the chain. Reached by JSR $09:D7EC in Bank09_SpriteWindowSetLayout, Bank09_Class7MoveUp, Bank09_Class7MoveRight, Bank09_Class7MoveLeft, Bank09_Class7MoveDown.",
       "evidence": [
-        "JSR $09:D7EC in Bank09_Routine_D82C, Bank09_Routine_D8C6, Bank09_Routine_D8ED, Bank09_Routine_D914, Bank09_Routine_D93B",
+        "JSR $09:D7EC in Bank09_SpriteWindowSetLayout, Bank09_Class7MoveUp, Bank09_Class7MoveRight, Bank09_Class7MoveLeft, Bank09_Class7MoveDown",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 22 instructions with no BRK/COP, ending RTS at $D80F; MF=0 XF=1 agrees exactly",
         "Body $D7EC-$D80F, 36 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D810 starts at $D810"
@@ -15118,9 +15118,9 @@
       "mf": 0,
       "xf": 0,
       "window": 24,
-      "note": "24-byte body, 16 instructions, PHD/PHP/REP #$20/PHA/TSC/INC A/INC A/TCD/PLA prologue, no calls out, ends RTS at $D827. Sign-extends the 8-bit accumulator: masks A to $00FF, sets the high byte to $FF when bit 7 is set and returns the 16-bit result in A. Reached by JSR $09:D810 in Bank09_Routine_D82C.",
+      "note": "24-byte body, 16 instructions, PHD/PHP/REP #$20/PHA/TSC/INC A/INC A/TCD/PLA prologue, no calls out, ends RTS at $D827. Sign-extends the 8-bit accumulator: masks A to $00FF, sets the high byte to $FF when bit 7 is set and returns the 16-bit result in A. Reached by JSR $09:D810 in Bank09_SpriteWindowSetLayout.",
       "evidence": [
-        "JSR $09:D810 in Bank09_Routine_D82C",
+        "JSR $09:D810 in Bank09_SpriteWindowSetLayout",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 16 instructions with no BRK/COP, ending RTS at $D827; MF=0 XF=1 agrees exactly",
         "Body $D810-$D827, 24 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D828 starts at $D828"
@@ -15139,14 +15139,14 @@
         "JSL $09:D828 in bank-2 stub $02:C3CB (22 28 D8 09 60 -> JSL $09:D828; RTS)",
         "Entry bytes: 20 2C D8 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $D828-$D82B, ends RTL; the target $D82C is Bank09_Routine_D82C"
+        "Body $D828-$D82B, ends RTL; the target $D82C is Bank09_SpriteWindowSetLayout"
       ]
     },
     {
       "bank": 9,
       "address": "0xD82C",
       "kind": "function",
-      "name": "Bank09_Routine_D82C",
+      "name": "Bank09_SpriteWindowSetLayout",
       "mf": 0,
       "xf": 0,
       "window": 117,
@@ -15171,14 +15171,14 @@
         "JSL $09:D8A1 in bank-2 stub $02:C3D0 (22 A1 D8 09 60 -> JSL $09:D8A1; RTS)",
         "Entry bytes: 20 A5 D8 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $D8A1-$D8A4, ends RTL; the target $D8A5 is Bank09_Routine_D8A5"
+        "Body $D8A1-$D8A4, ends RTL; the target $D8A5 is Bank09_SpriteWindowGetLayoutWord"
       ]
     },
     {
       "bank": 9,
       "address": "0xD8A5",
       "kind": "function",
-      "name": "Bank09_Routine_D8A5",
+      "name": "Bank09_SpriteWindowGetLayoutWord",
       "mf": 0,
       "xf": 0,
       "window": 29,
@@ -15203,14 +15203,14 @@
         "JSL $09:D8C2 in bank-2 stub $02:C3D5 (22 C2 D8 09 60 -> JSL $09:D8C2; RTS)",
         "Entry bytes: 20 C6 D8 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $D8C2-$D8C5, ends RTL; the target $D8C6 is Bank09_Routine_D8C6"
+        "Body $D8C2-$D8C5, ends RTL; the target $D8C6 is Bank09_Class7MoveUp"
       ]
     },
     {
       "bank": 9,
       "address": "0xD8C6",
       "kind": "function",
-      "name": "Bank09_Routine_D8C6",
+      "name": "Bank09_Class7MoveUp",
       "mf": 0,
       "xf": 0,
       "window": 35,
@@ -15235,14 +15235,14 @@
         "JSL $09:D8E9 in bank-2 stub $02:C3DA (22 E9 D8 09 60 -> JSL $09:D8E9; RTS)",
         "Entry bytes: 20 ED D8 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $D8E9-$D8EC, ends RTL; the target $D8ED is Bank09_Routine_D8ED"
+        "Body $D8E9-$D8EC, ends RTL; the target $D8ED is Bank09_Class7MoveRight"
       ]
     },
     {
       "bank": 9,
       "address": "0xD8ED",
       "kind": "function",
-      "name": "Bank09_Routine_D8ED",
+      "name": "Bank09_Class7MoveRight",
       "mf": 0,
       "xf": 0,
       "window": 35,
@@ -15267,14 +15267,14 @@
         "JSL $09:D910 in bank-2 stub $02:C3DF (22 10 D9 09 60 -> JSL $09:D910; RTS)",
         "Entry bytes: 20 14 D9 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $D910-$D913, ends RTL; the target $D914 is Bank09_Routine_D914"
+        "Body $D910-$D913, ends RTL; the target $D914 is Bank09_Class7MoveLeft"
       ]
     },
     {
       "bank": 9,
       "address": "0xD914",
       "kind": "function",
-      "name": "Bank09_Routine_D914",
+      "name": "Bank09_Class7MoveLeft",
       "mf": 0,
       "xf": 0,
       "window": 35,
@@ -15299,14 +15299,14 @@
         "JSL $09:D937 in bank-2 stub $02:C3E4 (22 37 D9 09 60 -> JSL $09:D937; RTS)",
         "Entry bytes: 20 3B D9 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $D937-$D93A, ends RTL; the target $D93B is Bank09_Routine_D93B"
+        "Body $D937-$D93A, ends RTL; the target $D93B is Bank09_Class7MoveDown"
       ]
     },
     {
       "bank": 9,
       "address": "0xD93B",
       "kind": "function",
-      "name": "Bank09_Routine_D93B",
+      "name": "Bank09_Class7MoveDown",
       "mf": 0,
       "xf": 0,
       "window": 35,
@@ -15779,14 +15779,14 @@
         "JSL $09:DF63 in bank-2 stub $02:C51F (22 63 DF 09 60 -> JSL $09:DF63; RTS)",
         "Entry bytes: 20 67 DF 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $DF63-$DF66, ends RTL; the target $DF67 is Bank09_Routine_DF67"
+        "Body $DF63-$DF66, ends RTL; the target $DF67 is Bank09_WaitTimerAlloc"
       ]
     },
     {
       "bank": 9,
       "address": "0xDF67",
       "kind": "function",
-      "name": "Bank09_Routine_DF67",
+      "name": "Bank09_WaitTimerAlloc",
       "mf": 0,
       "xf": 0,
       "window": 78,
@@ -16157,14 +16157,14 @@
         "JSL $09:E47C in bank-2 stub $02:C565 (22 7C E4 09 60 -> JSL $09:E47C; RTS)",
         "Entry bytes: 20 80 E4 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $E47C-$E47F, ends RTL; the target $E480 is Bank09_Routine_E480"
+        "Body $E47C-$E47F, ends RTL; the target $E480 is Bank09_Class2Enter"
       ]
     },
     {
       "bank": 9,
       "address": "0xE480",
       "kind": "function",
-      "name": "Bank09_Routine_E480",
+      "name": "Bank09_Class2Enter",
       "mf": 0,
       "xf": 0,
       "window": 192,
@@ -16473,14 +16473,14 @@
         "JSL $09:E976 in bank-2 stub $02:C56F (22 76 E9 09 60 -> JSL $09:E976; RTS)",
         "Entry bytes: 20 7A E9 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $E976-$E979, ends RTL; the target $E97A is Bank09_Routine_E97A"
+        "Body $E976-$E979, ends RTL; the target $E97A is Bank09_PaletteB"
       ]
     },
     {
       "bank": 9,
       "address": "0xE97A",
       "kind": "function",
-      "name": "Bank09_Routine_E97A",
+      "name": "Bank09_PaletteB",
       "mf": 0,
       "xf": 0,
       "window": 68,
@@ -16505,14 +16505,14 @@
         "JSL $09:E9BE in bank-2 stub $02:C574 (22 BE E9 09 60 -> JSL $09:E9BE; RTS)",
         "Entry bytes: 20 C2 E9 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $E9BE-$E9C1, ends RTL; the target $E9C2 is Bank09_Routine_E9C2"
+        "Body $E9BE-$E9C1, ends RTL; the target $E9C2 is Bank09_PaletteA"
       ]
     },
     {
       "bank": 9,
       "address": "0xE9C2",
       "kind": "function",
-      "name": "Bank09_Routine_E9C2",
+      "name": "Bank09_PaletteA",
       "mf": 0,
       "xf": 0,
       "window": 61,
@@ -16537,14 +16537,14 @@
         "JSL $09:E9FF in bank-2 stub $02:C579 (22 FF E9 09 60 -> JSL $09:E9FF; RTS)",
         "Entry bytes: 20 03 EA 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $E9FF-$EA02, ends RTL; the target $EA03 is Bank09_Routine_EA03"
+        "Body $E9FF-$EA02, ends RTL; the target $EA03 is Bank09_Class2AssignLinkIndex"
       ]
     },
     {
       "bank": 9,
       "address": "0xEA03",
       "kind": "function",
-      "name": "Bank09_Routine_EA03",
+      "name": "Bank09_Class2AssignLinkIndex",
       "mf": 0,
       "xf": 0,
       "window": 57,
@@ -16569,14 +16569,14 @@
         "JSL $09:EA62 in bank-2 stub $02:C57E (22 62 EA 09 60 -> JSL $09:EA62; RTS)",
         "Entry bytes: 20 66 EA 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $EA62-$EA65, ends RTL; the target $EA66 is Bank09_Routine_EA66"
+        "Body $EA62-$EA65, ends RTL; the target $EA66 is Bank09_LinkSpriteFirstPass"
       ]
     },
     {
       "bank": 9,
       "address": "0xEA66",
       "kind": "function",
-      "name": "Bank09_Routine_EA66",
+      "name": "Bank09_LinkSpriteFirstPass",
       "mf": 0,
       "xf": 0,
       "window": 77,
@@ -16601,14 +16601,14 @@
         "JSL $09:EAB3 in bank-2 stub $02:C583 (22 B3 EA 09 60 -> JSL $09:EAB3; RTS)",
         "Entry bytes: 20 B7 EA 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $EAB3-$EAB6, ends RTL; the target $EAB7 is Bank09_Routine_EAB7"
+        "Body $EAB3-$EAB6, ends RTL; the target $EAB7 is Bank09_LinkSpriteSecondPass"
       ]
     },
     {
       "bank": 9,
       "address": "0xEAB7",
       "kind": "function",
-      "name": "Bank09_Routine_EAB7",
+      "name": "Bank09_LinkSpriteSecondPass",
       "mf": 0,
       "xf": 0,
       "window": 58,
@@ -16693,14 +16693,14 @@
         "JSL $09:EB41 in bank-2 stub $02:C592 (22 41 EB 09 60 -> JSL $09:EB41; RTS)",
         "Entry bytes: 20 45 EB 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $EB41-$EB44, ends RTL; the target $EB45 is Bank09_Routine_EB45"
+        "Body $EB41-$EB44, ends RTL; the target $EB45 is Bank09_Class2MoveUp"
       ]
     },
     {
       "bank": 9,
       "address": "0xEB45",
       "kind": "function",
-      "name": "Bank09_Routine_EB45",
+      "name": "Bank09_Class2MoveUp",
       "mf": 0,
       "xf": 0,
       "window": 38,
@@ -16725,14 +16725,14 @@
         "JSL $09:EB6B in bank-2 stub $02:C597 (22 6B EB 09 60 -> JSL $09:EB6B; RTS)",
         "Entry bytes: 20 6F EB 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $EB6B-$EB6E, ends RTL; the target $EB6F is Bank09_Routine_EB6F"
+        "Body $EB6B-$EB6E, ends RTL; the target $EB6F is Bank09_Class2MoveRight"
       ]
     },
     {
       "bank": 9,
       "address": "0xEB6F",
       "kind": "function",
-      "name": "Bank09_Routine_EB6F",
+      "name": "Bank09_Class2MoveRight",
       "mf": 0,
       "xf": 0,
       "window": 38,
@@ -16757,14 +16757,14 @@
         "JSL $09:EB95 in bank-2 stub $02:C59C (22 95 EB 09 60 -> JSL $09:EB95; RTS)",
         "Entry bytes: 20 99 EB 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $EB95-$EB98, ends RTL; the target $EB99 is Bank09_Routine_EB99"
+        "Body $EB95-$EB98, ends RTL; the target $EB99 is Bank09_Class2MoveLeft"
       ]
     },
     {
       "bank": 9,
       "address": "0xEB99",
       "kind": "function",
-      "name": "Bank09_Routine_EB99",
+      "name": "Bank09_Class2MoveLeft",
       "mf": 0,
       "xf": 0,
       "window": 38,
@@ -16789,14 +16789,14 @@
         "JSL $09:EBBF in bank-2 stub $02:C5A1 (22 BF EB 09 60 -> JSL $09:EBBF; RTS)",
         "Entry bytes: 20 C3 EB 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $EBBF-$EBC2, ends RTL; the target $EBC3 is Bank09_Routine_EBC3"
+        "Body $EBBF-$EBC2, ends RTL; the target $EBC3 is Bank09_Class2MoveDown"
       ]
     },
     {
       "bank": 9,
       "address": "0xEBC3",
       "kind": "function",
-      "name": "Bank09_Routine_EBC3",
+      "name": "Bank09_Class2MoveDown",
       "mf": 0,
       "xf": 0,
       "window": 38,
@@ -16821,14 +16821,14 @@
         "JSL $09:ECD1 in bank-2 stub $02:C5BA (22 D1 EC 09 60 -> JSL $09:ECD1; RTS)",
         "Entry bytes: 20 D5 EC 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $ECD1-$ECD4, ends RTL; the target $ECD5 is Bank09_Routine_ECD5"
+        "Body $ECD1-$ECD4, ends RTL; the target $ECD5 is Bank09_AnimationTick"
       ]
     },
     {
       "bank": 9,
       "address": "0xECD5",
       "kind": "function",
-      "name": "Bank09_Routine_ECD5",
+      "name": "Bank09_AnimationTick",
       "mf": 0,
       "xf": 0,
       "window": 397,
@@ -16853,14 +16853,14 @@
         "JSL $09:EE62 in bank-2 stub $02:C5BF (22 62 EE 09 60 -> JSL $09:EE62; RTS)",
         "Entry bytes: 20 66 EE 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $EE62-$EE65, ends RTL; the target $EE66 is Bank09_Routine_EE66"
+        "Body $EE62-$EE65, ends RTL; the target $EE66 is Bank09_TwoPhasePaletteOpFirstPass"
       ]
     },
     {
       "bank": 9,
       "address": "0xEE66",
       "kind": "function",
-      "name": "Bank09_Routine_EE66",
+      "name": "Bank09_TwoPhasePaletteOpFirstPass",
       "mf": 0,
       "xf": 0,
       "window": 54,
@@ -16885,14 +16885,14 @@
         "JSL $09:EE9C in bank-2 stub $02:C5C4 (22 9C EE 09 60 -> JSL $09:EE9C; RTS)",
         "Entry bytes: 20 A0 EE 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $EE9C-$EE9F, ends RTL; the target $EEA0 is Bank09_Routine_EEA0"
+        "Body $EE9C-$EE9F, ends RTL; the target $EEA0 is Bank09_TwoPhasePaletteOpBFirstPass"
       ]
     },
     {
       "bank": 9,
       "address": "0xEEA0",
       "kind": "function",
-      "name": "Bank09_Routine_EEA0",
+      "name": "Bank09_TwoPhasePaletteOpBFirstPass",
       "mf": 0,
       "xf": 0,
       "window": 52,
@@ -17427,14 +17427,14 @@
         "JSL $09:F513 in bank-2 stub $02:FFC0 (22 13 F5 09 60 -> JSL $09:F513; RTS)",
         "Entry bytes: 20 17 F5 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $F513-$F516, ends RTL; the target $F517 is Bank09_Routine_F517"
+        "Body $F513-$F516, ends RTL; the target $F517 is Bank09_SpawnTableLookup"
       ]
     },
     {
       "bank": 9,
       "address": "0xF517",
       "kind": "function",
-      "name": "Bank09_Routine_F517",
+      "name": "Bank09_SpawnTableLookup",
       "mf": 0,
       "xf": 0,
       "window": 37,
@@ -17489,14 +17489,14 @@
         "JSL $09:F55D in bank-2 stub $02:FFCA (22 5D F5 09 60 -> JSL $09:F55D; RTS)",
         "Entry bytes: 20 61 F5 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $F55D-$F560, ends RTL; the target $F561 is Bank09_Routine_F561"
+        "Body $F55D-$F560, ends RTL; the target $F561 is Bank09_BattleUnit0GetField0A"
       ]
     },
     {
       "bank": 9,
       "address": "0xF561",
       "kind": "function",
-      "name": "Bank09_Routine_F561",
+      "name": "Bank09_BattleUnit0GetField0A",
       "mf": 0,
       "xf": 0,
       "window": 26,
