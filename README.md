@@ -91,8 +91,8 @@ Tiers 2-5 have contracts but no implementation, so there is no honest single com
 | ROM bytes inside a named region | 12.9% (135,175 / 1,048,576) | 8.8% (137,911 / 1,572,864) | every ROM byte; the rest is unmapped bank debt |
 | Bytes fully mapped, not partial | 1.17% (12,304) | 0.96% (15,040) | every ROM byte; code spans are named but partial |
 | Code banks inventoried | 25% (8 / 32) | 12.5% (6 / 48) | LoROM banks of 32 KiB |
-| Routine-body coverage, banks with routines | 33.9% (66,662 / 196,608) | 13.5% (22,063 / 163,840) | union of routine bodies over banks that have routines |
-| Call sites resolved | 100% (1,581 / 1,581) | 100% (637 / 637) | sites inside inventoried banks only |
+| Routine-body coverage, banks with routines | 34.2% (67,217 / 196,608) | 13.5% (22,063 / 163,840) | union of routine bodies over banks that have routines |
+| Call sites resolved | 100% (1,601 / 1,601) | 100% (637 / 637) | sites inside inventoried banks only |
 | RAM map entries confirmed | 28.3% (34 / 120) | 23.3% (28 / 120) | entries in that ROM's RAM map |
 | Registered data tables | 5 | 5 | the table registry; the true table count is unknown |
 | Text families round-tripping | 3 / 3 | 3 / 3 | families with matching round-trip hashes |
@@ -103,7 +103,7 @@ Per-bank routine-body coverage (denominator: one 32 KiB bank; a dash means no ro
 |---|---|---|---|---|---|---|
 | 0x00 | 182 | 8,725 | 26.6% ██▋░░░░░░░ | 4 | 143 | 0.44% ▏░░░░░░░░░ |
 | 0x01 | 213 | 28,024 | 85.5% ████████▌░ | - | - | - |
-| 0x02 | 219 | 12,941 | 39.5% ████░░░░░░ | 201 | 12,851 | 39.2% ███▉░░░░░░ |
+| 0x02 | 233 | 13,496 | 41.2% ████▏░░░░░ | 201 | 12,851 | 39.2% ███▉░░░░░░ |
 | 0x03 | 88 | 6,956 | 21.2% ██▏░░░░░░░ | 1 | 3 | 0.01% ▏░░░░░░░░░ |
 | 0x04 | 4 | 917 | 2.8% ▎░░░░░░░░░ | 4 | 917 | 2.8% ▎░░░░░░░░░ |
 | 0x09 | 184 | 9,099 | 27.8% ██▊░░░░░░░ | 144 | 8,149 | 24.9% ██▌░░░░░░░ |
