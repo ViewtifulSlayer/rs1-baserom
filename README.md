@@ -91,8 +91,8 @@ Tiers 2-5 have contracts but no implementation, so there is no honest single com
 | ROM bytes inside a named region | 12.9% (135,175 / 1,048,576) | 8.8% (137,911 / 1,572,864) | every ROM byte; the rest is unmapped bank debt |
 | Bytes fully mapped, not partial | 1.17% (12,304) | 0.96% (15,040) | every ROM byte; code spans are named but partial |
 | Code banks inventoried | 25% (8 / 32) | 12.5% (6 / 48) | LoROM banks of 32 KiB |
-| Routine-body coverage, banks with routines | 41% (80,624 / 196,608) | 13.5% (22,063 / 163,840) | union of routine bodies over banks that have routines |
-| Call sites resolved | 98.4% (1,947 / 1,979) | 100% (637 / 637) | sites inside inventoried banks only |
+| Routine-body coverage, banks with routines | 42.4% (83,287 / 196,608) | 13.5% (22,063 / 163,840) | union of routine bodies over banks that have routines |
+| Call sites resolved | 99.7% (2,073 / 2,080) | 100% (637 / 637) | sites inside inventoried banks only |
 | RAM map entries confirmed | 28.3% (34 / 120) | 23.3% (28 / 120) | entries in that ROM's RAM map |
 | Registered data tables | 5 | 5 | the table registry; the true table count is unknown |
 | Text families round-tripping | 3 / 3 | 3 / 3 | families with matching round-trip hashes |
@@ -106,7 +106,7 @@ Per-bank routine-body coverage (denominator: one 32 KiB bank; a dash means no ro
 | 0x02 | 469 | 26,903 | 82.1% ████████▎░ | 201 | 12,851 | 39.2% ███▉░░░░░░ |
 | 0x03 | 88 | 6,956 | 21.2% ██▏░░░░░░░ | 1 | 3 | 0.01% ▏░░░░░░░░░ |
 | 0x04 | 4 | 917 | 2.8% ▎░░░░░░░░░ | 4 | 917 | 2.8% ▎░░░░░░░░░ |
-| 0x09 | 184 | 9,099 | 27.8% ██▊░░░░░░░ | 144 | 8,149 | 24.9% ██▌░░░░░░░ |
+| 0x09 | 250 | 11,762 | 35.9% ███▋░░░░░░ | 144 | 8,149 | 24.9% ██▌░░░░░░░ |
 <!-- progress:end -->
 
 The Tier 1 gate passes with both ROMs present; re-check with `node src/cli.mjs gate tier1`. Read the table as map depth, not progress through the five tiers. The tables are the finished axis; code and RAM remain partial, and ROM byte naming is the laggard because only six banks per ROM carry a code span and most banks are still unmapped. The routine-body rows show how much of each inventoried bank is covered by indexed routine bodies, not just how many banks have a row; the EN code index is a transfer from JP and does not represent independent EN analysis. In the per-bank table, each coverage cell also carries a ten-cell bar; a sliver marks nonzero coverage below one bar cell (about 1.3%).

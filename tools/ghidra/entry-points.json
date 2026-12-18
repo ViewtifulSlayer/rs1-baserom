@@ -14712,6 +14712,38 @@
     },
     {
       "bank": 9,
+      "address": "0xD3E5",
+      "kind": "function",
+      "name": "Bank09_Thunk_D3E5",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 E9 D3 6B is JSR $09:D3E9; RTL. Bank-2 far-call stub $02:AB02 reaches it with JSL $09:D3E5; caller handlers: Bank02_DisplayObject_WaitOnAB02.",
+      "evidence": [
+        "JSL $09:D3E5 in bank-2 stub $02:AB02 (22 E5 D3 09 60 -> JSL $09:D3E5; RTS)",
+        "Entry bytes: 20 E9 D3 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $D3E5-$D3E8, ends RTL; the target $D3E9 is Bank09_Routine_D3E9"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD3E9",
+      "kind": "function",
+      "name": "Bank09_Routine_D3E9",
+      "mf": 0,
+      "xf": 0,
+      "window": 33,
+      "note": "33-byte body, 25 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $D409. Returns A = $7F:81CC - $7F:81CE + 8 in the 8-bit accumulator; reached from the WaitOnAB02 handler through $02:AB02. Reached by JSR $09:D3E9 from Bank09_Thunk_D3E5.",
+      "evidence": [
+        "JSR $09:D3E9 in Bank09_Thunk_D3E5",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 25 instructions with no BRK/COP, ending RTS at $D409; MF=0 XF=1 agrees exactly",
+        "Body $D3E9-$D409, 33 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D40A starts at $D40A"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xD40A",
       "kind": "function",
       "name": "Bank09_Thunk_D40A",
@@ -14739,7 +14771,407 @@
         "JSR $09:D40E in Bank09_Thunk_D40A",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: it decodes 47 instructions with no BRK/COP to RTS at $D46C, while XF=1 desyncs on a BRK after 19 instructions",
-        "Body $D40E-$D46B; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Thunk_D95E starts at $D95E"
+        "Body $D40E-$D46B; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Routine_D495 starts at $D495 after 41 unclaimed bytes"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD495",
+      "kind": "function",
+      "name": "Bank09_Routine_D495",
+      "mf": 0,
+      "xf": 0,
+      "window": 32,
+      "note": "32-byte body, 20 instructions, PHD/PHP/REP #$20/PHA/TSC/INC A/INC A/TCD/PLA prologue, calls $02:C4C0, ends RTS at $D4B4. Allocator helper: calls $02:C4C0 with A=$0120 after loading X from $7F:81E8, then writes 7 to the first byte of the returned record. Reached by JSR $09:D495 in Bank09_Routine_D654.",
+      "evidence": [
+        "JSR $09:D495 in Bank09_Routine_D654",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 20 instructions with no BRK/COP, ending RTS at $D4B4; MF=0 XF=1 agrees exactly",
+        "Body $D495-$D4B4, 32 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D4B5 starts at $D4B5"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD4B5",
+      "kind": "function",
+      "name": "Bank09_Routine_D4B5",
+      "mf": 0,
+      "xf": 0,
+      "window": 91,
+      "note": "91-byte body, 47 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$04/TCD/TCS prologue, calls $DB30, $D510, ends RTS at $D50F. Walks the count in the stack argument down the list headed at $7F:81EC, unlinks each node, clears its +$06 link and calls $DB30; calls $D510 when $DB30 returns zero; returns the selected X node in the stack slot. Reached by JSR $09:D4B5 in Bank09_Routine_D5B0.",
+      "evidence": [
+        "JSR $09:D4B5 in Bank09_Routine_D5B0",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 47 instructions with no BRK/COP, ending RTS at $D50F; MF=0 XF=1 stops at $D510 after 37 instructions with 1 undecodable byte(s)",
+        "Body $D4B5-$D50F, 91 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D510 starts at $D510"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD510",
+      "kind": "function",
+      "name": "Bank09_Routine_D510",
+      "mf": 0,
+      "xf": 0,
+      "window": 50,
+      "note": "50-byte body, 28 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, calls $DB94, ends RTS at $D541. Frees a node chain starting at X: calls $DB94 when word +$00 is nonzero, clears +$00, pushes the node onto the $7F:81EC free-list head and follows +$06 to the next node. Reached by JSR $09:D510 in Bank09_Routine_D4B5, Bank09_Routine_D6FB.",
+      "evidence": [
+        "JSR $09:D510 in Bank09_Routine_D4B5, Bank09_Routine_D6FB",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 28 instructions with no BRK/COP, ending RTS at $D541; MF=0 XF=1 agrees exactly",
+        "Body $D510-$D541, 50 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D542 starts at $D542"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD542",
+      "kind": "function",
+      "name": "Bank09_Routine_D542",
+      "mf": 0,
+      "xf": 0,
+      "window": 61,
+      "note": "61-byte body, 40 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$02/TCD/TCS prologue, no calls out, ends RTS at $D57E. PPU hardware-multiply coordinate helper: writes $20 to $4202 while interrupts are disabled, reads $4216, combines it with the X/Y stack arguments and returns the computed 16-bit index in X. Reached by JSR $09:D542 in Bank09_Routine_D654.",
+      "evidence": [
+        "JSR $09:D542 in Bank09_Routine_D654",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 40 instructions with no BRK/COP, ending RTS at $D57E; MF=0 XF=1 agrees exactly",
+        "Body $D542-$D57E, 61 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D57F starts at $D57F"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD57F",
+      "kind": "function",
+      "name": "Bank09_Routine_D57F",
+      "mf": 0,
+      "xf": 0,
+      "window": 49,
+      "note": "49-byte body, 32 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, no calls out, ends RTS at $D5AF. PPU hardware-multiply row helper: rounds its 16-bit argument with ADC #$0101 and AND #$FEFE, divides by two, writes the factor to $4202 and returns $4216 in the 8-bit high byte. Reached by JSR $09:D57F in Bank09_Routine_D5B0.",
+      "evidence": [
+        "JSR $09:D57F in Bank09_Routine_D5B0",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 32 instructions with no BRK/COP, ending RTS at $D5AF; MF=0 XF=1 agrees exactly",
+        "Body $D57F-$D5AF, 49 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D5B0 starts at $D5B0"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD5B0",
+      "kind": "function",
+      "name": "Bank09_Routine_D5B0",
+      "mf": 0,
+      "xf": 0,
+      "window": 160,
+      "note": "160-byte body, 93 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$0C/TCD/TCS prologue, calls $D57F, $D4B5, ends RTS at $D64F. Emits a rectangle of tile records: calls $D57F and $D4B5, loops over the row and column counts derived from stack arguments, reads a word per source entry at Y, writes layout fields into X-linked records and advances Y by 4 or $80 per row. Reached by JSR $09:D5B0 in Bank09_Routine_D654.",
+      "evidence": [
+        "JSR $09:D5B0 in Bank09_Routine_D654",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 93 instructions with no BRK/COP, ending RTS at $D64F; MF=0 XF=1 agrees exactly",
+        "Body $D5B0-$D64F, 160 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D650 starts at $D650"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD650",
+      "kind": "function",
+      "name": "Bank09_Thunk_D650",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 54 D6 6B is JSR $09:D654; RTL. Bank-2 far-call stub $02:C3C1 reaches it with JSL $09:D650; caller handlers: Bank02_DisplayObject_OpenSpriteWindow.",
+      "evidence": [
+        "JSL $09:D650 in bank-2 stub $02:C3C1 (22 50 D6 09 60 -> JSL $09:D650; RTS)",
+        "Entry bytes: 20 54 D6 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $D650-$D653, ends RTL; the target $D654 is Bank09_Routine_D654"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD654",
+      "kind": "function",
+      "name": "Bank09_Routine_D654",
+      "mf": 0,
+      "xf": 0,
+      "window": 163,
+      "note": "163-byte body, 82 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $D6F6. Window/sprite-object setup for OpenSpriteWindow: calls $D495, $02:DD07, $02:C7E8, $02:8182, $02:C785, $02:E24E, $02:E2CA, $D542, $D5B0 and $02:81AE, writes X+$1C/+$16/+$1A/+$08/+$09 and returns X. Reached by JSR $09:D654 from Bank09_Thunk_D650.",
+      "evidence": [
+        "JSR $09:D654 in Bank09_Thunk_D650",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 82 instructions with no BRK/COP, ending RTS at $D6F6; MF=0 XF=1 stops at $D6F7 after 84 instructions with 0 undecodable byte(s)",
+        "Body $D654-$D6F6, 163 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D6F7 starts at $D6F7"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD6F7",
+      "kind": "function",
+      "name": "Bank09_Thunk_D6F7",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 FB D6 6B is JSR $09:D6FB; RTL. Bank-2 far-call stub $02:C3C6 reaches it with JSL $09:D6F7; caller handlers: Bank02_DisplayObject_CloseSpriteWindow.",
+      "evidence": [
+        "JSL $09:D6F7 in bank-2 stub $02:C3C6 (22 F7 D6 09 60 -> JSL $09:D6F7; RTS)",
+        "Entry bytes: 20 FB D6 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $D6F7-$D6FA, ends RTL; the target $D6FB is Bank09_Routine_D6FB"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD6FB",
+      "kind": "function",
+      "name": "Bank09_Routine_D6FB",
+      "mf": 0,
+      "xf": 0,
+      "window": 56,
+      "note": "56-byte body, 34 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $D732. Window/sprite-object teardown for CloseSpriteWindow: reads X+$1C and X+$16, calls $D510, $02:DD82 and $02:C785 with A=0/Y=$20, and returns. Reached by JSR $09:D6FB from Bank09_Thunk_D6F7.",
+      "evidence": [
+        "JSR $09:D6FB in Bank09_Thunk_D6F7",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 34 instructions with no BRK/COP, ending RTS at $D732; MF=0 XF=1 stops at $D726 after 26 instructions with 1 undecodable byte(s)",
+        "Body $D6FB-$D732, 56 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D733 starts at $D733"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD733",
+      "kind": "function",
+      "name": "Bank09_Routine_D733",
+      "mf": 0,
+      "xf": 0,
+      "window": 185,
+      "note": "185-byte body, 91 instructions, PHD/PHP/REP #$20/PHA/TSC/SEC/SBC #$08/TCD/TCS prologue, calls $DBF1, ends RTS at $D7EB. Refreshes child sprite positions from X: reads flags at X+$01, subtracts X+$1A from X+$04 and X+$1B from X+$06 into local bases, walks the Y=X+$1C child chain, applies bit-$40/$80 centering to the child coordinates and calls $DBF1 per child. Reached by JSR $09:D733 in Bank09_Routine_D82C, Bank09_Routine_D8C6, Bank09_Routine_D8ED, Bank09_Routine_D914, Bank09_Routine_D93B.",
+      "evidence": [
+        "JSR $09:D733 in Bank09_Routine_D82C, Bank09_Routine_D8C6, Bank09_Routine_D8ED, Bank09_Routine_D914, Bank09_Routine_D93B",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 91 instructions with no BRK/COP, ending RTS at $D7EB; MF=0 XF=1 agrees exactly",
+        "Body $D733-$D7EB, 185 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D7EC starts at $D7EC"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD7EC",
+      "kind": "function",
+      "name": "Bank09_Routine_D7EC",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "36-byte body, 22 instructions, PHD/PHP/REP #$20/PHA/TSC/TCD/PLA/PHX prologue, calls $DBD3, ends RTS at $D80F. Releases the child chain at X+$1C: walks Y=X+$1C, loads each child at Y+$00, calls $DBD3, advances through the child link at +$06 and clears the chain. Reached by JSR $09:D7EC in Bank09_Routine_D82C, Bank09_Routine_D8C6, Bank09_Routine_D8ED, Bank09_Routine_D914, Bank09_Routine_D93B.",
+      "evidence": [
+        "JSR $09:D7EC in Bank09_Routine_D82C, Bank09_Routine_D8C6, Bank09_Routine_D8ED, Bank09_Routine_D914, Bank09_Routine_D93B",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 22 instructions with no BRK/COP, ending RTS at $D80F; MF=0 XF=1 agrees exactly",
+        "Body $D7EC-$D80F, 36 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_D810 starts at $D810"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD810",
+      "kind": "function",
+      "name": "Bank09_Routine_D810",
+      "mf": 0,
+      "xf": 0,
+      "window": 24,
+      "note": "24-byte body, 16 instructions, PHD/PHP/REP #$20/PHA/TSC/INC A/INC A/TCD/PLA prologue, no calls out, ends RTS at $D827. Sign-extends the 8-bit accumulator: masks A to $00FF, sets the high byte to $FF when bit 7 is set and returns the 16-bit result in A. Reached by JSR $09:D810 in Bank09_Routine_D82C.",
+      "evidence": [
+        "JSR $09:D810 in Bank09_Routine_D82C",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 16 instructions with no BRK/COP, ending RTS at $D827; MF=0 XF=1 agrees exactly",
+        "Body $D810-$D827, 24 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D828 starts at $D828"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD828",
+      "kind": "function",
+      "name": "Bank09_Thunk_D828",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 2C D8 6B is JSR $09:D82C; RTL. Bank-2 far-call stub $02:C3CB reaches it with JSL $09:D828; caller handlers: Bank02_DisplayObject_WindowLayoutParams.",
+      "evidence": [
+        "JSL $09:D828 in bank-2 stub $02:C3CB (22 28 D8 09 60 -> JSL $09:D828; RTS)",
+        "Entry bytes: 20 2C D8 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $D828-$D82B, ends RTL; the target $D82C is Bank09_Routine_D82C"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD82C",
+      "kind": "function",
+      "name": "Bank09_Routine_D82C",
+      "mf": 0,
+      "xf": 0,
+      "window": 117,
+      "note": "117-byte body, 64 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $D8A0. Window-layout body for WindowLayoutParams: reads X+$1A/$1B and the Y argument, calls $02:C455, maps both coordinates through $D810, writes X+$04/$06, then calls $D733, $D7EC, $F4CB and $F2E3. Reached by JSR $09:D82C from Bank09_Thunk_D828.",
+      "evidence": [
+        "JSR $09:D82C in Bank09_Thunk_D828",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 64 instructions with no BRK/COP, ending RTS at $D8A0; MF=0 XF=1 agrees exactly",
+        "Body $D82C-$D8A0, 117 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D8A1 starts at $D8A1"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD8A1",
+      "kind": "function",
+      "name": "Bank09_Thunk_D8A1",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 A5 D8 6B is JSR $09:D8A5; RTL. Bank-2 far-call stub $02:C3D0 reaches it with JSL $09:D8A1; caller handlers: Bank02_DisplayObject_WindowLayoutParams.",
+      "evidence": [
+        "JSL $09:D8A1 in bank-2 stub $02:C3D0 (22 A1 D8 09 60 -> JSL $09:D8A1; RTS)",
+        "Entry bytes: 20 A5 D8 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $D8A1-$D8A4, ends RTL; the target $D8A5 is Bank09_Routine_D8A5"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD8A5",
+      "kind": "function",
+      "name": "Bank09_Routine_D8A5",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "29-byte body, 23 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $D8C1. Returns the 16-bit word at X+$18 in X; no calls; reached from WindowLayoutParams through $02:C3D0. Reached by JSR $09:D8A5 from Bank09_Thunk_D8A1.",
+      "evidence": [
+        "JSR $09:D8A5 in Bank09_Thunk_D8A1",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 23 instructions with no BRK/COP, ending RTS at $D8C1; MF=0 XF=1 agrees exactly",
+        "Body $D8A5-$D8C1, 29 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D8C2 starts at $D8C2"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD8C2",
+      "kind": "function",
+      "name": "Bank09_Thunk_D8C2",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 C6 D8 6B is JSR $09:D8C6; RTL. Bank-2 far-call stub $02:C3D5 reaches it with JSL $09:D8C2; caller handlers: Bank02_DisplayObject_MoveUp.",
+      "evidence": [
+        "JSL $09:D8C2 in bank-2 stub $02:C3D5 (22 C2 D8 09 60 -> JSL $09:D8C2; RTS)",
+        "Entry bytes: 20 C6 D8 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $D8C2-$D8C5, ends RTL; the target $D8C6 is Bank09_Routine_D8C6"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD8C6",
+      "kind": "function",
+      "name": "Bank09_Routine_D8C6",
+      "mf": 0,
+      "xf": 0,
+      "window": 35,
+      "note": "35-byte body, 23 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $D8E8. Class-7 MoveUp body: subtracts the masked argument from word X+$06, then calls $D733 and $D7EC. Reached by JSR $09:D8C6 from Bank09_Thunk_D8C2.",
+      "evidence": [
+        "JSR $09:D8C6 in Bank09_Thunk_D8C2",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 23 instructions with no BRK/COP, ending RTS at $D8E8; MF=0 XF=1 agrees exactly",
+        "Body $D8C6-$D8E8, 35 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D8E9 starts at $D8E9"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD8E9",
+      "kind": "function",
+      "name": "Bank09_Thunk_D8E9",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 ED D8 6B is JSR $09:D8ED; RTL. Bank-2 far-call stub $02:C3DA reaches it with JSL $09:D8E9; caller handlers: Bank02_DisplayObject_MoveRight.",
+      "evidence": [
+        "JSL $09:D8E9 in bank-2 stub $02:C3DA (22 E9 D8 09 60 -> JSL $09:D8E9; RTS)",
+        "Entry bytes: 20 ED D8 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $D8E9-$D8EC, ends RTL; the target $D8ED is Bank09_Routine_D8ED"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD8ED",
+      "kind": "function",
+      "name": "Bank09_Routine_D8ED",
+      "mf": 0,
+      "xf": 0,
+      "window": 35,
+      "note": "35-byte body, 23 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $D90F. Class-7 MoveRight body: adds the masked argument to word X+$06, then calls $D733 and $D7EC. Reached by JSR $09:D8ED from Bank09_Thunk_D8E9.",
+      "evidence": [
+        "JSR $09:D8ED in Bank09_Thunk_D8E9",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 23 instructions with no BRK/COP, ending RTS at $D90F; MF=0 XF=1 agrees exactly",
+        "Body $D8ED-$D90F, 35 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D910 starts at $D910"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD910",
+      "kind": "function",
+      "name": "Bank09_Thunk_D910",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 14 D9 6B is JSR $09:D914; RTL. Bank-2 far-call stub $02:C3DF reaches it with JSL $09:D910; caller handlers: Bank02_DisplayObject_MoveLeft.",
+      "evidence": [
+        "JSL $09:D910 in bank-2 stub $02:C3DF (22 10 D9 09 60 -> JSL $09:D910; RTS)",
+        "Entry bytes: 20 14 D9 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $D910-$D913, ends RTL; the target $D914 is Bank09_Routine_D914"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD914",
+      "kind": "function",
+      "name": "Bank09_Routine_D914",
+      "mf": 0,
+      "xf": 0,
+      "window": 35,
+      "note": "35-byte body, 23 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $D936. Class-7 MoveLeft body: subtracts the masked argument from word X+$04, then calls $D733 and $D7EC. Reached by JSR $09:D914 from Bank09_Thunk_D910.",
+      "evidence": [
+        "JSR $09:D914 in Bank09_Thunk_D910",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 23 instructions with no BRK/COP, ending RTS at $D936; MF=0 XF=1 agrees exactly",
+        "Body $D914-$D936, 35 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D937 starts at $D937"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD937",
+      "kind": "function",
+      "name": "Bank09_Thunk_D937",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 3B D9 6B is JSR $09:D93B; RTL. Bank-2 far-call stub $02:C3E4 reaches it with JSL $09:D937; caller handlers: Bank02_DisplayObject_MoveDown.",
+      "evidence": [
+        "JSL $09:D937 in bank-2 stub $02:C3E4 (22 37 D9 09 60 -> JSL $09:D937; RTS)",
+        "Entry bytes: 20 3B D9 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $D937-$D93A, ends RTL; the target $D93B is Bank09_Routine_D93B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xD93B",
+      "kind": "function",
+      "name": "Bank09_Routine_D93B",
+      "mf": 0,
+      "xf": 0,
+      "window": 35,
+      "note": "35-byte body, 23 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $D95D. Class-7 MoveDown body: adds the masked argument to word X+$04, then calls $D733 and $D7EC. Reached by JSR $09:D93B from Bank09_Thunk_D937.",
+      "evidence": [
+        "JSR $09:D93B in Bank09_Thunk_D937",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 23 instructions with no BRK/COP, ending RTS at $D95D; MF=0 XF=1 agrees exactly",
+        "Body $D93B-$D95D, 35 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_D95E starts at $D95E"
       ]
     },
     {
@@ -14808,6 +15240,22 @@
     },
     {
       "bank": 9,
+      "address": "0xDB2C",
+      "kind": "function",
+      "name": "Bank09_Thunk_DB2C",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 30 DB 6B is JSR $09:DB30; RTL. Bank-2 far-call stub $02:C411 reaches it with JSL $09:DB2C; caller handlers: Bank02_DisplayObject_FUN_00e98f.",
+      "evidence": [
+        "JSL $09:DB2C in bank-2 stub $02:C411 (22 2C DB 09 60 -> JSL $09:DB2C; RTS)",
+        "Entry bytes: 20 30 DB 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $DB2C-$DB2F, ends RTL; the target $DB30 is Bank09_Routine_DB30"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xDB30",
       "kind": "function",
       "name": "Bank09_Routine_DB30",
@@ -14869,6 +15317,22 @@
     },
     {
       "bank": 9,
+      "address": "0xDBCF",
+      "kind": "function",
+      "name": "Bank09_Thunk_DBCF",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 D3 DB 6B is JSR $09:DBD3; RTL. Bank-2 far-call stub $02:C402 reaches it with JSL $09:DBCF; caller handlers: Bank02_DisplayObject_FUN_00efb1.",
+      "evidence": [
+        "JSL $09:DBCF in bank-2 stub $02:C402 (22 CF DB 09 60 -> JSL $09:DBCF; RTS)",
+        "Entry bytes: 20 D3 DB 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $DBCF-$DBD2, ends RTL; the target $DBD3 is Bank09_Routine_DBD3"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xDBD3",
       "kind": "function",
       "name": "Bank09_Routine_DBD3",
@@ -14881,6 +15345,22 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $DBD3-$DBEC, 26 bytes, ends RTS; next indexed routine Bank09_Routine_DBF1 starts at 0xDBF1"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDBED",
+      "kind": "function",
+      "name": "Bank09_Thunk_DBED",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 F1 DB 6B is JSR $09:DBF1; RTL. Bank-2 far-call stub $02:C3FD reaches it with JSL $09:DBED; caller handlers: Bank02_DisplayObject_FUN_00eecd.",
+      "evidence": [
+        "JSL $09:DBED in bank-2 stub $02:C3FD (22 ED DB 09 60 -> JSL $09:DBED; RTS)",
+        "Entry bytes: 20 F1 DB 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $DBED-$DBF0, ends RTL; the target $DBF1 is Bank09_Routine_DBF1"
       ]
     },
     {
@@ -15144,6 +15624,54 @@
     },
     {
       "bank": 9,
+      "address": "0xDF63",
+      "kind": "function",
+      "name": "Bank09_Thunk_DF63",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 67 DF 6B is JSR $09:DF67; RTL. Bank-2 far-call stub $02:C51F reaches it with JSL $09:DF63; caller handlers: Bank02_DisplayObject_Wait, Bank02_DisplayObject_FUN_00e622.",
+      "evidence": [
+        "JSL $09:DF63 in bank-2 stub $02:C51F (22 63 DF 09 60 -> JSL $09:DF63; RTS)",
+        "Entry bytes: 20 67 DF 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $DF63-$DF66, ends RTL; the target $DF67 is Bank09_Routine_DF67"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDF67",
+      "kind": "function",
+      "name": "Bank09_Routine_DF67",
+      "mf": 0,
+      "xf": 0,
+      "window": 78,
+      "note": "78-byte body, 47 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $DFB4. Allocates a 4-byte record through $D05A, writes +$05=$20, +$02=$DF43, +$0C=((X-$7F:81F4)>>1), +$04=$09 and +$00=0, then calls $D0BC; reached from the Wait handler via $02:C51F. Reached by JSR $09:DF67 from Bank09_Thunk_DF63.",
+      "evidence": [
+        "JSR $09:DF67 in Bank09_Thunk_DF63",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 47 instructions with no BRK/COP, ending RTS at $DFB4; MF=0 XF=1 agrees exactly",
+        "Body $DF67-$DFB4, 78 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_DFB5 starts at $DFB5"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDFB5",
+      "kind": "function",
+      "name": "Bank09_Thunk_DFB5",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 B9 DF 6B is JSR $09:DFB9; RTL. Bank-2 far-call stub $02:C524 reaches it with JSL $09:DFB5; caller handlers: Bank02_DisplayObject_QueueAnimation, Bank02_DisplayObject_FUN_00e65c, Bank02_DisplayObject_FUN_00ff0e.",
+      "evidence": [
+        "JSL $09:DFB5 in bank-2 stub $02:C524 (22 B5 DF 09 60 -> JSL $09:DFB5; RTS)",
+        "Entry bytes: 20 B9 DF 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $DFB5-$DFB8, ends RTL; the target $DFB9 is Bank09_TileRowShiftBuffer"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xDFB9",
       "kind": "function",
       "name": "Bank09_TileRowShiftBuffer",
@@ -15192,6 +15720,22 @@
     },
     {
       "bank": 9,
+      "address": "0xE01C",
+      "kind": "function",
+      "name": "Bank09_Thunk_E01C",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 20 E0 6B is JSR $09:E020; RTL. Bank-2 far-call stub $02:C52E reaches it with JSL $09:E01C; caller handlers: Bank02_DisplayObject_QueueAnimation, Bank02_DisplayObject_FUN_00db73, Bank02_DisplayObject_FUN_00e67f, Bank02_DisplayObject_FUN_00ff37.",
+      "evidence": [
+        "JSL $09:E01C in bank-2 stub $02:C52E (22 1C E0 09 60 -> JSL $09:E01C; RTS)",
+        "Entry bytes: 20 20 E0 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $E01C-$E01F, ends RTL; the target $E020 is Bank09_TileRowSaveBackup"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xE020",
       "kind": "function",
       "name": "Bank09_TileRowSaveBackup",
@@ -15204,6 +15748,22 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: 27 instructions with no BRK/COP, ending RTS at $E045; all four MF/XF probes agree on extent",
         "Body $E020-$E045, 38 bytes; the window stops there so it never claims a neighbour's bytes; next indexed routine Bank09_TileRowRestoreBackup starts at 0xE04A"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE046",
+      "kind": "function",
+      "name": "Bank09_Thunk_E046",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 4A E0 6B is JSR $09:E04A; RTL. Bank-2 far-call stub $02:C4FC reaches it with JSL $09:E046; caller handlers: Bank02_DisplayObject_QueueAnimation, Bank02_DisplayObject_FUN_00db73, Bank02_DisplayObject_FUN_00e69c, Bank02_DisplayObject_FUN_00ff5b.",
+      "evidence": [
+        "JSL $09:E046 in bank-2 stub $02:C4FC (22 46 E0 09 60 -> JSL $09:E046; RTS)",
+        "Entry bytes: 20 4A E0 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $E046-$E049, ends RTL; the target $E04A is Bank09_TileRowRestoreBackup"
       ]
     },
     {
@@ -15364,6 +15924,22 @@
     },
     {
       "bank": 9,
+      "address": "0xE373",
+      "kind": "function",
+      "name": "Bank09_Thunk_E373",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 77 E3 6B is JSR $09:E377; RTL. Bank-2 far-call stub $02:C53D reaches it with JSL $09:E373; caller handlers: Bank02_DisplayObject_TwoPhasePaletteOp, Bank02_DisplayObject_TwoPhasePaletteOpB, Bank02_DisplayObject_DrawSprite, Bank02_DisplayObject_LinkSprite.",
+      "evidence": [
+        "JSL $09:E373 in bank-2 stub $02:C53D (22 73 E3 09 60 -> JSL $09:E373; RTS)",
+        "Entry bytes: 20 77 E3 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $E373-$E376, ends RTL; the target $E377 is Bank09_Routine_E377"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xE377",
       "kind": "function",
       "name": "Bank09_Routine_E377",
@@ -15422,6 +15998,38 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: it decodes 62 instructions with no BRK/COP to RTS at $E47C, while XF=1 desyncs on a BRK after 31 instructions",
         "Body $E40A-$E47B; the window stops there so it never claims a neighbour's bytes; next entry Bank09_Routine_E540 starts at $E540"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE47C",
+      "kind": "function",
+      "name": "Bank09_Thunk_E47C",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 80 E4 6B is JSR $09:E480; RTL. Bank-2 far-call stub $02:C565 reaches it with JSL $09:E47C; caller handlers: Bank02_DisplayObject_ToggleClass2Flag.",
+      "evidence": [
+        "JSL $09:E47C in bank-2 stub $02:C565 (22 7C E4 09 60 -> JSL $09:E47C; RTS)",
+        "Entry bytes: 20 80 E4 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $E47C-$E47F, ends RTL; the target $E480 is Bank09_Routine_E480"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE480",
+      "kind": "function",
+      "name": "Bank09_Routine_E480",
+      "mf": 0,
+      "xf": 0,
+      "window": 192,
+      "note": "192-byte body, 101 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $E53F. Class-2 toggle/enter body: calls $E3DD, $E323, $E9C2, $DB30, $DFF6, $E6A8, $CFC5 and $E6CE while updating the record at X; reached from ToggleClass2Flag first pass via $02:C565. Reached by JSR $09:E480 from Bank09_Thunk_E47C.",
+      "evidence": [
+        "JSR $09:E480 in Bank09_Thunk_E47C",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 101 instructions with no BRK/COP, ending RTS at $E53F; MF=0 XF=1 stops at $E4B3 after 32 instructions with 1 undecodable byte(s)",
+        "Body $E480-$E53F, 192 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_E540 starts at $E540"
       ]
     },
     {
@@ -15710,6 +16318,166 @@
     },
     {
       "bank": 9,
+      "address": "0xE976",
+      "kind": "function",
+      "name": "Bank09_Thunk_E976",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 7A E9 6B is JSR $09:E97A; RTL. Bank-2 far-call stub $02:C56F reaches it with JSL $09:E976; caller handlers: Bank02_DisplayObject_PaletteB.",
+      "evidence": [
+        "JSL $09:E976 in bank-2 stub $02:C56F (22 76 E9 09 60 -> JSL $09:E976; RTS)",
+        "Entry bytes: 20 7A E9 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $E976-$E979, ends RTL; the target $E97A is Bank09_Routine_E97A"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE97A",
+      "kind": "function",
+      "name": "Bank09_Routine_E97A",
+      "mf": 0,
+      "xf": 0,
+      "window": 68,
+      "note": "68-byte body, 40 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $E9BD. Palette B body: selects Y offset $30 or $40 from X+$01 bit 4, calls $CE92 and $E253 using X+$0C,Y and X+$14, then calls $E7AD with A=0. Reached by JSR $09:E97A from Bank09_Thunk_E976.",
+      "evidence": [
+        "JSR $09:E97A in Bank09_Thunk_E976",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 40 instructions with no BRK/COP, ending RTS at $E9BD; MF=0 XF=1 stops at $E98F after 14 instructions with 1 undecodable byte(s)",
+        "Body $E97A-$E9BD, 68 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_E9BE starts at $E9BE"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE9BE",
+      "kind": "function",
+      "name": "Bank09_Thunk_E9BE",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 C2 E9 6B is JSR $09:E9C2; RTL. Bank-2 far-call stub $02:C574 reaches it with JSL $09:E9BE; caller handlers: Bank02_DisplayObject_PaletteA, Bank02_DisplayObject_TwoPhasePaletteOp, Bank02_DisplayObject_TwoPhasePaletteOpB.",
+      "evidence": [
+        "JSL $09:E9BE in bank-2 stub $02:C574 (22 BE E9 09 60 -> JSL $09:E9BE; RTS)",
+        "Entry bytes: 20 C2 E9 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $E9BE-$E9C1, ends RTL; the target $E9C2 is Bank09_Routine_E9C2"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE9C2",
+      "kind": "function",
+      "name": "Bank09_Routine_E9C2",
+      "mf": 0,
+      "xf": 0,
+      "window": 61,
+      "note": "61-byte body, 37 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $E9FE. Palette A body: selects Y offset $40 or $30 from X+$01 bit 4, then calls $CE92 and $E253 using X+$0C,Y and X+$14. Reached by JSR $09:E9C2 from Bank09_Thunk_E9BE.",
+      "evidence": [
+        "JSR $09:E9C2 in Bank09_Thunk_E9BE",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 37 instructions with no BRK/COP, ending RTS at $E9FE; MF=0 XF=1 stops at $E9D7 after 14 instructions with 1 undecodable byte(s)",
+        "Body $E9C2-$E9FE, 61 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_E9FF starts at $E9FF"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE9FF",
+      "kind": "function",
+      "name": "Bank09_Thunk_E9FF",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 03 EA 6B is JSR $09:EA03; RTL. Bank-2 far-call stub $02:C579 reaches it with JSL $09:E9FF; caller handlers: Bank02_DisplayObject_Class2CallC579_11, Bank02_DisplayObject_Class2CallC579_12, Bank02_DisplayObject_Class2CallC579_00.",
+      "evidence": [
+        "JSL $09:E9FF in bank-2 stub $02:C579 (22 FF E9 09 60 -> JSL $09:E9FF; RTS)",
+        "Entry bytes: 20 03 EA 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $E9FF-$EA02, ends RTL; the target $EA03 is Bank09_Routine_EA03"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEA03",
+      "kind": "function",
+      "name": "Bank09_Routine_EA03",
+      "mf": 0,
+      "xf": 0,
+      "window": 57,
+      "note": "57-byte body, 37 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $EA3B. Class-2 C579 body: calls $F540 with Y=X+$10, calls $02:C6C3, increments the result unless $FF, and stores it at X+$17. Reached by JSR $09:EA03 from Bank09_Thunk_E9FF.",
+      "evidence": [
+        "JSR $09:EA03 in Bank09_Thunk_E9FF",
+        "Entry bytes: 0B 08 C2 20 8B 48",
+        "MF=0 XF=0 is the entry mode: 37 instructions with no BRK/COP, ending RTS at $EA3B; MF=0 XF=1 agrees exactly",
+        "Body $EA03-$EA3B, 57 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_EA62 starts at $EA62 after 38 unclaimed bytes"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEA62",
+      "kind": "function",
+      "name": "Bank09_Thunk_EA62",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 66 EA 6B is JSR $09:EA66; RTL. Bank-2 far-call stub $02:C57E reaches it with JSL $09:EA62; caller handlers: Bank02_DisplayObject_LinkSprite.",
+      "evidence": [
+        "JSL $09:EA62 in bank-2 stub $02:C57E (22 62 EA 09 60 -> JSL $09:EA62; RTS)",
+        "Entry bytes: 20 66 EA 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $EA62-$EA65, ends RTL; the target $EA66 is Bank09_Routine_EA66"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEA66",
+      "kind": "function",
+      "name": "Bank09_Routine_EA66",
+      "mf": 0,
+      "xf": 0,
+      "window": 77,
+      "note": "77-byte body, 46 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $EAB2. LinkSprite first-pass body: calls $EA03, looks up $09:EA3C[(X+$17)*2], calls $E9C2, then calls $E377. Reached by JSR $09:EA66 from Bank09_Thunk_EA62.",
+      "evidence": [
+        "JSR $09:EA66 in Bank09_Thunk_EA62",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 46 instructions with no BRK/COP, ending RTS at $EAB2; MF=0 XF=1 agrees exactly",
+        "Body $EA66-$EAB2, 77 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_EAB3 starts at $EAB3"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEAB3",
+      "kind": "function",
+      "name": "Bank09_Thunk_EAB3",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 B7 EA 6B is JSR $09:EAB7; RTL. Bank-2 far-call stub $02:C583 reaches it with JSL $09:EAB3; caller handlers: Bank02_DisplayObject_LinkSprite, Bank02_DisplayObject_ToggleClass2Flag.",
+      "evidence": [
+        "JSL $09:EAB3 in bank-2 stub $02:C583 (22 B3 EA 09 60 -> JSL $09:EAB3; RTS)",
+        "Entry bytes: 20 B7 EA 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $EAB3-$EAB6, ends RTL; the target $EAB7 is Bank09_Routine_EAB7"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEAB7",
+      "kind": "function",
+      "name": "Bank09_Routine_EAB7",
+      "mf": 0,
+      "xf": 0,
+      "window": 58,
+      "note": "58-byte body, 36 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $EAF0. LinkSprite/ToggleClass2Flag second-pass body: calls $E7AD with A=$1E, then looks up $09:EA3C[(X+$17)*2+1] and calls $E9C2. Reached by JSR $09:EAB7 from Bank09_Thunk_EAB3.",
+      "evidence": [
+        "JSR $09:EAB7 in Bank09_Thunk_EAB3",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 36 instructions with no BRK/COP, ending RTS at $EAF0; MF=0 XF=1 agrees exactly",
+        "Body $EAB7-$EAF0, 58 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_EAF1 starts at $EAF1"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xEAF1",
       "kind": "function",
       "name": "Bank09_Thunk_EAF1",
@@ -15766,6 +16534,230 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $EB1D-$EB40, 36 bytes, ends RTS; next indexed routine Bank09_Routine_EED4 starts at 0xEED4"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEB41",
+      "kind": "function",
+      "name": "Bank09_Thunk_EB41",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 45 EB 6B is JSR $09:EB45; RTL. Bank-2 far-call stub $02:C592 reaches it with JSL $09:EB41; caller handlers: Bank02_DisplayObject_MoveUp, Bank02_DisplayObject_TimedToggleA4.",
+      "evidence": [
+        "JSL $09:EB41 in bank-2 stub $02:C592 (22 41 EB 09 60 -> JSL $09:EB41; RTS)",
+        "Entry bytes: 20 45 EB 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $EB41-$EB44, ends RTL; the target $EB45 is Bank09_Routine_EB45"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEB45",
+      "kind": "function",
+      "name": "Bank09_Routine_EB45",
+      "mf": 0,
+      "xf": 0,
+      "window": 38,
+      "note": "38-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $EB6A. Class-2 MoveUp body: subtracts the masked argument from word X+$06, then calls $E571 and $E653. Reached by JSR $09:EB45 from Bank09_Thunk_EB41.",
+      "evidence": [
+        "JSR $09:EB45 in Bank09_Thunk_EB41",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 24 instructions with no BRK/COP, ending RTS at $EB6A; MF=0 XF=1 agrees exactly",
+        "Body $EB45-$EB6A, 38 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_EB6B starts at $EB6B"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEB6B",
+      "kind": "function",
+      "name": "Bank09_Thunk_EB6B",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 6F EB 6B is JSR $09:EB6F; RTL. Bank-2 far-call stub $02:C597 reaches it with JSL $09:EB6B; caller handlers: Bank02_DisplayObject_MoveRight, Bank02_DisplayObject_TimedToggleA4.",
+      "evidence": [
+        "JSL $09:EB6B in bank-2 stub $02:C597 (22 6B EB 09 60 -> JSL $09:EB6B; RTS)",
+        "Entry bytes: 20 6F EB 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $EB6B-$EB6E, ends RTL; the target $EB6F is Bank09_Routine_EB6F"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEB6F",
+      "kind": "function",
+      "name": "Bank09_Routine_EB6F",
+      "mf": 0,
+      "xf": 0,
+      "window": 38,
+      "note": "38-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $EB94. Class-2 MoveRight body: adds the masked argument to word X+$06, then calls $E571 and $E653. Reached by JSR $09:EB6F from Bank09_Thunk_EB6B.",
+      "evidence": [
+        "JSR $09:EB6F in Bank09_Thunk_EB6B",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 24 instructions with no BRK/COP, ending RTS at $EB94; MF=0 XF=1 agrees exactly",
+        "Body $EB6F-$EB94, 38 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_EB95 starts at $EB95"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEB95",
+      "kind": "function",
+      "name": "Bank09_Thunk_EB95",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 99 EB 6B is JSR $09:EB99; RTL. Bank-2 far-call stub $02:C59C reaches it with JSL $09:EB95; caller handlers: Bank02_DisplayObject_MoveLeft.",
+      "evidence": [
+        "JSL $09:EB95 in bank-2 stub $02:C59C (22 95 EB 09 60 -> JSL $09:EB95; RTS)",
+        "Entry bytes: 20 99 EB 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $EB95-$EB98, ends RTL; the target $EB99 is Bank09_Routine_EB99"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEB99",
+      "kind": "function",
+      "name": "Bank09_Routine_EB99",
+      "mf": 0,
+      "xf": 0,
+      "window": 38,
+      "note": "38-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $EBBE. Class-2 MoveLeft body: subtracts the masked argument from word X+$04, then calls $E571 and $E653. Reached by JSR $09:EB99 from Bank09_Thunk_EB95.",
+      "evidence": [
+        "JSR $09:EB99 in Bank09_Thunk_EB95",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 24 instructions with no BRK/COP, ending RTS at $EBBE; MF=0 XF=1 agrees exactly",
+        "Body $EB99-$EBBE, 38 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_EBBF starts at $EBBF"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEBBF",
+      "kind": "function",
+      "name": "Bank09_Thunk_EBBF",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 C3 EB 6B is JSR $09:EBC3; RTL. Bank-2 far-call stub $02:C5A1 reaches it with JSL $09:EBBF; caller handlers: Bank02_DisplayObject_MoveDown.",
+      "evidence": [
+        "JSL $09:EBBF in bank-2 stub $02:C5A1 (22 BF EB 09 60 -> JSL $09:EBBF; RTS)",
+        "Entry bytes: 20 C3 EB 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $EBBF-$EBC2, ends RTL; the target $EBC3 is Bank09_Routine_EBC3"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEBC3",
+      "kind": "function",
+      "name": "Bank09_Routine_EBC3",
+      "mf": 0,
+      "xf": 0,
+      "window": 38,
+      "note": "38-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $EBE8. Class-2 MoveDown body: adds the masked argument to word X+$04, then calls $E571 and $E653. Reached by JSR $09:EBC3 from Bank09_Thunk_EBBF.",
+      "evidence": [
+        "JSR $09:EBC3 in Bank09_Thunk_EBBF",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 24 instructions with no BRK/COP, ending RTS at $EBE8; MF=0 XF=1 agrees exactly",
+        "Body $EBC3-$EBE8, 38 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_ECD1 starts at $ECD1 after 232 unclaimed bytes"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xECD1",
+      "kind": "function",
+      "name": "Bank09_Thunk_ECD1",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 D5 EC 6B is JSR $09:ECD5; RTL. Bank-2 far-call stub $02:C5BA reaches it with JSL $09:ECD1; caller handlers: Bank02_DisplayObject_AnimationTick.",
+      "evidence": [
+        "JSL $09:ECD1 in bank-2 stub $02:C5BA (22 D1 EC 09 60 -> JSL $09:ECD1; RTS)",
+        "Entry bytes: 20 D5 EC 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $ECD1-$ECD4, ends RTL; the target $ECD5 is Bank09_Routine_ECD5"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xECD5",
+      "kind": "function",
+      "name": "Bank09_Routine_ECD5",
+      "mf": 0,
+      "xf": 0,
+      "window": 397,
+      "note": "397-byte body, 205 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $EE61. AnimationTick body: runs the PPU multiply-based update through $4202/$4216/$4204/$4206/$4214, calls $02:C63B, adjusts X+$04/$06/$1A/$1C, and calls $E571 and $E653. Reached by JSR $09:ECD5 from Bank09_Thunk_ECD1.",
+      "evidence": [
+        "JSR $09:ECD5 in Bank09_Thunk_ECD1",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 205 instructions with no BRK/COP, ending RTS at $EE61; MF=0 XF=1 agrees exactly",
+        "Body $ECD5-$EE61, 397 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_EE62 starts at $EE62"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEE62",
+      "kind": "function",
+      "name": "Bank09_Thunk_EE62",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 66 EE 6B is JSR $09:EE66; RTL. Bank-2 far-call stub $02:C5BF reaches it with JSL $09:EE62; caller handlers: Bank02_DisplayObject_TwoPhasePaletteOp.",
+      "evidence": [
+        "JSL $09:EE62 in bank-2 stub $02:C5BF (22 62 EE 09 60 -> JSL $09:EE62; RTS)",
+        "Entry bytes: 20 66 EE 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $EE62-$EE65, ends RTL; the target $EE66 is Bank09_Routine_EE66"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEE66",
+      "kind": "function",
+      "name": "Bank09_Routine_EE66",
+      "mf": 0,
+      "xf": 0,
+      "window": 54,
+      "note": "54-byte body, 33 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $EE9B. TwoPhasePaletteOp first-pass body: when X+$1E is $FF, copies X+$14/$15 to X+$1E/$1F; then rotates/copies the pair at X+$14/$15 via XBA. Reached by JSR $09:EE66 from Bank09_Thunk_EE62.",
+      "evidence": [
+        "JSR $09:EE66 in Bank09_Thunk_EE62",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 33 instructions with no BRK/COP, ending RTS at $EE9B; MF=0 XF=1 agrees exactly",
+        "Body $EE66-$EE9B, 54 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_EE9C starts at $EE9C"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEE9C",
+      "kind": "function",
+      "name": "Bank09_Thunk_EE9C",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 A0 EE 6B is JSR $09:EEA0; RTL. Bank-2 far-call stub $02:C5C4 reaches it with JSL $09:EE9C; caller handlers: Bank02_DisplayObject_TwoPhasePaletteOpB.",
+      "evidence": [
+        "JSL $09:EE9C in bank-2 stub $02:C5C4 (22 9C EE 09 60 -> JSL $09:EE9C; RTS)",
+        "Entry bytes: 20 A0 EE 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $EE9C-$EE9F, ends RTL; the target $EEA0 is Bank09_Routine_EEA0"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xEEA0",
+      "kind": "function",
+      "name": "Bank09_Routine_EEA0",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "52-byte body, 31 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $EED3. TwoPhasePaletteOpB first-pass body: when X+$1E is not $FF, copies X+$1E/$1F back to X+$14/$15 and writes $FF to X+$1E/$1F. Reached by JSR $09:EEA0 from Bank09_Thunk_EE9C.",
+      "evidence": [
+        "JSR $09:EEA0 in Bank09_Thunk_EE9C",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 31 instructions with no BRK/COP, ending RTS at $EED3; MF=0 XF=1 agrees exactly",
+        "Body $EEA0-$EED3, 52 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Routine_EED4 starts at $EED4"
       ]
     },
     {
@@ -16280,6 +17272,38 @@
     },
     {
       "bank": 9,
+      "address": "0xF513",
+      "kind": "function",
+      "name": "Bank09_Thunk_F513",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 17 F5 6B is JSR $09:F517; RTL. Bank-2 far-call stub $02:FFC0 reaches it with JSL $09:F513; caller handlers: Bank02_DisplayObject_Spawn32Children, Bank02_DisplayObject_Spawn16Children, Bank02_DisplayObject_FlushSpawnRequests.",
+      "evidence": [
+        "JSL $09:F513 in bank-2 stub $02:FFC0 (22 13 F5 09 60 -> JSL $09:F513; RTS)",
+        "Entry bytes: 20 17 F5 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $F513-$F516, ends RTL; the target $F517 is Bank09_Routine_F517"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF517",
+      "kind": "function",
+      "name": "Bank09_Routine_F517",
+      "mf": 0,
+      "xf": 0,
+      "window": 37,
+      "note": "37-byte body, 29 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $F53B. Spawn helper: indexes the $7F:6F00 word table with a $6000-based X argument and returns the loaded word in X; no calls. Reached by JSR $09:F517 from Bank09_Thunk_F513.",
+      "evidence": [
+        "JSR $09:F517 in Bank09_Thunk_F513",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 29 instructions with no BRK/COP, ending RTS at $F53B; MF=0 XF=1 agrees exactly",
+        "Body $F517-$F53B, 37 bytes; window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_F53C starts at $F53C"
+      ]
+    },
+    {
+      "bank": 9,
       "address": "0xF53C",
       "kind": "function",
       "name": "Bank09_Thunk_F53C",
@@ -16306,6 +17330,38 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $F540-$F55C, 29 bytes, ends RTS"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF55D",
+      "kind": "function",
+      "name": "Bank09_Thunk_F55D",
+      "mf": 0,
+      "xf": 0,
+      "window": 4,
+      "note": "4-byte thunk: 20 61 F5 6B is JSR $09:F561; RTL. Bank-2 far-call stub $02:FFCA reaches it with JSL $09:F55D; caller handlers: Bank02_DisplayObject_OpenSpriteWindow.",
+      "evidence": [
+        "JSL $09:F55D in bank-2 stub $02:FFCA (22 5D F5 09 60 -> JSL $09:F55D; RTS)",
+        "Entry bytes: 20 61 F5 6B",
+        "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
+        "Body $F55D-$F560, ends RTL; the target $F561 is Bank09_Routine_F561"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xF561",
+      "kind": "function",
+      "name": "Bank09_Routine_F561",
+      "mf": 0,
+      "xf": 0,
+      "window": 26,
+      "note": "26-byte body, 21 instructions, shared PHD/PHP/REP #$20 prologue, ends RTS at $F57A. Reads and returns the byte at $7F:600A in A; no calls; reached from OpenSpriteWindow through $02:FFCA. Reached by JSR $09:F561 from Bank09_Thunk_F55D.",
+      "evidence": [
+        "JSR $09:F561 in Bank09_Thunk_F55D",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 21 instructions with no BRK/COP, ending RTS at $F57A; MF=0 XF=1 agrees exactly",
+        "Body $F561-$F57A, 26 bytes; window stops at the next entry so it never claims a neighbour's bytes; no later bank-9 entry; compressed/data bytes start at $F57C"
       ]
     }
   ],
