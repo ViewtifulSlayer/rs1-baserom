@@ -8,7 +8,7 @@ Static table map of the banking API gap in bank `$09` of the JP SNES ROM (`Roman
 - Bank/file mapping: CPU `$09:8000-$09:FFFF` maps to file offset `0x48000 + (address - 0x8000)`. All addresses below are CPU bank-9 addresses unless written `$02:xxxx` or `$1E:xxxx`.
 - Evidence: static disassembly from `artifacts/ghidra/bank9-hidden-trace.json` (18 endpoint bodies, four modes each), `artifacts/ghidra/bank9-helpers-trace.json` (helper `$C846` plus `$DFB9`, `$E020`, `$E04A`), raw JP bytes, and the indexed context bodies in `artifacts/ghidra/jp-bank09-listing.txt`.
 - Confidence: all 18 endpoint bodies decode cleanly at MF=0 XF=0 and all four-mode traces agree on the body extent. `$C9BF` is the only body that requires XF=0; XF=1 reads a `BRK` after 20 instructions and stops at `$C9DA`.
-- Coverage boundary: this map tiles `$C7E2-$CB13` exactly. `$C9BB` and `$C7E2` have no in-gap callers; their endpoint behavior is static-only. The tile-row helpers `$DFB9` (`Bank09_TileRowShiftBuffer`), `$E020` (`Bank09_TileRowSaveBackup`), and `$E04A` (`Bank09_TileRowRestoreBackup`) are declared entries; `$DEAF`, `$C037`, and `$C086` are indexed as named routines. Live smoke test on 2026-12-18: calling `$09:C85F` with A=5 increased `$7F:818E` from `$1234` to `$1239` and staged `$7F:819E=$ABCD`/`$7F:81A0=$1239`; calling `$09:CA1F` with `$7F:819A=$D000` copied 32 bytes from `$7F:D000` to `$7F:D200`. See Verification notes.
+- Coverage boundary: this map tiles `$C7E2-$CB13` exactly. `$C9BB` and `$C7E2` have no in-gap callers; their endpoint behavior is static-only. The tile-row helpers `$DFB9` (`Bank09_TileRowShiftBuffer`), `$E020` (`Bank09_TileRowSaveBackup`), and `$E04A` (`Bank09_TileRowRestoreBackup`) are declared entries; `$DEAF` (`Bank09_QueueSlotUpload`), `$C037` (`Bank09_TileRowUpload_819C`), and `$C086` (`Bank09_TileRowUpload_819A`) are indexed as named routines. Live smoke test on 2026-12-18: calling `$09:C85F` with A=5 increased `$7F:818E` from `$1234` to `$1239` and staged `$7F:819E=$ABCD`/`$7F:81A0=$1239`; calling `$09:CA1F` with `$7F:819A=$D000` copied 32 bytes from `$7F:D000` to `$7F:D200`. See Verification notes.
 - Companion map: the 32 bank-2 far-call endpoints outside `$C7E2-$CB13`, their 32 thunks, 32 bodies and 9 nested helpers are mapped in `references/rs1-bank09-display-object-farcalls.md`.
 
 ## Bank context range map
@@ -17,11 +17,11 @@ Static table map of the banking API gap in bank `$09` of the JP SNES ROM (`Roman
 | --- | ---: | --- | --- | --- |
 | `$09:8000-$09:BFFF` | 16,384 | Unindexed | Bank-9 lower half | No indexed entries; outside this map and not claimed by it. |
 | `$09:C037-$09:C0D4` | 158 | Routines | Indexed tile-row upload twins | `$C037` (`Bank09_TileRowUpload_819C`) and `$C086` (`Bank09_TileRowUpload_819A`); called from `$CAF8` and `$CADA`. |
-| `$09:C6C6-$09:C735` | 112 | Routines | Indexed record dispatcher | Thunk `$C6C6` and body `$C6CA`, called from bank-2 `$D8` through `$AA36`; indexes 4-byte records at `$1E:BDE8`. |
-| `$09:C736-$09:C77C` | 71 | Routines | Indexed VRAM upload queue | Thunk `$C736` and body `$C73A`, called from bank-2 `$D8` through `$AA3B`; queues `$800` bytes from `$7F:8198` to VRAM `$4000`. |
-| `$09:C77D-$09:C7E1` | 101 | Routines | Preceding API block | Indexed thunk/body pairs `$C77D`/`$C781` and `$C7C4`/`$C7C8`; `$C7C8` ends at `$C7E2`. |
+| `$09:C6C6-$09:C735` | 112 | Routines | Indexed record dispatcher | Thunk `$C6C6` and body `$C6CA` (`Bank09_RecordDispatch`), called from bank-2 `$D8` through `$AA36`; indexes 4-byte records at `$1E:BDE8`. |
+| `$09:C736-$09:C77C` | 71 | Routines | Indexed VRAM upload queue | Thunk `$C736` and body `$C73A` (`Bank09_QueueVramUpload_4000`), called from bank-2 `$D8` through `$AA3B`; queues `$800` bytes from `$7F:8198` to VRAM `$4000`. |
+| `$09:C77D-$09:C7E1` | 101 | Routines | Preceding API block | Indexed thunk/body pairs `$C77D`/`$C781` (`Bank09_QueueVramUpload_4400`) and `$C7C4`/`$C7C8` (`Bank09_GetTileRowFlag`); `$C7C8` ends at `$C7E2`. |
 | `$09:C7E2-$09:CB13` | 818 | Routines + padding | Scroll and tile-row API gap (this map) | 18 thunks, 18 endpoint bodies, helper `$C846`, and 2 zero padding bytes; detailed map below. |
-| `$09:CB14-$09:CB4D` | 58 | Routines | Next indexed block | Thunk `$CB14` and body `$CB18`; outside this map. |
+| `$09:CB14-$09:CB4D` | 58 | Routines | Next indexed block | Thunk `$CB14` and body `$CB18` (`Bank09_InitTextWindow`); outside this map. |
 
 ## Detailed range map: `$09:C7E2-$09:CB13`
 
@@ -131,7 +131,7 @@ The two upload wrappers load the selected handle into `X` and call the indexed t
 | `$09:CADA` | `$7F:819A` | `$09:C086` | `Bank09_TileRowUpload_819A` - row upload on channel `$819A`. |
 | `$09:CAF8` | `$7F:819C` | `$09:C037` | `Bank09_TileRowUpload_819C` - row upload on channel `$819C`. |
 
-Both `$C037` and `$C086` are already indexed. They compute a 32-byte source row at `$7F:A000 + row*$20`, commit the previous transfer handle through `$DE8C`, queue a type-1 32-byte entry through `$DE0D`, and keep the new handle at `$7F:819C` or `$7F:819A` respectively.
+Both `$C037` and `$C086` are already indexed. They compute a 32-byte source row at `$7F:A000 + row*$20`, mark the previous handle's slot used through `$DE8C` (`Bank09_MarkSlotUsed`), allocate a type-1 slot through `$DE0D` (`Bank09_AllocDisplaySlot`), transfer the row through `$EED4` (`Bank09_TransferToVram`), queue the slot upload through `$DEAF` (`Bank09_QueueSlotUpload`), and keep the new handle at `$7F:819C` or `$7F:819A` respectively.
 
 ## Memory and PPU interface
 
@@ -139,12 +139,12 @@ Both `$C037` and `$C086` are already indexed. They compute a 32-byte source row 
 | --- | ---: | --- |
 | `$7F:818C` | 16-bit | BG1 X scroll shadow; updated by `$C7E6`, `$C8AD`, `$C8D2`, `$C95B`, `$C98D`. |
 | `$7F:818E` | 16-bit | BG1 Y scroll shadow; updated by `$C7E6`, `$C863`, `$C888`, `$C8F7`, `$C929`. |
-| `$7F:8198` | 16-bit | Source address used by `$C73A` for the `$800`-byte upload to VRAM `$4000`. |
+| `$7F:8198` | 16-bit | Source address used by `$C73A` (`Bank09_QueueVramUpload_4000`) for the `$800`-byte upload to VRAM `$4000`. |
 | `$7F:819A` | 16-bit | Slot A tile-row transfer handle. |
 | `$7F:819C` | 16-bit | Slot B tile-row transfer handle. |
 | `$7F:819E` | 16-bit | Staged X scroll for PPU `$210D`; copied from `$818C` by `$C846`. |
 | `$7F:81A0` | 16-bit | Staged Y scroll for PPU `$210E`; copied from `$818E` by `$C846`. |
-| `$7F:81A2` | 16-bit | Gated-scroll flag; written by `$C6CA` from a `$1E:BDE8` record; gates `$C8F7`, `$C929`, `$C95B`, `$C98D`. |
+| `$7F:81A2` | 16-bit | Gated-scroll flag; written by `$C6CA` (`Bank09_RecordDispatch`) from a `$1E:BDE8` record; gates `$C8F7`, `$C929`, `$C95B`, `$C98D`. |
 | `$210D` | PPU write-twice | BG1HOFS; `$C7E6` writes it directly, `$C9BF` flushes `$819E/$819F`. |
 | `$210E` | PPU write-twice | BG1VOFS; `$C7E6` writes it directly, `$C9BF` flushes `$81A0/$81A1`. |
 
@@ -152,8 +152,8 @@ Both `$C037` and `$C086` are already indexed. They compute a 32-byte source row 
 
 | Endpoint | Call path | Static behavior |
 | --- | --- | --- |
-| `$09:C6CA` | bank-2 `$D8` (`$02:A4C2`) -> `$02:AA36` -> `$09:C6C6` -> `$C6CA` | Masks its argument to 5 bits and indexes 4-byte records at `$1E:BDE8`. Byte 0 is passed to `$C037`; `(byte 1 >> 3) & $1E` is stored to `$7F:81A2` and used as the X index of the local jump table at `$C6BE`; the low nibble of byte 1 is the A argument and bytes 2-3 are loaded into Y for that dispatch. It finishes with calls to `$C5F7` and `$C699`. |
-| `$09:C73A` | bank-2 `$D8` (`$02:A4C2`) -> `$02:AA3B` -> `$09:C736` -> `$C73A` | Calls `$D05A` with `A=3`, fills a transfer entry with source `$7F:8198`, VRAM destination `$4000`, length `$800`, then calls `$D0BC` and `JSL $02:BCFE`. |
+| `$09:C6CA` (`Bank09_RecordDispatch`) | bank-2 `$D8` (`$02:A4C2`) -> `$02:AA36` -> `$09:C6C6` -> `$C6CA` | Masks its argument to 5 bits and indexes 4-byte records at `$1E:BDE8`. Byte 0 is passed to `$C037` (`Bank09_TileRowUpload_819C`); `(byte 1 >> 3) & $1E` is stored to `$7F:81A2` and used as the X index of the local jump table at `$C6BE`; the low nibble of byte 1 is the A argument and bytes 2-3 are loaded into Y for that dispatch. It finishes with calls to `$C5F7` (`Bank09_DrawTileBlock`) and `$C699` (`Bank09_SetTileRowFlag`). |
+| `$09:C73A` (`Bank09_QueueVramUpload_4000`) | bank-2 `$D8` (`$02:A4C2`) -> `$02:AA3B` -> `$09:C736` -> `$C73A` | Calls `$D05A` (`Bank09_AllocTransferEntry`) with `A=3`, fills a transfer entry with source `$7F:8198`, VRAM destination `$4000`, length `$800`, then calls `$D0BC` (`Bank09_CommitTransferEntry`) and `JSL $02:BCFE`. |
 
 `$D8` loads the word at data+1 into `X` and the word at data+3 into `A` before calling `$09:C6CA`, then calls `$09:C73A`. The record table `$1E:BDE8` is not fully transcribed in this map; only the fields used by the `$D8` path are recorded.
 
@@ -173,9 +173,9 @@ Both `$C037` and `$C086` are already indexed. They compute a 32-byte source row 
 - `rs1-baserom/roms/romancing-saga-jp.sfc` - JP ROM; bank-9 bytes for `$C7E2-$CB13` and the `$1E:BDE8` record table.
 - `rs1-baserom/artifacts/ghidra/bank9-hidden-job.json` and `bank9-hidden-trace.json` - four-mode traces for 18 bank-9 endpoint bodies.
 - `rs1-baserom/artifacts/ghidra/bank9-helpers-job.json` and `bank9-helpers-trace.json` - four-mode traces for `$C846` and tile-row helpers `$DFB9`, `$E020`, `$E04A`.
-- `rs1-baserom/artifacts/ghidra/jp-bank09-listing.txt` - indexed bank-9 context disassembly, including `$C037`, `$C086`, `$C6CA`, and `$C73A`.
+- `rs1-baserom/artifacts/ghidra/jp-bank09-listing.txt` - indexed bank-9 context disassembly, including `$C037` (`Bank09_TileRowUpload_819C`), `$C086` (`Bank09_TileRowUpload_819A`), `$C6CA` (`Bank09_RecordDispatch`), and `$C73A` (`Bank09_QueueVramUpload_4000`).
 - `rs1-baserom/references/rs1-bank02-display-object-opcodes.md` - bank-2 wrapper handlers, hidden stub table, and caller opcodes.
 - `rs1-baserom/db-jp/code/index.json` - indexed bank-9 entries and gap bounds (`$C7E2` to `$CB14`).
 - `rs1-baserom/artifacts/ghidra/bank9-smoke-before.mss` and `bank9-smoke-before.mss.json` - pre-test live snapshot for the 2026-12-18 Mesen2 smoke test; the emulator was restored from it afterwards.
-- `rs1-baserom/tools/ghidra/entry-points.json` - indexed entries `$C037`, `$C086`, `$C6CA`, `$C73A`, the three declared tile-row helpers `$DFB9`, `$E020`, `$E04A`, and the bank-2 far-call stubs `$AA4A-$AA9F` targeting the 18 gap thunks.
+- `rs1-baserom/tools/ghidra/entry-points.json` - indexed entries `$C037` (`Bank09_TileRowUpload_819C`), `$C086` (`Bank09_TileRowUpload_819A`), `$C6CA` (`Bank09_RecordDispatch`), `$C73A` (`Bank09_QueueVramUpload_4000`), the three declared tile-row helpers `$DFB9`, `$E020`, `$E04A`, and the bank-2 far-call stubs `$AA4A-$AA9F` targeting the 18 gap thunks.
 - `rs1-baserom/references/rs1-bank09-display-object-farcalls.md` - companion map for the 32 bank-2 far-call endpoints outside this range.

@@ -2979,7 +2979,7 @@ map and opcode caller table are in `references/rs1-bank09-scroll-tilemap-api.md`
 
 The current JP index is 1,214 routines (1,103 confirmed), 2,087 call sites, 264 cross-bank edges
 and 0 unresolved; bank 2 is 477 routines (376 confirmed declared entries, including all 148 gap
-handlers, plus 101 observed call targets outside the gap) and bank 9 is 250, all confirmed. All
+handlers, plus 101 observed call targets outside the gap) and bank 9 is 250, all confirmed. The 88 remaining positional bank-9 routines outside the far-call path are now named (table below); no `Bank09_Routine_*` names remain in the JP index. All
 148 routines in the `$02:895C-$AA30` gap are indexed as `Bank02_DisplayObject_*` entries (134
 added on 2026-12-18; the two bytecode islands remain data). The 18 new bank-2 stubs resolve
 their `JSL` to the matching bank-9 thunks, so each of the new target thunks lists its bank-2 stub
@@ -3005,6 +3005,120 @@ Mesen2 smoke test called `$09:C85F` with A=5 (Y shadow `$7F:818E` `$1234` -> `$1
 `$7F:D000` -> `$7F:D200`), confirming the scroll-add and tile-row save paths. The pre-test
 snapshot is `artifacts/ghidra/bank9-smoke-before.mss`; the emulator was restored from it
 afterwards.
+
+
+**Remaining bank-9 behavioral names (2026-12-18).** The 88 positional `Bank09_Routine_*`
+entries outside the far-call path now carry behavioral names. Ranges are the measured
+extents in the rebuilt JP code index; all 88 are confirmed entries. The names describe the
+observed data flow, not game names.
+
+**`$09:C004-$09:C7C8`**
+
+| Address | Range | Name |
+|---|---|---|
+| `$09:C004` | `$09:C004-$09:C036` | `Bank09_InitTileRowBuffer` |
+| `$09:C115` | `$09:C115-$09:C154` | `Bank09_QueueTileGraphicsUpload` |
+| `$09:C5AF` | `$09:C5AF-$09:C5F6` | `Bank09_ExpandTileBlock` |
+| `$09:C5F7` | `$09:C5F7-$09:C698` | `Bank09_DrawTileBlock` |
+| `$09:C699` | `$09:C699-$09:C6BD` | `Bank09_SetTileRowFlag` |
+| `$09:C6CA` | `$09:C6CA-$09:C735` | `Bank09_RecordDispatch` |
+| `$09:C73A` | `$09:C73A-$09:C77C` | `Bank09_QueueVramUpload_4000` |
+| `$09:C781` | `$09:C781-$09:C7C3` | `Bank09_QueueVramUpload_4400` |
+| `$09:C7C8` | `$09:C7C8-$09:C7E1` | `Bank09_GetTileRowFlag` |
+
+**`$09:CB18-$09:D355`**
+
+| Address | Range | Name |
+|---|---|---|
+| `$09:CB18` | `$09:CB18-$09:CB4D` | `Bank09_InitTextWindow` |
+| `$09:CB70` | `$09:CB70-$09:CBAA` | `Bank09_AllocTextTileSlot` |
+| `$09:CBAB` | `$09:CBAB-$09:CBE0` | `Bank09_FreeTextTileSlot` |
+| `$09:CD05` | `$09:CD05-$09:CD9D` | `Bank09_AllocTextWindowBlock` |
+| `$09:CDA2` | `$09:CDA2-$09:CE1F` | `Bank09_DrawTextWindow` |
+| `$09:CE24` | `$09:CE24-$09:CE8D` | `Bank09_ComputeTextWindowPointer` |
+| `$09:CE92` | `$09:CE92-$09:CEC0` | `Bank09_FreeTextWindowBlock` |
+| `$09:CEC5` | `$09:CEC5-$09:CFC0` | `Bank09_UpdateTextWindowRegion` |
+| `$09:CFC5` | `$09:CFC5-$09:CFE6` | `Bank09_TextTileIndexToOffset` |
+| `$09:CFEB` | `$09:CFEB-$09:D02C` | `Bank09_InitTransferQueue` |
+| `$09:D05A` | `$09:D05A-$09:D099` | `Bank09_AllocTransferEntry` |
+| `$09:D0BC` | `$09:D0BC-$09:D151` | `Bank09_CommitTransferEntry` |
+| `$09:D152` | `$09:D152-$09:D1D4` | `Bank09_FlushTransferQueue` |
+| `$09:D1D9` | `$09:D1D9-$09:D210` | `Bank09_ProcessTransferQueue` |
+| `$09:D211` | `$09:D211-$09:D2D1` | `Bank09_FlushTransferQueueA` |
+| `$09:D2D2` | `$09:D2D2-$09:D350` | `Bank09_FlushTransferQueueB` |
+| `$09:D355` | `$09:D355-$09:D3E4` | `Bank09_ReleaseTransferEntries` |
+
+**`$09:D40E-$09:E93D`**
+
+| Address | Range | Name |
+|---|---|---|
+| `$09:D40E` | `$09:D40E-$09:D46B` | `Bank09_InitSpriteWindowPool` |
+| `$09:D962` | `$09:D962-$09:D9D3` | `Bank09_InitSpritePool` |
+| `$09:D9FD` | `$09:D9FD-$09:DAC5` | `Bank09_UpdateOamShadow` |
+| `$09:DAC6` | `$09:DAC6-$09:DB2B` | `Bank09_FindFreeSpriteRecord` |
+| `$09:DB58` | `$09:DB58-$09:DB8F` | `Bank09_ResetSpriteRecord` |
+| `$09:DB94` | `$09:DB94-$09:DBCE` | `Bank09_FreeSpriteRecord` |
+| `$09:DC19` | `$09:DC19-$09:DC70` | `Bank09_UploadOamShadow` |
+| `$09:DC75` | `$09:DC75-$09:DCDE` | `Bank09_RefreshAllSpriteRecords` |
+| `$09:DCF2` | `$09:DCF2-$09:DDA0` | `Bank09_RebuildOamShadow` |
+| `$09:DDA5` | `$09:DDA5-$09:DDE6` | `Bank09_InitSpriteOrderTable` |
+| `$09:DE0D` | `$09:DE0D-$09:DE87` | `Bank09_AllocDisplaySlot` |
+| `$09:DE8C` | `$09:DE8C-$09:DEAA` | `Bank09_MarkSlotUsed` |
+| `$09:DEAF` | `$09:DEAF-$09:DEFF` | `Bank09_QueueSlotUpload` |
+| `$09:DF04` | `$09:DF04-$09:DF42` | `Bank09_QueueFixedUpload` |
+| `$09:DFF6` | `$09:DFF6-$09:E01B` | `Bank09_ComputeSlotIndex` |
+| `$09:E075` | `$09:E075-$09:E0A1` | `Bank09_InitDisplayObjectPool` |
+| `$09:E0C4` | `$09:E0C4-$09:E127` | `Bank09_AllocDisplayObject` |
+| `$09:E128` | `$09:E128-$09:E143` | `Bank09_GetChildSpriteRecord` |
+| `$09:E144` | `$09:E144-$09:E1BE` | `Bank09_ComputePaletteAddress` |
+| `$09:E1BF` | `$09:E1BF-$09:E203` | `Bank09_QueuePaletteUpload` |
+| `$09:E204` | `$09:E204-$09:E252` | `Bank09_ComputePaletteSlot` |
+| `$09:E253` | `$09:E253-$09:E322` | `Bank09_BuildDisplayObject` |
+| `$09:E323` | `$09:E323-$09:E372` | `Bank09_BuildDisplayObjectPair` |
+| `$09:E3DD` | `$09:E3DD-$09:E405` | `Bank09_QueueDescriptorUpload` |
+| `$09:E40A` | `$09:E40A-$09:E47B` | `Bank09_CreateDisplayObject` |
+| `$09:E540` | `$09:E540-$09:E570` | `Bank09_ResetChildSprites` |
+| `$09:E571` | `$09:E571-$09:E652` | `Bank09_RenderChildSprites` |
+| `$09:E653` | `$09:E653-$09:E679` | `Bank09_CommitChildSprites` |
+| `$09:E67A` | `$09:E67A-$09:E6A7` | `Bank09_SetChildSpriteAttr` |
+| `$09:E6A8` | `$09:E6A8-$09:E6CD` | `Bank09_SetChildField` |
+| `$09:E6CE` | `$09:E6CE-$09:E729` | `Bank09_SetChildFieldB` |
+| `$09:E7AD` | `$09:E7AD-$09:E817` | `Bank09_UpdateDisplayObject` |
+| `$09:E81C` | `$09:E81C-$09:E83D` | `Bank09_RenderDisplayObject` |
+| `$09:E842` | `$09:E842-$09:E862` | `Bank09_SetDisplayObjectAttr` |
+| `$09:E867` | `$09:E867-$09:E8C3` | `Bank09_FreeDisplayObject` |
+| `$09:E8C8` | `$09:E8C8-$09:E938` | `Bank09_DestroyDisplayObject` |
+| `$09:E93D` | `$09:E93D-$09:E975` | `Bank09_FindDisplayObject` |
+
+**`$09:EAF5-$09:F540`**
+
+| Address | Range | Name |
+|---|---|---|
+| `$09:EAF5` | `$09:EAF5-$09:EB18` | `Bank09_DecrementObjectCounter` |
+| `$09:EB1D` | `$09:EB1D-$09:EB40` | `Bank09_IncrementObjectCounter` |
+| `$09:EED4` | `$09:EED4-$09:EF4D` | `Bank09_TransferToVram` |
+| `$09:EF52` | `$09:EF52-$09:EFA1` | `Bank09_InitTileBuffer` |
+| `$09:EFA2` | `$09:EFA2-$09:EFD3` | `Bank09_AllocTileBufferSlot` |
+| `$09:EFD8` | `$09:EFD8-$09:F02F` | `Bank09_SetObjectBounds` |
+| `$09:F030` | `$09:F030-$09:F084` | `Bank09_UploadObjectTileRow` |
+| `$09:F085` | `$09:F085-$09:F0CD` | `Bank09_LookupObjectTile` |
+| `$09:F0CE` | `$09:F0CE-$09:F127` | `Bank09_UploadObjectTiles` |
+| `$09:F128` | `$09:F128-$09:F15C` | `Bank09_ComputeObjectTileAddress` |
+| `$09:F15D` | `$09:F15D-$09:F1EC` | `Bank09_CopyObjectTileData` |
+| `$09:F1ED` | `$09:F1ED-$09:F240` | `Bank09_ComputeObjectVramAddress` |
+| `$09:F241` | `$09:F241-$09:F298` | `Bank09_UploadObjectPalette` |
+| `$09:F299` | `$09:F299-$09:F2DE` | `Bank09_UploadObjectDescriptor` |
+| `$09:F2E3` | `$09:F2E3-$09:F339` | `Bank09_ComputeObjectBounds` |
+| `$09:F33A` | `$09:F33A-$09:F3C1` | `Bank09_BuildTileObject` |
+| `$09:F3C6` | `$09:F3C6-$09:F3E8` | `Bank09_CreateObject` |
+| `$09:F3ED` | `$09:F3ED-$09:F40B` | `Bank09_ClearObjectFields` |
+| `$09:F410` | `$09:F410-$09:F429` | `Bank09_GetObjectField0A` |
+| `$09:F42E` | `$09:F42E-$09:F448` | `Bank09_GetObjectField0E` |
+| `$09:F44D` | `$09:F44D-$09:F46F` | `Bank09_ReadBank10Table` |
+| `$09:F496` | `$09:F496-$09:F4C6` | `Bank09_GetObjectBounds` |
+| `$09:F4CB` | `$09:F4CB-$09:F4EC` | `Bank09_GetTileBufferSlot` |
+| `$09:F4F1` | `$09:F4F1-$09:F512` | `Bank09_AdjustObjectField70` |
+| `$09:F540` | `$09:F540-$09:F55C` | `Bank09_GetObjectField0C` |
 
 ### 5.23 The `$7E:109D-$10A8` region and area bitfields
 
