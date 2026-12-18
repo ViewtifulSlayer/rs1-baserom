@@ -33,6 +33,8 @@
     "gate:tier1": "node src/cli.mjs gate tier1",
     "progress": "node src/cli.mjs progress --write",
     "progress:check": "node src/cli.mjs progress --check",
+    "progress:guard": "node tools/progress-guard.mjs",
+    "hooks:install": "node tools/install-hooks.mjs",
     "site": "node src/cli.mjs site --write",
     "site:check": "node src/cli.mjs site --check",
     "check": "node src/cli.mjs check",
@@ -48,7 +50,8 @@
     "test": "node --test src/tests/pipeline.test.mjs src/tests/en-dump-guard.test.mjs src/tests/progress.test.mjs src/tests/progress-cli.test.mjs src/tests/site.test.mjs",
     "test:en-dump-guard": "node --test src/tests/en-dump-guard.test.mjs",
     "test:save-editor": "node --test tools/save-editor/tests/area-names.test.mjs tools/save-editor/tests/save-format.test.mjs tools/save-editor/tests/server.test.mjs tools/save-editor/tests/cli.test.mjs tools/save-editor/tests/ui.test.mjs",
-    "test:save-editor-exe": "node --test tools/save-editor/tests/exe-smoke.test.mjs"
+    "test:save-editor-exe": "node --test tools/save-editor/tests/exe-smoke.test.mjs",
+    "prepare": "node tools/install-hooks.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
