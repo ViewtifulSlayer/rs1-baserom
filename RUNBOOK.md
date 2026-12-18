@@ -3030,15 +3030,15 @@ observed data flow, not game names.
 
 | Address | Range | Name |
 |---|---|---|
-| `$09:CB18` | `$09:CB18-$09:CB4D` | `Bank09_InitTextWindow` |
-| `$09:CB70` | `$09:CB70-$09:CBAA` | `Bank09_AllocTextTileSlot` |
-| `$09:CBAB` | `$09:CBAB-$09:CBE0` | `Bank09_FreeTextTileSlot` |
-| `$09:CD05` | `$09:CD05-$09:CD9D` | `Bank09_AllocTextWindowBlock` |
-| `$09:CDA2` | `$09:CDA2-$09:CE1F` | `Bank09_DrawTextWindow` |
-| `$09:CE24` | `$09:CE24-$09:CE8D` | `Bank09_ComputeTextWindowPointer` |
-| `$09:CE92` | `$09:CE92-$09:CEC0` | `Bank09_FreeTextWindowBlock` |
-| `$09:CEC5` | `$09:CEC5-$09:CFC0` | `Bank09_UpdateTextWindowRegion` |
-| `$09:CFC5` | `$09:CFC5-$09:CFE6` | `Bank09_TextTileIndexToOffset` |
+| `$09:CB18` | `$09:CB18-$09:CB4D` | `Bank09_InitTilemapBuffer` |
+| `$09:CB70` | `$09:CB70-$09:CBAA` | `Bank09_AllocTileSlot` |
+| `$09:CBAB` | `$09:CBAB-$09:CBE0` | `Bank09_FreeTileSlot` |
+| `$09:CD05` | `$09:CD05-$09:CD9D` | `Bank09_AllocTilemapBlock` |
+| `$09:CDA2` | `$09:CDA2-$09:CE1F` | `Bank09_ResolveTilemapAddress` |
+| `$09:CE24` | `$09:CE24-$09:CE8D` | `Bank09_ComputeTilemapPointer` |
+| `$09:CE92` | `$09:CE92-$09:CEC0` | `Bank09_FreeTilemapBlock` |
+| `$09:CEC5` | `$09:CEC5-$09:CFC0` | `Bank09_UpdateTilemapRegion` |
+| `$09:CFC5` | `$09:CFC5-$09:CFE6` | `Bank09_TileIndexToOffset` |
 | `$09:CFEB` | `$09:CFEB-$09:D02C` | `Bank09_InitTransferQueue` |
 | `$09:D05A` | `$09:D05A-$09:D099` | `Bank09_AllocTransferEntry` |
 | `$09:D0BC` | `$09:D0BC-$09:D151` | `Bank09_CommitTransferEntry` |
@@ -3119,6 +3119,81 @@ observed data flow, not game names.
 | `$09:F4CB` | `$09:F4CB-$09:F4EC` | `Bank09_GetTileBufferSlot` |
 | `$09:F4F1` | `$09:F4F1-$09:F512` | `Bank09_AdjustObjectField70` |
 | `$09:F540` | `$09:F540-$09:F55C` | `Bank09_GetObjectField0C` |
+
+**Live verification of the 88 names (2026-12-18, Mesen2 MCP).** A paused JP field state
+(frame 26456, `$09:EF05` inside `Bank09_TransferToVram`) exposed a live display-object
+creation stack: `Bank02_Routine_AD8B+$5B` -> `Bank02_FarCall_E406` -> `Bank09_Thunk_E406`
+-> `Bank09_CreateDisplayObject` -> `Bank09_BuildDisplayObjectPair` -> `Bank09_BuildDisplayObject`
+-> `Bank09_UpdateTilemapRegion` -> `Bank09_AllocTransferEntry` -> `Bank09_ProcessTransferQueue`
+-> `Bank09_FlushTransferQueueB` -> `Bank09_TransferToVram`. The call sites match the
+disassembly (`$E468`, `$E350`, `$E30A`, `$CF89`, `$D085`, `$D203`, `$D2F5`). A 120-frame
+exec count breakpoint census over all 88 new entries hit 51 of them at least once
+(`Bank09_UpdateOamShadow` 672, `Bank09_GetChildSpriteRecord` 552, `Bank09_TransferToVram` 234,
+`Bank09_UploadOamShadow` 119, `Bank09_RenderChildSprites` 84, `Bank09_CommitChildSprites` 84,
+`Bank09_QueuePaletteUpload` 78, `Bank09_ProcessTransferQueue` 75, `Bank09_ResetSpriteRecord` 64,
+`Bank09_ReleaseTransferEntries` 56, `Bank09_RebuildOamShadow` 53, and 40 more); the other 37
+were not reached in that scene. The live caller showed that the `$CB18-$D355` block is a
+generic tilemap-buffer and transfer-queue API used by both text windows and display objects,
+so nine names were narrowed back to tilemap terms: `$CB18` `Bank09_InitTilemapBuffer`,
+`$CB70` `Bank09_AllocTileSlot`, `$CBAB` `Bank09_FreeTileSlot`, `$CD05`
+`Bank09_AllocTilemapBlock`, `$CDA2` `Bank09_ResolveTilemapAddress`, `$CE24`
+`Bank09_ComputeTilemapPointer`, `$CE92` `Bank09_FreeTilemapBlock`, `$CEC5`
+`Bank09_UpdateTilemapRegion`, and `$CFC5` `Bank09_TileIndexToOffset`. The pre-test snapshot is
+`artifacts/ghidra/bank9-name-verify-before.mss`; the emulator was restored from it afterwards.
+
+| Address | Name | 120-frame hits |
+|---|---|---:|
+| `$09:CB70` | `Bank09_AllocTileSlot` | 13 |
+| `$09:CBAB` | `Bank09_FreeTileSlot` | 8 |
+| `$09:CD05` | `Bank09_AllocTilemapBlock` | 13 |
+| `$09:CDA2` | `Bank09_ResolveTilemapAddress` | 13 |
+| `$09:CE24` | `Bank09_ComputeTilemapPointer` | 34 |
+| `$09:CE92` | `Bank09_FreeTilemapBlock` | 8 |
+| `$09:CEC5` | `Bank09_UpdateTilemapRegion` | 13 |
+| `$09:CFC5` | `Bank09_TileIndexToOffset` | 8 |
+| `$09:D05A` | `Bank09_AllocTransferEntry` | 24 |
+| `$09:D0BC` | `Bank09_CommitTransferEntry` | 25 |
+| `$09:D1D9` | `Bank09_ProcessTransferQueue` | 75 |
+| `$09:D211` | `Bank09_FlushTransferQueueA` | 17 |
+| `$09:D2D2` | `Bank09_FlushTransferQueueB` | 8 |
+| `$09:D355` | `Bank09_ReleaseTransferEntries` | 56 |
+| `$09:D9FD` | `Bank09_UpdateOamShadow` | 672 |
+| `$09:DAC6` | `Bank09_FindFreeSpriteRecord` | 16 |
+| `$09:DB58` | `Bank09_ResetSpriteRecord` | 64 |
+| `$09:DC19` | `Bank09_UploadOamShadow` | 119 |
+| `$09:DCF2` | `Bank09_RebuildOamShadow` | 53 |
+| `$09:DE0D` | `Bank09_AllocDisplaySlot` | 4 |
+| `$09:DE8C` | `Bank09_MarkSlotUsed` | 2 |
+| `$09:DEAF` | `Bank09_QueueSlotUpload` | 10 |
+| `$09:DFF6` | `Bank09_ComputeSlotIndex` | 8 |
+| `$09:E0C4` | `Bank09_AllocDisplayObject` | 2 |
+| `$09:E128` | `Bank09_GetChildSpriteRecord` | 552 |
+| `$09:E144` | `Bank09_ComputePaletteAddress` | 13 |
+| `$09:E1BF` | `Bank09_QueuePaletteUpload` | 78 |
+| `$09:E204` | `Bank09_ComputePaletteSlot` | 13 |
+| `$09:E253` | `Bank09_BuildDisplayObject` | 13 |
+| `$09:E323` | `Bank09_BuildDisplayObjectPair` | 2 |
+| `$09:E3DD` | `Bank09_QueueDescriptorUpload` | 2 |
+| `$09:E40A` | `Bank09_CreateDisplayObject` | 2 |
+| `$09:E540` | `Bank09_ResetChildSprites` | 8 |
+| `$09:E571` | `Bank09_RenderChildSprites` | 84 |
+| `$09:E653` | `Bank09_CommitChildSprites` | 84 |
+| `$09:E67A` | `Bank09_SetChildSpriteAttr` | 8 |
+| `$09:E6A8` | `Bank09_SetChildField` | 8 |
+| `$09:E6CE` | `Bank09_SetChildFieldB` | 8 |
+| `$09:E7AD` | `Bank09_UpdateDisplayObject` | 8 |
+| `$09:E93D` | `Bank09_FindDisplayObject` | 21 |
+| `$09:EED4` | `Bank09_TransferToVram` | 234 |
+| `$09:EFD8` | `Bank09_SetObjectBounds` | 6 |
+| `$09:F030` | `Bank09_UploadObjectTileRow` | 2 |
+| `$09:F3C6` | `Bank09_CreateObject` | 2 |
+| `$09:F410` | `Bank09_GetObjectField0A` | 2 |
+| `$09:F42E` | `Bank09_GetObjectField0E` | 8 |
+| `$09:F44D` | `Bank09_ReadBank10Table` | 2 |
+| `$09:F496` | `Bank09_GetObjectBounds` | 13 |
+| `$09:F4CB` | `Bank09_GetTileBufferSlot` | 21 |
+| `$09:F4F1` | `Bank09_AdjustObjectField70` | 4 |
+| `$09:F540` | `Bank09_GetObjectField0C` | 8 |
 
 ### 5.23 The `$7E:109D-$10A8` region and area bitfields
 

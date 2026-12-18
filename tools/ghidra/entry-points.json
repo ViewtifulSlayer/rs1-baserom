@@ -9470,12 +9470,12 @@
       "mf": 0,
       "xf": 0,
       "window": 5,
-      "note": "5-byte far-call trampoline: 22 8E CE 09 60 is JSL $09:CE8E; RTS. Bank 2 reaches Bank09_Thunk_CE8E through it, which JSRs Bank09_FreeTextWindowBlock.",
+      "note": "5-byte far-call trampoline: 22 8E CE 09 60 is JSL $09:CE8E; RTS. Bank 2 reaches Bank09_Thunk_CE8E through it, which JSRs Bank09_FreeTilemapBlock.",
       "evidence": [
         "JSR $02:DDCA in Bank02_Routine_DD86",
         "JSR $02:EAEE in Bank02_Routine_EADD",
         "Entry bytes: 22 8E CE 09 60",
-        "Target $09:CE8E is the declared Bank09_Thunk_CE8E, a 4-byte JSR/RTL thunk over Bank09_FreeTextWindowBlock"
+        "Target $09:CE8E is the declared Bank09_Thunk_CE8E, a 4-byte JSR/RTL thunk over Bank09_FreeTilemapBlock"
       ]
     },
     {
@@ -14426,14 +14426,14 @@
         "JSL $09:CB14 in Bank02_FarCall_CB14",
         "Entry bytes: 20 18 CB 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $CB14-$CB17, ends RTL; the target $CB18 starts at the next byte; next entry Bank09_InitTextWindow starts at $CB18"
+        "Body $CB14-$CB17, ends RTL; the target $CB18 starts at the next byte; next entry Bank09_InitTilemapBuffer starts at $CB18"
       ]
     },
     {
       "bank": 9,
       "address": "0xCB18",
       "kind": "function",
-      "name": "Bank09_InitTextWindow",
+      "name": "Bank09_InitTilemapBuffer",
       "mf": 0,
       "xf": 0,
       "window": 54,
@@ -14442,14 +14442,14 @@
         "JSR $09:CB18 in Bank09_Thunk_CB14",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: it decodes 30 instructions with no BRK/COP to RTS at $CB4E, while XF=1 instead ends BRL at $CB32 after 19 instructions",
-        "Body $CB18-$CB4D; the window stops there so it never claims a neighbour's bytes; next entry Bank09_FreeTextTileSlot starts at $CBAB"
+        "Body $CB18-$CB4D; the window stops there so it never claims a neighbour's bytes; next entry Bank09_FreeTileSlot starts at $CBAB"
       ]
     },
     {
       "bank": 9,
       "address": "0xCB70",
       "kind": "function",
-      "name": "Bank09_AllocTextTileSlot",
+      "name": "Bank09_AllocTileSlot",
       "mf": 0,
       "xf": 0,
       "window": 59,
@@ -14458,23 +14458,23 @@
         "JSR $09:CB70 in FUN_000XCCBC at $09:0XCCBC",
         "JSR $09:CB70 in FUN_000XCD82 at $09:0XCD82",
         "Entry bytes: 0B 08 C2 20 48 3B",
-        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $CB70-$CBAA decodes at that width to 36 instructions with no BRK/COP, ending RTS; next entry Bank09_FreeTextTileSlot starts at $CBAB"
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $CB70-$CBAA decodes at that width to 36 instructions with no BRK/COP, ending RTS; next entry Bank09_FreeTileSlot starts at $CBAB"
       ]
     },
     {
       "bank": 9,
       "address": "0xCBAB",
       "kind": "function",
-      "name": "Bank09_FreeTextTileSlot",
+      "name": "Bank09_FreeTileSlot",
       "mf": 0,
       "xf": 0,
       "window": 54,
       "note": "PHD / PHP / REP #$20 / PHA prologue; calls Bank02_Thunk_C6A1; ends RTS at $CBE0.",
       "evidence": [
-        "JSR $09:CEBA in Bank09_FreeTextWindowBlock",
+        "JSR $09:CEBA in Bank09_FreeTilemapBlock",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
-        "Body $CBAB-$CBE0, 54 bytes, ends RTS; next indexed routine Bank09_ComputeTextWindowPointer starts at 0xCE24"
+        "Body $CBAB-$CBE0, 54 bytes, ends RTS; next indexed routine Bank09_ComputeTilemapPointer starts at 0xCE24"
       ]
     },
     {
@@ -14489,7 +14489,7 @@
       "evidence": [
         "JSR $09:CBE1 in FUN_000XCDCB at $09:0XCDCB",
         "Entry bytes: 0B 08 C2 20 48 3B",
-        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $CBE1-$CD04 decodes at that width to 158 instructions with no BRK/COP, ending RTS; next entry Bank09_AllocTextWindowBlock starts at $CD05",
+        "Entry mode MF=0 XF=0: that is the context Ghidra carries into the body from its callers, and $CBE1-$CD04 decodes at that width to 158 instructions with no BRK/COP, ending RTS; next entry Bank09_AllocTilemapBlock starts at $CD05",
         "Renamed from Bank09_TextWindowRender_81C6 after the behavioural pass"
       ]
     },
@@ -14497,7 +14497,7 @@
       "bank": 9,
       "address": "0xCD05",
       "kind": "function",
-      "name": "Bank09_AllocTextWindowBlock",
+      "name": "Bank09_AllocTilemapBlock",
       "mf": 0,
       "xf": 0,
       "window": 153,
@@ -14521,14 +14521,14 @@
         "JSL $09:CD9E in Bank02_FarCall_CD9E",
         "Entry bytes: 20 A2 CD 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $CD9E-$CDA1, ends RTL; the target $CDA2 starts at the next byte; next entry Bank09_DrawTextWindow starts at $CDA2"
+        "Body $CD9E-$CDA1, ends RTL; the target $CDA2 starts at the next byte; next entry Bank09_ResolveTilemapAddress starts at $CDA2"
       ]
     },
     {
       "bank": 9,
       "address": "0xCDA2",
       "kind": "function",
-      "name": "Bank09_DrawTextWindow",
+      "name": "Bank09_ResolveTilemapAddress",
       "mf": 0,
       "xf": 0,
       "window": 130,
@@ -14537,7 +14537,7 @@
         "JSR $09:CDA2 in Bank09_Thunk_CD9E",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: it decodes 25 instructions with no BRK/COP to BRA at $CDCB, while XF=1 desyncs on a BRK after 22 instructions",
-        "Body $CDA2-$CDCA; the window stops there so it never claims a neighbour's bytes; next entry Bank09_ComputeTextWindowPointer starts at $CE24",
+        "Body $CDA2-$CDCA; the window stops there so it never claims a neighbour's bytes; next entry Bank09_ComputeTilemapPointer starts at $CE24",
         "Window repaired to $CDA2-$CE23: the eight-byte PHP/PLP tail from $CE1A is decoded as BRK by Ghidra because it does not follow PLP; the raw bytes are TSC/CLC/ADC #$0003/TCS/PLA/PLP/PLD/RTS"
       ]
     },
@@ -14545,13 +14545,13 @@
       "bank": 9,
       "address": "0xCE24",
       "kind": "function",
-      "name": "Bank09_ComputeTextWindowPointer",
+      "name": "Bank09_ComputeTilemapPointer",
       "mf": 0,
       "xf": 0,
       "window": 106,
       "note": "PHD / PHP / REP #$20 / PHA prologue; no calls; ends RTS at $CE8D.",
       "evidence": [
-        "JSR $09:CEAA in Bank09_FreeTextWindowBlock",
+        "JSR $09:CEAA in Bank09_FreeTilemapBlock",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $CE24-$CE8D, 106 bytes, ends RTS; next indexed routine Bank09_Thunk_CE8E starts at 0xCE8E"
@@ -14575,7 +14575,7 @@
       "bank": 9,
       "address": "0xCE92",
       "kind": "function",
-      "name": "Bank09_FreeTextWindowBlock",
+      "name": "Bank09_FreeTilemapBlock",
       "mf": 0,
       "xf": 0,
       "window": 47,
@@ -14600,14 +14600,14 @@
         "JSL $09:CEC1 in Bank02_FarCall_CEC1",
         "Entry bytes: 20 C5 CE 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $CEC1-$CEC4, ends RTL; the target $CEC5 starts at the next byte; next entry Bank09_UpdateTextWindowRegion starts at $CEC5"
+        "Body $CEC1-$CEC4, ends RTL; the target $CEC5 starts at the next byte; next entry Bank09_UpdateTilemapRegion starts at $CEC5"
       ]
     },
     {
       "bank": 9,
       "address": "0xCEC5",
       "kind": "function",
-      "name": "Bank09_UpdateTextWindowRegion",
+      "name": "Bank09_UpdateTilemapRegion",
       "mf": 0,
       "xf": 0,
       "window": 252,
@@ -14633,14 +14633,14 @@
         "JSL $09:CFC1 in Bank02_FarCall_CFC1",
         "Entry bytes: 20 C5 CF 6B",
         "MF and XF are inert: the thunk is a JSR and an RTL, so all four modes decode the same two instructions",
-        "Body $CFC1-$CFC4, ends RTL; the target $CFC5 starts at the next byte; next entry Bank09_TextTileIndexToOffset starts at $CFC5"
+        "Body $CFC1-$CFC4, ends RTL; the target $CFC5 starts at the next byte; next entry Bank09_TileIndexToOffset starts at $CFC5"
       ]
     },
     {
       "bank": 9,
       "address": "0xCFC5",
       "kind": "function",
-      "name": "Bank09_TextTileIndexToOffset",
+      "name": "Bank09_TileIndexToOffset",
       "mf": 0,
       "xf": 0,
       "window": 34,
