@@ -11363,7 +11363,7 @@
       "mf": 0,
       "xf": 0,
       "window": 35,
-      "note": "35-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, calls $DFB9, $DEAF, ends RTS at $CA1E. Slot A tile-row phase on handle $7F:819A: shifts 30 bytes left and requeues the transfer. Reached by JSR $C9FC from Bank09_Thunk_C9F8.",
+      "note": "35-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, calls Bank09_TileRowShiftBuffer, $DEAF, ends RTS at $CA1E. Slot A tile-row phase on handle $7F:819A: shifts 30 bytes left and requeues the transfer. Reached by JSR $C9FC from Bank09_Thunk_C9F8.",
       "evidence": [
         "JSR $09:C9FC in Bank09_Thunk_C9F8",
         "Entry bytes: 0B 08 C2 20 48 3B",
@@ -11395,7 +11395,7 @@
       "mf": 0,
       "xf": 0,
       "window": 29,
-      "note": "29-byte body, 22 instructions, shared PHD/PHP/REP #$20 prologue, calls $E020, ends RTS at $CA3F. Slot A tile-row phase on handle $7F:819A: saves 32 bytes to handle+$200. Reached by JSR $CA23 from Bank09_Thunk_CA1F.",
+      "note": "29-byte body, 22 instructions, shared PHD/PHP/REP #$20 prologue, calls Bank09_TileRowSaveBackup, ends RTS at $CA3F. Slot A tile-row phase on handle $7F:819A: saves 32 bytes to handle+$200. Reached by JSR $CA23 from Bank09_Thunk_CA1F.",
       "evidence": [
         "JSR $09:CA23 in Bank09_Thunk_CA1F",
         "Entry bytes: 0B 08 C2 20 48 3B",
@@ -11427,7 +11427,7 @@
       "mf": 0,
       "xf": 0,
       "window": 35,
-      "note": "35-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, calls $E04A, $DEAF, ends RTS at $CA66. Slot A tile-row phase on handle $7F:819A: restores from handle+$200 and requeues the transfer. Reached by JSR $CA44 from Bank09_Thunk_CA40.",
+      "note": "35-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, calls Bank09_TileRowRestoreBackup, $DEAF, ends RTS at $CA66. Slot A tile-row phase on handle $7F:819A: restores from handle+$200 and requeues the transfer. Reached by JSR $CA44 from Bank09_Thunk_CA40.",
       "evidence": [
         "JSR $09:CA44 in Bank09_Thunk_CA40",
         "Entry bytes: 0B 08 C2 20 48 3B",
@@ -11459,7 +11459,7 @@
       "mf": 0,
       "xf": 0,
       "window": 35,
-      "note": "35-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, calls $DFB9, $DEAF, ends RTS at $CA8D. Slot B tile-row phase on handle $7F:819C: shifts 30 bytes left and requeues the transfer. Reached by JSR $CA6B from Bank09_Thunk_CA67.",
+      "note": "35-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, calls Bank09_TileRowShiftBuffer, $DEAF, ends RTS at $CA8D. Slot B tile-row phase on handle $7F:819C: shifts 30 bytes left and requeues the transfer. Reached by JSR $CA6B from Bank09_Thunk_CA67.",
       "evidence": [
         "JSR $09:CA6B in Bank09_Thunk_CA67",
         "Entry bytes: 0B 08 C2 20 48 3B",
@@ -11491,7 +11491,7 @@
       "mf": 0,
       "xf": 0,
       "window": 29,
-      "note": "29-byte body, 22 instructions, shared PHD/PHP/REP #$20 prologue, calls $E020, ends RTS at $CAAE. Slot B tile-row phase on handle $7F:819C: saves 32 bytes to handle+$200. Reached by JSR $CA92 from Bank09_Thunk_CA8E.",
+      "note": "29-byte body, 22 instructions, shared PHD/PHP/REP #$20 prologue, calls Bank09_TileRowSaveBackup, ends RTS at $CAAE. Slot B tile-row phase on handle $7F:819C: saves 32 bytes to handle+$200. Reached by JSR $CA92 from Bank09_Thunk_CA8E.",
       "evidence": [
         "JSR $09:CA92 in Bank09_Thunk_CA8E",
         "Entry bytes: 0B 08 C2 20 48 3B",
@@ -11523,7 +11523,7 @@
       "mf": 0,
       "xf": 0,
       "window": 35,
-      "note": "35-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, calls $E04A, $DEAF, ends RTS at $CAD5. Slot B tile-row phase on handle $7F:819C: restores from handle+$200 and requeues the transfer. Reached by JSR $CAB3 from Bank09_Thunk_CAAF.",
+      "note": "35-byte body, 24 instructions, shared PHD/PHP/REP #$20 prologue, calls Bank09_TileRowRestoreBackup, $DEAF, ends RTS at $CAD5. Slot B tile-row phase on handle $7F:819C: restores from handle+$200 and requeues the transfer. Reached by JSR $CAB3 from Bank09_Thunk_CAAF.",
       "evidence": [
         "JSR $09:CAB3 in Bank09_Thunk_CAAF",
         "Entry bytes: 0B 08 C2 20 48 3B",
@@ -12465,7 +12465,23 @@
         "JSR $09:DF00 in Bank09_Thunk_DF00",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
-        "Body $DF04-$DF42, 63 bytes, ends RTS; next indexed routine Bank09_Routine_DFF6 starts at 0xDFF6"
+        "Body $DF04-$DF42, 63 bytes, ends RTS; next indexed routine Bank09_TileRowShiftBuffer starts at 0xDFB9"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xDFB9",
+      "kind": "function",
+      "name": "Bank09_TileRowShiftBuffer",
+      "mf": 0,
+      "xf": 0,
+      "window": 57,
+      "note": "57-byte helper, 36 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:C7E8, ends RTS at $DFF1. Tile-row buffer shift: copies 30 bytes from handle+$02 to handle through $02:C7E8, then moves the word at handle+$00 to handle+$1E and clears handle+$00; called by JSR $DFB9 from Bank09_TileRowShiftA and Bank09_TileRowShiftB.",
+      "evidence": [
+        "JSR $09:DFB9 in Bank09_TileRowShiftA, Bank09_TileRowShiftB",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 36 instructions with no BRK/COP, ending RTS at $DFF1; all four MF/XF probes agree on extent",
+        "Body $DFB9-$DFF1, 57 bytes; the window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_DFF2 starts at $DFF2"
       ]
     },
     {
@@ -12497,7 +12513,39 @@
         "JSR $09:E7D7 in Bank09_Routine_E7AD",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
-        "Body $DFF6-$E01B, 38 bytes, ends RTS; next indexed routine Bank09_Routine_E128 starts at 0xE128"
+        "Body $DFF6-$E01B, 38 bytes, ends RTS; next indexed routine Bank09_TileRowSaveBackup starts at 0xE020"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE020",
+      "kind": "function",
+      "name": "Bank09_TileRowSaveBackup",
+      "mf": 0,
+      "xf": 0,
+      "window": 38,
+      "note": "38-byte helper, 27 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:C7E8, ends RTS at $E045. Tile-row backup: copies 32 bytes from X (the tile-row handle) to X+$200 through $02:C7E8; called by JSR $E020 from Bank09_TileRowSaveA and Bank09_TileRowSaveB.",
+      "evidence": [
+        "JSR $09:E020 in Bank09_TileRowSaveA, Bank09_TileRowSaveB",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 27 instructions with no BRK/COP, ending RTS at $E045; all four MF/XF probes agree on extent",
+        "Body $E020-$E045, 38 bytes; the window stops there so it never claims a neighbour's bytes; next indexed routine Bank09_TileRowRestoreBackup starts at 0xE04A"
+      ]
+    },
+    {
+      "bank": 9,
+      "address": "0xE04A",
+      "kind": "function",
+      "name": "Bank09_TileRowRestoreBackup",
+      "mf": 0,
+      "xf": 0,
+      "window": 39,
+      "note": "39-byte helper, 28 instructions, shared PHD/PHP/REP #$20 prologue, calls $02:C7E8, ends RTS at $E070. Tile-row restore: copies 32 bytes from X+$200 back to X through $02:C7E8; called by JSR $E04A from Bank09_TileRowRestoreA and Bank09_TileRowRestoreB.",
+      "evidence": [
+        "JSR $09:E04A in Bank09_TileRowRestoreA, Bank09_TileRowRestoreB",
+        "Entry bytes: 0B 08 C2 20 48 3B",
+        "MF=0 XF=0 is the entry mode: 28 instructions with no BRK/COP, ending RTS at $E070; all four MF/XF probes agree on extent",
+        "Body $E04A-$E070, 39 bytes; the window stops at the next entry so it never claims a neighbour's bytes; next entry Bank09_Thunk_E071 starts at $E071"
       ]
     },
     {

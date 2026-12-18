@@ -107,13 +107,13 @@
       "cpuBank": "0x09",
       "fileOffsetStart": "0x048000",
       "fileOffsetEnd": "0x04FFFF",
-      "entryPoints": 181,
+      "entryPoints": 184,
       "cdlSeeds": 0,
       "cdlCodeBytes": 0,
       "instructionCount": 5325,
       "routines": 184,
       "stubs": 0,
-      "confirmed": 181,
+      "confirmed": 184,
       "callSites": 252,
       "crossBankCalls": 57,
       "unresolvedCalls": 0
@@ -161,7 +161,7 @@
   "summary": {
     "banks": 8,
     "routines": 872,
-    "confirmed": 859,
+    "confirmed": 862,
     "stubs": 24,
     "sparse": 19,
     "instructions": 29139,
@@ -38001,13 +38001,13 @@
       "address": "0xDFB9",
       "cpuAddress": "0x09DFB9",
       "fileOffset": "0x04DFB9",
-      "name": "FUN_00dfb9",
-      "nameSource": "ghidra",
+      "name": "Bank09_TileRowShiftBuffer",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 36,
       "body": [
@@ -38114,13 +38114,13 @@
       "address": "0xE020",
       "cpuAddress": "0x09E020",
       "fileOffset": "0x04E020",
-      "name": "FUN_00e020",
-      "nameSource": "ghidra",
+      "name": "Bank09_TileRowSaveBackup",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 27,
       "body": [
@@ -38156,13 +38156,13 @@
       "address": "0xE04A",
       "cpuAddress": "0x09E04A",
       "fileOffset": "0x04E04A",
-      "name": "FUN_00e04a",
-      "nameSource": "ghidra",
+      "name": "Bank09_TileRowRestoreBackup",
+      "nameSource": "entry-point",
       "kind": "routine",
       "stub": false,
-      "evidenceStatus": "observed",
+      "evidenceStatus": "confirmed",
       "sources": [
-        "jsr"
+        "entry"
       ],
       "instructions": 28,
       "body": [
