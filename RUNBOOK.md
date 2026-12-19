@@ -2376,7 +2376,7 @@ current page selector) to `$1125` before jumping to `$C06A`, in script 8 of the 
 table, which no map record dispatches.
 
 The running totals above are chronological. The authoritative counts are in
-`db-jp/code/index.json`: 1,214 routines (1,103 confirmed), 2,087 call sites, 264 cross-bank edges
+`db-jp/code/index.json`: 1,215 routines (1,103 confirmed), 2,115 call sites, 264 cross-bank edges
 and 0 unresolved, with EN at 354 routines (353 confirmed) and 637 call sites. The JP entry table
 adds the 37 bank-9 scroll and tile-row gap entries (`$09:C7E2-$09:CB13`), three named tile-row
 helpers (`$DFB9`, `$E020`, `$E04A`), the 18 hidden bank-2 far-call stubs (`$02:AA4A-$02:AA9F`,
@@ -2991,7 +2991,7 @@ the BG1 shadows at `$7F:818C/$818E`, stage through `$C846` into `$7F:819E/$81A0`
 `$7F:819A/$819C`, backup at handle+`$200`, and upload targets `$C086`/`$C037`. The full range
 map and opcode caller table are in `references/rs1-bank09-scroll-tilemap-api.md`.
 
-The current JP index is 1,214 routines (1,103 confirmed), 2,087 call sites, 264 cross-bank edges
+The current JP index is 1,215 routines (1,103 confirmed), 2,115 call sites, 264 cross-bank edges
 and 0 unresolved; bank 2 is 477 routines (376 confirmed declared entries, including all 148 gap
 handlers, plus 101 observed call targets outside the gap) and bank 9 is 250, all confirmed. The 88 remaining positional bank-9 routines outside the far-call path are now named (table below); no `Bank09_Routine_*` names remain in the JP index. All
 148 routines in the `$02:895C-$AA30` gap are indexed as `Bank02_DisplayObject_*` entries (134
@@ -5840,18 +5840,18 @@ renders them in the repository instruction syntax used by the command-handler in
 | `src/lib/code-asm.mjs` | Full 256-opcode 65816 decoder, entry-point mode lookup with default M=0 X=0, CFG body walk over the indexed span, row-index builder, validator and ASCII renderer. |
 | `src/commands/code.mjs` | `npm run code`, `code --write`, `code --asm`, `code --check`, `code --entry=ID`, `--json`; `--target=en` is refused. |
 | `db-jp/code/code-asm.json` | Tracked index (1.55 MB): one entry per code-index entry with `id`, `bank`, `address`, `cpuAddress`, `name`, `kind`, `stub`, `evidenceStatus`, `sparse`, `body`, `mf`, `xf`, `modeSource`, `instructions`, `bytes` and `rows` as `ADDR:LENGTH:TEXT` tokens. |
-| `artifacts/dump/jp-code.asm` | Generated dump (1.65 MB, 48,151 lines, gitignored, ASCII-only): 6 bank headers, 1,214 `code_bXX_XXXX:` labels, 1,964 `loc_bXX_xxxx:` local branch labels and 1,214 entry headers. |
+| `artifacts/dump/jp-code.asm` | Generated dump (1.67 MB, 48,541 lines, gitignored, ASCII-only): 6 bank headers, 1,215 `code_bXX_XXXX:` labels, 1,988 `loc_bXX_xxxx:` local branch labels and 1,215 entry headers. |
 | `src/tests/code-asm.test.mjs` | Decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI check and `--entry`. |
 
-**Modes and counts.** The code index has 1,214 entries: 1,103 match records in
-`tools/ghidra/entry-points.json` (955 MF=0 XF=0 and 259 MF=1 XF=0), while the 111 observed
+**Modes and counts.** The code index has 1,215 entries: 1,103 match records in
+`tools/ghidra/entry-points.json` (843 MF=0 XF=0 and 260 MF=1 XF=0), while the 112 observed
 entries without an entry-point record decode to their indexed count at the default
-M=0 X=0. No entry uses XF=1. The index records 1,103 confirmed entries, 111 observed, 24
-stubs and 19 sparse entries. Across all entries the rows cover 38,834 instructions and
-73,684 decoded bytes, matching the code index instruction count for every entry
-(1,214 / 1,214). By bank: `$00` 182 entries / 4,109 instructions / 8,676 bytes; `$01` 213 /
-8,941 / 18,598; `$02` 477 / 15,402 / 26,874; `$03` 88 / 3,069 / 6,888; `$04` 4 / 452 / 914;
-`$09` 250 / 6,861 / 11,734.
+M=0 X=0. Across all entries that is 955 MF=0 XF=0 and 260 MF=1 XF=0; no entry uses XF=1.
+The index records 1,103 confirmed entries, 112 observed, 24 stubs and 19 sparse entries.
+Across all entries the rows cover 39,191 instructions and 74,449 decoded bytes, matching
+the code index instruction count for every entry (1,215 / 1,215). By bank: `$00` 182
+entries / 4,109 instructions / 8,676 bytes; `$01` 214 / 9,298 / 19,363; `$02` 477 /
+15,402 / 26,874; `$03` 88 / 3,069 / 6,888; `$04` 4 / 452 / 914; `$09` 250 / 6,861 / 11,734.
 
 **Walk rules.** From each entry address, the walk stays inside `[body[0], body[1])` and
 follows conditional branches plus `BRA`/`BRL` targets and fallthrough; `JMP`/`JML` end the
@@ -5861,17 +5861,18 @@ conditional branch target, so the `PLP` return path at `$CE17` wins over the ear
 branch join. Bytes inside another declared `function` window from `entry-points.json` are
 masked (`label` and `jumptable` records do not mask), a row that crosses the body end is
 dropped, and the first mode reached at a branch reconvergence wins deterministically. This
-reproduces the indexed instruction count for all 1,214 entries.
+reproduces the indexed instruction count for all 1,215 entries.
 
-One Ghidra-derived index body still decodes to a terminal row and is recorded as stored
-rather than rewriting the code index: `jp-b01-866f` ends in `COP #$A9` at `$8AE0` after its
-`BRL` target enters another routine's bytes. `jp-b09-cda2` was repaired on 2026-12-19: the
-walk order change plus the reviewed `bodyRepair` extent `[$CDA2, $CE24)` gives 69
-instructions / 130 bytes ending `RTS` at `$CE23` (see the audit below and 5.15).
+Both Ghidra-derived terminal-row bodies are repaired as of 2026-12-19: `jp-b09-cda2` was
+repaired first with the walk order change plus the reviewed `bodyRepair` extent
+`[$CDA2, $CE24)`, giving 69 instructions / 130 bytes ending `RTS` at `$CE23`; `jp-b01-866f`
+now decodes at MF=1 to a 355-instruction sparse body ending `RTS` at `$AF0C` (see the audit
+below and 5.15). No entry in the current index contains a `BRK`, `COP` or `WDM` terminal
+row.
 
-**Body-span audit (2026-12-19): `jp-b01-866f` and `jp-b09-cda2`.** The two terminal rows
-came from different failures. `jp-b09-cda2` is repaired; `jp-b01-866f` is still staged for
-its mode/body decision.
+**Body-span audit and repair (2026-12-19): `jp-b01-866f` and `jp-b09-cda2`.** The two
+terminal rows came from different failures and both are now repaired. The 866F probe also
+corrected the bank-1 unowned-gap range to `$87ED-$8929`.
 
 - `jp-b09-cda2` (`Bank09_ResolveTilemapAddress`, repaired 2026-12-19). Its entry-point record
   is MF=0 XF=0 with `window: 130` (`$CDA2-$CE23`), and its evidence already says that window
@@ -5889,70 +5890,81 @@ its mode/body decision.
   ending `RTS` at `$CE23` (`CE1C:3:ADC #$03`, `CE1F:1:TCS`, `CE23:1:RTS`). The entry note,
   5.15 range table (`$09:CDA2-$09:CE23`), summary totals and tests are updated.
 
-- `jp-b01-866f` (`Bank01_Routine_866F`). Its entry-point record is MF=0 XF=0 with
-  `window: 17` (`$866F-$867F`) and its note says `Body $866F-$867F`. The tracked code-index
-  body is `[$866F, $8AE2)` (1,139-byte span, 21 instructions, `sparse: true`), 1,122 bytes
-  past the window. The Ghidra report body is `866F-8AE1` because the function has three
-  disjoint body chunks: `866F-8680` (7 instructions, 17 bytes), `8798-87AA` (6
-  instructions) and `8AD0-8AE2` (8 instructions); live read-only `InspectFns.py` confirms
-  `$8798`, `$8AD0` and `$8AE0` are in `Bank01_Routine_866F`, while `$87ED` and `$88E0` are
-  not in any function and have no instruction. `DumpBodies.py` prints only the first
-  contiguous run from the entry, which is why the bank-1 listing shows only `866F-867F`
-  under `FN 866F`. The root cause is mode: the entry record picked MF=0 because the opening
-  17 bytes decode the same in all four modes, but the callees in its opening block and its
-  `$8798` decision tree (`86C4`, `8722`, `8764`, `8929`, `8970`, `89B7`, `89FE`, `8C6F`)
-  are all declared MF=1 entries (the later blocks switch to MF=0 helpers around `$8A64`
-  with `REP #$20`), and `$8798`/`$8AD0` only decode coherently at MF=1. At MF=0 `$8798`
-  becomes `BIT #$F004 /
-  ASL $7020 / BIT #$06B0` and the function stops at `COP #$A9` (`$8AE0`). A scratch CFG
-  walk from `$866F` at MF=1 with the other declared function windows masked reaches 355
-  instructions / 764 bytes in five blocks: `866F-8680` (7 / 17), `8798-87ED` (35 / 85),
-  `8A45-8C6F` (267 / 554), `AE6B-AEA1` (23 / 54) and `AED7-AF0D` (23 / 54), with zero mode
-  conflicts and a min/max span of `$866F-$AF0C`. The last four blocks are gaps with no
-  entry-point record; the unindexed `87ED-8A44` region has no incoming edge from that walk,
-  and the `JSR $01:88E0 in Bank01_Routine_866F` evidence string at `89FE` no longer matches
-  Ghidra function ownership.
+- `jp-b01-866f` (`Bank01_Routine_866F`, repaired 2026-12-19). Its entry-point record was
+  MF=0 XF=0 with `window: 17` (`$866F-$867F`) and its note said `Body $866F-$867F`. The
+  tracked code-index body was `[$866F, $8AE2)` (1,139-byte span, 21 instructions,
+  `sparse: true`), 1,122 bytes past the window, and its last row was `COP #$A9` at `$8AE0`.
+  The cause was mode: the opening 17 bytes decode the same in all four modes, so the record
+  picked MF=0, while the callees in its opening block and its `$8798` decision tree
+  (`86C4`, `8722`, `8764`, `8929`, `8970`, `89B7`, `89FE`, `8C6F`) are all declared MF=1
+  entries, and `$8798`/`$8AD0` only decode coherently at MF=1 (MF=0 becomes
+  `BIT #$F004 / ASL $7020 / BIT #$06B0` and stops at `$8AE0`). A scratch bank-1 probe at
+  MF=1 (`artifacts/_probe-866f/`, a copy of the entry table with only `$01:866F` set to
+  `mf: 1`, run with `ghidra:bank --bank=1 --work=artifacts/_probe-866f --entries=...`)
+  found the function with five disjoint chunks owned exclusively by `Bank01_Routine_866F`:
 
-**Safe repair path.** Do not hand-edit `db-jp/code/code-asm.json` (it is regenerated by
-`npm run code:write`), and do not simply clip `jp-b01-866f` to its 17-byte window: the
-`BRL $8798` at `$867C` is a real continuation. Stage the two repairs independently; both
-must keep `code --check`, `check`, `progress:check`, `site:check` and tests green.
+  | Chunk | Bytes | Instructions | Flow |
+  |---|---:|---:|---|
+  | `$866F-$8680` | 17 | 7 | opens `JSR $86C4`, ends `BRL $8798` and `RTS` at `$867F` |
+  | `$8798-$87ED` | 85 | 35 | starts `LDA $1201`, branches to `$8A45`/`$8AD0`/`$8B59`/`$8BE4`, ends `RTS` at `$87EC` |
+  | `$8A45-$8C6F` | 554 | 267 | starts `LDA #$10`, branches to `$AE6B`/`$AED7`, ends `BRL $AED7` |
+  | `$AE6B-$AEA1` | 54 | 23 | starts `PHK`, entered only from the `$AE6B` branches, ends `RTS` at `$AEA0` |
+  | `$AED7-$AF0D` | 54 | 23 | starts `PHK`, entered only from the `$AED7` branches, ends `RTS` at `$AF0C` |
 
-1. `jp-b09-cda2` (implemented 2026-12-19, localized, low risk). The walker in
-   `src/lib/code-asm.mjs` now runs LIFO depth-first with fallthrough visited before
-   conditional targets. A comparison over all 1,214 entries keeps every instruction count
-   equal to `db-jp/code/index.json` and changes rows only for `jp-b09-cda2` (at `$CE1C` the
-   3-byte `ADC #$03` with immediate `$0003` replaces the old 2-byte `ADC #$03` with
-   immediate `$03`, and `TCS` at `$CE1F` replaces the `BRK #$1B` at `$CE1E`). Extending the
-   body end from `$CE20` to `$CE24` gives 69 rows /
-   130 bytes ending `RTS` at `$CE23`. The reviewed override is a `bodyRepair` block in
-   `tools/ghidra/entry-points.json` (`[$CDA2, $CE24)`, 69 instructions), applied by
+  Total: 355 instructions / 764 bytes, min/max span `$866F-$AF0C` (`[0x866F, 0xAF0D)`,
+  10,398 bytes). An exact body-intersection check across all bank-1 functions shows no
+  other function intersects any of the five chunks; the sparse neighbours (`$8060`, `$823B`,
+  `$8E8C`, `$8FDC`) are disjoint and declared `AEA1`, `AF0D`, `ADC3` and `A943` keep their
+  bodies. The four gap blocks are therefore exclusively 866F's and need no shared-block
+  entry. The probe also found one separate unindexed callee, `$AE35-$AE6B` (`FUN_00ae35`,
+  23 instructions / 54 bytes, `sources: ["jsr"]`): `JSR $AE35` at `$8ACA` and `$8B53`
+  enters it, it calls `$A943` at `$AE49`, and it sits between declared `ADC3` (ends `$AE35`)
+  and 866F's `$AE6B` chunk. The scratch report matches the canonical rerun exactly: 866F
+  changes from 21 instructions / `[0x866F, 0x8AE2)` to 355 / `[0x866F, 0xAF0D)`, `AE35` is
+  added as an observed routine, calls go 425 -> 453 (+28 `JSR`, 0 removed), and bank
+  instructions go 8,998 -> 9,355 (+357 = +334 + +23). The corrected unowned gap between
+  866F's `$8798-$87ED` chunk and the declared helpers is `$87ED-$8929` (316 bytes), not
+  `$87ED-$8A44`: the four declared MF=1 helpers (`8929`, `8970`, `89B7`, `89FE`) tile
+  `$8929-$8A45`. `$88E0` lies in that unowned gap and is not in any function. The stale
+  `$89FE` evidence string `JSR $01:88E0 in Bank01_Routine_866F` was corrected to the real
+  call site `JSR $01:87CB in Bank01_Routine_866F` (second caller `$01:8CC7` in `8C9B`).
+
+**Repair implementation and validation.** Both repairs are implemented in the tracked data
+and remain reproducible from the Ghidra reports. Do not hand-edit `db-jp/code/code-asm.json`
+(it is regenerated by `node src/cli.mjs code --write --asm`) and do not clip `jp-b01-866f`
+to its 17-byte window: the `BRL $8798` at `$867C` is a real continuation.
+
+1. `jp-b09-cda2` (implemented 2026-12-19). The walker in `src/lib/code-asm.mjs` runs LIFO
+   depth-first with fallthrough visited before conditional targets. A comparison over all
+   pre-866F entries keeps every instruction count equal to `db-jp/code/index.json` and
+   changes rows only for `jp-b09-cda2` (at `$CE1C` the 3-byte `ADC #$03` with immediate
+   `$0003` replaces the old 2-byte `ADC #$03` with immediate `$03`, and `TCS` at `$CE1F`
+   replaces the `BRK #$1B` at `$CE1E`). Extending the body end from `$CE20` to `$CE24` gives
+   69 rows / 130 bytes ending `RTS` at `$CE23`. The reviewed override is a `bodyRepair`
+   block in `tools/ghidra/entry-points.json` (`[$CDA2, $CE24)`, 69 instructions), applied by
    `tools/ghidra/inventory.mjs`; the stale entry note/evidence, 5.15 range table
-   (`$09:CDA2-$09:CE23`), 5.35 counts, terminal-row test list and generated README/docs
-   progress tables are updated. Regenerated artifacts: `db-jp/code/index.json` (only
-   `jp-b09-cda2` changed), `db-jp/code/code-asm.json` (38,834 instructions / 73,684 bytes;
-   bank `$09` 6,861 / 11,734) and `artifacts/dump/jp-code.asm`.
+   (`$09:CDA2-$09:CE23`), 5.35 counts, tests and generated README/docs progress tables are
+   updated.
 
-2. `jp-b01-866f` next (upstream mode/body decision, higher risk). Probe in a scratch work
-   directory (`ghidra:bank --bank=1 --work=<scratch>`) with `mf: 1` for the `866F` entry
-   (keep the 17-byte window or document a reviewed body policy) before touching canonical
-   reports. Decide the four gap blocks' ownership before storing a body: if a later xref
-   scan shows any of `8798-87ED`, `8A45-8C6F`, `AE6B-AEA1`, `AED7-AF0D` is shared with
-   another routine, declare the shared block as an entry first; otherwise record them as
-   `jp-b01-866f`'s reviewed sparse body `[$866F, $AF0D)` with 355 instructions / 764 bytes
-   (min/max span 10,398 bytes; the other declared function windows remain masked). Update
-   the `866F` entry-point mode/note and evidence (including the stale `89FE` reference and
-   the mismatch between window 17 and Ghidra's 21-instruction min/max body), fix the
-   Ghidra/inventory path so `ghidra:index` reproduces the reviewed count, then regenerate
-   `index.json`, `code-asm.json` and `jp-code.asm`. Expected deltas from the scratch walk
-   (confirm against the regenerated report): +334 instructions and +711 decoded bytes
-   overall after the CDA2 repair (39,168 / 74,395), bank `$01` 9,275 / 19,309,
-   `mf` counts 954 MF=0 / 260 MF=1, sparse count unchanged at 19; `jp-b01-866f` stops
-   producing terminal rows. Update the 5.35 counts, README/docs progress tables,
-   `code-asm.test.mjs` expected summaries/labels/rows, and remove the retained-terminal-row
-   wording once both entries are clean. Keep the unindexed `87ED-8A44` region and the
-   `88E0` evidence mismatch as separate follow-ups; they are not needed to repair these two
-   entries.
+2. `jp-b01-866f` (implemented 2026-12-19). `tools/ghidra/entry-points.json` sets `$01:866F`
+   to `mf: 1`, `xf: 0`, keeps `window: 17` as the opening-block window, and refreshes its
+   note/evidence with the five chunks, 355 instructions / 764 bytes, the observed `AE35`
+   callee and the probe ownership result; the stale `$89FE` evidence site is corrected to
+   `$87CB`. The canonical `node tools/ghidra/bank.mjs --target=jp --bank=1` report records
+   `866F` at body `[0x866F, 0xAF0D)` / 355 instructions and adds observed `AE35` at
+   `[0xAE35, 0xAE6B)` / 23 instructions; `node tools/ghidra/inventory.mjs` then regenerates
+   `db-jp/code/index.json`, so `ghidra:index` reproduces the reviewed count.
+   `node src/cli.mjs code --write --asm` regenerates `db-jp/code/code-asm.json` and
+   `artifacts/dump/jp-code.asm`.
+   Final totals: 1,215 entries (1,103 confirmed, 112 observed, 24 stubs, 19 sparse), 39,191
+   instructions / 74,449 decoded bytes, 2,115 call sites, 264 cross-bank edges, 0 unresolved;
+   bank `$01` 214 entries / 9,298 instructions / 19,363 bytes; modes 955 MF=0 / 260 MF=1
+   (843 entry-point MF=0 + 112 default MF=0, and 260 entry-point MF=1). `jp-b01-866f` has
+   355 rows / 764 bytes ending `AF0C:1:RTS` and no longer produces a terminal row;
+   `jp-b01-ae35` has 23 rows / 54 bytes ending `AE6A:1:RTS`; no entry has a `BRK`, `COP` or
+   `WDM` terminal row. Tests, 5.35 counts, README/docs prose and the generated progress/site
+   metrics are updated. The unowned `$87ED-$8929` gap and `$88E0` ownership remain separate
+   follow-ups; they are not needed for either repair.
 
 **ASM shape and validation.** Each entry prints as `; id name 0xBB:START-0xBB:END ...`,
 mode/source/kind/evidence/sparse/stub and block comments, then `code_bXX_XXXX:`, local
@@ -5962,7 +5974,7 @@ this entry)` comments between blocks. The renderer is deterministic and rejects 
 output. `npm run code:check` validates schema, ids, addresses, sorting, row syntax, body
 spans, instruction/byte totals and summary/bank totals, and cross-checks the source code
 index and entry-point modes when present; `check` runs the same validator and prints
-`JP code asm: 1214 entries (1103 confirmed, 111 observed), 38834 instructions, 73684 bytes, 19 sparse`.
+`JP code asm: 1215 entries (1103 confirmed, 112 observed), 39191 instructions, 74449 bytes, 19 sparse`.
 `npm run code:write` regenerates the tracked index, `npm run code:asm` regenerates the dump,
 and `code --entry=jp-b00-e612` prints one entry.
 

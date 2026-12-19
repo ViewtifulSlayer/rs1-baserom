@@ -3096,14 +3096,16 @@
       "address": "0x866F",
       "kind": "function",
       "name": "Bank01_Routine_866F",
-      "mf": 0,
+      "mf": 1,
       "xf": 0,
       "window": 17,
-      "note": "Enters MF=0 XF=0 with JSR !$86C4 / BCS $867F / JSR !$8722 and ends RTS at $8680 after 7 instructions.",
+      "note": "Enters MF=1 XF=0 with JSR !$86C4 / BCS $867F / JSR !$8722; the sparse 355-instruction body spans $866F-$8680, $8798-$87ED, $8A45-$8C6F, $AE6B-$AEA1 and $AED7-$AF0D and ends RTS at $AF0C. Calls the observed callee $AE35 from $8ACA and $8B53.",
       "evidence": [
         "Entry bytes: 20 C4 86 B0 0B 20",
-        "Entry modes 00, 10, 01, 11 all decode the same stream",
-        "Body $866F-$867F, 17 bytes"
+        "Entry modes 00, 10, 01, 11 all decode the same opening stream",
+        "Entry mode MF=1 XF=0 matches the declared MF=1 callees and decodes the full CFG to 355 instructions / 764 bytes in five chunks ending RTS at $AF0C; MF=0 stops at COP #$A9 ($8AE0) after 21 instructions",
+        "Body $866F-$AF0C, 10,398-byte span; chunks $866F-$8680, $8798-$87ED, $8A45-$8C6F, $AE6B-$AEA1 and $AED7-$AF0D (other declared function windows excluded)",
+        "Scratch bank-1 MF=1 probe 2026-12-19: all five chunks are owned only by Bank01_Routine_866F; JSR $AE35 at $8ACA and $8B53 discovers observed callee AE35 ($AE35-$AE6B, 23 instructions)"
       ]
     },
     {
@@ -3245,7 +3247,7 @@
       "window": 71,
       "note": "Enters MF=1 XF=0 with LDA <$4 / BIT #$1 / BNE $8A1E and ends RTS at $8A45 after 34 instructions.",
       "evidence": [
-        "JSR $01:88E0 in Bank01_Routine_866F",
+        "JSR $01:87CB in Bank01_Routine_866F",
         "JSR $01:8CC7 in Bank01_Routine_8C9B",
         "Entry bytes: A5 04 89 01 D0 1A",
         "MF=0 hits BRK and runs into an undecoded byte; MF=1 reads LDA <$04 / BIT #$01 / BNE $8A1E, and XF=1 breaks the same BIT into BIT #$D001",

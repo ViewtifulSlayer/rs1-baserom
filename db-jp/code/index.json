@@ -46,11 +46,11 @@
       "entryPoints": 213,
       "cdlSeeds": 94,
       "cdlCodeBytes": 5650,
-      "instructionCount": 8998,
-      "routines": 213,
+      "instructionCount": 9355,
+      "routines": 214,
       "stubs": 4,
       "confirmed": 213,
-      "callSites": 425,
+      "callSites": 453,
       "crossBankCalls": 21,
       "unresolvedCalls": 0
     },
@@ -160,13 +160,13 @@
   ],
   "summary": {
     "banks": 8,
-    "routines": 1214,
+    "routines": 1215,
     "confirmed": 1103,
     "stubs": 24,
     "sparse": 19,
-    "instructions": 38834,
-    "callSites": 2087,
-    "resolvedToEntry": 1977,
+    "instructions": 39191,
+    "callSites": 2115,
+    "resolvedToEntry": 2005,
     "resolvedToJumptable": 0,
     "resolvedInsideEntry": 11,
     "resolvedThroughTrampoline": 98,
@@ -10089,10 +10089,10 @@
         "entry",
         "cdl"
       ],
-      "instructions": 21,
+      "instructions": 355,
       "body": [
         "0x866F",
-        "0x8AE2"
+        "0xAF0D"
       ],
       "sparse": true,
       "callers": [],
@@ -10119,11 +10119,200 @@
           "entryId": "jp-b01-8764"
         },
         {
+          "to": "0x008929",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-8929"
+        },
+        {
+          "to": "0x008970",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-8970"
+        },
+        {
+          "to": "0x0089B7",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-89b7"
+        },
+        {
+          "to": "0x0089FE",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-89fe"
+        },
+        {
           "to": "0x008C6F",
           "op": "JSR",
           "targetBank": 1,
           "resolution": "entry",
           "entryId": "jp-b01-8c6f"
+        },
+        {
+          "to": "0x008C6F",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-8c6f"
+        },
+        {
+          "to": "0x008C6F",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-8c6f"
+        },
+        {
+          "to": "0x008C6F",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-8c6f"
+        },
+        {
+          "to": "0x00A9B8",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-a9b8"
+        },
+        {
+          "to": "0x00A9B8",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-a9b8"
+        },
+        {
+          "to": "0x00A9C4",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-a9c4"
+        },
+        {
+          "to": "0x00A9C4",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-a9c4"
+        },
+        {
+          "to": "0x00A9D1",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-a9d1"
+        },
+        {
+          "to": "0x00A9D1",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-a9d1"
+        },
+        {
+          "to": "0x00A9DE",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-a9de"
+        },
+        {
+          "to": "0x00A9DE",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-a9de"
+        },
+        {
+          "to": "0x00AE35",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-ae35"
+        },
+        {
+          "to": "0x00AE35",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-ae35"
+        },
+        {
+          "to": "0x00AEA1",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-aea1"
+        },
+        {
+          "to": "0x00AEA1",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-aea1"
+        },
+        {
+          "to": "0x00B35B",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-b35b"
+        },
+        {
+          "to": "0x00B35B",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-b35b"
+        },
+        {
+          "to": "0x00B369",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-b369"
+        },
+        {
+          "to": "0x00B369",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-b369"
+        },
+        {
+          "to": "0x00B377",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-b377"
+        },
+        {
+          "to": "0x00B377",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-b377"
+        },
+        {
+          "to": "0x00B381",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-b381"
+        },
+        {
+          "to": "0x00B381",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-b381"
         }
       ]
     },
@@ -10368,6 +10557,11 @@
       "sparse": false,
       "callers": [
         {
+          "from": "0x0187E1",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
           "from": "0x018CBC",
           "fromBank": 1,
           "op": "JSR"
@@ -10404,6 +10598,11 @@
       ],
       "sparse": false,
       "callers": [
+        {
+          "from": "0x01879F",
+          "fromBank": 1,
+          "op": "JSR"
+        },
         {
           "from": "0x018CB5",
           "fromBank": 1,
@@ -10442,6 +10641,11 @@
       "sparse": false,
       "callers": [
         {
+          "from": "0x0187B5",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
           "from": "0x018CCE",
           "fromBank": 1,
           "op": "JSR"
@@ -10478,6 +10682,11 @@
       ],
       "sparse": false,
       "callers": [
+        {
+          "from": "0x0187CB",
+          "fromBank": 1,
+          "op": "JSR"
+        },
         {
           "from": "0x018CC7",
           "fromBank": 1,
@@ -10517,6 +10726,21 @@
       "callers": [
         {
           "from": "0x0187A4",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x0187BA",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x0187D0",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x0187E6",
           "fromBank": 1,
           "op": "JSR"
         }
@@ -13370,7 +13594,13 @@
         "0xA944"
       ],
       "sparse": false,
-      "callers": [],
+      "callers": [
+        {
+          "from": "0x01AE49",
+          "fromBank": 1,
+          "op": "JSR"
+        }
+      ],
       "callees": []
     },
     {
@@ -13692,6 +13922,16 @@
       "sparse": true,
       "callers": [
         {
+          "from": "0x018AB3",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x018B3C",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
           "from": "0x01B47C",
           "fromBank": 1,
           "op": "JSR"
@@ -13722,6 +13962,16 @@
       "sparse": true,
       "callers": [
         {
+          "from": "0x018ABB",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x018B44",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
           "from": "0x01B484",
           "fromBank": 1,
           "op": "JSR"
@@ -13749,7 +13999,18 @@
         "0xACB5"
       ],
       "sparse": true,
-      "callers": [],
+      "callers": [
+        {
+          "from": "0x018BC7",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x018C52",
+          "fromBank": 1,
+          "op": "JSR"
+        }
+      ],
       "callees": []
     },
     {
@@ -13772,7 +14033,18 @@
         "0xADC3"
       ],
       "sparse": true,
-      "callers": [],
+      "callers": [
+        {
+          "from": "0x018BCF",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x018C5A",
+          "fromBank": 1,
+          "op": "JSR"
+        }
+      ],
       "callees": [
         {
           "to": "0x00AA8E",
@@ -14117,6 +14389,48 @@
       "callees": []
     },
     {
+      "id": "jp-b01-ae35",
+      "bank": 1,
+      "address": "0xAE35",
+      "cpuAddress": "0x01AE35",
+      "fileOffset": "0x00AE35",
+      "name": "FUN_00ae35",
+      "nameSource": "ghidra",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "observed",
+      "sources": [
+        "jsr"
+      ],
+      "instructions": 23,
+      "body": [
+        "0xAE35",
+        "0xAE6B"
+      ],
+      "sparse": false,
+      "callers": [
+        {
+          "from": "0x018ACA",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x018B53",
+          "fromBank": 1,
+          "op": "JSR"
+        }
+      ],
+      "callees": [
+        {
+          "to": "0x00A943",
+          "op": "JSR",
+          "targetBank": 1,
+          "resolution": "entry",
+          "entryId": "jp-b01-a943"
+        }
+      ]
+    },
+    {
       "id": "jp-b01-aea1",
       "bank": 1,
       "address": "0xAEA1",
@@ -14136,7 +14450,18 @@
         "0xAED7"
       ],
       "sparse": false,
-      "callers": [],
+      "callers": [
+        {
+          "from": "0x018BDE",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x018C69",
+          "fromBank": 1,
+          "op": "JSR"
+        }
+      ],
       "callees": []
     },
     {
@@ -14756,6 +15081,16 @@
       "sparse": false,
       "callers": [
         {
+          "from": "0x018AC3",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x018B4C",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
           "from": "0x01B48C",
           "fromBank": 1,
           "op": "JSR"
@@ -14786,6 +15121,16 @@
       "sparse": false,
       "callers": [
         {
+          "from": "0x018ABE",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x018B47",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
           "from": "0x01B487",
           "fromBank": 1,
           "op": "JSR"
@@ -14813,7 +15158,18 @@
         "0xB381"
       ],
       "sparse": false,
-      "callers": [],
+      "callers": [
+        {
+          "from": "0x018BD7",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x018C62",
+          "fromBank": 1,
+          "op": "JSR"
+        }
+      ],
       "callees": []
     },
     {
@@ -14836,7 +15192,18 @@
         "0xB38B"
       ],
       "sparse": false,
-      "callers": [],
+      "callers": [
+        {
+          "from": "0x018BD2",
+          "fromBank": 1,
+          "op": "JSR"
+        },
+        {
+          "from": "0x018C5D",
+          "fromBank": 1,
+          "op": "JSR"
+        }
+      ],
       "callees": []
     },
     {
@@ -58922,7 +59289,70 @@
       "entryId": "jp-b01-81b4"
     },
     {
+      "from": "0x01879F",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x008970",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-8970"
+    },
+    {
       "from": "0x0187A4",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x008C6F",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-8c6f"
+    },
+    {
+      "from": "0x0187B5",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x0089B7",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-89b7"
+    },
+    {
+      "from": "0x0187BA",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x008C6F",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-8c6f"
+    },
+    {
+      "from": "0x0187CB",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x0089FE",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-89fe"
+    },
+    {
+      "from": "0x0187D0",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x008C6F",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-8c6f"
+    },
+    {
+      "from": "0x0187E1",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x008929",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-8929"
+    },
+    {
+      "from": "0x0187E6",
       "fromBank": 1,
       "op": "JSR",
       "target": "0x008C6F",
@@ -58965,6 +59395,186 @@
       "targetBank": 1,
       "resolution": "entry",
       "entryId": "jp-b01-8ce3"
+    },
+    {
+      "from": "0x018AB3",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00A9B8",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-a9b8"
+    },
+    {
+      "from": "0x018ABB",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00A9C4",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-a9c4"
+    },
+    {
+      "from": "0x018ABE",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00B369",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-b369"
+    },
+    {
+      "from": "0x018AC3",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00B35B",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-b35b"
+    },
+    {
+      "from": "0x018ACA",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00AE35",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-ae35"
+    },
+    {
+      "from": "0x018B3C",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00A9B8",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-a9b8"
+    },
+    {
+      "from": "0x018B44",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00A9C4",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-a9c4"
+    },
+    {
+      "from": "0x018B47",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00B369",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-b369"
+    },
+    {
+      "from": "0x018B4C",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00B35B",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-b35b"
+    },
+    {
+      "from": "0x018B53",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00AE35",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-ae35"
+    },
+    {
+      "from": "0x018BC7",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00A9D1",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-a9d1"
+    },
+    {
+      "from": "0x018BCF",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00A9DE",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-a9de"
+    },
+    {
+      "from": "0x018BD2",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00B381",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-b381"
+    },
+    {
+      "from": "0x018BD7",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00B377",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-b377"
+    },
+    {
+      "from": "0x018BDE",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00AEA1",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-aea1"
+    },
+    {
+      "from": "0x018C52",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00A9D1",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-a9d1"
+    },
+    {
+      "from": "0x018C5A",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00A9DE",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-a9de"
+    },
+    {
+      "from": "0x018C5D",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00B381",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-b381"
+    },
+    {
+      "from": "0x018C62",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00B377",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-b377"
+    },
+    {
+      "from": "0x018C69",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00AEA1",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-aea1"
     },
     {
       "from": "0x018CB5",
@@ -60441,6 +61051,15 @@
       "targetBank": 1,
       "resolution": "entry",
       "entryId": "jp-b01-adc3"
+    },
+    {
+      "from": "0x01AE49",
+      "fromBank": 1,
+      "op": "JSR",
+      "target": "0x00A943",
+      "targetBank": 1,
+      "resolution": "entry",
+      "entryId": "jp-b01-a943"
     },
     {
       "from": "0x01AF8B",
