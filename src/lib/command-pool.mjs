@@ -1,4 +1,7 @@
+import { join } from 'node:path';
 import { CONTROL, OPCODES, OPCODE_BY_OP, SUBS, SUB_BY_SUB } from './command-pool-spec.mjs';
+import { PATHS, readJson } from './io.mjs';
+import { getCodec } from './text.mjs';
 
 // The command pool is the 1024-entry boundary table at $1C:A620. The split word
 // at $1C:A61E is $036A: entries 0-873 live in the $1A/$1B pair and 874-1023 in
@@ -126,7 +129,8 @@ function walkBlock(data, bank, start, limitBank, limitAddr) {
     if (b > limitBank || (b === limitBank && a > limitAddr)) return { commands, end: { bank: b, addr: a }, why: 'overran' };
     const op = readByte(data, b, a);
     if (op === null) return { commands, end: { bank: b, addr: a }, why: 'past ROM' };
-    if (op >= CONTROL.rawMin) {
+    if (op >= CONTROL.glyphMin) {
+      // Bytes $4C and above are drawn as single-tile glyphs ($A0BC -> $A443).
       commands.push({ bank: b, addr: a, op, sub: null, width: 1 });
       advance(1);
       continue;
@@ -141,10 +145,12 @@ function walkBlock(data, bank, start, limitBank, limitAddr) {
       advance(1);
       return { commands, end: { bank: b, addr: a }, why: 'restart' };
     }
-    if (op === CONTROL.stop) {
-      commands.push({ bank: b, addr: a, op, sub: null, width: 1 });
-      advance(1);
-      return { commands, end: { bank: b, addr: a }, why: 'stop' };
+    if (op === CONTROL.kanji) {
+      // $A0B6 routes $3F to $A443 before the table; it sets $167F so the next
+      // byte is drawn as a 2x2-tile kanji glyph ($A50F). One command, two bytes.
+      commands.push({ bank: b, addr: a, op, sub: null, width: 2 });
+      advance(2);
+      continue;
     }
     if (op === CONTROL.subDispatch) {
       const next = readNext(data, b, a, 1);
@@ -158,11 +164,86 @@ function walkBlock(data, bank, start, limitBank, limitAddr) {
     }
     const spec = OPCODE_BY_OP.get(op);
     if (!spec) return { commands, end: { bank: b, addr: a }, why: `no op $${hex2(op).slice(2)}` };
-    const width = 1 + spec.operands;
+    let width = 1 + spec.operands;
+    // $C5A0 ($2F) passes its operand to $A443; an operand of $3F sets $167F so
+    // the following stream byte is the kanji glyph index ($2F $3F XX, 3 bytes).
+    if (op === 0x2f && readNext(data, b, a, 1).value === CONTROL.kanji) width = 3;
     commands.push({ bank: b, addr: a, op, sub: null, width });
     advance(width);
   }
   return { commands, end: { bank: b, addr: a }, why: 'guard' };
+}
+
+// Token class from the opcode alone: 0x3F is the kanji prefix and 0x4C+ are
+// single-tile glyphs, so every decoded block token keeps its meaning.
+export function commandKind(command) {
+  if (command.op <= CONTROL.switchMax) return 'switch';
+  if (command.op === CONTROL.restart) return 'restart';
+  if (command.op === CONTROL.kanji) return 'kanji';
+  if (command.op === CONTROL.subDispatch) return 'sub';
+  if (command.op >= CONTROL.glyphMin) return 'glyph';
+  return 'op';
+}
+
+let canonicalGlyphsCache = null;
+
+function canonicalGlyphs() {
+  if (!canonicalGlyphsCache) {
+    canonicalGlyphsCache = readJson(join(PATHS.dbJp, 'charset', 'rs1-kana-kanji.json'));
+  }
+  return canonicalGlyphsCache;
+}
+
+function glyphToken(command, data, codec, glyphs) {
+  if (command.op === CONTROL.kanji) {
+    const trail = readNext(data, command.bank, command.addr, 1).value;
+    if (trail === null) return { kind: 'kanji', text: '{K??}', resolved: false };
+    return codec.readToken([command.op, trail], 0, glyphs).token;
+  }
+  return codec.readToken([command.op], 0, glyphs).token;
+}
+
+function collectTextRuns(data, entryIndex, wrap, blocks, codec, glyphs) {
+  const runs = [];
+  blocks.forEach((block, blockIndex) => {
+    let run = null;
+    const flush = () => {
+      if (!run) return;
+      runs.push(run);
+      run = null;
+    };
+    for (const command of block.commands) {
+      const kind = commandKind(command);
+      if (kind !== 'glyph' && kind !== 'kanji') {
+        flush();
+        continue;
+      }
+      if (!run) {
+        run = {
+          entry: entryIndex,
+          block: blockIndex,
+          bank: bankHex(command.bank),
+          addr: hex4(command.addr),
+          wrap,
+          tokens: 0,
+          glyphs: 0,
+          kanji: 0,
+          bytes: 0,
+          unresolved: 0,
+          text: ''
+        };
+      }
+      const token = glyphToken(command, data, codec, glyphs);
+      run.tokens += 1;
+      run.bytes += command.width;
+      if (kind === 'kanji') run.kanji += 1;
+      else run.glyphs += 1;
+      if (!token.resolved) run.unresolved += 1;
+      run.text += token.text;
+    }
+    flush();
+  });
+  return runs;
 }
 
 function decodeEntry(data, entry) {
@@ -218,6 +299,13 @@ function newStats() {
     blocks: 0,
     entryCommands: 0,
     allCommands: 0,
+    glyphTokens: 0,
+    kanjiTokens: 0,
+    textRuns: 0,
+    textRunsResolved: 0,
+    textRunsUnresolved: 0,
+    textTokens: 0,
+    textBytes: 0,
     switches: 0,
     highSwitches: 0,
     highEntrySwitches: 0,
@@ -282,11 +370,20 @@ function addCommand(stats, data, entry, command, entryBlock) {
   }
 }
 
-function addEntry(stats, data, entry, decoded) {
+function addEntry(stats, data, entry, decoded, runs = []) {
   stats.decoded += 1;
   const bankKey = bankHex(entry.bank);
   stats.byBank[bankKey] = (stats.byBank[bankKey] ?? 0) + 1;
   if (decoded.dead) stats.deadSpans += 1;
+  for (const run of runs) {
+    stats.textRuns += 1;
+    stats.textTokens += run.tokens;
+    stats.textBytes += run.bytes;
+    stats.glyphTokens += run.glyphs;
+    stats.kanjiTokens += run.kanji;
+    if (run.unresolved === 0) stats.textRunsResolved += 1;
+    else stats.textRunsUnresolved += 1;
+  }
   decoded.blocks.forEach((block, blockIndex) => {
     stats.blocks += 1;
     const entryBlock = blockIndex === 0;
@@ -306,6 +403,13 @@ function summarize(stats) {
     blocks: stats.blocks,
     entryCommands: stats.entryCommands,
     allCommands: stats.allCommands,
+    glyphTokens: stats.glyphTokens,
+    kanjiTokens: stats.kanjiTokens,
+    textRuns: stats.textRuns,
+    textRunsResolved: stats.textRunsResolved,
+    textRunsUnresolved: stats.textRunsUnresolved,
+    textTokens: stats.textTokens,
+    textBytes: stats.textBytes,
     switches: stats.switches,
     highSwitches: stats.highSwitches,
     highEntrySwitches: stats.highEntrySwitches,
@@ -335,10 +439,13 @@ function summarize(stats) {
 
 export function decodeCommandPool(data, meta = {}) {
   const table = readPoolTable(data);
+  const codec = getCodec('rs1-kana-kanji');
+  const glyphs = meta.glyphs ?? canonicalGlyphs();
   const entries = [];
   const switches = [];
   const pushes = [];
   const rosterEdits = [];
+  const textRuns = [];
   const unresolved = [];
   const wrapSpans = [];
   const primary = newStats();
@@ -373,8 +480,10 @@ export function decodeCommandPool(data, meta = {}) {
     entries.push(entry);
 
     if (status === 'empty') continue;
-    if (status === 'decoded') addEntry(primary, data, raw, decoded);
-    addEntry(withWrap, data, raw, decoded);
+    const runs = collectTextRuns(data, raw.index, status === 'wrap', decoded.blocks, codec, glyphs);
+    for (const run of runs) textRuns.push(run);
+    if (status === 'decoded') addEntry(primary, data, raw, decoded, runs);
+    addEntry(withWrap, data, raw, decoded, runs);
 
     if (status === 'wrap') {
       wrapSpans.push({
@@ -452,7 +561,7 @@ export function decodeCommandPool(data, meta = {}) {
   return {
     schemaVersion: 1,
     target: 'jp',
-    description: 'Decoded bank-$1A/$1B/$1C command pool: 1024 boundary-table entries, their command-aligned blocks, switches, $1B pushes, $40 roster edits and unresolved walks. Each block commands field is a space-separated list of bank:addr:op:sub:width tokens; sub is - unless op is 0x40.',
+    description: 'Decoded bank-$1A/$1B/$1C command pool (text-aware): 1024 boundary-table entries, their command-aligned blocks, switches, $1B pushes, $40 roster edits, inline glyph/kanji text runs and unresolved walks. Each block commands field is a space-separated list of bank:addr:op:sub:width tokens; sub is - unless op is 0x40. Op 0x3F is the kanji prefix (width 2) and 0x4C and above are single-tile glyphs (width 1).',
     rom: meta.rom ?? null,
     table: {
       splitWord: { cpu: POOL.splitWordCpu, fileOffset: hex6(POOL.splitWordOffset), value: table.split },
@@ -477,6 +586,7 @@ export function decodeCommandPool(data, meta = {}) {
     switches,
     pushes,
     rosterEdits,
+    textRuns,
     unresolved
   };
 }
@@ -499,7 +609,17 @@ function commandMnemonic(command, data) {
     return { text: `switch ${target === null ? '$????' : hex4(target)}`, comment: `-> ${label}` };
   }
   if (command.op === CONTROL.restart) return { text: 'restart', comment: '$A151 restarts the job at $A0D7' };
-  if (command.op === CONTROL.stop) return { text: 'stop', comment: '$A223 sets $167F = 1: stop after this command' };
+  if (command.op === CONTROL.kanji) {
+    const trail = readNext(data, command.bank, command.addr, 1).value;
+    return {
+      text: `kanji ${trail === null ? '$??' : hex2(trail)}`,
+      comment: '$A443 $3F kanji prefix; next byte is the kanji glyph index (5.34)'
+    };
+  }
+  if (command.op >= CONTROL.glyphMin) {
+    if (command.op === 0xFF) return { text: `glyph ${hex2(command.op)}`, comment: '$A4C1 line-break glyph ($98 -> $96)' };
+    return { text: `glyph ${hex2(command.op)}`, comment: '$A443/$A4B9 single-tile glyph' };
+  }
   if (command.op === 0x1B) {
     const target = commandTarget(command, data);
     const label = target === null ? '??' : (target < 1024 ? `entry_${String(target).padStart(4, '0')}` : `out_of_range_${hex4(target)}`);
@@ -521,9 +641,6 @@ function commandMnemonic(command, data) {
       comment: `${spec.handler} ${effectComment(spec.effect)}`
     };
   }
-  if (command.op >= CONTROL.rawMin) {
-    return { text: `raw_${hex2(command.op).slice(2)}`, comment: 'consumed without dispatch' };
-  }
   const spec = OPCODE_BY_OP.get(command.op);
   const operands = [];
   for (let k = 1; k < command.width; k += 1) {
@@ -542,7 +659,20 @@ function commandMnemonic(command, data) {
   };
 }
 
-function renderBlock(data, entry, block, blockIndex) {
+function asciiEscaped(text) {
+  let out = '';
+  for (const char of String(text)) {
+    const code = char.codePointAt(0);
+    if (char === '\\') out += '\\\\';
+    else if (char === '"') out += '\\"';
+    else if (code >= 0x20 && code <= 0x7E) out += char;
+    else if (code <= 0xFFFF) out += `\\u${code.toString(16).toUpperCase().padStart(4, '0')}`;
+    else out += `\\U${code.toString(16).toUpperCase().padStart(8, '0')}`;
+  }
+  return out;
+}
+
+function renderBlock(data, entry, block, blockIndex, runs = []) {
   const lines = [];
   const startLabel = `${bankHex(block.start.bank)}:${hex4(block.start.addr)}`;
   const endLabel = `${bankHex(block.end.bank)}:${hex4(block.end.addr)}`;
@@ -552,6 +682,9 @@ function renderBlock(data, entry, block, blockIndex) {
     const mnemonic = commandMnemonic(command, data);
     const addr = `${bankHex(command.bank)}:${hex4(command.addr)}`;
     lines.push(`  ${addr}  ${bytes.padEnd(17)} ${mnemonic.text.padEnd(22)} ; ${mnemonic.comment}`);
+  }
+  for (const run of runs) {
+    lines.push(`  ; text ${run.bank}:${run.addr} (${run.tokens} tokens, ${run.bytes} bytes): "${asciiEscaped(run.text)}"`);
   }
   if (block.why === 'overran' || block.why.startsWith('no ') || block.why === 'past ROM' || block.why === 'guard') {
     lines.push(`  ; unresolved: ${block.why} at ${endLabel}`);
@@ -597,6 +730,7 @@ export function renderEntryAsm(index, data, entryIndex) {
     limitBank: Number.parseInt(entry.limitBank, 16),
     limit: Number.parseInt(entry.limit, 16)
   };
+  const entryRuns = (index.textRuns ?? []).filter((run) => run.entry === entry.index);
   entry.blocks.forEach((block, blockIndex) => {
     const rawBlock = {
       start: { bank: Number.parseInt(block.start.bank, 16), addr: Number.parseInt(block.start.addr, 16) },
@@ -604,7 +738,8 @@ export function renderEntryAsm(index, data, entryIndex) {
       why: block.why,
       commands: parseCommands(block.commands)
     };
-    lines.push(...renderBlock(data, numericEntry, rawBlock, blockIndex));
+    const blockRuns = entryRuns.filter((run) => run.block === blockIndex);
+    lines.push(...renderBlock(data, numericEntry, rawBlock, blockIndex, blockRuns));
   });
   return `${lines.join('\n')}\n`;
 }
@@ -647,6 +782,7 @@ export function renderPoolAsm(index, data, handlersIndex = null) {
   lines.push(`; Table ${index.table.boundaryTable.cpu}, split ${hex4(index.table.splitWord.value)}, ${index.summary.entries} entries`);
   lines.push(`; Primary census: ${index.summary.decoded} decoded, ${index.summary.rawEmpty} raw-empty (${index.wrapSpans.length} of them wrap spans), ${index.summary.blocks} blocks, ${index.summary.entryCommands} entry commands, ${index.summary.allCommands} all-block commands`);
   lines.push(`; With wrap spans: ${index.withWrap.decoded} decoded, ${index.withWrap.blocks} blocks, ${index.withWrap.entryCommands} entry commands, ${index.withWrap.allCommands} all-block commands`);
+  lines.push(`; Text: ${index.summary.glyphTokens} single-tile glyph tokens, ${index.summary.kanjiTokens} kanji-prefix tokens, ${index.summary.textRuns} text runs (${index.summary.textRunsResolved} resolved, ${index.summary.textRunsUnresolved} unresolved); with wrap spans ${index.withWrap.glyphTokens + index.withWrap.kanjiTokens} tokens in ${index.withWrap.textRuns} runs`);
   lines.push(`; Roster edits ($40 $45-$48): ${index.summary.rosterEdits.all} across ${index.summary.rosterEdits.allEntries} entries (entry blocks: ${index.summary.rosterEdits.entry} across ${index.summary.rosterEdits.entryEntries})`);
   if (handlersIndex) {
     const h = handlersIndex.summary;
@@ -709,6 +845,36 @@ export function validatePoolIndex(index) {
   if (index.pushes?.length !== index.withWrap?.pushes) errors.push(`Command-pool pushes ${index.pushes?.length ?? 0} does not match withWrap.pushes ${index.withWrap?.pushes}.`);
   if (index.rosterEdits?.length !== index.withWrap?.rosterEdits?.all) errors.push(`Command-pool rosterEdits ${index.rosterEdits?.length ?? 0} does not match withWrap.rosterEdits.all ${index.withWrap?.rosterEdits?.all}.`);
   if (index.unresolved?.length !== decoded.filter((entry) => entry.dead).length + wrap.filter((entry) => entry.dead).length) errors.push('Command-pool unresolved count does not match the dead entries.');
+  if (!Array.isArray(index.textRuns)) {
+    errors.push('Command-pool index must have a textRuns array.');
+  } else if (index.textRuns.some((run) => !run || typeof run !== 'object' || typeof run.text !== 'string'
+    || !Number.isInteger(run.entry) || !Number.isInteger(run.block) || !Number.isInteger(run.tokens)
+    || !Number.isInteger(run.bytes) || !Number.isInteger(run.glyphs) || !Number.isInteger(run.kanji)
+    || !Number.isInteger(run.unresolved))) {
+    errors.push('Command-pool textRuns entries are malformed.');
+  } else {
+    const primaryRuns = index.textRuns.filter((run) => !run.wrap);
+    if (index.textRuns.length !== index.withWrap?.textRuns) errors.push(`Command-pool textRuns ${index.textRuns.length} does not match withWrap.textRuns ${index.withWrap?.textRuns}.`);
+    if (primaryRuns.length !== summary.textRuns) errors.push(`Command-pool summary textRuns ${summary.textRuns} does not match ${primaryRuns.length} non-wrap runs.`);
+    const checkRuns = (label, stats, list) => {
+      const sums = list.reduce((acc, run) => ({
+        tokens: acc.tokens + run.tokens,
+        bytes: acc.bytes + run.bytes,
+        glyphs: acc.glyphs + run.glyphs,
+        kanji: acc.kanji + run.kanji,
+        resolved: acc.resolved + (run.unresolved === 0 ? 1 : 0),
+        unresolved: acc.unresolved + (run.unresolved === 0 ? 0 : 1)
+      }), { tokens: 0, bytes: 0, glyphs: 0, kanji: 0, resolved: 0, unresolved: 0 });
+      if (stats.textTokens !== sums.tokens) errors.push(`Command-pool ${label} textTokens ${stats.textTokens} does not match the runs (${sums.tokens}).`);
+      if (stats.textBytes !== sums.bytes) errors.push(`Command-pool ${label} textBytes ${stats.textBytes} does not match the runs (${sums.bytes}).`);
+      if (stats.glyphTokens !== sums.glyphs) errors.push(`Command-pool ${label} glyphTokens ${stats.glyphTokens} does not match the runs (${sums.glyphs}).`);
+      if (stats.kanjiTokens !== sums.kanji) errors.push(`Command-pool ${label} kanjiTokens ${stats.kanjiTokens} does not match the runs (${sums.kanji}).`);
+      if (stats.textRunsResolved !== sums.resolved) errors.push(`Command-pool ${label} textRunsResolved ${stats.textRunsResolved} does not match the runs (${sums.resolved}).`);
+      if (stats.textRunsUnresolved !== sums.unresolved) errors.push(`Command-pool ${label} textRunsUnresolved ${stats.textRunsUnresolved} does not match the runs (${sums.unresolved}).`);
+    };
+    checkRuns('summary', summary, primaryRuns);
+    checkRuns('withWrap', index.withWrap ?? {}, index.textRuns);
+  }
   return { errors, warnings };
 }
 

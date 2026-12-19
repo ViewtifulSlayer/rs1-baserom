@@ -1,6 +1,6 @@
 # RS1 Baserom Runbook
 
-Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and nine proven text families (JP monster, item, town, technique, template and area names; EN monster, item and town). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json` with its seven country labels and all 35 town-symbol identities decoded; `db-en/text.json` records the same 42 records with the 35 identities transferred and the seven English country labels decoded as Bafal, Frontier, Kjaraht, Knights Dominion, Valhalland and Rosalia. All 65 EN town-block labels are decoded from the patch's two-line font page, including Bayre Plateau, Kaklim Desert, Galessa Steppes, Crystal City and Crystal Lake. The Tier 1 gate passes. JP bank `$1E` now carries a tracked display-object decoder and ASCII `.asm` export (257 pointer roots, 544 streams, 98.09% of the 11,261-byte script pool decoded; 5.33). The command-pool `.asm` export includes the 170 bank-`$00` command handlers (5.24.10). Tiers 2-5 have contracts, not implementations.
+Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and nine proven text families (JP monster, item, town, technique, template and area names; EN monster, item and town). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json` with its seven country labels and all 35 town-symbol identities decoded; `db-en/text.json` records the same 42 records with the 35 identities transferred and the seven English country labels decoded as Bafal, Frontier, Kjaraht, Knights Dominion, Valhalland and Rosalia. All 65 EN town-block labels are decoded from the patch's two-line font page, including Bayre Plateau, Kaklim Desert, Galessa Steppes, Crystal City and Crystal Lake. The Tier 1 gate passes. JP bank `$1E` now carries a tracked display-object decoder and ASCII `.asm` export (257 pointer roots, 544 streams, 98.09% of the 11,261-byte script pool decoded; 5.33). The command-pool `.asm` export includes the 171 bank-`$00` command handlers and 4862 decoded text runs (5.24.10). Tiers 2-5 have contracts, not implementations.
 
 This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
 
@@ -3541,21 +3541,24 @@ So `$A16B` consumes the next byte and leaves the pointer on it. `$A0A5` reads th
 plain `$A3C6` (no advance), the handler consumes operands with `$A16B`, and the shared exit
 `JMP $A0D2` advances once past the last consumed byte and loops while the limit is not reached.
 
-Dispatch: a nonzero `$167F` stops the machine. Opcodes below `$10` go to `$A172`; `$3F` sets
-`$167F`; `$4C` and above are consumed without dispatch. `$10-$4B` are indexed as
-`(op - $10) * 2` into `$A1AB` and reached with `PHX; LDX; JMP ($A1AB,X)`. Most handlers open
-with `PLX` and leave through `JMP $A0D2`; the exceptions are the ones that start with an
-absolute load or `PHY`.
+Dispatch: with `$167F` clear, opcodes below `$10` go to `$A172`, `$3F` and `$4C` and above go
+to `$A443`, and `$10-$4B` are indexed as `(op - $10) * 2` into `$A1AB` and reached with
+`PHX; LDX; JMP ($A1AB,X)`. A nonzero `$167F` sends the next byte to `$A443` as a kanji glyph.
+Most handlers open with `PLX` and leave through `JMP $A0D2`; the exceptions are the ones that
+start with an absolute load or `PHY`.
 
 Correction (5.34): the `$3F` byte never reaches the table - `$A0B6-$A0B8` routes it to
 `$A443` - and a nonzero `$167F` does not stop the machine, it selects the glyph path. The
-opcode table in 5.24.3 and `src/lib/command-pool-spec.mjs` keep the pool-decoder reading for
-now; the text-integrated reading is recorded in 5.34.
+5.24.3 table, `src/lib/command-pool-spec.mjs` and the tracked decoder
+(`src/lib/command-pool.mjs`) carry the text-aware reading; 5.24.9/5.24.10 hold the resulting
+census and 5.34 records the interpreter evidence.
 
 #### 5.24.3 The 60-opcode table
 
-The byte count is the number of operands fetched through `$A16B`. A handler that reads a byte
-with `$A3C6` directly, or loops, consumes a variable number and is marked.
+The byte count is the number of operand bytes a command consumes after its opcode, normally
+fetched through `$A16B`. A handler that reads a byte with `$A3C6` directly, or loops, consumes
+a variable number and is marked. `$3F` is a prefix: its second byte is read by the main loop on
+the next pass, not by a handler (`$2F` with an operand of `$3F` consumes the same extra byte).
 
 | Op | Handler | Bytes | Effect |
 |---|---|---|---|
@@ -3592,7 +3595,7 @@ with `$A3C6` directly, or loops, consumes a variable number and is marked.
 | `$2C` | `$A6DC` | 1 | `$CCDE`, then `$C7F2` |
 | `$2D` | `$ADC8` | 1 | `$CC97`, then `$C7E9` |
 | `$2E` | `$C5AF` | 0 | `$12E8 = 1` |
-| `$2F` | `$C5A0` | 1 | `$12E9 = 1`, stops if the operand is `$3F` |
+| `$2F` | `$C5A0` | 1 | `$12E9 = 1`; the operand goes to `$A443`, so an operand of `$3F` makes the next byte a kanji glyph (5.34) |
 | `$30` | `$C58B` | 1 | `$1294 = byte & $0F`, `$1293 = byte >> 4` |
 | `$31` | `$C578` | 1 | `$BEDC`, then `$129x` from `byte & $0F`, `$12F3 = 1` |
 | `$32` | `$B6AD` | 0 | `$B773`, `$1E = 0`, `$CC46` |
@@ -3608,7 +3611,7 @@ with `$A3C6` directly, or loops, consumes a variable number and is marked.
 | `$3C` | `$B990` | 0 | `$1672 = 0`, `$1614,Y = 0`, `$1685 = 1` |
 | `$3D` | `$B8B7` | 2 | map-unlock test plus a computed range |
 | `$3E` | `$ADD7` | 0 | `$1290 ^= $FF` |
-| `$3F` | `$A223` | 0 | `$167F = 1`: stop after this command |
+| `$3F` | `$A443` | 2 | kanji prefix: `$A443` sets `$167F = 1`; the next byte is the 2x2-tile kanji glyph index (5.34) |
 | `$40` | `$A227` | 1 + sub | sub-dispatch, see 5.24.5 |
 | `$41` | `$B007` | 2 | `$A498`, `$A59A`, then `$161A/$161B` arithmetic |
 | `$42` | `$A9C4` | 1 | `$12F2 = byte` |
@@ -3622,9 +3625,15 @@ with `$A3C6` directly, or loops, consumes a variable number and is marked.
 | `$4A` | `$B2BA` | 3 | walks a table at `$7E:xx`, writing through `$1C` |
 | `$4B` | `$B2A5` | 0 | compares `$119D` against `$12F2` |
 
-`$1A` and `$3F` are the two control opcodes: `$1A` restarts the job, `$3F` asks the machine
-to stop. Because `$A443` only sets the flag when the opcode is exactly `$3F`, `$2F` reuses it
-as a conditional stop when its operand is `$3F`.
+`$1A` is the only control opcode that ends a block early: it restarts the job at `$A0D7`.
+`$3F` is not a stop. It is the kanji prefix, intercepted at `$A0B6-$A0B8` before the `$A1AB`
+table and handed to `$A443`, which sets `$167F = 1` when the flag is clear; the next stream
+byte is then drawn as a 2x2-tile kanji glyph (`$A50F` clears `$167F` again, 5.34). Bytes `$4C`
+and above take the same `$A443` path without the prefix and draw as single tiles (`$A4B9`).
+`$C5A0` (`$2F`) passes its operand to `$A443` too, so `$2F $3F` makes the following byte a
+kanji glyph (`$2F $3F XX` is a 3-byte sequence). The `$3F` slot at `$A1AB` still points at
+`$A223`, the shared no-op used by eleven `$40` subcommands, but the interpreter never reaches
+it for `$3F`.
 
 #### 5.24.4 Opcodes `$04-$0F`: the entry command
 
@@ -3876,8 +3885,9 @@ everything after a switch in the same span is unreachable and must not be decode
 out jobs 1 and 2 as fixtures: job 1 opens with `4B` then `00 35`, and job 2 opens with `1A`
 then `00 40`, so both leave their span within three or four bytes even though a width-based
 walk reaches the limit. Job 0 is the sound fixture - `49 02 6E` is a single command whose
-three bytes land exactly on `$F374` - and entry 0 at `$1A:8000` reaches its limit with two
-bytes above `$4B` skipped, so it stays unproven.
+three bytes land exactly on `$F374` - and entry 0 at `$1A:8000` now decodes all 37 of its
+bytes to the limit under the text-aware rules (commands, kanji prefixes and single-tile
+glyphs), so it serves as the static fixture too.
 
 #### 5.24.7 Debug-menu implications
 
@@ -4053,7 +4063,7 @@ the routine is only self-consistent while `$119D <= 6` - which is the live case 
 - All four are now proven end to end: `$45` and `$48` in the earlier pass, `$46` and `$47` with
   `DBR = $00` and a full per-byte write log.
 - The real script contexts are in 5.24.9. `$45` and `$48` have none, `$46` and `$47` have
-  eight at entry points and sixty-seven across the whole pool.
+  twelve entry-block hits across ten entries and sixty-seven across the whole pool.
 
 #### 5.24.9 The command pool, decoded
 
@@ -4134,20 +4144,28 @@ A06C  99 A0 12     STA $12A0,Y
 |---|---|
 | Entries | 1024, of which 4 are empty (`start >= limit`) |
 | Non-empty spans | 1020: `$1A` 407, `$1B` 464, `$1C` 149 |
-| Entry-point walks | 11758 commands; 253 reach the exact limit, 30 switch exactly, 2 restart exactly |
-| Legitimate early ends | 271 `$3F` stops, 457 switches that land before the limit |
-| Decode failures | 7 walks that run past the limit, none with an invalid sub or opcode |
-| Blocks | 4337 when the bytes after a control transfer are walked too; 39 spans end in a block that stops on an invalid byte |
-| `$40` at entry points | 106 commands across 15 distinct subs |
-| `$40` across all blocks | 406 commands across 38 subs |
+| Entry-point walks | 23903 commands; 436 reach the exact limit, 39 switch exactly, 2 restart exactly |
+| Early ends | 535 switches that land before the limit |
+| Decode failures | 8 entry walks run past the limit; across all blocks 34 spans overran and 5 end on an unknown `$40` subcommand |
+| Blocks | 2578 when the bytes after a control transfer are walked too; 39 spans end in an unresolved block |
+| `$40` at entry points | 181 commands across 20 distinct subs |
+| `$40` across all blocks | 409 commands across 38 subs |
+| `$1E` commands | 257 across all blocks, 105 of them at entry blocks |
+| Text tokens | 41653 single-tile glyphs, 1787 kanji prefixes; 4862 runs (1724 resolved, 3138 unresolved; 43440 tokens, 45227 bytes) |
 
 A span can hold more than one command-aligned block: a switch replaces the job pointer, so the
 remaining bytes are not executed by that job, but they are still authored code (entry 3 carries
-a second insert block at `$84D2` that the entry itself never reaches). 760 of the 1020 entries
+a second insert block at `$84D2` that the entry itself never reaches). 576 of the 1020 entries
 leave their span before it ends, so the entry-point count is the honest one for "which script
 runs this" and the block count is the honest one for "how much roster editing exists".
 
-##### The eight entry-point issuers
+The `$3F` kanji prefix is why the text-aware totals replace the earlier stop-at-`$3F` census:
+`$3F` and the following kanji index are one two-byte token, bytes `$4C` and above are one-byte
+glyph tokens, and `$2F $3F XX` is a three-byte sequence, so no text byte splits a block. The
+4862 runs are the inline dialogue; each run is decoded through the canonical `rs1-kana-kanji`
+charset and is resolved when every glyph has a known character (5.34).
+
+##### The twelve entry-point roster edits
 
 | Entry | Address | Command | Operand |
 |---|---|---|---|
@@ -4155,29 +4173,40 @@ runs this" and the block count is the honest one for "how much roster editing ex
 | 1 | `$1A:$8031` | `$40 47` | `$1D` |
 | 1 | `$1A:$8034` | `$40 47` | `$1E` |
 | 3 | `$1A:$84C1` | `$40 46` | `$05` |
+| 66 | `$1A:$95A0` | `$40 46` | `$07` |
 | 525 | `$1B:$8EBE` | `$40 46` | `$00` |
 | 533 | `$1B:$90E5` | `$40 46` | `$01` |
 | 556 | `$1B:$97D8` | `$40 47` | `$0D` |
+| 579 | `$1B:$A080` | `$40 46` | `$06` |
+| 635 | `$1B:$B912` | `$40 46` | `$0B` |
 | 661 | `$1B:$C08A` | `$40 46` | `$33` |
+| 845 | `$1B:$FBDE` | `$40 46` | `$08` |
 
-Every one of the six entries is reached. Walking switch and `$1B` edges over all 4337 blocks
-gives 2166 edges into 581 of the 1024 indices (587 distinct values if six out-of-range ones
-from 13 tail `$1B` operands are counted; see "The 42 switches into bank $1C" below), and the six
-sit inside that set:
+Nine of the ten entries are named by a pool edge. Walking switch and `$1B` edges over all 2578
+blocks gives 2137 edges (1698 switches, 439 pushes) into 576 of the 1024 indices (579 distinct
+values if three out-of-range values from 10 `$1B` operands are counted; see "The 37 switches into
+bank $1C" below), and nine of the ten sit inside that set:
 
 | Entry | What names it |
 |---|---|
 | 1 | one switch, from entry 841 at `$1B:$FA52` |
 | 3 | `$1B` pushes from 551 at `$1B:$963F` and from 801 at `$1B:$EB29` |
-| 525 | three switches, from 513 and 524 |
-| 533 | three switches, from 140, 514 and 531 |
-| 556 | two switches, from 555 |
-| 661 | one switch, from 660 |
+| 66 | one switch, from entry 651 at `$1B:$BF34` |
+| 525 | three switches, from 513 at `$1B:$8B8F`, 524 at `$1B:$8E81` and `$1B:$8EA4` |
+| 533 | three switches, from 140 at `$1A:$B88C`, 514 at `$1B:$8BA3` and 531 at `$1B:$90B3` |
+| 556 | two switches, from 555 at `$1B:$9777` and `$1B:$97BC` |
+| 579 | three switches, from 578 at `$1B:$A034`, 580 at `$1B:$A0DF` and `$1B:$A13F` |
+| 635 | one switch, from entry 256 at `$1A:$E070` |
+| 661 | one switch, from entry 660 at `$1B:$C078` |
+| 845 | no switch or `$1B` push names it |
 
-Three of the six are named by the index immediately before them (524, 555, 660), which is the
-authoring pattern: a scene at index *n* branches to its roster-edit continuation at *n + 1*.
-Entry 661 is the only operand at or above `$17`, so it is the only one that takes the `$C412`
-rebuild path instead of the template copy; `$33` is id 51 in that other table.
+Four of the ten are named by the index immediately before them (524, 555, 578, 660), which is
+the authoring pattern: a scene at index *n* branches to its roster-edit continuation at
+*n + 1*. Every naming source except entry 651 (`$1B:$BF34`, entry block) sits in a tail block,
+so a naming edge is an authored cross-reference rather than proof of live execution. Entry 661
+is the only `$46` operand at or above `$17`, so it is the only one that takes the `$C412`
+rebuild path instead of the template copy; `$33` is id 51 in that other table. Entry 845 has no
+naming edge in the pool.
 
 Counting the post-switch segments as well gives 67 commands across 52 entries: `$46` 36 times and
 `$47` 31 times. `$40 45` and `$40 48` do not appear once, in either count, and neither handler has
@@ -4188,40 +4217,42 @@ or `$C2CB` directly with `DBR = $00`, `$1C` holding the operand, and the job slo
 
 ##### The counter that moves with the roster
 
-Forty of the 67 hits are immediately preceded by `$2A A0` or `$2B A0` - the increment and
-decrement of unlock byte `$A0` - and several of the rest follow it one command earlier. Entry 1
-decrements it three times and then removes three characters; entry 3 increments it once and
-inserts one; entry 525 increments and inserts id 0; entry 533 increments and inserts id 1; entry
-556 removes id `$0D` and then decrements; entry 661 increments and inserts id `$33`. The count
-matches the number of edits in every case. Whatever `$A0` is, the scripts treat it as the roster
-count, and a roster edit that skips it would desynchronise the two.
+Thirty-eight of the 67 hits are immediately preceded by `$2A A0` or `$2B A0` - the increment and
+decrement of unlock byte `$A0` - and the rest sit in the same run: entry 66 increments it right
+after its insert, and entry 1 decrements it three times and then removes three characters.
+Entry 3 increments it once and inserts one; entry 525 increments and inserts id 0; entry 533
+increments and inserts id 1; entry 556 removes id `$0D` and then decrements; entry 579
+increments and inserts id 6; entry 635 increments and inserts id `$0B`; entry 661 increments and
+inserts id `$33`; entry 845 increments and inserts id 8. The count matches the number of edits
+in every case. Whatever `$A0` is, the scripts treat it as the roster count, and a roster edit
+that skips it would desynchronise the two.
 
 ##### Why the byte scan was wrong
 
-`artifacts/pool-census.mjs` reproduces all of the above. Inside the 1020 spans there are 142 raw
+`src/lib/command-pool.mjs` (5.24.10) reproduces all of the above; the earlier scratch
+`artifacts/pool-census.mjs` was the stop-at-`$3F` walk. Inside the 1020 spans there are 142 raw
 `40 45`-`40 48` pairs, but only 67 sit at a block-command position. The other 75 are values: the
 scripts store `$40` into page `$11` with `47 11 xx 40`, so every such store puts a literal `$40`
 immediately before the next `$47`. That is the whole reason the earlier scan counted 250 pairs
 across the ROM and found nothing usable.
 
-##### The 42 switches into bank $1C
+##### The 37 switches into bank $1C
 
 Every switch into the high half is a `$03` command: `$00`-`$02` can reach at most `$02FF`.
-Decoding all 1020 spans and all 4337 blocks gives 1728 switch commands, 42 of which target an
-index at or above `$036A`. They come from 34 source entries and reach 34 target entries,
+Decoding all 1020 spans and all 2578 blocks gives 1698 switch commands, 37 of which target an
+index at or above `$036A`. They come from 29 source entries and reach 31 target entries,
 indices 879-1018, all inside `$1C:$821E-$A5D4`. Sources sit in all three pool banks: `$1A`
-five, `$1B` thirteen, `$1C` twenty-four.
+four, `$1B` nine, `$1C` twenty-four.
 
-Seventeen of the 42 sit on an entry block and play. The other 25 sit in a tail block after an
-earlier control transfer (19 after a switch, 6 after a `$3F` stop): a switch replaces the job
-pointer and a stop ends the block, and a job only starts at a table entry, which is always a
-span start (5.24.6), so those 25 are never reached by the machine. Sixteen of the 34 target
-entries are named by an entry-block switch; the other 18 are named only by tails.
+Seventeen of the 37 sit on an entry block and play. The other 20 sit in a tail block after an
+earlier control transfer: a switch replaces the job pointer, and a job only starts at a table
+entry, which is always a span start (5.24.6), so those 20 are never reached by the machine.
+Sixteen of the 31 target entries are named by an entry-block switch; the other 15 are named
+only by tails.
 
 | Source | Address | Where | Target | Target span |
 |---|---|---|---|---|
 | 150 | `$1A:$BCC2` | tail | 999 | `$1C:$A200-$A233` |
-| 191 | `$1A:$CFEA` | tail | 906 | `$1C:$882E-$886A` |
 | 200 | `$1A:$D27D` | entry | 920 | `$1C:$8DC7-$8EE6` |
 | 252 | `$1A:$DF23` | entry | 973 | `$1C:$99A3-$99DE` |
 | 252 | `$1A:$DFF0` | tail | 967 | `$1C:$95E8-$9617` |
@@ -4231,11 +4262,7 @@ entries are named by an entry-block switch; the other 18 are named only by tails
 | 720 | `$1B:$CF5B` | tail | 1017 | `$1C:$A531-$A58F` |
 | 720 | `$1B:$CF5D` | tail | 1018 | `$1C:$A58F-$A5D4` |
 | 728 | `$1B:$D39F` | tail | 893 | `$1C:$842D-$8438` |
-| 733 | `$1B:$D470` | tail | 930 | `$1C:$9008-$9048` |
-| 768 | `$1B:$DDFF` | tail | 906 | `$1C:$882E-$886A` |
 | 803 | `$1B:$EC70` | entry | 1014 | `$1C:$A3E4-$A4A8` |
-| 809 | `$1B:$EF59` | tail | 943 | `$1C:$91EE-$9212` |
-| 827 | `$1B:$F6DF` | tail | 906 | `$1C:$882E-$886A` |
 | 862 | `$1B:$FE68` | entry | 1015 | `$1C:$A4A8-$A50F` |
 | 862 | `$1B:$FE6D` | tail | 1015 | `$1C:$A4A8-$A50F` |
 | 876 | `$1C:$81C3` | entry | 879 | `$1C:$821E-$8222` |
@@ -4264,9 +4291,11 @@ entries are named by an entry-block switch; the other 18 are named only by tails
 | 996 | `$1C:$9FA3` | tail | 993 | `$1C:$9ECF-$9F12` |
 
 Sorted by source entry, so the repeated entries are the entries with two or three high
-switches. Six targets are named twice (940, 973, 992, 993, 995, 1015) and 906 three times (191,
-768 and 827, all tails); 973 is the only repeat named by two entry switches (252 and 983).
-Within the 17 entry switches only 920 and 996 are themselves targets (from 200 and 986); the
+switches (252, 720, 862, 936, 989, 992 and 996). Six targets are named twice (940, 973, 992,
+993, 995, 1015), none three times; 973 is the only repeat named by two entry switches (252
+and 983), while 1015 is named once by entry 862's entry switch and once by its own tail.
+Within the 17 entry switches only 920 and 996 are themselves named by an entry-block switch or
+`$1B` push (920 from 200, 996 from 986); 992 is named only by tails (from 989 and 996). The
 other fifteen are not named by any entry-block switch or `$1B` push in the pool. One of them,
 876, is named by a map record (`$19:8396`, below).
 
@@ -4274,11 +4303,12 @@ Following the 17 entry switches and the first block of each target gives 15 chai
 back outside `$1C`: 200 -> 920 -> 919 -> 64 (`$1A`) -> 67 (`$1A`) limit; 593 -> 895 -> 385
 (`$1A`) -> 594 (`$1B`) limit; 803 -> 1014 -> 255 (`$1A`) restart; 862 -> 1015 -> 680 (`$1B`)
 limit; 900 -> 899 -> 201 (`$1A`) -> 255 (`$1A`) restart; 986 -> 996 -> 989 -> 255 (`$1A`)
-restart. The other nine stay inside `$1C`: 252 -> 973 and 983 -> 973 stop; 975 -> 987 stops;
-979 -> 991 stops (the target's first block is one `$3F`); 984 -> 972 stops; 974 -> 980, 891 ->
-892 and 992 -> 994 end at the limit; 876 -> 879 overruns, because the 4-byte span `06 12 40 4B`
-is a `$06` command followed by a `$40 4B` that needs three operand bytes. Entry 892's first
-block is 36 one-byte commands above `$4B` that run to the limit.
+restart. The other nine stay inside `$1C`: 252 -> 973, 983 -> 973, 975 -> 987, 979 -> 991,
+984 -> 972, 974 -> 980, 891 -> 892 and 992 -> 994 end at the limit (target 991's first block
+is all text: two kanji prefixes and ten glyph tokens); 876 -> 879 overruns, because the 4-byte
+span `06 12 40 4B` is a `$06` command followed by a `$40 4B` that needs three operand bytes.
+Entry 892's first block is 36 tokens - 35 glyphs above `$4B` and one `$10` draw - that run to
+the limit.
 
 **Entry 876 is launched by a map record.** Map 15's town/event pointer at `$198040[15]` is
 `$8346`; block 5 starts at `$19:8396` and reads
@@ -4302,8 +4332,9 @@ the other fourteen still have no proven launcher.
 **The other fourteen remain unproven.** A static launcher audit of the remaining
 high-bank switch sources (200, 252, 593, 803, 862, 891, 900, 974, 975, 979, 983, 984,
 986 and 992) found no literal route. Walking all 1020 non-empty command-pool spans
-(4337 blocks) for `$00-$03` switches and `$1B` pushes names none of the fifteen in
-either entry or tail blocks, and a scan of Table B at `$00:F000` finds no hit either.
+(2578 blocks) for `$00-$03` switches and `$1B` pushes names none of them from an
+entry block; 992 is named only by tails from 989 and 996, which do not execute. A
+scan of Table B at `$00:F000` finds no hit either.
 The direct `$9F2A` call sites resolve to fixed values or the map-record word as well:
 `$00:932C` loads X = `$0100` (256); `$00:9309`/`$9317`/`$9340` enter `$9F42` with
 X = 9, 10 and 11; `$00:9345` forwards the caller's X; and the three bank-1 `$00:980C`
@@ -4356,16 +4387,15 @@ and a forced `$15F0`:
   (986) fallthrough was not reached in the following 30 frames while the 985 job
   remained active.
 
-The synthetic job proves the handler mechanics only. A corrected command-pool walk
-(adding the one-byte operand of entry opcodes `$04-$0F`) covers 4337 blocks and
-302 `$1E` commands, none with operand `$0C`; Table B at `$00:F000` has 3 `$1E`
-commands, none with operand `$0C`; the only raw `1E 0C` pair in banks `$1A`-`$1C`
-is `$1C:$C10D`, outside any decoded command, and no `1E 0C` pair occurs in
-`$00:F100`-`$FFFF`.
+The synthetic job proves the handler mechanics only. The text-aware command-pool walk
+covers 2578 blocks and 257 `$1E` commands, none with operand `$0C`; Table B at
+`$00:F000` has 3 `$1E` commands, none with operand `$0C`; the only raw `1E 0C` pair in
+banks `$1A`-`$1C` is `$1C:$C10D`, outside any decoded command, and no `1E 0C` pair
+occurs in `$00:F100`-`$FFFF`.
 
 **The `$15F0` writer audit.** Vanilla scripts can write `$15F0 = $F0`/`$F4`,
 but only through command-pool entry opcode `$0F`, which is not an event-script
-launch. Of 657 entry commands `$04-$0F` in the pool, 39 carry operand `$F0` (37)
+launch. Of 576 entry commands `$04-$0F` in the pool, 39 carry operand `$F0` (37)
 or `$F4` (2; `$1A:$86D0` and `$1B:$C375`, both tail blocks); all 39 use opcode
 `$0F`. `$00:A17C` writes `$15F1 = $0F` and `$15F0 = $00F0`/`$00F4`, then
 `$01:BEAC` dispatches handler index 15, `$BEFC`. `$BEFC` takes `($15F0 >> 3)`
@@ -4395,15 +4425,17 @@ before an event launch; the city `$F0`/`$F4` branch remains synthetic-only.
 That event path and the `$BE1B` variable store therefore remain unresolved; this
 is not a proven launcher for any of the fourteen.
 
-`$1B` also enters the high half directly. Of its 438 decoded pushes, 7 name in-range entries at
+`$1B` also enters the high half directly. Of its 439 decoded pushes, 7 name in-range entries at
 or above `$036A`: four on entry blocks (410, 411 and 412 at `$1B:$8078`, `$80AB`, `$80D5` push
 936; 627 at `$1B:$AFB4` pushes 883) and three in tails (843 -> 886, 890 -> 925, 1009 -> 886).
-The other 13 `$1B` operands sit in tails and name values above 1023; those six distinct values
-are the difference between the 581 in-range targets and the 587 count noted above. `$1B` takes
-its 16-bit index big-endian in the stream (the first operand byte is the high byte): `$B385`
-stores the second operand byte to `$1C` and the first to `$1D`, then `LDX $1C` loads the stored
-word little-endian. Reading the stream operand little-endian mis-sorts the 438 pushes into 428
-out-of-range and loses the 425 in-range / 13 out-of-range split recorded above.
+The other 10 `$1B` operands name values above 1023 - `$1B01` (6913) seven times, `$4A20`
+(18976) twice and `$8B90` (35728) once - and those three distinct values are the difference
+between the 576 in-range targets and the 579 distinct values noted above. Nine of them sit in
+tails and one is on entry block 528 at `$1B:$8F2E`. `$1B` takes its 16-bit index big-endian in
+the stream (the first operand byte is the high byte): `$B385` stores the second operand byte to
+`$1C` and the first to `$1D`, then `LDX $1C` loads the stored word little-endian. Reading the
+stream operand little-endian mis-sorts the 439 pushes into 429 out-of-range and loses the 429
+in-range / 10 out-of-range split recorded above.
 
 **The `$01:CF5C` record-range gate and its bank-`$18` script loader.** The `$109D` nibble
 accessor has one caller in the ROM: `$01:BCDB` (`JSR $CF0D`), inside the map/event script
@@ -4573,11 +4605,11 @@ synthetically; the remaining handler entries are still static-only.
 | Path | Role |
 |---|---|
 | `src/lib/command-pool-spec.mjs` | The 76-entry main opcode table (5.24.3) and the 122-entry `$40` sub-table (5.24.5), transcribed with handlers, operand counts and effects. A test parses the two RUNBOOK tables and fails on any drift. |
-| `src/lib/command-pool.mjs` | Boundary-table reader, block walker, index builder, ASCII `.asm` renderer, pool-index validator and command-handler renderer/validator. |
+| `src/lib/command-pool.mjs` | Boundary-table reader, text-aware block walker, text-run collector, index builder, ASCII `.asm` renderer, pool-index validator and command-handler renderer/validator. |
 | `src/commands/pool.mjs` | `npm run pool` summary, `pool --write`, `pool --asm`, `pool --check`, `pool --entry=N`. |
-| `db-jp/code/pool.json` | The tracked index (2.98 MB): 1024 entries, command-aligned blocks, switches, `$1B` pushes, roster edits, unresolved walks and wrap spans. |
-| `db-jp/code/pool-handlers.json` | The tracked bank-`$00` handler index: one MF=1 XF=0 body per unique 5.24.3/5.24.5 handler address (170 handlers, 3268 instructions, 6896 bytes), normalized row tokens `ADDR:LENGTH:TEXT`. |
-| `artifacts/dump/jp-command-pool.asm` | The generated entry-by-entry `.asm` dump plus the bank-`$00` handler appendix (5.76 MB, gitignored, ASCII-only). |
+| `db-jp/code/pool.json` | The tracked index (3.79 MB): 1024 entries, command-aligned blocks, switches, `$1B` pushes, roster edits, unresolved walks, wrap spans and 4887 decoded text runs. |
+| `db-jp/code/pool-handlers.json` | The tracked bank-`$00` handler index: one MF=1 XF=0 body per unique 5.24.3/5.24.5 handler address (171 handlers, 3309 instructions, 6981 bytes), normalized row tokens `ADDR:LENGTH:TEXT`. |
+| `artifacts/dump/jp-command-pool.asm` | The generated entry-by-entry `.asm` dump plus the bank-`$00` handler appendix (6.26 MB, gitignored, ASCII-only, 4887 `; text` lines). |
 
 The boundary reader takes the split word `$1C:A61E = $036A`, the 1025 little-endian words at
 `$1C:A620-$AE21` (file `0xE2620-0xE2E21`) and the final raw word `0x0000` that becomes the
@@ -4587,49 +4619,56 @@ word steps backward (`$FFEC` to `$01A0`).
 
 The counting rule is the one 5.24.9's main table used: the primary census covers the 1020
 non-wrap spans (the raw-empty spans are 146, 408, 873 and 1023; 408 and 873 are the wrap
-spans), and every block after a control transfer is walked to the span limit. It reproduces
-every verified total: 4337 blocks, 11758 entry commands, 60148 all-block commands, 1728
-switches (42 high, 17 entry-block), 438 `$1B` pushes (425 in-range, 7 of them high, 13
-out-of-range), 302 `$1E` commands (87 entry), `$40` 106 entry / 406 all-block (15 / 38
-distinct subs), `$40 $45-$48` 67 hits in 52 entries (8 in 6 entries at entry blocks; `$46` 36,
-`$47` 31, `$45`/`$48` 0), 39 dead spans, and the entry-end histogram `stop` 271, `switch`
-457, `limit-exact` 253, `switch-exact` 30, `restart-exact` 2, `overran` 7. The 4421/4514
-block and 301 `$1E` counts corrected in 5.24.9 came from intermediate walks; 4337 and 302
-are canonical.
+spans), and every block after a control transfer is walked to the span limit. The text-aware
+walk treats `$3F` plus its kanji index as one two-byte token, `$4C` and above as one-byte
+glyph tokens, and `$2F $3F XX` as a three-byte sequence, so no text byte ends a block. It
+reproduces every verified total: 2578 blocks, 23903 entry commands, 58806 all-block commands,
+41653 glyph tokens, 1787 kanji tokens, 4862 text runs (1724 resolved, 3138 unresolved; 43440
+tokens, 45227 bytes), 1698 switches (37 high, 17 entry-block), 439 `$1B` pushes (429 in-range,
+7 of them high, 10 out-of-range), 257 `$1E` commands (105 entry), `$40` 181 entry / 409
+all-block (20 / 38 distinct subs), `$40 $45-$48` 67 hits in 52 entries (12 in 10 entries at
+entry blocks; `$46` 36, `$47` 31, `$45`/`$48` 0), 39 unresolved spans (34 overran, 5 unknown
+sub), and the entry-end histogram `switch` 535, `limit-exact` 436, `switch-exact` 39,
+`restart-exact` 2, `overran` 8. The older 4337/4421/4514 block counts and 302 `$1E` count came
+from the stop-at-`$3F` walk; 2578 and 257 are canonical.
 
-With the two wrap spans included the index also holds `withWrap`: 1022 decoded spans, 4362
-blocks, 11762 entry commands and 60597 all-block commands. Entry 408 crosses `$1A:$FFFB` into
-`$1B:$8042` (4 blocks, 42 commands); entry 873 crosses `$1B:$FFEC` into `$1C:$81A0` (21 blocks,
-407 commands). Entry 873's `$1C:$8000-$819F` tail is text-like data decoded provisionally
-under the width rules and is flagged as such in `wrapSpans`.
+With the two wrap spans included the index also holds `withWrap`: 1022 decoded spans, 2585
+blocks, 23907 entry commands, 59241 all-block commands and 4887 text runs (1727 resolved,
+3160 unresolved; 43799 tokens, 45605 bytes). Entry 408 crosses `$1A:$FFFB` into `$1B:$8042`
+(4 blocks, 42 commands); entry 873 crosses `$1B:$FFEC` into `$1C:$81A0` (3 blocks, 393
+commands). Entry 873's `$1C:$8000-$819F` tail is inline text decoded from the wrapped stream
+and is flagged as such in `wrapSpans`.
 
 The `.asm` dump is deterministic and ASCII-only. Each entry is labelled `entry_NNNN:` with a
 header naming its span and status; commands use `0xBB:0xAAAA` addresses, raw operand bytes,
-an opcode mnemonic (`op_11`, `entry_cmd 0x06 0x1A`, `sub_73 0xE7`, `switch 0x0199`, `stop`,
-`push_job 0x036F`, `event_script 0x0C`, `raw_5A` for the undecoded `$4C+` range) and the
-5.24.3/5.24.5 effect comment. Switch and push targets print as `-> entry_NNNN`. A block that
-stops on an unknown subcommand or opcode prints `; unresolved: ...` and the remaining span
+an opcode mnemonic (`op_11`, `entry_cmd 0x06 0x1A`, `sub_73 0xE7`, `switch 0x0199`,
+`push_job 0x036F`, `event_script 0x0C`, `kanji 0x14`, `glyph 0x8C`) and the 5.24.3/5.24.5
+effect comment. Switch and push targets print as `-> entry_NNNN`. Each text run adds a
+comment after its block (`; text 0x1A:0x800A (9 tokens, 10 bytes): "..."`, with non-ASCII
+glyphs written as `\uXXXX` escapes and unresolved glyphs as `{K5B}`/`{GFF}` placeholders). A
+block that stops on an unknown subcommand prints `; unresolved: ...` and the remaining span
 bytes as `.byte` lines (for example entry 367 after `no sub $E9` at `$1A:$F9FC`); an overran
-walk prints its end address instead (entry 876 ends with `$40 4B` overrunning at
-`$1C:$81D5`).
+walk prints its end address instead (entry 876's last block starts a `$40 $4B` at `$1C:$81D0`
+and overruns the `$81D2` limit, ending at `$1C:$81D5`).
 
-**Command-handler appendix.** The dump also appends a body for every one of the 170 unique
+**Command-handler appendix.** The dump also appends a body for every one of the 171 unique
 handler addresses named by the 5.24.3 main table and the 5.24.5 `$40` sub-table, read from
-`db-jp/code/pool-handlers.json`. Three handlers already exist in `db-jp/code/index.json`
-(`$A151` op_1A inside `Bank00_Routine_A0A5`, `$A227` op_40 and `$A65F` op_28); the other 167
-were traced from the bank-0 Ghidra project at `MF=1, XF=0`, the only entry mode that reaches
-every handler's terminator without BRK/COP/WDM (the other modes desync in 16, 32 and 20
-bodies). All 170 bodies decode cleanly: 3268 instructions and 6896 decoded bytes over 6971
-span bytes; 75 bytes between branches stay undecoded (`$AE26` `$AEB7-$AEB9`; `$D1A8`
-`$D364-$D3A1` and `$D3EA-$D3F3`). 25 handlers have 28 branch exits, and every exit target
-lands inside another handler body or an indexed bank-0 routine (for example `$A7F2 -> $A7BE`
-inside `$A767`, `$A9FE -> $AA6A` inside `$AA5B`, `$B059 -> $B056` inside `$B007`).
-A handler whose address is shared by several opcodes or subcommands lists them on its
-`Labels:` line (`$A176` carries `op_04`-`op_0F`; `$A223` carries `op_3F` plus eleven subs).
-Each handler prints as `handler_XXXX:` with `; Handler 0xA176  MF=1 XF=0  extent 0xA190`,
-`; Labels:`, `; Branch exits:` and, for the three indexed bodies, `; In code index:`. Rows use
-repo syntax (`STA $15F1`, `JSL $01:8005`, `JMP ($A238,X)`, `BRA $A0D7`, `LDA $1D:D900,X`)
-with the instruction bytes read back from the JP ROM.
+`db-jp/code/pool-handlers.json`. Four handlers already exist in `db-jp/code/index.json`
+(`$A151` op_1A inside `Bank00_Routine_A0A5`, `$A227` op_40, `$A443` op_3F as `jp-b00-a443`
+and `$A65F` op_28); the other 167 were traced from the bank-0 Ghidra project at `MF=1,
+XF=0`, the only entry mode that reaches every handler's terminator without BRK/COP/WDM (the
+other modes desync in 16, 32 and 20 bodies). All 171 bodies decode cleanly: 3309
+instructions and 6981 decoded bytes over 7056 span bytes; 75 bytes between branches stay
+undecoded (`$AE26` `$AEB7-$AEB9`; `$D1A8` `$D364-$D3A1` and `$D3EA-$D3F3`). 25 handlers have 28
+branch exits, and every exit target lands inside another handler body or an indexed bank-0
+routine (for example `$A7F2 -> $A7BE` inside `$A767`, `$A9FE -> $AA6A` inside `$AA5B`,
+`$B059 -> $B056` inside `$B007`). A handler whose address is shared by several opcodes or
+subcommands lists them on its `Labels:` line (`$A176` carries `op_04`-`op_0F`; `$A443` carries
+`op_3F`; `$A223` carries eleven `$40` subs). Each handler prints as `handler_XXXX:` with
+`; Handler 0xA176  MF=1 XF=0  extent 0xA190`, `; Labels:`, `; Branch exits:` and, for the four
+indexed bodies, `; In code index:`. Rows use repo syntax (`STA $15F1`, `JSL $01:8005`,
+`JMP ($A238,X)`, `BRA $A0D7`, `LDA $1D:D900,X`) with the instruction bytes read back from the
+JP ROM.
 
 `npm run pool:check` validates the tracked index (schema, 1024 entries, summary totals,
 switch/push/roster-edit counts, unresolved count) and the command-handler index (exact 5.24
@@ -5736,21 +5775,27 @@ bytes, and `references/offsets/leads.json` records `evidenceStatus: reported`,
 
 **Dialogue pool located.** The dialogue text is inline in the bank `$1A-$1C` command streams
 (the 1024-entry pool of 5.24.9), in the `rs1-kana-kanji` codec with `0xFF` as the line break.
-Glyph scanning (runs of at least 6 glyphs ending at `0xFF`) finds 258 runs / 2,355 bytes in bank
-`$1A`, 381 / 3,529 in `$1B` and 546 / 4,999 in `$1C`; they are the largest text runs in the ROM
-(`artifacts/_textpool-probe.mjs`). The interpreter at `$00:A0A5` reads a stream byte with
-`$A3C6`. With `$167F` clear, bytes below `$10` jump to `$A172`, byte `$3F` or a byte `>= $4C`
-goes to `$A443`, and bytes `$10-$4B` otherwise dispatch through the 60-word table at `$A1AB`
-(index `(byte - $10) * 2`). `$A443` is not a stop: when it sees `$3F` with `$167F` clear it
-sets `$167F = 1` and returns, and the next byte is drawn through `$A456`/`$A4B9` as the
-2x2-tile kanji glyph (the `$A50F` path clears `$167F` and builds `((byte << 2) + $0100) &
-$03FF | $95`); bytes `>= $4C` draw as single tiles through `$A4B9` (`byte*2` -> word at
-`$00:9000`; `$FF` is special-cased at `$A4C1` to copy `$98` to `$96`). The `$3F` table word at
-`$A223` is only `PLX; JMP $A0D2` because the byte is intercepted at `$A0B6-$A0B8` before the
-dispatch; 5.24.2 carries the correction note. The tracked command-pool decoder
-(`src/lib/command-pool.mjs`) still treats `$3F` as a block end (`why: stop`), so text-bearing
-command entries split into fake blocks; the index and dump are unchanged in this pass and the
-limitation is recorded in `db-jp/code/event-scripts.json` `dialoguePool`.
+The interpreter at `$00:A0A5` reads a stream byte with `$A3C6`. With `$167F` clear, bytes
+below `$10` jump to `$A172`, byte `$3F` or a byte `>= $4C` goes to `$A443`, and bytes
+`$10-$4B` otherwise dispatch through the 60-word table at `$A1AB` (index `(byte - $10) * 2`).
+`$A443` is not a stop: when it sees `$3F` with `$167F` clear it sets `$167F = 1` and returns,
+and the next byte is drawn through `$A456`/`$A4B9` as the 2x2-tile kanji glyph (the `$A50F`
+path clears `$167F` and builds `((byte << 2) + $0100) & $03FF | $95`); bytes `>= $4C` draw as
+single tiles through `$A4B9` (`byte*2` -> word at `$00:9000`; `$FF` is special-cased at
+`$A4C1` to copy `$98` to `$96`). The `$3F` table word at `$A223` is only `PLX; JMP $A0D2`
+because the byte is intercepted at `$A0B6-$A0B8` before the dispatch; 5.24.2 carries the
+correction note.
+
+The tracked command-pool decoder (`src/lib/command-pool.mjs`) is text-aware: `$3F` plus its
+index is a two-byte kanji token, bytes `>= $4C` are one-byte glyph tokens, and text runs are
+collected per block. The primary census holds 4862 runs (1724 resolved, 3138 unresolved; 2207
+in `$1A`, 2038 in `$1B`, 617 in `$1C`; 43440 tokens, 45227 bytes) and 4887 runs with the two
+wrap spans. Each run is decoded through the canonical `rs1-kana-kanji` charset and recorded
+in `db-jp/code/pool.json` `textRuns`; the `.asm` dump prints the decoded text as `; text`
+comments. `db-jp/code/event-scripts.json` `dialoguePool` points at the pool and records the
+interpreter. The earlier glyph-only probe (`artifacts/_textpool-probe.mjs`, runs of at least 6
+glyphs ending at `0xFF`: 258/381/546 runs in banks `$1A`/`$1B`/`$1C`) is superseded by the
+tracked decoder counts.
 
 **Tracked code and artifacts.**
 

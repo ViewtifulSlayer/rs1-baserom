@@ -27,6 +27,7 @@ function summaryLines(index) {
     ['Blocks', `${s.blocks} (with wrap spans: ${index.withWrap.blocks})`],
     ['Entry commands', `${s.entryCommands} (with wrap spans: ${index.withWrap.entryCommands})`],
     ['All-block commands', `${s.allCommands} (with wrap spans: ${index.withWrap.allCommands})`],
+    ['Text tokens', `${s.glyphTokens} glyphs, ${s.kanjiTokens} kanji prefixes, ${s.textRuns} runs (${s.textRunsResolved} resolved, ${s.textRunsUnresolved} unresolved; ${s.textTokens} tokens, ${s.textBytes} bytes; with wrap spans: ${index.withWrap.textRuns} runs)`],
     ['Switches', `${s.switches} (${s.highSwitches} high, ${s.highEntrySwitches} entry-block; with wrap spans: ${index.withWrap.switches})`],
     ['$1B pushes', `${s.pushes} (${s.pushHighInRange} high in-range, ${s.pushOutOfRange} out-of-range; with wrap spans: ${index.withWrap.pushes})`],
     ['$1E event scripts', `${s.op1e} (${s.op1eEntry} entry-block)`],

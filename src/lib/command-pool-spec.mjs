@@ -50,7 +50,7 @@ export const OPCODES = [
   { op: 44, handler: "$A6DC", operands: 1, effect: "$CCDE, then $C7F2" },
   { op: 45, handler: "$ADC8", operands: 1, effect: "$CC97, then $C7E9" },
   { op: 46, handler: "$C5AF", operands: 0, effect: "$12E8 = 1" },
-  { op: 47, handler: "$C5A0", operands: 1, effect: "$12E9 = 1, stops if the operand is $3F" },
+  { op: 47, handler: "$C5A0", operands: 1, effect: "$12E9 = 1; the operand goes to $A443, so an operand of $3F makes the next byte a kanji glyph (5.34)" },
   { op: 48, handler: "$C58B", operands: 1, effect: "$1294 = byte & $0F, $1293 = byte >> 4" },
   { op: 49, handler: "$C578", operands: 1, effect: "$BEDC, then $129x from byte & $0F, $12F3 = 1" },
   { op: 50, handler: "$B6AD", operands: 0, effect: "$B773, $1E = 0, $CC46" },
@@ -66,7 +66,7 @@ export const OPCODES = [
   { op: 60, handler: "$B990", operands: 0, effect: "$1672 = 0, $1614,Y = 0, $1685 = 1" },
   { op: 61, handler: "$B8B7", operands: 2, effect: "map-unlock test plus a computed range" },
   { op: 62, handler: "$ADD7", operands: 0, effect: "$1290 ^= $FF" },
-  { op: 63, handler: "$A223", operands: 0, effect: "$167F = 1: stop after this command" },
+  { op: 63, handler: "$A443", operands: 2, effect: "kanji prefix: $A443 sets $167F = 1; the next byte is the 2x2-tile kanji glyph index (5.34)" },
   { op: 64, handler: "$A227", operands: 1, effect: "sub-dispatch, see 5.24.5" },
   { op: 65, handler: "$B007", operands: 2, effect: "$A498, $A59A, then $161A/$161B arithmetic" },
   { op: 66, handler: "$A9C4", operands: 1, effect: "$12F2 = byte" },
@@ -209,11 +209,13 @@ export const SUBS = [
 export const OPCODE_BY_OP = new Map(OPCODES.map((entry) => [entry.op, entry]));
 export const SUB_BY_SUB = new Map(SUBS.map((entry) => [entry.sub, entry]));
 
-// Control opcodes and dispatch boundaries (RUNBOOK 5.24.2, 5.24.3, 5.24.6).
+// Control opcodes and dispatch boundaries (RUNBOOK 5.24.2, 5.24.3, 5.24.6, 5.34).
+// 0x3F is the kanji prefix, intercepted at $A0B6 before the $A1AB table; it is
+// followed by one kanji index byte. Bytes from 0x4C are single-tile glyphs.
 export const CONTROL = {
   switchMax: 0x03,
   restart: 0x1a,
-  stop: 0x3f,
+  kanji: 0x3f,
   subDispatch: 0x40,
-  rawMin: 0x4c
+  glyphMin: 0x4c
 };

@@ -145,22 +145,30 @@ test('command-pool decoder reproduces the verified census', {
   assert.equal(summary.rawEmpty, 4);
   assert.equal(summary.decoded, 1020);
   assert.deepEqual(summary.byBank, { '0x1A': 407, '0x1B': 464, '0x1C': 149 });
-  assert.equal(summary.entryCommands, 11758);
-  assert.equal(summary.allCommands, 60148);
-  assert.equal(summary.switches, 1728);
-  assert.equal(summary.highSwitches, 42);
+  assert.equal(summary.blocks, 2578);
+  assert.equal(summary.entryCommands, 23903);
+  assert.equal(summary.allCommands, 58806);
+  assert.equal(summary.glyphTokens, 41653);
+  assert.equal(summary.kanjiTokens, 1787);
+  assert.equal(summary.textRuns, 4862);
+  assert.equal(summary.textRunsResolved, 1724);
+  assert.equal(summary.textRunsUnresolved, 3138);
+  assert.equal(summary.textTokens, 43440);
+  assert.equal(summary.textBytes, 45227);
+  assert.equal(summary.switches, 1698);
+  assert.equal(summary.highSwitches, 37);
   assert.equal(summary.highEntrySwitches, 17);
-  assert.equal(summary.pushes, 438);
+  assert.equal(summary.pushes, 439);
   assert.equal(summary.pushHighInRange, 7);
-  assert.equal(summary.pushOutOfRange, 13);
-  assert.equal(summary.op1e, 302);
-  assert.equal(summary.op1eEntry, 87);
-  assert.equal(summary.sub40Entry, 106);
-  assert.equal(summary.sub40All, 406);
-  assert.equal(summary.sub40EntryDistinct, 15);
+  assert.equal(summary.pushOutOfRange, 10);
+  assert.equal(summary.op1e, 257);
+  assert.equal(summary.op1eEntry, 105);
+  assert.equal(summary.sub40Entry, 181);
+  assert.equal(summary.sub40All, 409);
+  assert.equal(summary.sub40EntryDistinct, 20);
   assert.equal(summary.sub40AllDistinct, 38);
-  assert.equal(summary.rosterEdits.entry, 8);
-  assert.equal(summary.rosterEdits.entryEntries, 6);
+  assert.equal(summary.rosterEdits.entry, 12);
+  assert.equal(summary.rosterEdits.entryEntries, 10);
   assert.equal(summary.rosterEdits.all, 67);
   assert.equal(summary.rosterEdits.allEntries, 52);
   assert.equal(summary.rosterEdits.sub45, 0);
@@ -169,46 +177,81 @@ test('command-pool decoder reproduces the verified census', {
   assert.equal(summary.rosterEdits.sub48, 0);
   assert.equal(summary.deadSpans, 39);
   assert.deepEqual(summary.entryEnd, {
-    stop: 271,
-    switch: 457,
-    'limit-exact': 253,
-    'switch-exact': 30,
+    'limit-exact': 436,
+    switch: 535,
+    'switch-exact': 39,
     'restart-exact': 2,
-    overran: 7
+    overran: 8
   });
-  assert.equal(summary.overranWalks, 7);
+  assert.equal(summary.entryEnd.stop, undefined);
+  assert.equal(summary.overranWalks, 8);
 
   assert.equal(index.wrapSpans.length, 2);
   assert.deepEqual(index.wrapSpans.map((span) => span.index), [408, 873]);
   assert.equal(index.withWrap.decoded, 1022);
-  assert.equal(index.withWrap.blocks, 4362);
-  assert.equal(index.withWrap.entryCommands, 11762);
+  assert.equal(index.withWrap.blocks, 2585);
+  assert.equal(index.withWrap.entryCommands, 23907);
+  assert.equal(index.withWrap.allCommands, 59241);
+  assert.equal(index.withWrap.glyphTokens, 41993);
+  assert.equal(index.withWrap.kanjiTokens, 1806);
+  assert.equal(index.withWrap.textRuns, 4887);
+  assert.equal(index.withWrap.textRunsResolved, 1727);
+  assert.equal(index.withWrap.textRunsUnresolved, 3160);
+  assert.equal(index.withWrap.switches, 1703);
+  assert.equal(index.withWrap.pushes, 441);
+  assert.equal(index.withWrap.rosterEdits.all, 69);
+  assert.equal(index.withWrap.rosterEdits.allEntries, 53);
   assert.equal(index.withWrap.deadSpans, 39);
 
-  // Entry 0 is the canonical first span: $1A:$8000-$1A:$8025, three commands.
+  // Entry 0 is the canonical first span: one block, with $3F pairs as kanji tokens.
   const first = index.entries[0];
   assert.equal(first.status, 'decoded');
   assert.equal(first.bank, '0x1A');
   assert.equal(first.start, '0x8000');
   assert.equal(first.limit, '0x8025');
-  assert.equal(first.blocks.length, 3);
-  assert.equal(first.blocks[0].why, 'stop');
-  assert.equal(first.blocks[1].why, 'stop');
-  assert.equal(first.blocks[2].why, 'limit');
-  assert.equal(first.blocks[0].commands, '0x1A:0x8000:0x11:-:1 0x1A:0x8001:0x40:0x73:3 0x1A:0x8004:0x3F:-:1');
+  assert.equal(first.blocks.length, 1);
+  assert.equal(first.blocks[0].why, 'limit');
+  assert.ok(first.blocks[0].commands.startsWith(
+    '0x1A:0x8000:0x11:-:1 0x1A:0x8001:0x40:0x73:3 0x1A:0x8004:0x3F:-:2 0x1A:0x8006:0x3F:-:2 0x1A:0x8008:0x12:-:1 0x1A:0x8009:0x10:-:1 0x1A:0x800A:0x8C:-:1 0x1A:0x800B:0xAA:-:1 0x1A:0x800C:0xFF:-:1'
+  ));
+  assert.equal(index.entries.some((entry) => entry.blocks.some((block) => block.why === 'stop')), false);
+
+  // Text runs hold codec-decoded text; placeholders stay for unmapped glyphs.
+  assert.equal(index.textRuns.length, 4887);
+  assert.equal(index.textRuns.filter((run) => run.wrap).length, 25);
+  const openingRun = index.textRuns.find((run) => run.entry === 0 && run.addr === '0x800A');
+  assert.deepEqual(openingRun, {
+    entry: 0,
+    block: 0,
+    bank: '0x1A',
+    addr: '0x800A',
+    wrap: false,
+    tokens: 9,
+    glyphs: 8,
+    kanji: 1,
+    bytes: 10,
+    unresolved: 3,
+    text: 'うむ{GFF}いい{K5B}だな{GFF}'
+  });
+  const wrapRun = index.textRuns.find((run) => run.entry === 873 && run.addr === '0xFFF7');
+  assert.equal(wrapRun.wrap, true);
+  assert.equal(wrapRun.kanji, 3);
+  assert.equal(wrapRun.text, 'こちらに{GFF}{K62}の{K14}と{K15}が{GFF}ほうむられていると…');
 
   // Entry 876 is the map-record launch: 3 blocks and an overran $40 4B at the end.
   const mapLaunch = index.entries[876];
+  assert.equal(mapLaunch.blocks.length, 3);
   assert.equal(mapLaunch.blocks.at(-1).why, 'overran');
-  assert.equal(index.entries[876].blocks[0].commands.includes('0x1C:0x81C3:0x03:-:2'), true);
+  assert.ok(mapLaunch.blocks[0].commands.includes('0x1C:0x81C0:0x28:-:3 0x1C:0x81C3:0x03:-:2'));
+  assert.ok(mapLaunch.blocks.at(-1).commands.startsWith('0x1C:0x81D0:0x40:0x4B:5'));
   assert.equal(index.unresolved.some((item) => item.entry === 876), true);
   assert.equal(index.unresolved.some((item) => item.entry === 367 && item.why.includes('no sub')), true);
 
-  // The 17 entry-block high switches and the six roster-edit entries.
+  // The 17 entry-block high switches and the ten roster-edit entries.
   assert.equal(index.switches.filter((item) => item.target >= 0x036A && item.entryBlock).length, 17);
   assert.deepEqual(
     [...new Set(index.rosterEdits.filter((item) => item.entryBlock).map((item) => item.entry))],
-    [1, 3, 525, 533, 556, 661]
+    [1, 3, 66, 525, 533, 556, 579, 635, 661, 845]
   );
   assert.deepEqual(
     index.rosterEdits.filter((item) => item.entryBlock).map((item) => `${item.entry}:${item.sub}:${item.operand}`),
@@ -217,10 +260,14 @@ test('command-pool decoder reproduces the verified census', {
       '1:0x47:0x1D',
       '1:0x47:0x1E',
       '3:0x46:0x05',
+      '66:0x46:0x07',
       '525:0x46:0x00',
       '533:0x46:0x01',
       '556:0x47:0x0D',
-      '661:0x46:0x33'
+      '579:0x46:0x06',
+      '635:0x46:0x0B',
+      '661:0x46:0x33',
+      '845:0x46:0x08'
     ]
   );
 });
@@ -229,24 +276,25 @@ test('tracked command-pool index is current and valid', () => {
   const index = readJson(poolIndexPath);
   const result = validatePoolIndex(index);
   assert.deepEqual(result.errors, []);
-  assert.equal(index.summary.blocks, 4337);
+  assert.equal(index.summary.blocks, 2578);
   assert.equal(index.summary.decoded, 1020);
   assert.equal(index.entries.length, 1024);
+  assert.equal(index.textRuns.length, 4887);
 });
 
 test('tracked command-handler index covers the 5.24 handlers and cross-checks the code index', () => {
   const handlers = readJson(handlerIndexPath);
   const result = validatePoolHandlersIndex(handlers);
   assert.deepEqual(result.errors, []);
-  assert.equal(POOL_HANDLERS.count, 170);
-  assert.equal(handlers.handlers.length, 170);
+  assert.equal(POOL_HANDLERS.count, 171);
+  assert.equal(handlers.handlers.length, 171);
   assert.deepEqual(handlers.summary, {
-    handlers: 170,
+    handlers: 171,
     ghidraBodies: 167,
-    indexedBodies: 3,
-    instructions: 3268,
-    bytes: 6896,
-    spanBytes: 6971,
+    indexedBodies: 4,
+    instructions: 3309,
+    bytes: 6981,
+    spanBytes: 7056,
     gapBytes: 75,
     exits: 28,
     withExits: 25
@@ -272,10 +320,19 @@ test('tracked command-handler index covers the 5.24 handlers and cross-checks th
   assert.equal(dispatch.codeIndexId, 'jp-b00-a227');
   assert.equal(dispatch.rows.at(-1), 'A235:3:JMP ($A238,X)');
 
-  // The shared no-op at $A223 carries op_3F plus eleven subcommands.
+  // op_3F is the $A443 kanji-prefix handler, traced in the same bank-0 project.
+  const kanjiPrefix = byAddress.get('0xA443');
+  assert.deepEqual(kanjiPrefix.labels, ['op_3F']);
+  assert.equal(kanjiPrefix.codeIndexId, 'jp-b00-a443');
+  assert.deepEqual(kanjiPrefix.codeIndexBody, ['0xA443', '0xA498']);
+  assert.equal(kanjiPrefix.rows[0], 'A443:1:PHX');
+  assert.equal(kanjiPrefix.rows[2], 'A445:2:CMP #$3F');
+  assert.equal(kanjiPrefix.rows.at(-1), 'A497:1:RTS');
+
+  // The shared no-op at $A223 carries the eleven subcommands that point to it.
   const noop = byAddress.get('0xA223');
-  assert.equal(noop.labels.length, 12);
-  assert.equal(noop.labels[0], 'op_3F');
+  assert.equal(noop.labels.length, 11);
+  assert.equal(noop.labels[0], 'sub_08');
   assert.equal(noop.labels.at(-1), 'sub_5A');
 
   // Only two handler bodies jump over undecoded bytes: $AE26 (3 bytes) and $D1A8 (62 + 10).
@@ -351,7 +408,11 @@ test('command-pool ASM export is deterministic, ASCII-only and names control flo
   assert.match(first, /^entry_0000:$/m);
   assert.match(first, /0x1A:0x8000 {2}11 +op_11/);
   assert.match(first, /0x1A:0x8001 {2}40 73 E7 +sub_73 0xE7/);
-  assert.match(first, /0x1A:0x8004 {2}3F +stop/);
+  assert.match(first, /0x1A:0x8004 {2}3F 14 +kanji 0x14/);
+  assert.match(first, /0x1A:0x8006 {2}3F 5A +kanji 0x5A/);
+  assert.match(first, /0x1A:0x800A {2}8C +glyph 0x8C/);
+  assert.doesNotMatch(first, /0x1A:0x8004 {2}3F +stop/);
+  assert.ok(first.includes('; text 0x1A:0x800A (9 tokens, 10 bytes): "\\u3046\\u3080{GFF}\\u3044\\u3044{K5B}\\u3060\\u306A{GFF}"'));
 
   const empty = renderEntryAsm(index, data, 146);
   assert.match(empty, /empty span/);
@@ -374,17 +435,23 @@ test('command-pool ASM export is deterministic, ASCII-only and names control flo
   const asm = renderPoolAsm(index, data);
   assert.equal(asm, renderPoolAsm(index, data), 'render is deterministic');
   assert.doesNotMatch(asm, /[^\x00-\x7F]/, 'ASM output must be ASCII-only');
-  assert.match(asm, /; Primary census: 1020 decoded, 4 raw-empty \(2 of them wrap spans\), 4337 blocks, 11758 entry commands, 60148 all-block commands/);
-  assert.match(asm, /; With wrap spans: 1022 decoded, 4362 blocks, 11762 entry commands/);
-  assert.match(asm, /; Roster edits \(\$40 \$45-\$48\): 67 across 52 entries \(entry blocks: 8 across 6\)/);
+  assert.match(asm, /; Primary census: 1020 decoded, 4 raw-empty \(2 of them wrap spans\), 2578 blocks, 23903 entry commands, 58806 all-block commands/);
+  assert.match(asm, /; With wrap spans: 1022 decoded, 2585 blocks, 23907 entry commands/);
+  assert.match(asm, /; Text: 41653 single-tile glyph tokens, 1787 kanji-prefix tokens, 4862 text runs \(1724 resolved, 3138 unresolved\); with wrap spans 43799 tokens in 4887 runs/);
+  assert.match(asm, /; Roster edits \(\$40 \$45-\$48\): 67 across 52 entries \(entry blocks: 12 across 10\)/);
+  assert.doesNotMatch(asm, / +stop +;/);
   assert.equal((asm.match(/^entry_\d{4}:$/gm) ?? []).length, 1024);
 
   const handlers = readJson(handlerIndexPath);
   const withHandlers = renderPoolAsm(index, data, handlers);
   assert.equal(withHandlers, renderPoolAsm(index, data, handlers), 'handler render is deterministic');
   assert.doesNotMatch(withHandlers, /[^\x00-\x7F]/, 'handler ASM must be ASCII-only');
-  assert.match(withHandlers, /; Command handlers: 170 \(3 inside indexed routines\), 3268 instructions, 6896 bytes, 25 handlers with 28 branch exits/);
+  assert.match(withHandlers, /; Command handlers: 171 \(4 inside indexed routines\), 3309 instructions, 6981 bytes, 25 handlers with 28 branch exits/);
   assert.match(withHandlers, /^handler_A176:$/m);
+  assert.match(withHandlers, /^; Labels: op_3F$/m);
+  assert.match(withHandlers, /^handler_A443:$/m);
+  assert.match(withHandlers, /0xA443 {2}DA +PHX/);
+  assert.match(withHandlers, /0xA445 {2}C9 3F +CMP #\$3F/);
   assert.match(withHandlers, /0xA176 {2}8D F1 15 +STA \$15F1/);
   assert.match(withHandlers, /^; Labels: op_04 op_05 op_06 /m);
   assert.match(withHandlers, /^; Branch exits: 0xA7BE$/m);
@@ -392,7 +459,7 @@ test('command-pool ASM export is deterministic, ASCII-only and names control flo
   assert.match(withHandlers, /0xA152 {2}80 83 +BRA \$A0D7/);
   assert.match(withHandlers, /^; In code index: jp-b00-a0a5 \(0xA0A5-0xA16B\)$/m);
   assert.match(withHandlers, /^; Undecoded gaps: 0xD364-0xD3A1, 0xD3EA-0xD3F3$/m);
-  assert.equal((withHandlers.match(/^handler_[0-9A-F]{4}:$/gm) ?? []).length, 170);
+  assert.equal((withHandlers.match(/^handler_[0-9A-F]{4}:$/gm) ?? []).length, 171);
   assert.ok(withHandlers.indexOf('entry_1023:') < withHandlers.indexOf('handler_A151:'), 'pool entries come first');
   assert.equal(renderHandlersAsm(handlers, data).join('\n').includes('handler_CB7B:'), true);
 });
@@ -402,9 +469,9 @@ test('pool --check validates the tracked index and rejects the EN target', () =>
   assert.equal(check.status, 0, check.stdout);
   const parsed = JSON.parse(check.stdout);
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.summary.blocks, 4337);
-  assert.equal(parsed.handlers.handlers, 170);
-  assert.equal(parsed.handlers.instructions, 3268);
+  assert.equal(parsed.summary.blocks, 2578);
+  assert.equal(parsed.handlers.handlers, 171);
+  assert.equal(parsed.handlers.instructions, 3309);
 
   const en = runCli(['--target=en']);
   assert.equal(en.status, 1);

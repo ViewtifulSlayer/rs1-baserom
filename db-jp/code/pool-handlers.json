@@ -1,18 +1,18 @@
 {
  "schemaVersion": 1,
  "target": "jp",
- "description": "Bank-$00 command handler bodies for the 170 unique handler addresses named by the RUNBOOK 5.24.3 main opcode table and the 5.24.5 $40 sub-table. Rows are MF=1 XF=0 traces from Ghidra 11.4.2 (TraceBodies.py) normalized to repo syntax; row tokens are ADDR:LENGTH:TEXT. exits lists branch targets (Bcc/BRA/BRL) outside the handler extent. codeIndexId marks the three handlers that already sit inside a db-jp/code/index.json bank-0 entry (op_1A at $A151 inside Bank00_Routine_A0A5, op_40 at $A227, op_28 at $A65F).",
+ "description": "Bank-$00 command handler bodies for the 171 unique handler addresses named by the RUNBOOK 5.24.3 main opcode table and the 5.24.5 $40 sub-table. Rows are MF=1 XF=0 traces from Ghidra 11.4.2 (TraceBodies.py) normalized to repo syntax; row tokens are ADDR:LENGTH:TEXT. exits lists branch targets (Bcc/BRA/BRL) outside the handler extent. codeIndexId marks the 4 handlers that already sit inside a db-jp/code/index.json bank-0 entry (op_1A at $A151 (jp-b00-a0a5), op_40 at $A227 (jp-b00-a227), op_3F at $A443 (jp-b00-a443), op_28 at $A65F (jp-b00-a65f)).",
  "source": {
   "probe": "Ghidra 11.4.2 headless TraceBodies.py on bank-0 project rs1_jp_bank00, mode MF=1 XF=0, JP v1.1 ROM",
   "spec": "src/lib/command-pool-spec.mjs"
  },
  "summary": {
-  "handlers": 170,
+  "handlers": 171,
   "ghidraBodies": 167,
-  "indexedBodies": 3,
-  "instructions": 3268,
-  "bytes": 6896,
-  "spanBytes": 6971,
+  "indexedBodies": 4,
+  "instructions": 3309,
+  "bytes": 6981,
+  "spanBytes": 7056,
   "gapBytes": 75,
   "exits": 28,
   "withExits": 25
@@ -115,7 +115,6 @@
   {
    "address": "0xA223",
    "labels": [
-    "op_3F",
     "sub_08",
     "sub_09",
     "sub_0A",
@@ -195,6 +194,66 @@
    "exits": [],
    "rows": [
     "A330:4:JML $03:800F"
+   ]
+  },
+  {
+   "address": "0xA443",
+   "labels": [
+    "op_3F"
+   ],
+   "codeIndexId": "jp-b00-a443",
+   "codeIndexBody": [
+    "0xA443",
+    "0xA498"
+   ],
+   "mf": 1,
+   "xf": 0,
+   "extent": "0xA498",
+   "instructions": 41,
+   "bytes": 85,
+   "exits": [],
+   "rows": [
+    "A443:1:PHX",
+    "A444:1:PHA",
+    "A445:2:CMP #$3F",
+    "A447:2:BNE $A456",
+    "A449:3:LDA $167F",
+    "A44C:2:BNE $A456",
+    "A44E:2:LDA #$01",
+    "A450:3:STA $167F",
+    "A453:1:PLA",
+    "A454:1:PLX",
+    "A455:1:RTS",
+    "A456:1:PHY",
+    "A457:3:LDA $1600,Y",
+    "A45A:2:BEQ $A476",
+    "A45C:3:LDA $160F,Y",
+    "A45F:3:CMP $1606,Y",
+    "A462:2:BCC $A47E",
+    "A464:3:JSR $A3EF",
+    "A467:3:JSR $A334",
+    "A46A:3:JSR $8B74",
+    "A46D:3:LDA $160F,Y",
+    "A470:1:DEC A",
+    "A471:3:STA $160F,Y",
+    "A474:2:BRA $A45C",
+    "A476:3:LDA $166C",
+    "A479:2:BNE $A47E",
+    "A47B:3:JSR $A498",
+    "A47E:1:PLY",
+    "A47F:3:JSR $A59A",
+    "A482:1:PLA",
+    "A483:3:JSR $A4B9",
+    "A486:3:LDA $16BC",
+    "A489:2:BEQ $A496",
+    "A48B:1:PHA",
+    "A48C:3:JSR $A334",
+    "A48F:1:PLA",
+    "A490:3:JSR $DD5B",
+    "A493:1:DEC A",
+    "A494:2:BNE $A490",
+    "A496:1:PLX",
+    "A497:1:RTS"
    ]
   },
   {
