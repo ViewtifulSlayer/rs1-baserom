@@ -7,6 +7,7 @@ import { decodeHex, getCodec } from '../lib/text.mjs';
 import { validatePoolHandlersIndex, validatePoolIndex } from '../lib/command-pool.mjs';
 import { validateDisplayObjectsIndex } from '../lib/display-object.mjs';
 import { validateEventScriptsIndex } from '../lib/event-scripts.mjs';
+import { validateCodeAsmIndex } from '../lib/code-asm.mjs';
 import { heading, info, kv, ok, printJson, warn } from '../lib/report.mjs';
 
 const ROLES = new Set([
@@ -1012,6 +1013,23 @@ function checkEventScripts(index) {
   };
 }
 
+function checkCodeAsm(index, context = {}) {
+  const result = validateCodeAsmIndex(index, context);
+  return {
+    errors: result.errors,
+    warnings: result.warnings,
+    counts: {
+      entries: index.entries?.length ?? 0,
+      confirmed: index.summary?.confirmed ?? 0,
+      observed: index.summary?.observed ?? 0,
+      instructions: index.summary?.instructions ?? 0,
+      bytes: index.summary?.bytes ?? 0,
+      sparse: index.summary?.sparse ?? 0,
+      stubs: index.summary?.stubs ?? 0
+    }
+  };
+}
+
 const CODE_SOURCES = new Set(['entry', 'cdl', 'jsr', 'jsl', 'jml']);
 const CODE_OPS = new Set(['JSR', 'JSL', 'JML']);
 const CODE_RESOLUTIONS = new Set([
@@ -1335,6 +1353,21 @@ export function runCheck(flags = {}) {
         warnings.push(...eventsCheck.warnings);
         sections.event_scripts_jp = { present: true, ...eventsCheck.counts };
       }
+
+      const codeAsmPath = join(targetDir(target), 'code', 'code-asm.json');
+      if (!exists(codeAsmPath)) {
+        warnings.push('JP code-ASM index is missing; run npm run code:write.');
+        sections.code_asm_jp = { present: false };
+      } else {
+        const context = {};
+        if (exists(codePath)) context.codeIndex = readJson(codePath);
+        const entryPointsPath = join(PATHS.root, 'tools', 'ghidra', 'entry-points.json');
+        if (exists(entryPointsPath)) context.entryPoints = readJson(entryPointsPath);
+        const codeAsmCheck = checkCodeAsm(readJson(codeAsmPath), context);
+        errors.push(...codeAsmCheck.errors);
+        warnings.push(...codeAsmCheck.warnings);
+        sections.code_asm_jp = { present: true, ...codeAsmCheck.counts };
+      }
     }
   }
 
@@ -1386,6 +1419,9 @@ export function runCheck(flags = {}) {
   }
   if (sections.event_scripts_jp?.present) {
     kv('JP event scripts', `${sections.event_scripts_jp.entries} entries, ${sections.event_scripts_jp.commands} entry commands, ${sections.event_scripts_jp.secondaryDecoded}/${sections.event_scripts_jp.secondaryPointers} secondary pointers, ${sections.event_scripts_jp.coveredBytes} pool bytes covered, ${sections.event_scripts_jp.scriptJsrTargets} script-jsr targets / ${sections.event_scripts_jp.scriptJsrSegments} segments, ${sections.event_scripts_jp.tables} record tables, F550 lead ${sections.event_scripts_jp.leadNonzero} nonzero bytes`);
+  }
+  if (sections.code_asm_jp?.present) {
+    kv('JP code asm', `${sections.code_asm_jp.entries} entries (${sections.code_asm_jp.confirmed} confirmed, ${sections.code_asm_jp.observed} observed), ${sections.code_asm_jp.instructions} instructions, ${sections.code_asm_jp.bytes} bytes, ${sections.code_asm_jp.sparse} sparse`);
   }
   for (const target of ['jp', 'en']) {
     const symbolSection = sections[`text_${target}`]?.countryTownSymbols;

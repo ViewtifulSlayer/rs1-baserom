@@ -5569,9 +5569,9 @@ scripts at `$1D:8000` and `$1D:B4C9-$1D:BE2E`, the 26-word secondary table at `$
 the five record tables at `$1D:D900-$1D:F33F`, the `$1D:F550` lead, and the dialogue pool
 located inline in the bank-`$1A-$1C` streams). The `$09:AC00` (`0x4AC00`, 128 x 6 B)
 event-battle conversation-table lead is checked in 5.32 (structure corroborated, no code
-link found). Next: build the general `.asm` exporter over the rest of the code index; the
-bank-`$00` command handlers are already exported as the appendix of `jp-command-pool.asm`
-(5.24.10). For the
+link found). The general `.asm` exporter over the rest of the code index is recorded in
+5.35; the bank-`$00` command handlers are already exported as the appendix of
+`jp-command-pool.asm` (5.24.10). For the
 future all-10-schools Blue build, slot `0x16` is the natural low-risk unused slot: the
 character table has populated records at `0x00-0x15`, enemy-data at `0x1C-0x1E`, and the name
 table has slot `0x16` empty; the saved template roster covers ids `0x00-0x16` (higher ids are
@@ -5827,6 +5827,56 @@ tables, F550 lead 21 nonzero bytes`).
 **Still unmapped in bank `$1D`:** the unwalked script-pool bytes (`$1D:8050-$1D:D8FF` minus the
 14,996 covered bytes; 7,708 bytes in 49 holes, largest `$97F9-$B332`), `$1D:F340-$1D:F54F`,
 the `$1D:F550-$1D:F64F` lead bytes, and `$1D:F650-$1D:FFFF`.
+
+### 5.35 General JP code-index `.asm` export
+
+The general exporter decodes every entry in `db-jp/code/index.json` to 65816 rows and
+renders them in the repository instruction syntax used by the command-handler index
+(5.24.10).
+
+| Path | Role |
+|---|---|
+| `src/lib/code-asm.mjs` | Full 256-opcode 65816 decoder, entry-point mode lookup with default M=0 X=0, CFG body walk over the indexed span, row-index builder, validator and ASCII renderer. |
+| `src/commands/code.mjs` | `npm run code`, `code --write`, `code --asm`, `code --check`, `code --entry=ID`, `--json`; `--target=en` is refused. |
+| `db-jp/code/code-asm.json` | Tracked index (1.54 MB): one entry per code-index entry with `id`, `bank`, `address`, `cpuAddress`, `name`, `kind`, `stub`, `evidenceStatus`, `sparse`, `body`, `mf`, `xf`, `modeSource`, `instructions`, `bytes` and `rows` as `ADDR:LENGTH:TEXT` tokens. |
+| `artifacts/dump/jp-code.asm` | Generated dump (1.65 MB, 48,147 lines, gitignored, ASCII-only): 6 bank headers, 1,214 `code_bXX_XXXX:` labels, 1,964 `loc_bXX_xxxx:` local branch labels and 1,214 entry headers. |
+| `src/tests/code-asm.test.mjs` | Decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI check and `--entry`. |
+
+**Modes and counts.** The code index has 1,214 entries: 1,103 match records in
+`tools/ghidra/entry-points.json` (955 MF=0 XF=0 and 259 MF=1 XF=0), while the 111 observed
+entries without an entry-point record decode to their indexed count at the default
+M=0 X=0. No entry uses XF=1. The index records 1,103 confirmed entries, 111 observed, 24
+stubs and 19 sparse entries. Across all entries the rows cover 38,830 instructions and
+73,680 decoded bytes, matching the code index instruction count for every entry
+(1,214 / 1,214). By bank: `$00` 182 entries / 4,109 instructions / 8,676 bytes; `$01` 213 /
+8,941 / 18,598; `$02` 477 / 15,402 / 26,874; `$03` 88 / 3,069 / 6,888; `$04` 4 / 452 / 914;
+`$09` 250 / 6,857 / 11,730.
+
+**Walk rules.** From each entry address, the walk stays inside `[body[0], body[1])` and
+follows conditional branches plus `BRA`/`BRL` targets and fallthrough; `JMP`/`JML` end the
+entry as tail transfers, and `RTS`/`RTL`/`RTI`/`BRK`/`COP`/`WDM`/`STP`/`WAI` end a path.
+`JSR`/`JSL` fall through. Bytes inside another declared `function` window from
+`entry-points.json` are masked (`label` and `jumptable` records do not mask), a row that
+crosses the body end is dropped, and the first mode reached at a branch reconvergence wins
+deterministically. This reproduces the indexed instruction count for all 1,214 entries.
+
+Two Ghidra-derived index bodies still decode to terminal rows and are recorded as stored
+rather than rewriting the code index: `jp-b01-866f` ends in `COP #$A9` at `$8AE0` after its
+`BRL` target enters another routine's bytes, and `jp-b09-cda2` ends in `BRK #$1B` at `$CE1E`
+because its indexed body stops at `$CE20` (the raw tail from `$CE1A` continues
+`TSC/CLC/ADC #$0003/TCS/PLA/PLP/PLD/RTS` to `$CE23`; see 5.15).
+
+**ASM shape and validation.** Each entry prints as `; id name 0xBB:START-0xBB:END ...`,
+mode/source/kind/evidence/sparse/stub and block comments, then `code_bXX_XXXX:`, local
+labels `loc_bXX_xxxx:` for in-entry branch targets, rows `0xXXXX  <bytes>  <text>` with
+`; -> code_bXX_XXXX Name` comments for indexed targets and `; gap START-END (not part of
+this entry)` comments between blocks. The renderer is deterministic and rejects non-ASCII
+output. `npm run code:check` validates schema, ids, addresses, sorting, row syntax, body
+spans, instruction/byte totals and summary/bank totals, and cross-checks the source code
+index and entry-point modes when present; `check` runs the same validator and prints
+`JP code asm: 1214 entries (1103 confirmed, 111 observed), 38830 instructions, 73680 bytes, 19 sparse`.
+`npm run code:write` regenerates the tracked index, `npm run code:asm` regenerates the dump,
+and `code --entry=jp-b00-e612` prints one entry.
 
 ## 6. Tier 2: Bugfix
 

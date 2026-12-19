@@ -13,6 +13,7 @@ import { runText } from './commands/text.mjs';
 import { runPool } from './commands/pool.mjs';
 import { runObjects } from './commands/objects.mjs';
 import { runEvents } from './commands/events.mjs';
+import { runCode } from './commands/code.mjs';
 import { runTigers } from './commands/tigers.mjs';
 import { runInventory } from './commands/inventory.mjs';
 import { runProgress } from './commands/progress.mjs';
@@ -42,6 +43,7 @@ Commands:
   pool                 Decode the JP bank-$1A/$1B/$1C command pool; --write/--asm/--entry=N
   objects              Decode the JP bank-$1E display-object scripts; --write/--asm/--id=XX
   events               Decode the JP bank-$1D event scripts; --write/--asm/--entry=N
+  code                 Decode the JP code index to 65816 rows; --write/--asm/--entry=ID
   index:tigers         Index all 98 Tiger's Nest pages
   inventory            Summarize the patch/claim inventory
   progress             Print the README progress table; --write updates README.md
@@ -121,6 +123,10 @@ async function main() {
   }
   if (command === 'events') {
     finish(runEvents(flags));
+    return;
+  }
+  if (command === 'code') {
+    finish(runCode(flags));
     return;
   }
   if (command === 'gate') {
