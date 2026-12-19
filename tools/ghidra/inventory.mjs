@@ -115,6 +115,7 @@ const entrySpec = exists(entriesPath) ? readJson(entriesPath) : { entries: [] };
 const declared = entrySpec.entries ?? [];
 const dataBanks = (entrySpec.dataBanks ?? []).filter((row) => !row.target || String(row.target) === target);
 const entryKeys = new Set(declared.map((entry) => `${Number(entry.bank)}:${parseNumber(String(entry.address))}`));
+const declaredByKey = new Map(declared.map((entry) => [`${Number(entry.bank)}:${parseNumber(String(entry.address))}`, entry]));
 
 // Work-RAM code is not in the image, so it cannot be an entry: it has no file
 // offset, and the bytes only exist once something writes them. A declared
@@ -184,6 +185,21 @@ for (const { bank, report } of reports) {
     const addr = parseNumber(String(routine.address));
     const id = `${target}-b${String(bank).padStart(2, '0')}-${addr.toString(16).padStart(4, '0')}`;
     const sources = [...new Set(routine.sources ?? [])];
+    // bodyRepair belongs to the entry-point table's target; never apply a JP
+    // review override while building the transferred EN inventory.
+    const repair = String(entrySpec.target ?? '') === target
+      ? declaredByKey.get(`${bank}:${addr}`)?.bodyRepair
+      : null;
+    if (repair && (
+      !Array.isArray(repair.body) || repair.body.length !== 2
+      || parseNumber(String(repair.body[0])) !== addr
+      || parseNumber(String(repair.body[1])) <= addr
+      || !Number.isInteger(repair.instructions) || repair.instructions < 1
+    )) {
+      fail(`entry ${bank}:${hex(addr, 4)} has an invalid bodyRepair.`);
+    }
+    const instructions = repair ? repair.instructions : (routine.instructions ?? 0);
+    const body = repair ? repair.body : (routine.body ?? null);
     const entry = {
       id,
       bank,
@@ -196,14 +212,14 @@ for (const { bank, report } of reports) {
       stub: Boolean(routine.stub),
       evidenceStatus: sources.includes('entry') ? 'confirmed' : 'observed',
       sources,
-      instructions: routine.instructions ?? 0,
-      body: routine.body ?? null,
+      instructions,
+      body,
       // A 65816 instruction is at most 4 bytes. When the body's span exceeds
       // that, the function has holes: Ghidra fitted the routine around an
       // undecoded island. The entry is real, but its extent is not a claim.
       sparse: Boolean(
-        routine.body && routine.instructions > 0
-          && (parseNumber(String(routine.body[1])) - parseNumber(String(routine.body[0]))) > routine.instructions * 4
+        body && instructions > 0
+          && (parseNumber(String(body[1])) - parseNumber(String(body[0]))) > instructions * 4
       ),
       callers: [],
       callees: []

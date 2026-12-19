@@ -164,7 +164,7 @@
     "confirmed": 1103,
     "stubs": 24,
     "sparse": 19,
-    "instructions": 38830,
+    "instructions": 38834,
     "callSites": 2087,
     "resolvedToEntry": 1977,
     "resolvedToJumptable": 0,
@@ -47560,10 +47560,10 @@
       "sources": [
         "entry"
       ],
-      "instructions": 65,
+      "instructions": 69,
       "body": [
         "0xCDA2",
-        "0xCE20"
+        "0xCE24"
       ],
       "sparse": false,
       "callers": [

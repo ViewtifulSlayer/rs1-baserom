@@ -17,8 +17,8 @@
     "observed": 111,
     "stubs": 24,
     "sparse": 19,
-    "instructions": 38830,
-    "bytes": 73680,
+    "instructions": 38834,
+    "bytes": 73684,
     "modeSources": {
       "entryPoint": 1103,
       "default": 111
@@ -57,8 +57,8 @@
       },
       "9": {
         "entries": 250,
-        "instructions": 6857,
-        "bytes": 11730
+        "instructions": 6861,
+        "bytes": 11734
       }
     }
   },
@@ -55911,13 +55911,13 @@
       "sparse": false,
       "body": [
         "0xCDA2",
-        "0xCE20"
+        "0xCE24"
       ],
       "mf": 0,
       "xf": 0,
       "modeSource": "entry-point",
-      "instructions": 65,
-      "bytes": 126,
+      "instructions": 69,
+      "bytes": 130,
       "rows": [
         "CDA2:1:PHD",
         "CDA3:1:PHP",
@@ -55982,8 +55982,12 @@
         "CE18:2:STA $04,S",
         "CE1A:1:TSC",
         "CE1B:1:CLC",
-        "CE1C:2:ADC #$03",
-        "CE1E:2:BRK #$1B"
+        "CE1C:3:ADC #$03",
+        "CE1F:1:TCS",
+        "CE20:1:PLA",
+        "CE21:1:PLP",
+        "CE22:1:PLD",
+        "CE23:1:RTS"
       ]
     },
     {

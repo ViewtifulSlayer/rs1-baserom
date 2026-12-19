@@ -14532,13 +14532,21 @@
       "mf": 0,
       "xf": 0,
       "window": 130,
-      "note": "41-byte body, 65 instructions, shared PHD/PHP/REP #$20 prologue, calls $CD05, $CBE1, ends BRK at $CE1E. Reached by JSR $CDA2 from Bank09_Thunk_CD9E.",
+      "bodyRepair": {
+        "body": [
+          "0xCDA2",
+          "0xCE24"
+        ],
+        "instructions": 69,
+        "reason": "Ghidra stops the function at $CE1E because it does not follow the PLP status restore; the repaired 130-byte body decodes to 69 instructions ending RTS at $CE23 (RUNBOOK 5.15)."
+      },
+      "note": "130-byte body, 69 instructions, shared PHD/PHP/REP #$20 prologue, calls $CD05, $CBE1, ends RTS at $CE23. Reached by JSR $CDA2 from Bank09_Thunk_CD9E.",
       "evidence": [
         "JSR $09:CDA2 in Bank09_Thunk_CD9E",
         "Entry bytes: 0B 08 C2 20 48 3B",
         "MF=0 XF=0 is the entry mode: it decodes 25 instructions with no BRK/COP to BRA at $CDCB, while XF=1 desyncs on a BRK after 22 instructions",
-        "Body $CDA2-$CDCA; the window stops there so it never claims a neighbour's bytes; next entry Bank09_ComputeTilemapPointer starts at $CE24",
-        "Window repaired to $CDA2-$CE23: the eight-byte PHP/PLP tail from $CE1A is decoded as BRK by Ghidra because it does not follow PLP; the raw bytes are TSC/CLC/ADC #$0003/TCS/PLA/PLP/PLD/RTS"
+        "Body $CDA2-$CE23, 130 bytes; next entry Bank09_ComputeTilemapPointer starts at $CE24",
+        "The PHP/PLP tail from $CE1A is decoded as BRK by Ghidra because it does not follow PLP; the raw bytes are TSC/CLC/ADC #$0003/TCS/PLA/PLP/PLD/RTS, and bodyRepair records the 69-instruction code-index extent"
       ]
     },
     {

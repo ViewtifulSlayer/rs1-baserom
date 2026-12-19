@@ -207,15 +207,15 @@ function rowAllowed(row, ownerMap, start) {
 }
 
 function walkEntryRows(data, bank, start, end, mf, xf, ownerMap) {
-  const queue = [{ addr: start, mf, xf }];
+  const stack = [{ addr: start, mf, xf }];
   const seen = new Map();
   const rows = new Map();
   const push = (item) => {
-    if (item.addr >= start && item.addr < end) queue.push(item);
+    if (item.addr >= start && item.addr < end) stack.push(item);
   };
-  while (queue.length) {
-    const item = queue.shift();
-    if (seen.has(item.addr)) continue; // first mode reached wins (see RUNBOOK 5.35)
+  while (stack.length) {
+    const item = stack.pop();
+    if (seen.has(item.addr)) continue; // first mode reached wins; LIFO visits fallthrough first (see RUNBOOK 5.35)
     seen.set(item.addr, `${item.mf}${item.xf}`);
     const row = disassembleOne(data, bank, item.addr, item.mf, item.xf);
     if (!row) continue;
