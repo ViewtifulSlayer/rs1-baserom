@@ -12,6 +12,7 @@ import { runDump } from './commands/dump.mjs';
 import { runText } from './commands/text.mjs';
 import { runPool } from './commands/pool.mjs';
 import { runObjects } from './commands/objects.mjs';
+import { runEvents } from './commands/events.mjs';
 import { runTigers } from './commands/tigers.mjs';
 import { runInventory } from './commands/inventory.mjs';
 import { runProgress } from './commands/progress.mjs';
@@ -40,6 +41,7 @@ Commands:
   text verify          Prove fixed-width text families round-trip byte-identically
   pool                 Decode the JP bank-$1A/$1B/$1C command pool; --write/--asm/--entry=N
   objects              Decode the JP bank-$1E display-object scripts; --write/--asm/--id=XX
+  events               Decode the JP bank-$1D event scripts; --write/--asm/--entry=N
   index:tigers         Index all 98 Tiger's Nest pages
   inventory            Summarize the patch/claim inventory
   progress             Print the README progress table; --write updates README.md
@@ -115,6 +117,10 @@ async function main() {
   }
   if (command === 'objects') {
     finish(runObjects(flags));
+    return;
+  }
+  if (command === 'events') {
+    finish(runEvents(flags));
     return;
   }
   if (command === 'gate') {

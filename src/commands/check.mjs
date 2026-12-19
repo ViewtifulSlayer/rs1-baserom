@@ -6,6 +6,7 @@ import { checkTigerIndex } from '../lib/tigers.mjs';
 import { decodeHex, getCodec } from '../lib/text.mjs';
 import { validatePoolHandlersIndex, validatePoolIndex } from '../lib/command-pool.mjs';
 import { validateDisplayObjectsIndex } from '../lib/display-object.mjs';
+import { validateEventScriptsIndex } from '../lib/event-scripts.mjs';
 import { heading, info, kv, ok, printJson, warn } from '../lib/report.mjs';
 
 const ROLES = new Set([
@@ -992,6 +993,23 @@ function checkDisplayObjects(index) {
   };
 }
 
+function checkEventScripts(index) {
+  const result = validateEventScriptsIndex(index);
+  return {
+    errors: result.errors,
+    warnings: result.warnings,
+    counts: {
+      entries: index.entries?.length ?? 0,
+      secondaryPointers: index.secondaryTable?.count ?? 0,
+      secondaryDecoded: index.summary?.secondaryDecoded ?? 0,
+      commands: index.summary?.entryCommands ?? 0,
+      coveredBytes: index.summary?.coveredBytes ?? 0,
+      tables: Object.keys(index.tables ?? {}).length,
+      leadNonzero: index.enemySpellUsageLead?.nonzeroBytes ?? 0
+    }
+  };
+}
+
 const CODE_SOURCES = new Set(['entry', 'cdl', 'jsr', 'jsl', 'jml']);
 const CODE_OPS = new Set(['JSR', 'JSL', 'JML']);
 const CODE_RESOLUTIONS = new Set([
@@ -1304,6 +1322,17 @@ export function runCheck(flags = {}) {
         warnings.push(...objectsCheck.warnings);
         sections.display_objects_jp = { present: true, ...objectsCheck.counts };
       }
+
+      const eventsPath = join(targetDir(target), 'code', 'event-scripts.json');
+      if (!exists(eventsPath)) {
+        warnings.push('JP event-script index is missing; run npm run events:write.');
+        sections.event_scripts_jp = { present: false };
+      } else {
+        const eventsCheck = checkEventScripts(readJson(eventsPath));
+        errors.push(...eventsCheck.errors);
+        warnings.push(...eventsCheck.warnings);
+        sections.event_scripts_jp = { present: true, ...eventsCheck.counts };
+      }
     }
   }
 
@@ -1352,6 +1381,9 @@ export function runCheck(flags = {}) {
   }
   if (sections.display_objects_jp?.present) {
     kv('JP display objects', `${sections.display_objects_jp.entries} pointer entries, ${sections.display_objects_jp.streams} streams, ${sections.display_objects_jp.tokens} tokens, ${sections.display_objects_jp.coveredBytes} bytes decoded, ${sections.display_objects_jp.holes} holes, ${sections.display_objects_jp.conflicts} conflicts`);
+  }
+  if (sections.event_scripts_jp?.present) {
+    kv('JP event scripts', `${sections.event_scripts_jp.entries} entries, ${sections.event_scripts_jp.commands} entry commands, ${sections.event_scripts_jp.secondaryDecoded}/${sections.event_scripts_jp.secondaryPointers} secondary pointers, ${sections.event_scripts_jp.coveredBytes} pool bytes covered, ${sections.event_scripts_jp.tables} record tables, F550 lead ${sections.event_scripts_jp.leadNonzero} nonzero bytes`);
   }
   for (const target of ['jp', 'en']) {
     const symbolSection = sections[`text_${target}`]?.countryTownSymbols;

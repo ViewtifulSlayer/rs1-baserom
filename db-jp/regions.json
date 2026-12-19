@@ -300,6 +300,110 @@
         "db-jp/code/display-objects.json streams, holes and summary blocks.",
         "node src/cli.mjs objects --check reports 0 errors; npm run objects:asm writes artifacts/dump/jp-display-objects.asm."
       ]
+    },
+    {
+      "id": "event_script_table",
+      "kind": "table",
+      "start": "0x0E8000",
+      "end": "0x0E801C",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1D event-script pointer table at $1D:8000-$1D:8019 (13 little-endian words) plus the $0000 sentinel word at $1D:801A (file 0x0E8000-0x0E801C). Loader $00:DD7C reads the table ($00:DD85/$00:DD8B load $1D:8000/$1D:8001 indexed). Entries tile $1D:B4C9-$1D:BE2E with pool tail $1D:BE42.",
+      "evidence": [
+        "db-jp/code/event-scripts.json table block lists the 13 pointers and the $0000 sentinel.",
+        "artifacts/ghidra/jp-bank00-listing.txt: $00:DD7C loader and the $00:DD85/$00:DD8B table reads."
+      ]
+    },
+    {
+      "id": "event_script_secondary_table",
+      "kind": "table",
+      "start": "0x0E801C",
+      "end": "0x0E8050",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1D secondary script pointer table at $1D:801C-$1D:804F (26 little-endian words, file 0x0E801C-0x0E8050). 25 words decode cleanly to script boundaries (69 segments, 1064 commands); word 14 ($8C7C) breaks at 0x927B on opcode $13, outside the 13-entry script table. No caller of this table is identified; it sits between the 13-word table and the first pool byte.",
+      "evidence": [
+        "db-jp/code/event-scripts.json secondaryTable and secondaryEntries blocks.",
+        "node src/cli.mjs events --check reports 25 decoded / 1 invalid of 26."
+      ]
+    },
+    {
+      "id": "event_script_pool",
+      "kind": "script",
+      "start": "0x0E8050",
+      "end": "0x0ED900",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1D event-script pool at $1D:8050-$1D:D8FF (file 0x0E8050-0x0ED900, 22704 bytes). The 13 entry graphs decode 80 segments / 1418 entry commands (2319 all-segment) with 0 problems and, with the 25 valid secondary roots, cover 3732 bytes (16.44%); the rest of the pool is unwalked and several targets stop on opcodes outside the 13-entry table. The shared terminator at $1D:D8F8 ends the last chains before $1D:D900.",
+      "evidence": [
+        "db-jp/code/event-scripts.json summary and entries blocks.",
+        "npm run events:asm writes artifacts/dump/jp-event-scripts.asm (ASCII-only); node src/cli.mjs events --check validates the index."
+      ]
+    },
+    {
+      "id": "event_record_table",
+      "kind": "table",
+      "start": "0x0ED900",
+      "end": "0x0EDF00",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1D 12-byte record table at $1D:D900-$1D:DEFF (file 0x0ED900-0x0EDF00, 128 x 12 bytes). $00:D00D computes id*12 (RUNBOOK 5.24.8); byte +0 is read by $00:A81E/$00:A906/$00:AECB/$00:CEED and only ids 64-86 carry its $40 bit; byte +7 (bit $0C) is read by $00:AF0A/$00:D328. Field roles beyond those readers are unnamed.",
+      "evidence": [
+        "db-jp/code/event-scripts.json tables.eventRecords (first/last record and readers).",
+        "JP ROM scan: D900+id*12 has byte +0 bit $40 set for ids 64-86 only; the table ends exactly at $1D:DF00."
+      ]
+    },
+    {
+      "id": "event_aux_table",
+      "kind": "table",
+      "start": "0x0EDF00",
+      "end": "0x0EE180",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1D 5-byte auxiliary table at $1D:DF00-$1D:E17F (file 0x0EDF00-0x0EE180, 128 x 5 bytes). Indexed (id & $7F)*5; byte +0 is read by $00:A837/$00:A91F and tested for bit $08 and AND #$07. The table ends exactly at $1D:E180.",
+      "evidence": [
+        "db-jp/code/event-scripts.json tables.eventAux.",
+        "artifacts/_bank1d-refs-detail.mjs: $00:A837 and $00:A91F read $1D:DF00 indexed."
+      ]
+    },
+    {
+      "id": "spell_entry_table",
+      "kind": "table",
+      "start": "0x0EE180",
+      "end": "0x0EE540",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1D spell-entry table at $1D:E180-$1D:E53F (file 0x0EE180-0x0EE540, 80 x 12 bytes). $00:D854 draws entries and $00:D7E3 builds a page from +$3A spell masks (RUNBOOK 5.11); indexed (($51 & $0F)*8 + $20)*12 and ($1F*8 + $20)*12; byte +0 read by $00:AE61/$00:D65E/$00:D80B/$00:D88A, +7 by $00:AE9A/$00:D35E.",
+      "evidence": [
+        "db-jp/code/event-scripts.json tables.spellEntries.",
+        "RUNBOOK 5.11 and 5.13: $00:D7E3/$00:D854 readers of $1D:E180."
+      ]
+    },
+    {
+      "id": "event_block_table",
+      "kind": "table",
+      "start": "0x0EE540",
+      "end": "0x0EF140",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1D 48-byte block table at $1D:E540-$1D:F13F (file 0x0EE540-0x0EF140, 64 x 48 bytes = 256 x 12-byte records). $00:D2E0 computes X = $55*48 + ($56-1)*12; byte +0 & $3F is compared with $41 ($00:D11D/$00:D307), +4 & $FF with #$0A ($00:D0F2), +7 to $D3A2 ($00:D31A).",
+      "evidence": [
+        "db-jp/code/event-scripts.json tables.eventBlocks.",
+        "artifacts/_bank1d-refs-detail.mjs: E540/E544/E547 readers."
+      ]
+    },
+    {
+      "id": "event_word_table",
+      "kind": "table",
+      "start": "0x0EF140",
+      "end": "0x0EF340",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1D word table at $1D:F140-$1D:F33F (file 0x0EF140-0x0EF340, 256 little-endian words). $00:D028 indexes ($41 & $FF)*2, loads the word into $1666 and branches to $D0AF when it is zero. Values are dominated by $0100 (162), $FA63 (45) and $0300 (30); the role is unnamed.",
+      "evidence": [
+        "db-jp/code/event-scripts.json tables.eventWords.",
+        "artifacts/_bank1d-refs-detail.mjs: $00:D028 reads $1D:F140."
+      ]
     }
   ],
   "reserved": [],

@@ -449,6 +449,200 @@
         "Read by Bank09_RecordDispatch ($09:C6CA) after masking the $D8 argument to 5 bits.",
         "Fields: tileRow = byte 0 (to $C037), flags = (byte 1 >> 3) & $1E, arg = byte 1 & $0F, word = LE bytes 2-3 (loaded into Y)."
       ]
+    },
+    {
+      "id": "event-script-table",
+      "name": "Bank $1D event-script pointer table (13 words)",
+      "location": {
+        "fileOffset": "0x0E8000",
+        "bank": "$1D",
+        "bankBase": "0xE8000"
+      },
+      "record": {
+        "stride": 2,
+        "count": 13,
+        "layout": "13 little-endian script pointers at $1D:8000-$1D:8019; word 13 at $1D:801A is $0000; entries tile $1D:B4C9-$1D:BE2E with pool tail $1D:BE42"
+      },
+      "dataHome": "db-jp/code/event-scripts.json#table",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00DD7C",
+        "0x00DD85",
+        "0x00DD8B"
+      ],
+      "notes": [
+        "$00:DD7C loads the table; $00:DD85/$00:DD8B read $1D:8000/$1D:8001 indexed."
+      ]
+    },
+    {
+      "id": "event-script-secondary-table",
+      "name": "Bank $1D secondary script pointer table (26 words)",
+      "location": {
+        "fileOffset": "0x0E801C",
+        "bank": "$1D",
+        "bankBase": "0xE8000"
+      },
+      "record": {
+        "stride": 2,
+        "count": 26,
+        "layout": "26 little-endian words at $1D:801C-$1D:804F pointing into the script pool $1D:8050-$1D:D8FF"
+      },
+      "dataHome": "db-jp/code/event-scripts.json#secondaryTable",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [],
+      "notes": [
+        "25 pointers decode cleanly (69 segments, 1064 commands); word 14 ($8C7C) breaks at 0x927B on opcode $13. No caller identified."
+      ]
+    },
+    {
+      "id": "event-script-pool",
+      "name": "Bank $1D event-script pool",
+      "location": {
+        "fileOffset": "0x0E8050",
+        "bank": "$1D",
+        "bankBase": "0xE8000"
+      },
+      "record": {
+        "stride": 1,
+        "count": 22704,
+        "layout": "script byte pool at $1D:8050-$1D:D8FF (file 0x0E8050-0x0ED900)"
+      },
+      "dataHome": "db-jp/code/event-scripts.json#pool",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00DD7C"
+      ],
+      "notes": [
+        "13 entry graphs cover 80 segments / 1418 entry commands and 3732 pool bytes (16.44%) with the 25 valid secondary roots; partial decode."
+      ]
+    },
+    {
+      "id": "event-record-table",
+      "name": "Bank $1D event record table (128 x 12 bytes)",
+      "location": {
+        "fileOffset": "0x0ED900",
+        "bank": "$1D",
+        "bankBase": "0xE8000"
+      },
+      "record": {
+        "stride": 12,
+        "count": 128,
+        "layout": "128 x 12-byte records at $1D:D900-$1D:DEFF; $00:D00D computes id*12; byte +0 read by $00:A81E/$00:A906/$00:AECB/$00:CEED, byte +7 by $00:AF0A/$00:D328"
+      },
+      "dataHome": "db-jp/code/event-scripts.json#tables.eventRecords",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00A81E",
+        "0x00A906",
+        "0x00AECB",
+        "0x00CEED",
+        "0x00AF0A",
+        "0x00D328",
+        "0x00D00D"
+      ],
+      "notes": [
+        "Ids 64-86 of 0-127 carry byte +0 bit $40; the table ends exactly at $1D:DF00."
+      ]
+    },
+    {
+      "id": "event-aux-table",
+      "name": "Bank $1D 5-byte auxiliary table (128 x 5 bytes)",
+      "location": {
+        "fileOffset": "0x0EDF00",
+        "bank": "$1D",
+        "bankBase": "0xE8000"
+      },
+      "record": {
+        "stride": 5,
+        "count": 128,
+        "layout": "128 x 5-byte records at $1D:DF00-$1D:E17F, indexed (id & $7F)*5; byte +0 read by $00:A837/$00:A91F"
+      },
+      "dataHome": "db-jp/code/event-scripts.json#tables.eventAux",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00A837",
+        "0x00A91F"
+      ],
+      "notes": [
+        "The table ends exactly at $1D:E180."
+      ]
+    },
+    {
+      "id": "spell-entry-table",
+      "name": "Bank $1D spell-entry table (80 x 12 bytes)",
+      "location": {
+        "fileOffset": "0x0EE180",
+        "bank": "$1D",
+        "bankBase": "0xE8000"
+      },
+      "record": {
+        "stride": 12,
+        "count": 80,
+        "layout": "80 x 12-byte entries at $1D:E180-$1D:E53F; +0 read by $00:AE61/$00:D65E/$00:D80B/$00:D88A, +7 by $00:AE9A/$00:D35E"
+      },
+      "dataHome": "db-jp/code/event-scripts.json#tables.spellEntries",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00AE61",
+        "0x00D65E",
+        "0x00D80B",
+        "0x00D88A",
+        "0x00AE9A",
+        "0x00D35E",
+        "0x00D7E3",
+        "0x00D854"
+      ],
+      "notes": [
+        "The 12-byte spell-entry table drawn by $00:D7E3/$00:D854 (RUNBOOK 5.11); the table ends exactly at $1D:E540."
+      ]
+    },
+    {
+      "id": "event-block-table",
+      "name": "Bank $1D 48-byte block table (64 blocks x 4 x 12 bytes)",
+      "location": {
+        "fileOffset": "0x0EE540",
+        "bank": "$1D",
+        "bankBase": "0xE8000"
+      },
+      "record": {
+        "stride": 48,
+        "count": 64,
+        "layout": "64 x 48-byte blocks at $1D:E540-$1D:F13F (256 x 12-byte records); $00:D2E0 computes X = $55*48 + ($56-1)*12"
+      },
+      "dataHome": "db-jp/code/event-scripts.json#tables.eventBlocks",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00D11D",
+        "0x00D307",
+        "0x00D0F2",
+        "0x00D31A",
+        "0x00D2E0"
+      ],
+      "notes": [
+        "Byte +0 & $3F compared with $41, +4 & $FF with #$0A, +7 to $D3A2; the table ends exactly at $1D:F140."
+      ]
+    },
+    {
+      "id": "event-word-table",
+      "name": "Bank $1D word table (256 x 2 bytes)",
+      "location": {
+        "fileOffset": "0x0EF140",
+        "bank": "$1D",
+        "bankBase": "0xE8000"
+      },
+      "record": {
+        "stride": 2,
+        "count": 256,
+        "layout": "256 little-endian words at $1D:F140-$1D:F33F, indexed ($41 & $FF)*2; $00:D028 loads word into $1666 and branches to $D0AF when zero"
+      },
+      "dataHome": "db-jp/code/event-scripts.json#tables.eventWords",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00D028"
+      ],
+      "notes": [
+        "Values: $0100 x162, $FA63 x45, $0300 x30 and ten other words; the role is unnamed."
+      ]
     }
   ]
 }

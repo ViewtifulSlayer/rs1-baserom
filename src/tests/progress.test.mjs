@@ -39,10 +39,18 @@ const NUMBER_WORDS = {
   seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20
 };
 
+const TENS_WORDS = {
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90
+};
+
 function numberWord(value, label) {
-  const parsed = NUMBER_WORDS[value.toLowerCase()];
-  assert.equal(typeof parsed, 'number', `${label} count must be a small number word, got "${value}"`);
-  return parsed;
+  const text = value.toLowerCase();
+  if (typeof NUMBER_WORDS[text] === 'number') return NUMBER_WORDS[text];
+  const parts = text.split('-');
+  if (parts.length === 2 && typeof TENS_WORDS[parts[0]] === 'number' && typeof NUMBER_WORDS[parts[1]] === 'number' && NUMBER_WORDS[parts[1]] < 10) {
+    return TENS_WORDS[parts[0]] + NUMBER_WORDS[parts[1]];
+  }
+  assert.fail(`${label} count must be a small number word, got "${value}"`);
 }
 
 function runbookSection(runbook, startHeading, endHeading, label) {
@@ -242,12 +250,12 @@ test('RUNBOOK 4.6 summary counts match collectProgress()', () => {
   };
 
   assert.match(section, /Current totals are generated in the README progress table/);
-  const tables = section.match(/([A-Za-z]+) JP and ([A-Za-z]+) EN tables are registered/);
+  const tables = section.match(/([A-Za-z-]+) JP and ([A-Za-z-]+) EN tables are registered/);
   assert.ok(tables, 'RUNBOOK 4.6 tables-per-target summary is missing');
   assert.equal(numberWord(tables[1], 'RUNBOOK 4.6 JP tables'), metrics.jp.tableEntries);
   assert.equal(numberWord(tables[2], 'RUNBOOK 4.6 EN tables'), metrics.en.tableEntries);
 
-  const families = section.match(/([A-Za-z]+) JP and ([A-Za-z]+) EN text families round-trip byte-identically/);
+  const families = section.match(/([A-Za-z-]+) JP and ([A-Za-z-]+) EN text families round-trip byte-identically/);
   assert.ok(families, 'RUNBOOK 4.6 text-family summary is missing');
   assert.equal(numberWord(families[1], 'RUNBOOK 4.6 JP families'), metrics.jp.families);
   assert.equal(numberWord(families[2], 'RUNBOOK 4.6 EN families'), metrics.en.families);

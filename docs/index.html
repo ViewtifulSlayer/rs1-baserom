@@ -507,8 +507,8 @@ a:hover { color: var(--teal); }
         </article>
         <article class="card">
           <p class="card-kicker">Tables</p>
-          <h3>Twenty JP, five EN registered</h3>
-          <p>Character, 192 monster names, a 504-slot item/technique/location table, 65 town blocks and the 42-record country/town-symbol family; JP adds 80 technique names, 23 template names, 108 area-name slots, the command-pool boundary table and eleven bank-$1E display-object tables.</p>
+          <h3>Twenty-eight JP, five EN registered</h3>
+          <p>Character, 192 monster names, a 504-slot item/technique/location table, 65 town blocks and the 42-record country/town-symbol family; JP adds 80 technique names, 23 template names, 108 area-name slots, the command-pool boundary table, eleven bank-$1E display-object tables and eight bank-$1D event-script tables.</p>
         </article>
         <article class="card">
           <p class="card-kicker">Text</p>
@@ -518,7 +518,7 @@ a:hover { color: var(--teal); }
         <article class="card">
           <p class="card-kicker">Code index</p>
           <h3>Closed call graph</h3>
-          <p>Every indexed call site resolves, with zero unresolved in both targets; one JP edge lands in a runtime-written work-RAM stub. The EN index is a transfer for byte-identical banks plus partial rows for byte-identical external call targets, not an independent decode. The JP command-pool export appends all 170 bank-<code>$00</code> command handlers to the <code>.asm</code> dump.</p>
+          <p>Every indexed call site resolves, with zero unresolved in both targets; one JP edge lands in a runtime-written work-RAM stub. The EN index is a transfer for byte-identical banks plus partial rows for byte-identical external call targets, not an independent decode. The JP command-pool export appends all 170 bank-<code>$00</code> command handlers to the <code>.asm</code> dump; the <code>events</code> export covers the 13 bank-<code>$1D</code> event scripts and locates the dialogue pool inline in the bank-<code>$1A-$1C</code> streams.</p>
         </article>
         <article class="card">
           <p class="card-kicker">Gate</p>
@@ -565,7 +565,7 @@ a:hover { color: var(--teal); }
     <article class="metric">
       <h3>Registered tables</h3>
       <dl class="metric-values">
-        <div><dt>JP</dt><dd>20</dd></div>
+        <div><dt>JP</dt><dd>28</dd></div>
         <div><dt>EN</dt><dd>5</dd></div>
       </dl>
       <p class="metric-note">Character (60 slots), monster names, item/technique/location, town blocks, country/town symbols; JP adds technique names, template names, area names, the command-pool boundary table and the bank-$1E display-object tables.</p>
@@ -581,10 +581,10 @@ a:hover { color: var(--teal); }
     <article class="metric">
       <h3>ROM bytes named</h3>
       <dl class="metric-values">
-        <div><dt>JP</dt><dd>21.7%</dd></div>
+        <div><dt>JP</dt><dd>24.5%</dd></div>
         <div><dt>EN</dt><dd>8.8%</dd></div>
       </dl>
-      <p class="metric-note">Fully mapped: 1.7% JP / 0.96% EN. The rest is bank debt, not a completion estimate.</p>
+      <p class="metric-note">Fully mapped: 2.35% JP / 0.96% EN. The rest is bank debt, not a completion estimate.</p>
     </article>
   </div>
   <div class="bank-chart" role="group" aria-label="Per-bank routine-body coverage">

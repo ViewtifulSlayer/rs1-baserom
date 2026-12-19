@@ -198,7 +198,7 @@ patch's two-line font page; the country/town-symbol family sits at the identical
 pointer table, with byte-identical symbol records and English country labels
 decoded from the live label pages. Both are registered as tables.
 
-Progress is uneven by design. Twenty JP and five EN tables are registered and confirmed,
+Progress is uneven by design. Twenty-eight JP and five EN tables are registered and confirmed,
 and the six JP and three EN text families round-trip byte-identically; code banks, RAM entries
 and ROM byte naming remain partial. Because a newly discovered bank or address
 moves its denominator, those percentages are a map-depth gauge, not a
@@ -236,7 +236,7 @@ Output: `artifacts/preflight-<target>.json`.
 
 ### 5.2 Header, vectors and bank map
 
-JP declares twelve regions and EN eleven. JP maps six: the SNES header (`0x7FC0-0x7FE0`), the vector table (`0x7FE0-0x8000`) and four data regions (character table, item/technique names, monster names, town blocks). EN maps five of that set, without a separate town-block region. Six per target are `partial` code spans over the indexed banks (0, 1, 2, 3, 4 and 9), running from the first routine start to the last routine end; the notes record how much of each span is actually routine bodies (30.9% to 89.5%). JP maps 12,304 bytes (1.17%) inside a 51-region partition and EN maps 15,040 bytes (0.96%) inside a 64-region partition; the 122,871 bytes inside the code spans are named but not counted as mapped. Everything else starts as unmapped bank debt. This is deliberate: the guide's story data and the ROM layout are independent evidence.
+JP declares 31 regions (20 mapped, 11 partial) and EN declares 11 (5 mapped, 6 partial). JP's mapped set holds the SNES header (`0x7FC0-0x7FE0`), the vector table (`0x7FE0-0x8000`), the character table, item/technique names, monster names, town blocks, the command-pool boundary, the bank-`$1C` name text blocks and the bank-`$1D`/`$1E` lookup and record tables; EN maps the five regions that transfer (header, vectors, character table, item/technique names, monster names). The six code spans (banks 0, 1, 2, 3, 4 and 9) are `partial` on both targets and record how much of each span is actually routine bodies (30.9% to 89.5%). JP's other five partial regions are the three command-pool spans (`command_pool_1a/1b/1c`), the bank-`$1E` display-object stream pool and the bank-`$1D` event-script pool. JP maps 24,678 bytes (2.35%) inside a 73-region partition and EN maps 15,040 bytes (0.96%) inside a 64-region partition; the JP bytes inside partial regions (232,120) and the 122,871 EN code-span bytes are named but not counted as mapped. Everything else starts as unmapped bank debt. This is deliberate: the guide's story data and the ROM layout are independent evidence.
 
 `references/offsets/leads.json` records reported addresses from the romancing @Wiki struct supplement: the event-battle conversation table at `0x4AC00-0x4AEFF`, enemy spell usage at `0xEF550-0xEF64F`, and the chest gold encoding. They are leads, not mapped regions, and must be confirmed on the target ROM before use.
 
@@ -3547,6 +3547,11 @@ Dispatch: a nonzero `$167F` stops the machine. Opcodes below `$10` go to `$A172`
 with `PLX` and leave through `JMP $A0D2`; the exceptions are the ones that start with an
 absolute load or `PHY`.
 
+Correction (5.34): the `$3F` byte never reaches the table - `$A0B6-$A0B8` routes it to
+`$A443` - and a nonzero `$167F` does not stop the machine, it selects the glyph path. The
+opcode table in 5.24.3 and `src/lib/command-pool-spec.mjs` keep the pool-decoder reading for
+now; the text-integrated reading is recorded in 5.34.
+
 #### 5.24.3 The 60-opcode table
 
 The byte count is the number of operands fetched through `$A16B`. A handler that reads a byte
@@ -3954,9 +3959,10 @@ Both `$1300` branches measured live with `$1615 = 0`, `$1619 = $40`, `$161C = $0
 | `$0180` | `$01` | `$40` | `$00` | `$50` | `$03` | `$AEDA`, `$AEDD`, `$AEEC`, `$AF09` |
 | `$1080` | `$10` | `$40` | `$00` | `$D0` | `$80` | `$AEDA`, `$AEDD`, `$AEEC`, `$AEF8` |
 
-`$D00D` multiplies the id by 12 (`ASL`, `ASL`, twice more, `ADC`). Only ids 64-86 of the 149
-records in the first `$700` bytes of `$1D:D900` carry the `$40` bit, so `$1619` has to be one of
-those for the body to run at all. `$1375` is never written.
+`$D00D` multiplies the id by 12 (`ASL`, `ASL`, twice more, `ADC`). Only ids 64-86 of the 128
+records at `$1D:D900-$1D:DEFF` carry the `$40` bit (5.34 corrects the earlier 149-record
+estimate), so `$1619` has to be one of those for the body to run at all. `$1375` is never
+written.
 
 ##### `$46` = insert one entry into the ordering list
 
@@ -5504,28 +5510,29 @@ the area-name terminal marker. The five `rs1-kana-kanji` families' glyph maps
 each; `jp-town-blocks` remains the separate `rs1-town` font-page family. `node src/cli.mjs
 text verify --target=jp --write` records byte-identical round-trip proofs for all five families.
 
-**Registry totals.** JP now registers 20 tables (5 prior, the 4 bank-`$1C` tables
-`technique-names-80`, `template-names`, `area-names` and `command-pool-boundary`, and the 11
-bank-`$1E` display-object tables in 5.33) and 6 text families; EN stays at 5 tables and 3
-families. JP declares 11 new regions: `command_pool_1a`, `command_pool_1b` and
-`command_pool_1c` (`partial`, the decoded spans), `command_pool_boundary` (`mapped`,
-`$1C:A61E-$AE22`), `technique_names_80` and `template_names` (`mapped`), `area_names`
-(`mapped`, `0x0E6D40-0x0E70A0`), and the four bank-`$1E` display-object regions in 5.33. The 10
-bytes `$1C:A614-$A61D` between the last pool span and the split word stay unmapped; so do
-slots `0x6C-0xFF` of `area-names`.
+**Registry totals.** JP now registers 28 tables (5 prior, the 4 bank-`$1C` tables
+`technique-names-80`, `template-names`, `area-names` and `command-pool-boundary`, the 11
+bank-`$1E` display-object tables in 5.33, and the 8 bank-`$1D` event-script tables in 5.34)
+and 6 text families; EN stays at 5 tables and 3 families. JP declares 31 regions: the 11
+added in the command-pool and display-object passes (`command_pool_1a`, `command_pool_1b`,
+`command_pool_1c`, `command_pool_boundary`, `technique_names_80`, `template_names`,
+`area_names` and the four bank-`$1E` display-object regions in 5.33) plus the 8 bank-`$1D`
+event-script regions in 5.34. The 10 bytes `$1C:A614-$A61D` between the last pool span and
+the split word stay unmapped; so do slots `0x6C-0xFF` of `area-names`.
 
 **Follow-on roadmap and Blue guardrails.** Bank `$1E` display-object and character data is now
 mapped in 5.33: the `$1E:8000-$1E:8407` lookup tables, the `$1E:B208`/`$1E:B2E8`/`$1E:C678`
 auxiliary views, the `$1E:BDE8` 32 x 4-byte records, the `$1E:D0F8` 256-word pointer table plus
 the single extra word at `$1E:D2F8` (`$FE90`, id `$100`), and the 544-stream
 `$1E:D2FA-$1E:FEF7` pool; the registered character table at `$1E:A208-$1E:B108` is its
-neighbour. The remaining phases in order: map bank `$1D` event/battle data
-(the 13 scripts at `$1D:8000` and `$1D:B4C9-$1D:BE2E`, the `$1D:D900` and `$1D:E180` tables,
-the `$1D:F550` lead, and the text-context commands to locate the dialogue pool); the
-`$09:AC00` (`0x4AC00`, 128 x 6 B) event-battle conversation-table lead is checked in 5.32
-(structure corroborated, no code link found); then build the general
-`.asm` exporter over the rest of the code index; the bank-`$00` command handlers are already
-exported as the appendix of `jp-command-pool.asm` (5.24.10). For the
+neighbour. Bank `$1D` event/battle data and the dialogue pool are now mapped in 5.34 (the 13
+scripts at `$1D:8000` and `$1D:B4C9-$1D:BE2E`, the 26-word secondary table at `$1D:801C`,
+the five record tables at `$1D:D900-$1D:F33F`, the `$1D:F550` lead, and the dialogue pool
+located inline in the bank-`$1A-$1C` streams). The `$09:AC00` (`0x4AC00`, 128 x 6 B)
+event-battle conversation-table lead is checked in 5.32 (structure corroborated, no code
+link found). Next: build the general `.asm` exporter over the rest of the code index; the
+bank-`$00` command handlers are already exported as the appendix of `jp-command-pool.asm`
+(5.24.10). For the
 future all-10-schools Blue build, slot `0x16` is the natural low-risk unused slot: the
 character table has populated records at `0x00-0x15`, enemy-data at `0x1C-0x1E`, and the name
 table has slot `0x16` empty; the saved template roster covers ids `0x00-0x16` (higher ids are
@@ -5667,6 +5674,103 @@ and `display-object-tile-records`.
 **Still unmapped in bank `$1E`:** `$1E:8408-$1E:A207` (dense data between the lookup tables and
 the character table), the table/message bytes around the aux views (`$1E:B308-$1E:C677` outside
 the registered views, `$1E:C778-$1E:D0F7`) and the pool tail `$1E:FEF7-$1E:FFFF`.
+
+### 5.34 Bank `$1D` event/battle data and the dialogue pool
+
+Bank `$1D` (bank 29, file `0x0E8000-0x0EFFFF`) holds the event-script tables, the script pool,
+five fixed record tables and the `$1D:F550` lead. It now has a tracked decoder, index and
+ASCII `.asm` export (`events`), and the dialogue pool is located: the dialogue text is inline
+in the bank-`$1A-$1C` command streams (5.24.9), not in bank `$1D`.
+
+| Region | CPU span (file) | Shape | Status |
+|---|---|---|---|
+| `event_script_table` | `$1D:8000-$1D:801B` (`0x0E8000-0x0E801C`) | 13 pointer words + `$0000` sentinel | mapped |
+| `event_script_secondary_table` | `$1D:801C-$1D:804F` (`0x0E801C-0x0E8050`) | 26 pointer words | mapped |
+| `event_script_pool` | `$1D:8050-$1D:D8FF` (`0x0E8050-0x0ED900`) | 22,704 script bytes | partial (3,732 covered, 16.44%) |
+| `event_record_table` | `$1D:D900-$1D:DEFF` (`0x0ED900-0x0EDF00`) | 128 x 12 bytes | mapped |
+| `event_aux_table` | `$1D:DF00-$1D:E17F` (`0x0EDF00-0x0EE180`) | 128 x 5 bytes | mapped |
+| `spell_entry_table` | `$1D:E180-$1D:E53F` (`0x0EE180-0x0EE540`) | 80 x 12 bytes | mapped |
+| `event_block_table` | `$1D:E540-$1D:F13F` (`0x0EE540-0x0EF140`) | 64 x 48 bytes | mapped |
+| `event_word_table` | `$1D:F140-$1D:F33F` (`0x0EF140-0x0EF340`) | 256 x 2 bytes | mapped |
+
+**Script table and entries.** The 13 words at `$1D:8000` (`B6B9 B4C9 B9E9 BD0A BD0E BD25 BD29
+BE27 BE2E B5BB B61B BCEF BA05`) tile `$1D:B4C9-$1D:BE2E` with pool tail `$1D:BE42`; word 13 at
+`$1D:801A` is `$0000`, and the loader at `$00:DD7C` reads the table (`$00:DD85`/`$00:DD8B` load
+`$1D:8000`/`$1D:8001` indexed). The entries keep the 5.15 names (cave-overlay, dungeon-beast-
+overlay, cape-rock-overlay, town-forwarder-a/b, plateau-town-overlay, field-overlay-stub,
+city-overlay, and unreferenced-4/8/9/10/11). The 13 entry graphs decode 80 segments (50
+within-entry), 1,418 entry commands and 2,319 all-segment commands with 0 truncated segments and
+0 graph problems; their distinct targets are 61 goto, 26 `script-jsr` and 2 `call` (`01:8005`,
+`01:800B`). `script-jsr` targets are not followed by the walk, so bytes reachable only through
+`$05` stay unwalked.
+
+**Secondary table.** The 26 words at `$1D:801C` (`8050 BD05 BE2E BE42 BE47 BE4E BE55 BE94 C06A
+C0AA C0C5 C0F5 C111 C14F 8C7C C15B C165 C16F C429 C4A5 C4B6 C177 C4D4 C4F6 C4FF C4E1`) point
+into the same pool. 25 decode cleanly (69 segments, 1,064 commands); word 14 (`$8C7C`) breaks at
+`$1D:927B` with opcode `$13`, outside the 13-entry script table, and is recorded invalid. No
+caller of this table is identified; it sits between the script table and the first pool byte.
+
+**Record tables.** Each of the five tables ends exactly where the next begins. The 12-byte
+table at `$1D:D900-$1D:DEFF` is 128 records (not the 149 implied by the earlier "first `$700`
+bytes" count, which is corrected in 5.24.8): `$00:D00D` computes id*12; byte `+0` is read by
+`$00:A81E`, `$00:A906`, `$00:AECB` and `$00:CEED` and only ids 64-86 carry its `$40` bit; byte
+`+7` (bit `$0C`) is read by `$00:AF0A`/`$00:D328`. The 5-byte table at `$1D:DF00-$1D:E17F` is
+indexed `(id & $7F)*5`; byte `+0` is read by `$00:A837`/`$00:A91F` and tested for bit `$08` and
+`AND #$07`. The 80 x 12 spell-entry table at `$1D:E180-$1D:E53F` is the one in 5.11: `$00:D854`
+draws entries and `$00:D7E3` builds a page from `+$3A` masks; it is indexed `(($51 & $0F)*8 +
+$20)*12` and `($1F*8 + $20)*12`, with byte `+0` read by `$00:AE61`/`$00:D65E`/`$00:D80B`/
+`$00:D88A` and byte `+7` by `$00:AE9A`/`$00:D35E`. The 64 x 48 table at `$1D:E540-$1D:F13F`
+holds 256 x 12-byte records; `$00:D2E0` computes `X = $55*48 + ($56-1)*12`; byte `+0 & $3F` is
+compared with `$41` (`$00:D11D`/`$00:D307`), byte `+4 & $FF` with `#$0A` (`$00:D0F2`) and byte
+`+7` goes to `$D3A2` (`$00:D31A`). The 256-word table at `$1D:F140-$1D:F33F` is indexed
+`($41 & $FF)*2` by `$00:D028`, which loads the word into `$1666` and branches to `$D0AF` when it
+is zero; its values are `$0100` x162, `$FA63` x45, `$0300` x30 and ten other words (`$7654`,
+`$F543`, `$FC84`, `$FF63`, `$FFA5`, `$FFD5`, `$FFF8`, `$FFFC`, `$FFFD`, `$FFFF`). No field name is
+claimed beyond the bytes those readers touch.
+
+**`$1D:F550` lead.** File `0xEF550-0xEF64F` (256 bytes) is 235 zero bytes and 21 bytes equal to
+`0x01`, all at `$1D:F630-$1D:F64E`; the wiki claim of one populated byte per monster does not
+match the dump. No static reader targets `$1D:F550`, the range stays unmapped bank-`$1D`
+bytes, and `references/offsets/leads.json` records `evidenceStatus: reported`,
+`verification.romStructure: corroborated`, `verification.codeLink: not found`.
+
+**Dialogue pool located.** The dialogue text is inline in the bank `$1A-$1C` command streams
+(the 1024-entry pool of 5.24.9), in the `rs1-kana-kanji` codec with `0xFF` as the line break.
+Glyph scanning (runs of at least 6 glyphs ending at `0xFF`) finds 258 runs / 2,355 bytes in bank
+`$1A`, 381 / 3,529 in `$1B` and 546 / 4,999 in `$1C`; they are the largest text runs in the ROM
+(`artifacts/_textpool-probe.mjs`). The interpreter at `$00:A0A5` reads a stream byte with
+`$A3C6`. With `$167F` clear, bytes below `$10` jump to `$A172`, byte `$3F` or a byte `>= $4C`
+goes to `$A443`, and bytes `$10-$4B` otherwise dispatch through the 60-word table at `$A1AB`
+(index `(byte - $10) * 2`). `$A443` is not a stop: when it sees `$3F` with `$167F` clear it
+sets `$167F = 1` and returns, and the next byte is drawn through `$A456`/`$A4B9` as the
+2x2-tile kanji glyph (the `$A50F` path clears `$167F` and builds `((byte << 2) + $0100) &
+$03FF | $95`); bytes `>= $4C` draw as single tiles through `$A4B9` (`byte*2` -> word at
+`$00:9000`; `$FF` is special-cased at `$A4C1` to copy `$98` to `$96`). The `$3F` table word at
+`$A223` is only `PLX; JMP $A0D2` because the byte is intercepted at `$A0B6-$A0B8` before the
+dispatch; 5.24.2 carries the correction note. The tracked command-pool decoder
+(`src/lib/command-pool.mjs`) still treats `$3F` as a block end (`why: stop`), so text-bearing
+command entries split into fake blocks; the index and dump are unchanged in this pass and the
+limitation is recorded in `db-jp/code/event-scripts.json` `dialoguePool`.
+
+**Tracked code and artifacts.**
+
+| Path | Role |
+|---|---|
+| `src/lib/event-scripts.mjs` | Script/secondary-table readers, record-table constants, lead scan, validator and ASCII renderer. |
+| `src/commands/events.mjs` | `npm run events`, `events --write`, `events --asm`, `events --check`, `events --entry=N`, `--json`; `--target=en` is refused. |
+| `db-jp/code/event-scripts.json` | Tracked index (19 KB): table, secondaryTable, pool, summary, 13 entries, 26 secondary entries, 5 record tables, lead block and dialoguePool. |
+| `artifacts/dump/jp-event-scripts.asm` | Generated `.asm` (189 KB, 2,736 lines, gitignored, ASCII-only): `event_script_XX_*`, `secondary_XX` and `seg_XXXX` labels. |
+| `src/tests/event-scripts.test.mjs` | Decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI and `--entry`. |
+
+The 8 new table-index entries are `event-script-table`, `event-script-secondary-table`,
+`event-script-pool`, `event-record-table`, `event-aux-table`, `spell-entry-table`,
+`event-block-table` and `event-word-table`. `npm run events:check` validates the tracked index
+and `check` runs the same validator (`JP event scripts: 13 entries, 1418 entry commands, 25/26
+secondary pointers, 3732 pool bytes covered, 5 record tables, F550 lead 21 nonzero bytes`).
+
+**Still unmapped in bank `$1D`:** the unwalked script-pool bytes (`$1D:8050-$1D:D8FF` minus the
+3,732 covered bytes), `$1D:F340-$1D:F54F`, the `$1D:F550-$1D:F64F` lead bytes, and
+`$1D:F650-$1D:FFFF`.
 
 ## 6. Tier 2: Bugfix
 

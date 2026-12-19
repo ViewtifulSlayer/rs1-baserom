@@ -11,7 +11,11 @@
     {
       "id": "event-battle-conversation-table",
       "tier": 4,
-      "range": { "start": "0x4AC00", "end": "0x4AEFF", "size": 768 },
+      "range": {
+        "start": "0x4AC00",
+        "end": "0x4AEFF",
+        "size": 768
+      },
       "claim": "A 768-byte table assigns pre-battle and post-battle conversation codes for event battles, six bytes per event.",
       "evidenceStatus": "reported",
       "source": "https://w.atwiki.jp/romancing/pages/99.html",
@@ -33,14 +37,27 @@
     {
       "id": "enemy-spell-usage",
       "tier": 4,
-      "range": { "start": "0xEF550", "end": "0xEF64F", "size": 256 },
+      "range": {
+        "start": "0xEF550",
+        "end": "0xEF64F",
+        "size": 256
+      },
       "claim": "One byte per monster controls how often it chooses spells instead of weapons or special attacks.",
       "evidenceStatus": "reported",
       "source": "https://w.atwiki.jp/romancing/pages/99.html",
       "notes": [
         "The page writes EF550-64F and 256 bytes.",
-        "A balance lever for restored monsters; do not change it without a documented encounter test."
-      ]
+        "A balance lever for restored monsters; do not change it without a documented encounter test.",
+        "ROM check on JP v1.1 (2026-12-18): the 256 bytes hold 235 zero bytes and 21 bytes equal to 0x01, all at 0xEF630-0xEF64E; the range is not a populated byte-per-monster table.",
+        "No static reader targets 0x1D:F550, so the lead stays reported; RUNBOOK 5.34."
+      ],
+      "verification": {
+        "target": "jp",
+        "date": "2026-12-18",
+        "romStructure": "corroborated",
+        "codeLink": "not found",
+        "detail": "256 bytes: 235 zero, 21 set to 0x01 at 0xF630-0xF64E; no static reader; RUNBOOK 5.34."
+      }
     },
     {
       "id": "treasure-chest-gold-encoding",
