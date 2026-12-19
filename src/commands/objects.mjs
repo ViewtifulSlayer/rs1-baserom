@@ -68,6 +68,16 @@ export function runObjects(flags = {}) {
     return { ok: result.errors.length === 0, errors: result.errors, warnings: result.warnings, index };
   }
 
+  let objectId = null;
+  if (idFlag !== undefined) {
+    objectId = parseObjectId(idFlag);
+    if (!objectId) {
+      const message = `--id needs a display-object id from $00 to $FF or $100, got "${idFlag}".`;
+      if (!json) fail(message);
+      return { ok: false, errors: [message] };
+    }
+  }
+
   let loaded;
   try {
     loaded = loadTarget('jp', flags);
@@ -100,16 +110,16 @@ export function runObjects(flags = {}) {
   }
 
   if (idFlag !== undefined) {
-    const id = parseObjectId(idFlag);
-    if (!id || !index.entries.some((entry) => entry.id === id)) {
+    const entry = index.entries.find((candidate) => candidate.id === objectId);
+    if (!entry) {
       const message = `--id needs a display-object id from $00 to $FF or $100, got "${idFlag}".`;
       if (!json) fail(message);
       return { ok: false, errors: [message] };
     }
-    const text = renderObjectAsm(index, loaded.data, id);
-    if (json) printJson({ entry: index.entries.find((entry) => entry.id === id), asm: text });
+    const text = renderObjectAsm(index, loaded.data, objectId);
+    if (json) printJson({ entry, asm: text });
     else console.log(text);
-    return { ok: true, index, entry: index.entries.find((entry) => entry.id === id), asm: text };
+    return { ok: true, index, entry, asm: text };
   }
 
   let asmPath = null;

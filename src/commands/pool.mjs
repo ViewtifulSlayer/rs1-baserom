@@ -78,6 +78,16 @@ export function runPool(flags = {}) {
     return { ok: errors.length === 0, errors, warnings, index, handlers };
   }
 
+  let entryIndex = null;
+  if (entryFlag !== undefined) {
+    entryIndex = Number.parseInt(String(entryFlag), 10);
+    if (!Number.isInteger(entryIndex) || entryIndex < 0 || entryIndex >= 1024) {
+      const message = `--entry needs an index from 0 to 1023, got "${entryFlag}".`;
+      if (!json) fail(message);
+      return { ok: false, errors: [message] };
+    }
+  }
+
   let loaded;
   try {
     loaded = loadTarget('jp', flags);
@@ -110,12 +120,6 @@ export function runPool(flags = {}) {
   }
 
   if (entryFlag !== undefined) {
-    const entryIndex = Number.parseInt(String(entryFlag), 10);
-    if (!Number.isInteger(entryIndex) || entryIndex < 0 || entryIndex >= 1024) {
-      const message = `--entry needs an index from 0 to 1023, got "${entryFlag}".`;
-      if (!json) fail(message);
-      return { ok: false, errors: [message] };
-    }
     const text = renderEntryAsm(index, loaded.data, entryIndex);
     if (json) printJson({ entry: index.entries[entryIndex], asm: text });
     else console.log(text);
