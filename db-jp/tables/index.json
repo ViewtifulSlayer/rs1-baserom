@@ -6,7 +6,9 @@
     {
       "id": "character-table",
       "name": "Character table",
-      "location": { "fileOffset": "0x0F2208" },
+      "location": {
+        "fileOffset": "0x0F2208"
+      },
       "record": {
         "stride": 64,
         "count": 60,
@@ -21,7 +23,9 @@
     {
       "id": "item-technique-names",
       "name": "Item and technique names",
-      "location": { "fileOffset": "0x0E4A20" },
+      "location": {
+        "fileOffset": "0x0E4A20"
+      },
       "record": {
         "stride": 10,
         "count": 504,
@@ -37,7 +41,9 @@
     {
       "id": "monster-names",
       "name": "Monster names",
-      "location": { "fileOffset": "0x0E6340" },
+      "location": {
+        "fileOffset": "0x0E6340"
+      },
       "record": {
         "stride": 10,
         "count": 192,
@@ -46,7 +52,9 @@
       "codec": "rs1-kana-kanji",
       "dataHome": "db-jp/text.json#families[jp-monster-names]",
       "evidenceStatus": "confirmed",
-      "notes": ["One of the five text families proven to round-trip byte-identically."]
+      "notes": [
+        "One of the five text families proven to round-trip byte-identically."
+      ]
     },
     {
       "id": "town-blocks",
@@ -86,7 +94,9 @@
       },
       "dataHome": "db-jp/text.json#countryTownSymbols",
       "evidenceStatus": "confirmed",
-      "codeRefs": ["0x00EC0A WriteCountryString"],
+      "codeRefs": [
+        "0x00EC0A WriteCountryString"
+      ],
       "notes": [
         "42 records across 16 maps: 7 country strings and 35 town symbols. Maps 2, 5, 6, 7 and 10 are empty; maps 0 and 1 share a byte-identical country record.",
         "All 35 town-symbol identities are decoded. This table follows the 16 town-block pointers at 0xC8040; editing one requires preserving the other."
@@ -107,7 +117,9 @@
       },
       "dataHome": "db-jp/text.json#families[jp-technique-names-80]",
       "evidenceStatus": "confirmed",
-      "codeRefs": ["0x00C3D4"],
+      "codeRefs": [
+        "0x00C3D4"
+      ],
       "notes": [
         "80 records, 10 bytes each, at $1C:9E20-$1C:A13F. All 80 names decode with zero unresolved glyphs.",
         "The 0x20 kanji marker consumes two bytes; the second byte is a glyph index, not a character.",
@@ -129,7 +141,9 @@
       },
       "dataHome": "db-jp/text.json#families[jp-template-names]",
       "evidenceStatus": "confirmed",
-      "codeRefs": ["0x00C412"],
+      "codeRefs": [
+        "0x00C412"
+      ],
       "notes": [
         "23 records, 8 bytes each, at $1C:A140-$1C:A1F7. All 23 names decode with zero unresolved glyphs.",
         "Referenced by the template-name routine at 0x00C412."
@@ -137,7 +151,7 @@
     },
     {
       "id": "area-names",
-      "name": "Area names (256 slots)",
+      "name": "Area names (108-slot text block)",
       "location": {
         "fileOffset": "0x0E6D40",
         "bank": "$1C",
@@ -145,16 +159,19 @@
       },
       "record": {
         "stride": 8,
-        "count": 256,
-        "layout": "8-byte fixed record; same codec as technique names"
+        "count": 108,
+        "layout": "8-byte fixed record, 0x0E6D40-0x0E709F ($1C:ED40-$1C:F09F); same codec as technique names"
       },
-      "dataHome": null,
-      "evidenceStatus": "observed",
-      "codeRefs": ["0x00ED40"],
+      "codec": "rs1-kana-kanji",
+      "dataHome": "db-jp/text.json#families[jp-area-names]",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00AB0C"
+      ],
       "notes": [
-        "256 slots of 8 bytes at $1C:ED40-$1C:F53F. 124 non-empty, 18 full, 613 tokens, 37 unresolved glyphs.",
-        "Referenced by $40 $66 ($ED40 + $11A3 * 8). Not registered as a text family until the unresolved glyphs are settled.",
-        "The save editor's 72-entry area-name table is a derived subset; the ROM table has 256 slots."
+        "Text block: 108 slots of 8 bytes, 100 non-empty, 18 full, 542 tokens, zero unresolved. Slots 0x00-0x44 and 0x4D-0x4F are place names, 0x45-0x4C are blank, 0x50-0x6B are class/gender strings.",
+        "The full 256-slot area-name table runs to $1C:F53F; slots 0x6C-0xFF are non-text data and are not part of this family.",
+        "The six full 8-byte place slots end in 0xF7 (shared terminal/truncation tile, mapped to …); tools/save-editor/area-names.csv stores their conventional full names."
       ]
     },
     {
@@ -172,11 +189,265 @@
       },
       "dataHome": "db-jp/code/pool.json",
       "evidenceStatus": "confirmed",
-      "codeRefs": ["0x00C000"],
+      "codeRefs": [
+        "0x00C000"
+      ],
       "notes": [
         "1024 command boundaries at $1C:2620-$1C:2E1F, followed by the final limit $8000. The split word $036A at $1C:261E is the table's lead-in.",
         "Boundaries are monotonic from $0000 to $8000; the pool is 1024 commands over 32768 bytes.",
         "The decoder and per-command index live in db-jp/code/pool.json."
+      ]
+    },
+    {
+      "id": "display-object-lookup-thresholds",
+      "name": "Display-object class thresholds (8 bytes)",
+      "location": {
+        "fileOffset": "0x0F0000",
+        "bank": "$1E",
+        "bankBase": "0xF0000"
+      },
+      "record": {
+        "stride": 1,
+        "count": 8,
+        "layout": "8-byte table at $1E:8000-$1E:8007"
+      },
+      "dataHome": "db-jp/code/display-objects.json#lookupTables[thresholds8]",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00B801"
+      ],
+      "notes": [
+        "Bytes 3B 85 C0 E4 F6 FD FF FF; $02:B801 binary-searches it and returns class 0-7."
+      ]
+    },
+    {
+      "id": "display-object-lookup-buckets",
+      "name": "Display-object bucket thresholds (16 words)",
+      "location": {
+        "fileOffset": "0x0F0008",
+        "bank": "$1E",
+        "bankBase": "0xF0000"
+      },
+      "record": {
+        "stride": 2,
+        "count": 16,
+        "layout": "16 little-endian words at $1E:8008-$1E:8027"
+      },
+      "dataHome": "db-jp/code/display-objects.json#lookupTables[buckets16]",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00B7E0"
+      ],
+      "notes": [
+        "Cumulative thresholds 0, 0x28, 0x54, 0x84, ..., 0x3FC (deltas +40 to +96); $02:B7E0 returns bucket 0-15."
+      ]
+    },
+    {
+      "id": "display-object-lookup-blocks",
+      "name": "Display-object lookup blocks (16 x 46 bytes)",
+      "location": {
+        "fileOffset": "0x0F0028",
+        "bank": "$1E",
+        "bankBase": "0xF0000"
+      },
+      "record": {
+        "stride": 46,
+        "count": 16,
+        "layout": "16 x 46-byte records (23 words each) at $1E:8028-$1E:8307"
+      },
+      "dataHome": "db-jp/code/display-objects.json#lookupTables[blocks16]",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00B86E"
+      ],
+      "notes": [
+        "Indexed as $1E:8028,X; stride 0x2E per block."
+      ]
+    },
+    {
+      "id": "display-object-lookup-words",
+      "name": "Display-object lookup words (128 words)",
+      "location": {
+        "fileOffset": "0x0F0308",
+        "bank": "$1E",
+        "bankBase": "0xF0000"
+      },
+      "record": {
+        "stride": 2,
+        "count": 128,
+        "layout": "128 little-endian words at $1E:8308-$1E:8407"
+      },
+      "dataHome": "db-jp/code/display-objects.json#lookupTables[words128]",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00B880"
+      ],
+      "notes": [
+        "Indexed by 2*(A & 0xFF) for A >= $80; $02:B880 reads it."
+      ]
+    },
+    {
+      "id": "display-object-attr",
+      "name": "Display-object attribute bytes (256-byte indexed view)",
+      "location": {
+        "fileOffset": "0x0F3208",
+        "bank": "$1E",
+        "bankBase": "0xF0000"
+      },
+      "record": {
+        "stride": 1,
+        "count": 256,
+        "layout": "256-byte indexed view $1E:B208-$1E:B307"
+      },
+      "dataHome": "db-jp/code/display-objects.json#auxTables[attr]",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00E428"
+      ],
+      "notes": [
+        "Read as LDA $1E:B208,X by $09:E40A (X is 8-bit); the structured data ends at $1E:B2E7.",
+        "Bytes $1E:B2E8-$1E:B307 are the start of the byteMap table, so the two 256-byte indexed views overlap by 32 bytes."
+      ]
+    },
+    {
+      "id": "display-object-descriptor",
+      "name": "Display-object descriptor bytes (256-byte indexed view)",
+      "location": {
+        "fileOffset": "0x0F4678",
+        "bank": "$1E",
+        "bankBase": "0xF0000"
+      },
+      "record": {
+        "stride": 1,
+        "count": 256,
+        "layout": "256-byte indexed view $1E:C678-$1E:C777"
+      },
+      "dataHome": "db-jp/code/display-objects.json#auxTables[descriptor]",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00E42E"
+      ],
+      "notes": [
+        "Read as LDA $1E:C678,X by $09:E40A; the table bytes continue past this window (structured data from $1E:C6B8 onward)."
+      ]
+    },
+    {
+      "id": "display-object-byte-map",
+      "name": "Display-object byte map (256 bytes)",
+      "location": {
+        "fileOffset": "0x0F32E8",
+        "bank": "$1E",
+        "bankBase": "0xF0000"
+      },
+      "record": {
+        "stride": 1,
+        "count": 256,
+        "layout": "256-byte map $1E:B2E8-$1E:B3E7"
+      },
+      "dataHome": "db-jp/code/display-objects.json#auxTables[byteMap]",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00D738"
+      ],
+      "notes": [
+        "$02:D738 indexes it by (A & 0xFF) while building a 0x10-byte record at $02:D6EA; its first 32 bytes overlap the attr view above."
+      ]
+    },
+    {
+      "id": "display-object-pointer-table",
+      "name": "Display-object script pointer table (256 words)",
+      "location": {
+        "fileOffset": "0x0F50F8",
+        "bank": "$1E",
+        "bankBase": "0xF0000"
+      },
+      "record": {
+        "stride": 2,
+        "count": 256,
+        "layout": "256 little-endian words at $1E:D0F8-$1E:D2F7"
+      },
+      "dataHome": "db-jp/code/display-objects.json#entries",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x008712",
+        "0x00874A",
+        "0x00BA42"
+      ],
+      "notes": [
+        "Ids $00-$FF; 252 distinct pointers, 5 duplicate pairs ($18/$F9, $19/$FA, $AA/$FB, $D2/$D3, $00/$AF).",
+        "$02:874A uses the 256-word table; $02:8712 computes (id + 0x100) * 2."
+      ]
+    },
+    {
+      "id": "display-object-extra-pointer",
+      "name": "Display-object extra pointer word (1 word)",
+      "location": {
+        "fileOffset": "0x0F52F8",
+        "bank": "$1E",
+        "bankBase": "0xF0000"
+      },
+      "record": {
+        "stride": 2,
+        "count": 1,
+        "layout": "single little-endian word at $1E:D2F8-$1E:D2F9"
+      },
+      "dataHome": "db-jp/code/display-objects.json#table[extraWord]",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x008712"
+      ],
+      "notes": [
+        "Value $FE90 (id $100); its sole caller $02:BA42 reaches $02:8712 with A=0, so (0 + 0x100) * 2 reads this one word.",
+        "No $100-$1FF pointer table follows; $1E:D2FA starts the script pool (correction to RUNBOOK 5.22)."
+      ]
+    },
+    {
+      "id": "display-object-script-pool",
+      "name": "Display-object script stream pool",
+      "location": {
+        "fileOffset": "0x0F52FA",
+        "bank": "$1E",
+        "bankBase": "0xF0000"
+      },
+      "record": {
+        "stride": 1,
+        "count": 11261,
+        "layout": "byte stream pool $1E:D2FA-$1E:FEF6; 544 decoded streams"
+      },
+      "dataHome": "db-jp/code/display-objects.json#streams",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00874A"
+      ],
+      "notes": [
+        "257 roots plus 287 targets = 544 streams, 11,809 tokens, 4,943 instruction addresses; 11,046 of 11,261 bytes decoded (98.09%).",
+        "14 unreferenced hole ranges / 215 bytes; all 257 roots end at $FF."
+      ]
+    },
+    {
+      "id": "display-object-tile-records",
+      "name": "Display-object tile records (32 x 4 bytes)",
+      "location": {
+        "fileOffset": "0x0F3DE8",
+        "bank": "$1E",
+        "bankBase": "0xF0000"
+      },
+      "record": {
+        "stride": 4,
+        "count": 32,
+        "layout": "32 x 4-byte records at $1E:BDE8-$1E:BE67"
+      },
+      "dataHome": "db-jp/code/display-objects.json#records",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x00C6CA",
+        "0x00C6EC",
+        "0x00C6F5",
+        "0x00C70C"
+      ],
+      "notes": [
+        "Read by Bank09_RecordDispatch ($09:C6CA) after masking the $D8 argument to 5 bits.",
+        "Fields: tileRow = byte 0 (to $C037), flags = (byte 1 >> 3) & $1E, arg = byte 1 & $0F, word = LE bytes 2-3 (loaded into Y)."
       ]
     }
   ]

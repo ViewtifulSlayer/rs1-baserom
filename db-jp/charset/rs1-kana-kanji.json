@@ -7,9 +7,9 @@
   "page": "Shared name-table glyph page: OBJ tiles 0x180-0x1FF, selected by OAM attribute 0x25 setting name bit 8 (tile = code + 0x100).",
   "prefix": "0x3F, followed by one kanji index",
   "counts": {
-    "kana": 159,
+    "kana": 160,
     "digits": 10,
-    "kanji": 102
+    "kanji": 105
   },
   "kana": {
     "0x4D": "ヴ",
@@ -170,7 +170,8 @@
     "0xF2": "ヲ",
     "0xF4": "ヵ",
     "0xF5": "ヶ",
-    "0xF6": "ー"
+    "0xF6": "ー",
+    "0xF7": "…"
   },
   "digits": {
     "0x80": "0",
@@ -203,6 +204,8 @@
     "0x11": "指",
     "0x12": "盾",
     "0x13": "力",
+    "0x16": "男",
+    "0x17": "女",
     "0x18": "大",
     "0x19": "地",
     "0x1A": "剣",
@@ -233,6 +236,7 @@
     "0x34": "迷",
     "0x35": "森",
     "0x36": "海",
+    "0x37": "湖",
     "0x38": "月",
     "0x39": "島",
     "0x3A": "山",
@@ -319,6 +323,8 @@
     "The identity map is stored here once; the family glyph maps in db-jp/text.json carry per-family usage evidence and must stay equal to this file.",
     "0x20 is 攻, used by the 80-slot technique table (4じゅう攻撃 at slot 61); the item and monster families do not use it.",
     "0xF3 is absent: it duplicates ヴ and no slot in either family uses it.",
-    "The town-overlay codec (rs1-town) does not use this page. Its base tiles are a separate page, so these identities must not be applied to jp-town-blocks."
+    "The town-overlay codec (rs1-town) does not use this page. Its base tiles are a separate page, so these identities must not be applied to jp-town-blocks.",
+    "0xF7 is the shared terminal/truncation tile: it is the 8th byte of six full 8-byte area-name slots whose conventional names are 9 glyphs (パイレーツコー, オイゲンシュタ, オールドキャッ, 水竜の神, シルバーのどう, タラールぞくの). It is mapped to the single-character marker … (U+2026) so the area-name family round-trips and reads as truncated.",
+    "Kanji 0x16 = 男 and 0x17 = 女 come from the area-name class/gender strings (slots 0x60 and 0x61) and the live status screen (男, 女戦士); kanji 0x37 = 湖 comes from slot 0x1D マラル湖 (EN Lake Malar)."
   ]
 }

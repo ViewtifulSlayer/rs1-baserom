@@ -18,8 +18,17 @@
       "notes": [
         "The page gives 0x4AC00-0x4AEFF without a copier header and 0x4AE00-0x4B0FF with one.",
         "The middle two bytes of each six-byte entry are unexplained.",
-        "Useful for the Schirach and Galahad restoration slices; not yet confirmed."
-      ]
+        "Useful for the Schirach and Galahad restoration slices; not yet confirmed.",
+        "ROM check on JP v1.1 (2026-12-18): the 768 bytes decode as 128 records of three little-endian 16-bit words with 0x00FF as none (194 words, no 0xFFFF; 82 active records, 46 empty; values 0x000D-0x03FE). The table is bounded by non-table bytes at 0x4AC00/0x4AF00.",
+        "No code link: no static operand, long access, 24-bit pointer or jump targets 0x09:AC00-0x09:AEFF; the only #$AC00 immediate is the unrelated $01:D1A6 loop counter."
+      ],
+      "verification": {
+        "target": "jp",
+        "date": "2026-12-18",
+        "romStructure": "corroborated",
+        "codeLink": "not found",
+        "detail": "128 x 6-byte records, three little-endian u16 words, 0x00FF sentinel, 82 active / 46 empty, words range 0x000D-0x03FE. No static reader found; RUNBOOK 5.32."
+      }
     },
     {
       "id": "enemy-spell-usage",

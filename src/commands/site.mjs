@@ -61,13 +61,13 @@ export function renderSiteMetrics(metrics) {
       'Registered tables',
       String(jp.tableEntries),
       String(en.tableEntries),
-      `${characterNote}, monster names, item/technique/location, town blocks, country/town symbols; JP adds technique names, template names, area names and the command-pool boundary table.`
+      `${characterNote}, monster names, item/technique/location, town blocks, country/town symbols; JP adds technique names, template names, area names, the command-pool boundary table and the bank-$1E display-object tables.`
     ),
     metricCard(
       'Text families round-tripping',
       `${jp.familiesRoundTrip} / ${jp.families}`,
       `${en.familiesRoundTrip} / ${en.families}`,
-      'Monster, item and town; JP adds technique and template names. Each proof compares source and encoded hashes.'
+      'Monster, item and town; JP adds technique, template and area names. Each proof compares source and encoded hashes.'
     ),
     metricCard(
       'ROM bytes named',

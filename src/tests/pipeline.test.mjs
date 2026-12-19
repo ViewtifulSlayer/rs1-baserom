@@ -448,9 +448,9 @@ test('rs1-kana-kanji resolves the full monster glyph map', {
   const family = loadTextMap('jp').families.find((candidate) => candidate.id === 'jp-monster-names');
   const glyphs = family.glyphs;
   assert.ok(glyphs, 'JP monster family should have a glyph map');
-  assert.equal(Object.keys(glyphs.kana).length, 159);
+  assert.equal(Object.keys(glyphs.kana).length, 160);
   assert.equal(Object.keys(glyphs.digits).length, 10);
-  assert.equal(Object.keys(glyphs.kanji).length, 102);
+  assert.equal(Object.keys(glyphs.kanji).length, 105);
   assert.equal(glyphs.coverage.katakanaCodes, 58);
   assert.equal(glyphs.coverage.unresolvedTokens, 0);
 
@@ -508,9 +508,9 @@ test('rs1-kana-kanji resolves the 504-slot item and technique table', {
   const glyphs = family.glyphs;
   assert.ok(glyphs, 'JP item family should have a glyph map');
   assert.equal(family.slotCount, 504);
-  assert.equal(Object.keys(glyphs.kana).length, 159);
+  assert.equal(Object.keys(glyphs.kana).length, 160);
   assert.equal(Object.keys(glyphs.digits).length, 10);
-  assert.equal(Object.keys(glyphs.kanji).length, 102);
+  assert.equal(Object.keys(glyphs.kanji).length, 105);
   assert.equal(glyphs.coverage.nonEmptySlots, 471);
   assert.equal(glyphs.coverage.unresolvedTokens, 0);
 
@@ -891,18 +891,81 @@ test('0xC8060 EN country/town-symbol inventory matches the EN ROM', { skip: !exi
   assert.deepEqual(checked.errors, []);
 });
 
+test('rs1-kana-kanji resolves the 108-slot area-name block', {
+  skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
+}, () => {
+  const jp = loadTarget('jp', { rom: jpRomPath });
+  const family = loadTextMap('jp').families.find((candidate) => candidate.id === 'jp-area-names');
+  const glyphs = family.glyphs;
+  assert.ok(glyphs, 'JP area family should have a glyph map');
+  assert.equal(family.offset, 0xE6D40);
+  assert.equal(family.stride, 8);
+  assert.equal(family.slotCount, 108);
+  assert.equal(Object.keys(glyphs.kana).length, 160);
+  assert.equal(Object.keys(glyphs.digits).length, 10);
+  assert.equal(Object.keys(glyphs.kanji).length, 105);
+  assert.equal(glyphs.coverage.nonEmptySlots, 100);
+  assert.equal(glyphs.coverage.unresolvedTokens, 0);
+
+  const codec = getCodec('rs1-kana-kanji');
+  const decodeSlot = (slot) => scanSlot(
+    codec,
+    jp.data.subarray(family.offset + slot * family.stride, family.offset + (slot + 1) * family.stride),
+    glyphs
+  );
+  const text = (slot) => decodeSlot(slot).tokens.map((token) => token.text).join('');
+
+  assert.equal(text(0), 'メルビル');
+  assert.equal(text(0x01), '迷いの森');
+  assert.equal(text(0x07), 'パイレーツコー…');
+  assert.equal(text(0x1D), 'マラル湖');
+  assert.equal(text(0x22), 'オイゲンシュタ…');
+  assert.equal(text(0x27), 'オールドキャッ…');
+  assert.equal(text(0x32), '水竜の神…');
+  assert.equal(text(0x37), 'シルバーのどう…');
+  assert.equal(text(0x3A), 'タラールぞくの…');
+  assert.equal(text(0x45), '');
+  assert.equal(text(0x58), '女戦士');
+  assert.equal(text(0x60), '男');
+  assert.equal(text(0x61), '女');
+  assert.equal(text(0x6B), 'ばんぞく');
+
+  const markerScan = decodeSlot(0x07);
+  const marker = markerScan.tokens[markerScan.tokens.length - 1];
+  assert.equal(marker.kind, 'marker');
+  assert.equal(marker.resolved, true);
+  assert.equal(marker.glyphKey, '0xF7');
+
+  let unresolved = 0;
+  for (let slot = 0; slot < family.slotCount; slot += 1) {
+    for (const token of decodeSlot(slot).tokens) {
+      if (token.resolved !== true) unresolved += 1;
+    }
+  }
+  assert.equal(unresolved, 0);
+
+  const result = verifyTextFamily(jp.data, family);
+  assert.equal(result.ok, true, result.errors.map((error) => error.error).join('; '));
+  assert.equal(result.proof.slots.nonEmpty, 100);
+  assert.equal(result.proof.slots.full, 18);
+  assert.equal(result.proof.glyphs.marker, 6);
+  assert.equal(result.proof.glyphs.kanji, 36);
+  assert.equal(result.proof.glyphsComplete, true);
+  assert.equal(result.proof.unresolvedGlyphs, 0);
+});
+
 test('canonical charset matches every JP family glyph map', () => {
   const canonical = readJson(join(ROOT, 'db-jp', 'charset', 'rs1-kana-kanji.json'));
   const jp = loadTextMap('jp');
 
   assert.equal(canonical.schemaVersion, 1);
   assert.equal(canonical.id, 'rs1-kana-kanji');
-  assert.equal(canonical.counts.kana, 159);
+  assert.equal(canonical.counts.kana, 160);
   assert.equal(canonical.counts.digits, 10);
-  assert.equal(canonical.counts.kanji, 102);
-  assert.equal(Object.keys(canonical.kana).length, 159);
+  assert.equal(canonical.counts.kanji, 105);
+  assert.equal(Object.keys(canonical.kana).length, 160);
   assert.equal(Object.keys(canonical.digits).length, 10);
-  assert.equal(Object.keys(canonical.kanji).length, 102);
+  assert.equal(Object.keys(canonical.kanji).length, 105);
 
   // Every identity map key must be a single byte, and the digits must be exactly
   // 0x80-0x89 mapping to 0-9.
@@ -927,7 +990,7 @@ test('canonical charset matches every JP family glyph map', () => {
 
   // The family maps in db-jp/text.json keep their own usage evidence, but their
   // identity maps must not drift from this file.
-  for (const id of ['jp-monster-names', 'jp-item-technique-names', 'jp-technique-names-80', 'jp-template-names']) {
+  for (const id of ['jp-monster-names', 'jp-item-technique-names', 'jp-technique-names-80', 'jp-template-names', 'jp-area-names']) {
     const glyphs = jp.families.find((family) => family.id === id).glyphs;
     assert.ok(glyphs, `${id} should have a glyph map`);
     assert.deepEqual(glyphs.kana, canonical.kana, `${id} kana`);

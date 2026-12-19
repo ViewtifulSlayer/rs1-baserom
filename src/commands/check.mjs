@@ -4,7 +4,8 @@ import { buildRegions, loadRegionSpec } from '../lib/regions.mjs';
 import { loadModules, loadPresets, loadTiers, validateModules } from '../lib/modules.mjs';
 import { checkTigerIndex } from '../lib/tigers.mjs';
 import { decodeHex, getCodec } from '../lib/text.mjs';
-import { validatePoolIndex } from '../lib/command-pool.mjs';
+import { validatePoolHandlersIndex, validatePoolIndex } from '../lib/command-pool.mjs';
+import { validateDisplayObjectsIndex } from '../lib/display-object.mjs';
 import { heading, info, kv, ok, printJson, warn } from '../lib/report.mjs';
 
 const ROLES = new Set([
@@ -960,6 +961,37 @@ function checkCommandPool(index) {
   };
 }
 
+function checkCommandHandlers(index) {
+  const result = validatePoolHandlersIndex(index);
+  return {
+    errors: result.errors,
+    warnings: result.warnings,
+    counts: {
+      handlers: index.handlers?.length ?? 0,
+      instructions: index.summary?.instructions ?? 0,
+      bytes: index.summary?.bytes ?? 0,
+      withExits: index.summary?.withExits ?? 0,
+      exits: index.summary?.exits ?? 0
+    }
+  };
+}
+
+function checkDisplayObjects(index) {
+  const result = validateDisplayObjectsIndex(index);
+  return {
+    errors: result.errors,
+    warnings: result.warnings,
+    counts: {
+      entries: index.entries?.length ?? 0,
+      streams: index.summary?.streams ?? 0,
+      tokens: index.summary?.tokens ?? 0,
+      coveredBytes: index.summary?.coveredBytes ?? 0,
+      holes: index.summary?.holes ?? 0,
+      conflicts: index.summary?.conflicts ?? 0
+    }
+  };
+}
+
 const CODE_SOURCES = new Set(['entry', 'cdl', 'jsr', 'jsl', 'jml']);
 const CODE_OPS = new Set(['JSR', 'JSL', 'JML']);
 const CODE_RESOLUTIONS = new Set([
@@ -1250,6 +1282,28 @@ export function runCheck(flags = {}) {
         warnings.push(...poolCheck.warnings);
         sections.pool_jp = { present: true, ...poolCheck.counts };
       }
+
+      const poolHandlersPath = join(targetDir(target), 'code', 'pool-handlers.json');
+      if (!exists(poolHandlersPath)) {
+        warnings.push('JP command-handler index is missing; rebuild db-jp/code/pool-handlers.json.');
+        sections.pool_handlers_jp = { present: false };
+      } else {
+        const handlersCheck = checkCommandHandlers(readJson(poolHandlersPath));
+        errors.push(...handlersCheck.errors);
+        warnings.push(...handlersCheck.warnings);
+        sections.pool_handlers_jp = { present: true, ...handlersCheck.counts };
+      }
+
+      const objectsPath = join(targetDir(target), 'code', 'display-objects.json');
+      if (!exists(objectsPath)) {
+        warnings.push('JP display-object index is missing; run npm run objects:write.');
+        sections.display_objects_jp = { present: false };
+      } else {
+        const objectsCheck = checkDisplayObjects(readJson(objectsPath));
+        errors.push(...objectsCheck.errors);
+        warnings.push(...objectsCheck.warnings);
+        sections.display_objects_jp = { present: true, ...objectsCheck.counts };
+      }
     }
   }
 
@@ -1292,6 +1346,12 @@ export function runCheck(flags = {}) {
   }
   if (sections.pool_jp?.present) {
     kv('JP command pool', `${sections.pool_jp.entries} entries, ${sections.pool_jp.decoded} decoded, ${sections.pool_jp.blocks} blocks, ${sections.pool_jp.commands} commands, ${sections.pool_jp.switches} switches, ${sections.pool_jp.unresolved} unresolved`);
+  }
+  if (sections.pool_handlers_jp?.present) {
+    kv('JP command handlers', `${sections.pool_handlers_jp.handlers} handlers, ${sections.pool_handlers_jp.instructions} instructions, ${sections.pool_handlers_jp.bytes} bytes, ${sections.pool_handlers_jp.withExits} handlers with ${sections.pool_handlers_jp.exits} branch exits`);
+  }
+  if (sections.display_objects_jp?.present) {
+    kv('JP display objects', `${sections.display_objects_jp.entries} pointer entries, ${sections.display_objects_jp.streams} streams, ${sections.display_objects_jp.tokens} tokens, ${sections.display_objects_jp.coveredBytes} bytes decoded, ${sections.display_objects_jp.holes} holes, ${sections.display_objects_jp.conflicts} conflicts`);
   }
   for (const target of ['jp', 'en']) {
     const symbolSection = sections[`text_${target}`]?.countryTownSymbols;

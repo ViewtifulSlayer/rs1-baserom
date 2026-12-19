@@ -240,13 +240,65 @@
       "id": "area_names",
       "kind": "text",
       "start": "0x0E6D40",
-      "end": "0x0E7540",
+      "end": "0x0E70A0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Save-screen area-name text block at $1C:ED40, 108 slots of 8 bytes (slots 0x00-0x6B, $1C:ED40-$1C:F09F), codec rs1-kana-kanji. Holds 72 place names (0x00-0x44, 0x4D-0x4F), 8 blank slots (0x45-0x4C) and 28 class/gender strings (0x50-0x6B); 100 non-empty, 18 full, zero unresolved. Slots 0x6C-0xFF (0x0E70A0-0x0E7540) are non-text data and stay unmapped.",
+      "evidence": [
+        "db-jp/text.json family jp-area-names; 108 x 8 B, 100 non-empty, 542 tokens, 0 unresolved after kanji 0x16 = 男, 0x17 = 女, 0x37 = 湖 and marker 0xF7 = … were added to the canonical charset.",
+        "`node src/cli.mjs text verify --target=jp --write` records the byte-identical round-trip proof."
+      ]
+    },
+    {
+      "id": "display_object_lookup",
+      "kind": "table",
+      "start": "0x0F0000",
+      "end": "0x0F0408",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1E display-object lookup tables at $1E:8000-$1E:8407 (file 0x0F0000-0x0F0408, 1032 bytes): 8 class thresholds at $1E:8000 ($02:B801 binary search), 16 cumulative bucket words at $1E:8008 ($02:B7E0), 16 x 46-byte blocks at $1E:8028 ($02:B86E), 128 words at $1E:8308 ($02:B880).",
+      "evidence": [
+        "db-jp/code/display-objects.json lookupTables block records the bytes and words.",
+        "artifacts/ghidra/jp-bank02-listing.txt: $02:B801, $02:B7E0, $02:B86E, $02:B880."
+      ]
+    },
+    {
+      "id": "display_object_records",
+      "kind": "table",
+      "start": "0x0F3DE8",
+      "end": "0x0F3E68",
+      "status": "mapped",
+      "tier": 1,
+      "note": "32 x 4-byte display-object tile-record table at $1E:BDE8-$1E:BE67 (file 0x0F3DE8-0x0F3E68), read by Bank09_RecordDispatch ($09:C6CA): tileRow = byte 0, flags = (byte 1 >> 3) & $1E, arg = byte 1 & $0F, word = LE bytes 2-3.",
+      "evidence": [
+        "db-jp/code/display-objects.json records block; records 0-31 decoded.",
+        "references/rs1-bank09-scroll-tilemap-api.md describes the $D8 dispatch path into $09:C6CA."
+      ]
+    },
+    {
+      "id": "display_object_pointers",
+      "kind": "table",
+      "start": "0x0F50F8",
+      "end": "0x0F52FA",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Display-object script pointer table at $1E:D0F8-$1E:D2F7 (256 little-endian words, ids $00-$FF; 252 distinct pointers, 5 duplicate pairs) plus the extra word at $1E:D2F8 = $FE90 (id $100, read by $02:8712 with A=0).",
+      "evidence": [
+        "db-jp/code/display-objects.json table block lists entries, duplicate pointers and the extra word.",
+        "artifacts/ghidra/jp-bank02-listing.txt: $02:8712 and $02:874A table users; sole $02:8712 caller $02:BA42 loads A=0."
+      ]
+    },
+    {
+      "id": "display_object_scripts",
+      "kind": "script",
+      "start": "0x0F52FA",
+      "end": "0x0F7EF7",
       "status": "partial",
       "tier": 1,
-      "note": "Save-screen area-name table at $1C:ED40, 256 slots of 8 bytes, codec rs1-kana-kanji. 124 slots are non-empty, 18 full, 613 tokens, 37 unresolved (0xF7 x18, 0xF9 x5, 0xFA x3, 0x46 x3, 0x17 x2, 0x16 x1, 0x1F x1, 0xFF x1, 0xFB x1, 0xF3 x1, 0x37 x1). Not registered as a text family until the unresolved glyphs are settled; referenced by $40 $66 ($ED40 + $11A3 * 8).",
+      "note": "Bank-$1E display-object script pool at $1E:D2FA-$1E:FEF6 (file 0x0F52FA-0x0F7EF7, 11261 bytes). 257 roots (256 table pointers plus extra $100) and 287 discovered call/gate/spawn/jump targets form 544 streams; 11,809 tokens decode 11,046 bytes (98.09%). 14 unreferenced holes / 215 bytes remain inside the pool; all 257 roots end at $FF.",
       "evidence": [
-        "db-jp/tables/index.json entry area-names records the bounds and the partial status with dataHome null.",
-        "RUNBOOK 5.29 records the save-screen area-name table and selector; the 72-entry editor table is a separate derived view."
+        "db-jp/code/display-objects.json streams, holes and summary blocks.",
+        "node src/cli.mjs objects --check reports 0 errors; npm run objects:asm writes artifacts/dump/jp-display-objects.asm."
       ]
     }
   ],

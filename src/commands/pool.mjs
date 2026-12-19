@@ -1,11 +1,23 @@
 import { join } from 'node:path';
 import { boolFlag, exists, PATHS, readJson, writeJson, writeText } from '../lib/io.mjs';
-import { decodeCommandPool, renderEntryAsm, renderPoolAsm, validatePoolIndex } from '../lib/command-pool.mjs';
+import {
+  decodeCommandPool,
+  renderEntryAsm,
+  renderPoolAsm,
+  validatePoolHandlersIndex,
+  validatePoolIndex
+} from '../lib/command-pool.mjs';
 import { loadTarget, validateTarget } from '../lib/rom.mjs';
 import { blocked, fail, heading, info, kv, ok, printJson, warn } from '../lib/report.mjs';
 
 const POOL_INDEX = join(PATHS.dbJp, 'code', 'pool.json');
+const POOL_HANDLERS_INDEX = join(PATHS.dbJp, 'code', 'pool-handlers.json');
 const POOL_ASM = join(PATHS.artifacts, 'dump', 'jp-command-pool.asm');
+
+function handlerLine(handlers) {
+  const s = handlers.summary;
+  return `${s.handlers} (${s.indexedBodies} inside indexed routines), ${s.instructions} instructions, ${s.bytes} bytes, ${s.withExits} handlers with ${s.exits} branch exits`;
+}
 
 function summaryLines(index) {
   const s = index.summary;
@@ -47,16 +59,23 @@ export function runPool(flags = {}) {
     }
     const index = readJson(POOL_INDEX);
     const result = validatePoolIndex(index);
+    const handlers = exists(POOL_HANDLERS_INDEX) ? readJson(POOL_HANDLERS_INDEX) : null;
+    const handlerResult = handlers
+      ? validatePoolHandlersIndex(handlers)
+      : { errors: [`Command-handler index is missing: ${POOL_HANDLERS_INDEX}.`], warnings: [] };
+    const errors = [...result.errors, ...handlerResult.errors];
+    const warnings = [...result.warnings, ...handlerResult.warnings];
     if (json) {
-      printJson({ ok: result.errors.length === 0, errors: result.errors, warnings: result.warnings, summary: index.summary });
+      printJson({ ok: errors.length === 0, errors, warnings, summary: index.summary, handlers: handlers?.summary ?? null });
     } else {
       heading('Command pool check: JP');
       for (const [key, value] of summaryLines(index)) kv(key, value);
-      for (const warning of result.warnings) warn(warning);
-      for (const error of result.errors) fail(error);
-      if (result.errors.length === 0) ok('Command-pool index is internally consistent.');
+      if (handlers) kv('Command handlers', handlerLine(handlers));
+      for (const warning of warnings) warn(warning);
+      for (const error of errors) fail(error);
+      if (errors.length === 0) ok('Command-pool and command-handler indexes are internally consistent.');
     }
-    return { ok: result.errors.length === 0, errors: result.errors, warnings: result.warnings, index };
+    return { ok: errors.length === 0, errors, warnings, index, handlers };
   }
 
   let loaded;
@@ -103,11 +122,31 @@ export function runPool(flags = {}) {
     return { ok: true, index, entry: index.entries[entryIndex], asm: text };
   }
 
+  let handlersIndex = null;
+  if (asm) {
+    if (!exists(POOL_HANDLERS_INDEX)) {
+      const message = `Command-handler index is missing: ${POOL_HANDLERS_INDEX}.`;
+      if (json) printJson({ ok: false, errors: [message] });
+      else fail(message);
+      return { ok: false, errors: [message] };
+    }
+    handlersIndex = readJson(POOL_HANDLERS_INDEX);
+    const handlerCheck = validatePoolHandlersIndex(handlersIndex);
+    if (handlerCheck.errors.length) {
+      if (json) printJson({ ok: false, errors: handlerCheck.errors });
+      else {
+        heading('Command pool: JP');
+        for (const error of handlerCheck.errors) fail(error);
+      }
+      return { ok: false, errors: handlerCheck.errors };
+    }
+  }
+
   let asmPath = null;
   if (write) writeJson(POOL_INDEX, index);
   if (asm) {
     asmPath = typeof asm === 'string' && asm.length > 0 ? asm : POOL_ASM;
-    writeText(asmPath, renderPoolAsm(index, loaded.data));
+    writeText(asmPath, renderPoolAsm(index, loaded.data, handlersIndex));
   }
 
   if (json) {
@@ -117,14 +156,16 @@ export function runPool(flags = {}) {
       withWrap: index.withWrap,
       wrapSpans: index.wrapSpans,
       written: write ? POOL_INDEX : null,
-      asm: asmPath
+      asm: asmPath,
+      handlers: handlersIndex ? handlersIndex.summary : null
     });
   } else {
     heading('Command pool: JP');
     for (const [key, value] of summaryLines(index)) kv(key, value);
+    if (handlersIndex) kv('Command handlers', handlerLine(handlersIndex));
     if (write) info(`Wrote ${POOL_INDEX}.`);
     if (asmPath) info(`Wrote ${asmPath}.`);
     ok('Command pool decoded and validated.');
   }
-  return { ok: true, index, written: write ? POOL_INDEX : null, asm: asmPath };
+  return { ok: true, index, handlers: handlersIndex, written: write ? POOL_INDEX : null, asm: asmPath };
 }
