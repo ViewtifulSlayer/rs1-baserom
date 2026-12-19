@@ -5725,7 +5725,7 @@ in the bank-`$1A-$1C` command streams (5.24.9), not in bank `$1D`.
 |---|---|---|---|
 | `event_script_table` | `$1D:8000-$1D:801B` (`0x0E8000-0x0E801C`) | 13 pointer words + `$0000` sentinel | mapped |
 | `event_script_secondary_table` | `$1D:801C-$1D:804F` (`0x0E801C-0x0E8050`) | 26 pointer words | mapped |
-| `event_script_pool` | `$1D:8050-$1D:D8FF` (`0x0E8050-0x0ED900`) | 22,704 script bytes | partial (3,732 covered, 16.44%) |
+| `event_script_pool` | `$1D:8050-$1D:D8FF` (`0x0E8050-0x0ED900`) | 22,704 script bytes | partial (14,996 covered, 66.05%) |
 | `event_record_table` | `$1D:D900-$1D:DEFF` (`0x0ED900-0x0EDF00`) | 128 x 12 bytes | mapped |
 | `event_aux_table` | `$1D:DF00-$1D:E17F` (`0x0EDF00-0x0EE180`) | 128 x 5 bytes | mapped |
 | `spell_entry_table` | `$1D:E180-$1D:E53F` (`0x0EE180-0x0EE540`) | 80 x 12 bytes | mapped |
@@ -5740,8 +5740,18 @@ overlay, cape-rock-overlay, town-forwarder-a/b, plateau-town-overlay, field-over
 city-overlay, and unreferenced-4/8/9/10/11). The 13 entry graphs decode 80 segments (50
 within-entry), 1,418 entry commands and 2,319 all-segment commands with 0 truncated segments and
 0 graph problems; their distinct targets are 61 goto, 26 `script-jsr` and 2 `call` (`01:8005`,
-`01:800B`). `script-jsr` targets are not followed by the walk, so bytes reachable only through
-`$05` stay unwalked.
+`01:800B`).
+
+**Script-jsr walk.** The 13 entry graphs hold 100 distinct `$05` commands over 26 distinct
+targets; the 25 valid secondary graphs add 10 commands and one new target (`$D6BE`), for 110
+seed commands and 27 seed targets. From each seed the walk decodes to the pool end `$D900`
+and follows both `$02` goto and `$05` script-jsr edges to a fixpoint. It reaches 97 distinct
+`$05` targets in 363 segments (27 seed, 267 first reached through goto, 69 through jsr) and
+60,023 commands: 286 segments end at `$06` script-return and 77 truncate on opcodes outside
+the 13-entry table, `$1D:927B` (opcode `$13`, 41 segments) and `$1D:97F9` (opcode `$16`, 36
+segments). Together with the entries and secondary roots it covers 14,996 of 22,704 pool bytes
+(66.05%); the 7,708 unwalked bytes form 49 holes, the largest `$97F9-$B332` (6,969 bytes)
+between the two truncation boundaries.
 
 **Secondary table.** The 26 words at `$1D:801C` (`8050 BD05 BE2E BE42 BE47 BE4E BE55 BE94 C06A
 C0AA C0C5 C0F5 C111 C14F 8C7C C15B C165 C16F C429 C4A5 C4B6 C177 C4D4 C4F6 C4FF C4E1`) point
@@ -5801,21 +5811,22 @@ tracked decoder counts.
 
 | Path | Role |
 |---|---|
-| `src/lib/event-scripts.mjs` | Script/secondary-table readers, record-table constants, lead scan, validator and ASCII renderer. |
+| `src/lib/event-scripts.mjs` | Script/secondary-table readers, script-jsr walk, record-table constants, lead scan, validator and ASCII renderer. |
 | `src/commands/events.mjs` | `npm run events`, `events --write`, `events --asm`, `events --check`, `events --entry=N`, `--json`; `--target=en` is refused. |
-| `db-jp/code/event-scripts.json` | Tracked index (19 KB): table, secondaryTable, pool, summary, 13 entries, 26 secondary entries, 5 record tables, lead block and dialoguePool. |
-| `artifacts/dump/jp-event-scripts.asm` | Generated `.asm` (189 KB, 2,736 lines, gitignored, ASCII-only): `event_script_XX_*`, `secondary_XX` and `seg_XXXX` labels. |
-| `src/tests/event-scripts.test.mjs` | Decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI and `--entry`. |
+| `db-jp/code/event-scripts.json` | Tracked index (94 KB): table, secondaryTable, pool, summary, 13 entries, 26 secondary entries, scriptJsr walk block, 5 record tables, lead block and dialoguePool. |
+| `artifacts/dump/jp-event-scripts.asm` | Generated `.asm` (4.46 MB, 63,282 lines, gitignored, ASCII-only): `event_script_XX_*`, `secondary_XX`, `jsr_XXXX` and `seg_XXXX` labels. |
+| `src/tests/event-scripts.test.mjs` | Decode-vs-tracked equality, script-jsr walk and ASM determinism, validator tamper cases, CLI and `--entry`. |
 
 The 8 new table-index entries are `event-script-table`, `event-script-secondary-table`,
 `event-script-pool`, `event-record-table`, `event-aux-table`, `spell-entry-table`,
 `event-block-table` and `event-word-table`. `npm run events:check` validates the tracked index
 and `check` runs the same validator (`JP event scripts: 13 entries, 1418 entry commands, 25/26
-secondary pointers, 3732 pool bytes covered, 5 record tables, F550 lead 21 nonzero bytes`).
+secondary pointers, 14996 pool bytes covered, 97 script-jsr targets / 363 segments, 5 record
+tables, F550 lead 21 nonzero bytes`).
 
 **Still unmapped in bank `$1D`:** the unwalked script-pool bytes (`$1D:8050-$1D:D8FF` minus the
-3,732 covered bytes), `$1D:F340-$1D:F54F`, the `$1D:F550-$1D:F64F` lead bytes, and
-`$1D:F650-$1D:FFFF`.
+14,996 covered bytes; 7,708 bytes in 49 holes, largest `$97F9-$B332`), `$1D:F340-$1D:F54F`,
+the `$1D:F550-$1D:F64F` lead bytes, and `$1D:F650-$1D:FFFF`.
 
 ## 6. Tier 2: Bugfix
 

@@ -513,7 +513,7 @@
         "0x00DD7C"
       ],
       "notes": [
-        "13 entry graphs cover 80 segments / 1418 entry commands and 3732 pool bytes (16.44%) with the 25 valid secondary roots; partial decode."
+        "13 entry graphs cover 80 segments / 1418 entry commands; with the 25 valid secondary roots and the transitive $05 script-jsr walk (27 seed targets, 97 distinct targets, 363 segments) they cover 14996 pool bytes (66.05%); partial decode."
       ]
     },
     {

@@ -334,7 +334,7 @@
       "end": "0x0ED900",
       "status": "partial",
       "tier": 1,
-      "note": "Bank-$1D event-script pool at $1D:8050-$1D:D8FF (file 0x0E8050-0x0ED900, 22704 bytes). The 13 entry graphs decode 80 segments / 1418 entry commands (2319 all-segment) with 0 problems and, with the 25 valid secondary roots, cover 3732 bytes (16.44%); the rest of the pool is unwalked and several targets stop on opcodes outside the 13-entry table. The shared terminator at $1D:D8F8 ends the last chains before $1D:D900.",
+      "note": "Bank-$1D event-script pool at $1D:8050-$1D:D8FF (file 0x0E8050-0x0ED900, 22704 bytes). The 13 entry graphs decode 80 segments / 1418 entry commands (2319 all-segment) with 0 problems; with the 25 valid secondary roots and the transitive $05 script-jsr walk (27 seed targets, 97 distinct targets, 363 segments, 60023 commands) they cover 14996 bytes (66.05%). The walk stops at two data boundaries, $927B (opcode $13) and $97F9 (opcode $16); the shared terminator at $1D:D8F8 ends the last chains before $1D:D900.",
       "evidence": [
         "db-jp/code/event-scripts.json summary and entries blocks.",
         "npm run events:asm writes artifacts/dump/jp-event-scripts.asm (ASCII-only); node src/cli.mjs events --check validates the index."

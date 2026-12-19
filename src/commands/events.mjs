@@ -25,6 +25,7 @@ function summaryLines(index) {
     ['Entries', `${s.entrySegments} segments (${s.withinEntrySegments} within-entry), ${s.entryCommands} entry commands (${s.entryAllCommands} all-segment)`],
     ['Targets', `${s.targets.goto} goto, ${s.targets.scriptJsr} script-jsr, ${s.targets.call} call (distinct, entry graphs)`],
     ['Secondary table', `${index.secondaryTable.cpu}, ${s.secondaryPointers} words: ${s.secondaryDecoded} decoded, ${s.secondaryInvalid} invalid (0x${index.secondaryEntries.find((entry) => entry.status === 'invalid')?.pointer.slice(2) ?? '----'}); ${s.secondarySegments} segments, ${s.secondaryCommands} commands`],
+    ['Script-jsr walk', `${s.scriptJsr.seedCommands} seed commands to ${s.scriptJsr.seedTargets} targets; ${s.scriptJsr.targets} distinct targets, ${s.scriptJsr.segments} segments, ${s.scriptJsr.commands} commands (${s.scriptJsr.terminated} terminated, ${s.scriptJsr.truncated} truncated)`],
     ['Pool', `${index.pool.cpuStart}-${index.pool.cpuEnd} (${index.pool.bytes} bytes): ${s.coveredBytes} covered (${s.coveragePercent}%)`],
     ['Record tables', Object.values(index.tables).map((table) => `${table.cpu} ${table.count}x${table.stride}`).join(', ')],
     ['F550 lead', `${index.enemySpellUsageLead.range.size} bytes, ${index.enemySpellUsageLead.nonzeroBytes} nonzero (0x${index.enemySpellUsageLead.values.map((value) => value.toString(16).toUpperCase().padStart(2, '0')).join(',')}) at ${index.enemySpellUsageLead.firstNonzero}-${index.enemySpellUsageLead.lastNonzero}; ${index.enemySpellUsageLead.status} lead, verified on JP ROM`],

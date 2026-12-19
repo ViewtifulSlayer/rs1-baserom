@@ -57,8 +57,18 @@ test('tracked event-script index is current and valid', () => {
   assert.equal(summary.secondaryInvalid, 1);
   assert.equal(summary.secondarySegments, 69);
   assert.equal(summary.secondaryCommands, 1064);
-  assert.equal(summary.coveredBytes, 3732);
-  assert.equal(summary.coveragePercent, 16.44);
+  assert.deepEqual(summary.scriptJsr, {
+    seedCommands: 110,
+    seedTargets: 27,
+    targets: 97,
+    segments: 363,
+    commands: 60023,
+    terminated: 286,
+    truncated: 77,
+    problems: 0
+  });
+  assert.equal(summary.coveredBytes, 14996);
+  assert.equal(summary.coveragePercent, 66.05);
   assert.equal(index.pool.bytes, 22704);
   assert.equal(index.pool.cpuStart, '0x1D:8050');
   assert.equal(index.pool.cpuEnd, '0x1D:D900');
@@ -94,6 +104,32 @@ test('tracked event-script index is current and valid', () => {
   assert.deepEqual(index.secondaryTable.pointers.slice(0, 5), ['0x8050', '0xBD05', '0xBE2E', '0xBE42', '0xBE47']);
   assert.equal(index.secondaryEntries[0].segments, 9);
   assert.equal(index.secondaryEntries[0].commands, 76);
+
+  assert.equal(index.scriptJsr.limit, '0xD900');
+  assert.equal(index.scriptJsr.seedCommands, 110);
+  assert.deepEqual(index.scriptJsr.seedTargets, [
+    '0x807C', '0xB44B', '0xBE19', '0xC08F', '0xC3B5', '0xC3E3', '0xC3EE', '0xC5AE', '0xD1A9',
+    '0xD1B0', '0xD2B1', '0xD384', '0xD390', '0xD3F1', '0xD439', '0xD447', '0xD455', '0xD4FD',
+    '0xD51F', '0xD52B', '0xD6BE', '0xD719', '0xD720', '0xD735', '0xD7A5', '0xD7DA', '0xD8BD'
+  ]);
+  assert.equal(index.scriptJsr.targets.length, 97);
+  assert.equal(index.scriptJsr.targets[0], '0x807C');
+  assert.equal(index.scriptJsr.segments.length, 363);
+  assert.deepEqual(index.scriptJsr.sources, { seed: 27, goto: 267, jsr: 69 });
+  assert.deepEqual(index.scriptJsr.truncations, [
+    { address: '0x927B', reason: 'opcode 0x13 is outside the 13-entry table', segments: 41 },
+    { address: '0x97F9', reason: 'opcode 0x16 is outside the 13-entry table', segments: 36 }
+  ]);
+  assert.deepEqual(index.scriptJsr.problems, []);
+  assert.deepEqual(index.scriptJsr.segments[0], {
+    start: '0x807C', source: 'seed', commands: 513, end: '0x8AAB', terminated: true, truncated: null
+  });
+  assert.deepEqual(index.scriptJsr.segments.find((segment) => segment.start === '0xD7A5'), {
+    start: '0xD7A5', source: 'seed', commands: 80, end: '0xD8F8', terminated: true, truncated: null
+  });
+  assert.deepEqual(index.scriptJsr.segments[index.scriptJsr.segments.length - 1], {
+    start: '0xD8F3', source: 'jsr', commands: 3, end: '0xD8F8', terminated: true, truncated: null
+  });
 
   assert.equal(index.tables.eventRecords.cpu, '0x1D:D900');
   assert.equal(index.tables.eventRecords.stride, 12);
@@ -167,10 +203,15 @@ test('event-script decoder reproduces the tracked index and renders ASCII ASM', 
   assert.doesNotMatch(asm, /[^\x00-\x7F]/, 'ASM output must be ASCII-only');
   assert.match(asm, /^; Romancing SaGa \(JP\) \$1D event scripts$/m);
   assert.match(asm, /; Script table 0x1D:8000: 13 entries tiling 0x1D:B4C9-0x1D:BE42; secondary table 0x1D:801C: 26 words \(25 decoded, 1 invalid\)/);
-  assert.match(asm, /; Pool 0x1D:8050-0x1D:D900 \(22704 bytes\): 3732 covered \(16\.44%\); 1418 entry commands, 2319 all-segment commands/);
+  assert.match(asm, /; Pool 0x1D:8050-0x1D:D900 \(22704 bytes\): 14996 covered \(66\.05%\); 1418 entry commands, 2319 all-segment commands; script-jsr walk 27 seed targets, 363 segments, 60023 commands \(77 truncated\)/);
   assert.equal((asm.match(/^event_script_[0-9a-f]{2}_[a-z0-9_]+:$/gm) ?? []).length, 13);
   assert.equal((asm.match(/^secondary_[0-9a-f]{2}:$/gm) ?? []).length, 24);
   assert.match(asm, /^; secondary 14 0x8C7C invalid: truncated at 0x927B: opcode 0x13 is outside the 13-entry table$/m);
+  assert.match(asm, /^; script-jsr walk: 27 seed targets, 97 distinct \$05 targets, 363 segments$/m);
+  assert.equal((asm.match(/^jsr_[0-9a-f]{4}:$/gm) ?? []).length, 97);
+  assert.match(asm, /^jsr_d7a5:\n/m);
+  assert.equal((asm.match(/^ {2}; truncated at 0x927B: opcode 0x13 is outside the 13-entry table$/gm) ?? []).length, 41);
+  assert.equal((asm.match(/^ {2}; truncated at 0x97F9: opcode 0x16 is outside the 13-entry table$/gm) ?? []).length, 36);
   assert.match(asm, /^event_script_03_town_forwarder_a:\n {2}0xBD0A {2}05 A5 D7 +script-jsr 0xD7A5$/m);
   assert.match(asm, /^event_script_01_dungeon_beast_overlay:/m);
   assert.match(asm, /call 01:0x8005|call 01:0x800B/);
@@ -225,6 +266,30 @@ test('event-script validator rejects tampered summaries, entries and tables', ()
   const coverage = clone();
   coverage.summary.coveragePercent = 17.0;
   assert.ok(validateEventScriptsIndex(coverage).errors.some((error) => error.includes('coveragePercent')));
+
+  const jsrSummary = clone();
+  jsrSummary.summary.scriptJsr.truncated += 1;
+  assert.ok(validateEventScriptsIndex(jsrSummary).errors.some((error) => error.includes('scriptJsr truncated')));
+
+  const jsrSeed = clone();
+  jsrSeed.scriptJsr.seedTargets = jsrSeed.scriptJsr.seedTargets.filter((target) => target !== '0xD7A5');
+  assert.ok(validateEventScriptsIndex(jsrSeed).errors.some((error) => error.includes('seed segment 0xD7A5 is not listed in seedTargets')));
+
+  const jsrTarget = clone();
+  jsrTarget.scriptJsr.targets = jsrTarget.scriptJsr.targets.filter((target) => target !== '0xD7A5');
+  assert.ok(validateEventScriptsIndex(jsrTarget).errors.some((error) => error.includes('seed target 0xD7A5 is missing from targets')));
+
+  const jsrTruncations = clone();
+  jsrTruncations.scriptJsr.truncations[0].segments = 40;
+  assert.ok(validateEventScriptsIndex(jsrTruncations).errors.some((error) => error.includes('truncations do not match')));
+
+  const jsrSources = clone();
+  jsrSources.scriptJsr.sources.goto = 268;
+  assert.ok(validateEventScriptsIndex(jsrSources).errors.some((error) => error.includes('source tally goto does not match')));
+
+  const jsrSegment = clone();
+  jsrSegment.scriptJsr.segments.find((segment) => segment.truncated).truncated = null;
+  assert.ok(validateEventScriptsIndex(jsrSegment).errors.length > 0);
 });
 
 test('events --check validates the tracked index and rejects the EN target and bad entry ids', () => {
@@ -234,6 +299,8 @@ test('events --check validates the tracked index and rejects the EN target and b
   assert.equal(parsed.ok, true);
   assert.equal(parsed.summary.entryCommands, 1418);
   assert.equal(parsed.summary.secondaryDecoded, 25);
+  assert.equal(parsed.summary.scriptJsr.targets, 97);
+  assert.equal(parsed.summary.coveredBytes, 14996);
 
   const en = runCli(['--target=en']);
   assert.equal(en.status, 1);

@@ -1004,6 +1004,8 @@ function checkEventScripts(index) {
       secondaryDecoded: index.summary?.secondaryDecoded ?? 0,
       commands: index.summary?.entryCommands ?? 0,
       coveredBytes: index.summary?.coveredBytes ?? 0,
+      scriptJsrTargets: index.summary?.scriptJsr?.targets ?? 0,
+      scriptJsrSegments: index.summary?.scriptJsr?.segments ?? 0,
       tables: Object.keys(index.tables ?? {}).length,
       leadNonzero: index.enemySpellUsageLead?.nonzeroBytes ?? 0
     }
@@ -1383,7 +1385,7 @@ export function runCheck(flags = {}) {
     kv('JP display objects', `${sections.display_objects_jp.entries} pointer entries, ${sections.display_objects_jp.streams} streams, ${sections.display_objects_jp.tokens} tokens, ${sections.display_objects_jp.coveredBytes} bytes decoded, ${sections.display_objects_jp.holes} holes, ${sections.display_objects_jp.conflicts} conflicts`);
   }
   if (sections.event_scripts_jp?.present) {
-    kv('JP event scripts', `${sections.event_scripts_jp.entries} entries, ${sections.event_scripts_jp.commands} entry commands, ${sections.event_scripts_jp.secondaryDecoded}/${sections.event_scripts_jp.secondaryPointers} secondary pointers, ${sections.event_scripts_jp.coveredBytes} pool bytes covered, ${sections.event_scripts_jp.tables} record tables, F550 lead ${sections.event_scripts_jp.leadNonzero} nonzero bytes`);
+    kv('JP event scripts', `${sections.event_scripts_jp.entries} entries, ${sections.event_scripts_jp.commands} entry commands, ${sections.event_scripts_jp.secondaryDecoded}/${sections.event_scripts_jp.secondaryPointers} secondary pointers, ${sections.event_scripts_jp.coveredBytes} pool bytes covered, ${sections.event_scripts_jp.scriptJsrTargets} script-jsr targets / ${sections.event_scripts_jp.scriptJsrSegments} segments, ${sections.event_scripts_jp.tables} record tables, F550 lead ${sections.event_scripts_jp.leadNonzero} nonzero bytes`);
   }
   for (const target of ['jp', 'en']) {
     const symbolSection = sections[`text_${target}`]?.countryTownSymbols;

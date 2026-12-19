@@ -126,6 +126,101 @@ function collectTargets(segments) {
   return { goto: sorted(goto), scriptJsr: sorted(scriptJsr), call: sorted(call) };
 }
 
+// Walk the $05 script-jsr target graphs. Seeds are the distinct $05 targets in
+// the entry and valid secondary graphs; the walk then follows both $02 goto and
+// $05 script-jsr edges transitively against the pool end. Each segment decodes
+// linearly from its start to the first terminator or opcode outside the
+// 13-entry table, so a truncated segment marks a data boundary where the walk
+// leaves the script table.
+export function walkScriptJsr(data, roots, limit = EVENT_SCRIPTS.poolEnd) {
+  const sources = new Map();
+  const segments = [];
+  const jsrTargets = new Set();
+  const gotoTargets = new Set();
+  const seedTargets = new Set(roots);
+  const problems = [];
+  const queue = [];
+  const enqueue = (target, source) => {
+    if (sources.has(target)) return;
+    sources.set(target, source);
+    queue.push(target);
+  };
+  for (const root of [...roots].sort((a, b) => a - b)) {
+    jsrTargets.add(root);
+    enqueue(root, 'seed');
+  }
+  while (queue.length) {
+    const start = queue.shift();
+    if (start < EVENT_SCRIPTS.poolStart || start >= limit) {
+      problems.push({ address: hex4(start), reason: 'script-jsr graph target is outside the script pool' });
+      continue;
+    }
+    const decode = decodeScript(data, start, limit);
+    segments.push({ start, startHex: hex4(start), source: sources.get(start), withinEntry: false, ...decode });
+    for (const command of decode.commands) {
+      if (command.opcode !== 0x02 && command.opcode !== 0x05) continue;
+      const target = wordAt(data, command.address + 1);
+      if (command.opcode === 0x05) {
+        jsrTargets.add(target);
+        enqueue(target, 'jsr');
+      } else {
+        gotoTargets.add(target);
+        enqueue(target, 'goto');
+      }
+    }
+  }
+  return {
+    segments,
+    seedTargets: [...seedTargets].sort((a, b) => a - b),
+    jsrTargets: [...jsrTargets].sort((a, b) => a - b),
+    gotoTargets: [...gotoTargets].sort((a, b) => a - b),
+    problems
+  };
+}
+
+function buildScriptJsrBlock(walk, seedCommands) {
+  const sourceCounts = { seed: 0, goto: 0, jsr: 0 };
+  const truncationMap = new Map();
+  const segments = walk.segments
+    .map((segment) => {
+      sourceCounts[segment.source] += 1;
+      const last = segment.commands[segment.commands.length - 1];
+      const end = last ? last.address + last.width : segment.start;
+      const truncated = segment.truncated
+        ? { address: hex4(segment.truncated.address), reason: segment.truncated.reason }
+        : null;
+      if (truncated) {
+        const key = `${truncated.address}|${truncated.reason}`;
+        if (!truncationMap.has(key)) {
+          truncationMap.set(key, { address: truncated.address, reason: truncated.reason, segments: 0 });
+        }
+        truncationMap.get(key).segments += 1;
+      }
+      return {
+        start: segment.startHex,
+        source: segment.source,
+        commands: segment.commands.length,
+        end: hex4(end),
+        terminated: Boolean(segment.terminated),
+        truncated
+      };
+    })
+    .sort((a, b) => parseHex(a.start) - parseHex(b.start));
+  const truncations = [...truncationMap.values()]
+    .sort((a, b) => parseHex(a.address) - parseHex(b.address) || a.reason.localeCompare(b.reason));
+  return {
+    description: 'Transitive $05 script-jsr walk seeded from every distinct $05 command in the 13 entry graphs and the 25 valid secondary graphs; each segment decodes against the pool end 0xD900 and the walk follows both $02 goto and $05 script-jsr edges.',
+    limit: hex4(EVENT_SCRIPTS.poolEnd),
+    seedCommands,
+    seedTargets: walk.seedTargets.map(hex4),
+    targets: walk.jsrTargets.map(hex4),
+    segments,
+    sources: sourceCounts,
+    truncations,
+    problems: walk.problems
+  };
+}
+
 function scanLead(data) {
   const values = new Set();
   const nonzero = [];
@@ -179,6 +274,17 @@ export function decodeEventScripts(data, spec, options = {}) {
   const entries = scriptEntries(data, scriptTable, poolTail);
   const meta = new Map((scriptTable.entries ?? []).map((entry) => [entry.id, entry]));
   const covered = new Uint8Array(EVENT_SCRIPTS.poolBytes);
+  const jsrSeedCommands = new Set();
+  const jsrSeedTargets = new Set();
+  const noteScriptJsr = (segments) => {
+    for (const segment of segments) {
+      for (const command of segment.commands) {
+        if (command.opcode !== 0x05 || jsrSeedCommands.has(command.address)) continue;
+        jsrSeedCommands.add(command.address);
+        jsrSeedTargets.add(wordAt(data, command.address + 1));
+      }
+    }
+  };
   const mark = (segments) => {
     for (const segment of segments) {
       for (const command of segment.commands) {
@@ -194,6 +300,7 @@ export function decodeEventScripts(data, spec, options = {}) {
 
   const entryList = entries.map((entry) => {
     const decoded = scriptSegments(data, entry.pointer, entry.end, null);
+    noteScriptJsr(decoded.segments);
     const within = decoded.segments.filter((segment) => segment.withinEntry);
     const truncated = decoded.segments.filter((segment) => segment.truncated).length;
     mark(decoded.segments);
@@ -248,6 +355,7 @@ export function decodeEventScripts(data, spec, options = {}) {
       };
     }
     mark(decoded.segments);
+    noteScriptJsr(decoded.segments);
     return {
       id,
       pointer: pointerHex,
@@ -258,6 +366,20 @@ export function decodeEventScripts(data, spec, options = {}) {
       problems: 0
     };
   });
+
+  const scriptJsrWalk = walkScriptJsr(data, [...jsrSeedTargets], EVENT_SCRIPTS.poolEnd);
+  mark(scriptJsrWalk.segments);
+  const scriptJsrBlock = buildScriptJsrBlock(scriptJsrWalk, jsrSeedCommands.size);
+  const scriptJsrSummary = {
+    seedCommands: scriptJsrBlock.seedCommands,
+    seedTargets: scriptJsrBlock.seedTargets.length,
+    targets: scriptJsrBlock.targets.length,
+    segments: scriptJsrBlock.segments.length,
+    commands: scriptJsrBlock.segments.reduce((total, segment) => total + segment.commands, 0),
+    terminated: scriptJsrBlock.segments.filter((segment) => segment.terminated).length,
+    truncated: scriptJsrBlock.segments.filter((segment) => segment.truncated !== null).length,
+    problems: scriptJsrBlock.problems.length
+  };
 
   const coveredBytes = covered.reduce((total, value) => total + value, 0);
   const sum = (list, field) => list.reduce((total, item) => total + item[field], 0);
@@ -271,7 +393,7 @@ export function decodeEventScripts(data, spec, options = {}) {
   return {
     schemaVersion: 1,
     target: 'jp',
-    description: 'Bank-$1D event-script index: the 13-word table at $1D:8000, the 26-word secondary table at $1D:801C, the script pool at $1D:8050-$1D:D8FF, the five record tables at $1D:D900-$1D:F33F, the $1D:F550 spell-usage lead and the dialogue-pool pointer.',
+    description: 'Bank-$1D event-script index: the 13-word table at $1D:8000, the 26-word secondary table at $1D:801C, the script pool at $1D:8050-$1D:D8FF with its transitive $05 script-jsr walk, the five record tables at $1D:D900-$1D:F33F, the $1D:F550 spell-usage lead and the dialogue-pool pointer.',
     rom: options.rom ?? null,
     table: {
       cpu: EVENT_SCRIPTS.tableCpu,
@@ -313,11 +435,13 @@ export function decodeEventScripts(data, spec, options = {}) {
         scriptJsr: targetList.scriptJsr.size,
         call: targetList.call.size
       },
+      scriptJsr: scriptJsrSummary,
       coveredBytes,
       coveragePercent: Number(((coveredBytes / EVENT_SCRIPTS.poolBytes) * 100).toFixed(2))
     },
     entries: entryList,
     secondaryEntries,
+    scriptJsr: scriptJsrBlock,
     tables: buildTables(data),
     enemySpellUsageLead: scanLead(data),
     dialoguePool: {
@@ -494,6 +618,160 @@ export function validateEventScriptsIndex(index) {
     }
   }
 
+  const scriptJsr = index?.scriptJsr;
+  if (!scriptJsr) {
+    errors.push('Event-script index is missing the scriptJsr block.');
+  } else {
+    if (typeof scriptJsr.description !== 'string' || scriptJsr.description.length === 0) {
+      errors.push('Event-script scriptJsr block needs a description.');
+    }
+    if (scriptJsr.limit !== hex4(EVENT_SCRIPTS.poolEnd)) {
+      errors.push(`Event-script scriptJsr limit must be ${hex4(EVENT_SCRIPTS.poolEnd)}.`);
+    }
+    if (!Number.isInteger(scriptJsr.seedCommands) || scriptJsr.seedCommands < 0) {
+      errors.push('Event-script scriptJsr seedCommands must be a non-negative integer.');
+    }
+    const checkWalkList = (list, label) => {
+      if (!Array.isArray(list)) {
+        errors.push(`Event-script scriptJsr ${label} must be an array.`);
+        return [];
+      }
+      let previous = -1;
+      for (const value of list) {
+        if (!/^0x[0-9A-F]{4}$/.test(String(value))) {
+          errors.push(`Event-script scriptJsr ${label} has malformed address ${value}.`);
+          continue;
+        }
+        const numeric = parseHex(value);
+        if (numeric <= previous) errors.push(`Event-script scriptJsr ${label} must be sorted and unique at ${value}.`);
+        previous = numeric;
+        if (numeric < EVENT_SCRIPTS.poolStart || numeric >= EVENT_SCRIPTS.poolEnd) {
+          errors.push(`Event-script scriptJsr ${label} address ${value} is outside the script pool.`);
+        }
+      }
+      return list;
+    };
+    const seedTargets = checkWalkList(scriptJsr.seedTargets, 'seedTargets');
+    const targets = checkWalkList(scriptJsr.targets, 'targets');
+    const targetSet = new Set(targets);
+    for (const seed of seedTargets) {
+      if (!targetSet.has(seed)) errors.push(`Event-script scriptJsr seed target ${seed} is missing from targets.`);
+    }
+    if (!Array.isArray(scriptJsr.segments)) {
+      errors.push('Event-script scriptJsr segments must be an array.');
+    } else {
+      const walkSegments = scriptJsr.segments;
+      const starts = new Set();
+      const sourceCounts = { seed: 0, goto: 0, jsr: 0 };
+      const truncationMap = new Map();
+      let previousStart = -1;
+      let commandTotal = 0;
+      let terminated = 0;
+      let truncated = 0;
+      for (const segment of walkSegments) {
+        const start = parseHex(segment?.start);
+        if (start === null || !/^0x[0-9A-F]{4}$/.test(String(segment?.start))) {
+          errors.push('Event-script scriptJsr segment has a malformed start.');
+          continue;
+        }
+        if (starts.has(segment.start)) errors.push(`Duplicate event-script scriptJsr segment start ${segment.start}.`);
+        if (start <= previousStart) errors.push(`Event-script scriptJsr segments must be sorted and unique at ${segment.start}.`);
+        previousStart = start;
+        starts.add(segment.start);
+        if (start < EVENT_SCRIPTS.poolStart || start >= EVENT_SCRIPTS.poolEnd) {
+          errors.push(`Event-script scriptJsr segment start ${segment.start} is outside the script pool.`);
+        }
+        if (!['seed', 'goto', 'jsr'].includes(segment.source)) {
+          errors.push(`Event-script scriptJsr segment ${segment.start} has invalid source ${segment.source}.`);
+        } else {
+          sourceCounts[segment.source] += 1;
+        }
+        if (!Number.isInteger(segment.commands) || segment.commands < 0) {
+          errors.push(`Event-script scriptJsr segment ${segment.start} has an invalid commands count.`);
+        } else {
+          commandTotal += segment.commands;
+        }
+        if (!/^0x[0-9A-F]{4}$/.test(String(segment.end))) {
+          errors.push(`Event-script scriptJsr segment ${segment.start} has a malformed end.`);
+        }
+        if (typeof segment.terminated !== 'boolean') {
+          errors.push(`Event-script scriptJsr segment ${segment.start} must record terminated.`);
+        } else if (segment.terminated) {
+          terminated += 1;
+        }
+        if (segment.truncated === null) {
+          // Clean stop: terminator or pool limit.
+        } else if (
+          segment.truncated && typeof segment.truncated === 'object' &&
+          /^0x[0-9A-F]{4}$/.test(String(segment.truncated.address)) &&
+          typeof segment.truncated.reason === 'string' && segment.truncated.reason.length > 0
+        ) {
+          if (segment.truncated.address !== segment.end) {
+            errors.push(`Event-script scriptJsr segment ${segment.start} truncated address does not match its end.`);
+          }
+          if (segment.terminated) {
+            errors.push(`Event-script scriptJsr segment ${segment.start} cannot be both terminated and truncated.`);
+          }
+          truncated += 1;
+          const key = `${segment.truncated.address}|${segment.truncated.reason}`;
+          if (!truncationMap.has(key)) {
+            truncationMap.set(key, { address: segment.truncated.address, reason: segment.truncated.reason, segments: 0 });
+          }
+          truncationMap.get(key).segments += 1;
+        } else {
+          errors.push(`Event-script scriptJsr segment ${segment.start} has an invalid truncated field.`);
+        }
+      }
+      const seedStarts = new Set(walkSegments.filter((segment) => segment.source === 'seed').map((segment) => segment.start));
+      for (const seed of seedTargets) {
+        if (!seedStarts.has(seed)) errors.push(`Event-script scriptJsr seed target ${seed} has no seed segment.`);
+      }
+      for (const segment of walkSegments) {
+        if (segment.source === 'seed' && !seedTargets.includes(segment.start)) {
+          errors.push(`Event-script scriptJsr seed segment ${segment.start} is not listed in seedTargets.`);
+        }
+        if (segment.source === 'jsr' && !targetSet.has(segment.start)) {
+          errors.push(`Event-script scriptJsr jsr segment ${segment.start} is not listed in targets.`);
+        }
+      }
+      const sources = scriptJsr.sources;
+      for (const key of ['seed', 'goto', 'jsr']) {
+        if (sources?.[key] !== sourceCounts[key]) {
+          errors.push(`Event-script scriptJsr source tally ${key} does not match the segments.`);
+        }
+      }
+      const expectedTruncations = [...truncationMap.values()]
+        .sort((a, b) => parseHex(a.address) - parseHex(b.address) || a.reason.localeCompare(b.reason));
+      if (!Array.isArray(scriptJsr.truncations)) {
+        errors.push('Event-script scriptJsr truncations must be an array.');
+      } else if (JSON.stringify(scriptJsr.truncations) !== JSON.stringify(expectedTruncations)) {
+        errors.push('Event-script scriptJsr truncations do not match the segment records.');
+      }
+      if (!Array.isArray(scriptJsr.problems)) {
+        errors.push('Event-script scriptJsr problems must be an array.');
+      }
+      const expectedSummary = {
+        seedCommands: scriptJsr.seedCommands,
+        seedTargets: seedTargets.length,
+        targets: targets.length,
+        segments: walkSegments.length,
+        commands: commandTotal,
+        terminated,
+        truncated,
+        problems: Array.isArray(scriptJsr.problems) ? scriptJsr.problems.length : -1
+      };
+      if (!summary?.scriptJsr) {
+        errors.push('Event-script summary is missing the scriptJsr block.');
+      } else {
+        for (const key of Object.keys(expectedSummary)) {
+          if (summary.scriptJsr[key] !== expectedSummary[key]) {
+            errors.push(`Event-script summary scriptJsr ${key} does not match the scriptJsr block.`);
+          }
+        }
+      }
+    }
+  }
+
   for (const definition of EVENT_TABLES) {
     const tableEntry = index?.tables?.[definition.key];
     if (!tableEntry) {
@@ -562,6 +840,9 @@ function buildLabels(index) {
     if (entry.status !== 'decoded') continue;
     if (!labels.has(entry.pointer)) labels.set(entry.pointer, `secondary_${String(entry.id).padStart(2, '0')}`);
   }
+  for (const target of index.scriptJsr?.targets ?? []) {
+    if (!labels.has(target)) labels.set(target, `jsr_${target.slice(2).toLowerCase()}`);
+  }
   return labels;
 }
 
@@ -606,7 +887,7 @@ export function renderEventScriptsAsm(index, data) {
     '; Romancing SaGa (JP) $1D event scripts',
     '; Generated by npm run events:asm from db-jp/code/event-scripts.json',
     `; Script table 0x1D:8000: ${s.entries} entries tiling 0x1D:B4C9-0x1D:BE42; secondary table 0x1D:801C: ${s.secondaryPointers} words (${s.secondaryDecoded} decoded, ${s.secondaryInvalid} invalid)`,
-    `; Pool 0x1D:8050-0x1D:D900 (${EVENT_SCRIPTS.poolBytes} bytes): ${s.coveredBytes} covered (${s.coveragePercent}%); ${s.entryCommands} entry commands, ${s.entryAllCommands} all-segment commands`,
+    `; Pool 0x1D:8050-0x1D:D900 (${EVENT_SCRIPTS.poolBytes} bytes): ${s.coveredBytes} covered (${s.coveragePercent}%); ${s.entryCommands} entry commands, ${s.entryAllCommands} all-segment commands; script-jsr walk ${s.scriptJsr.seedTargets} seed targets, ${s.scriptJsr.segments} segments, ${s.scriptJsr.commands} commands (${s.scriptJsr.truncated} truncated)`,
     ''
   ];
   for (const entry of index.entries) {
@@ -626,6 +907,13 @@ export function renderEventScriptsAsm(index, data) {
     }
     const decoded = scriptSegments(data, parseHex(entry.pointer), EVENT_SCRIPTS.poolEnd, EVENT_SCRIPTS.poolEnd);
     renderGraph(lines, data, decoded.segments, labels, state);
+  }
+  if (index.scriptJsr) {
+    const walk = walkScriptJsr(data, index.scriptJsr.seedTargets.map(parseHex), EVENT_SCRIPTS.poolEnd);
+    lines.push('; ---------------------------------------------------------------------------');
+    lines.push(`; script-jsr walk: ${index.scriptJsr.seedTargets.length} seed targets, ${index.scriptJsr.targets.length} distinct $05 targets, ${walk.segments.length} segments`);
+    lines.push('; ---------------------------------------------------------------------------');
+    renderGraph(lines, data, walk.segments, labels, state);
   }
   return `${lines.join('\n').trimEnd()}\n`;
 }
