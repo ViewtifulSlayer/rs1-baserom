@@ -5726,7 +5726,7 @@ in the bank-`$1A-$1C` command streams (5.24.9), not in bank `$1D`.
 |---|---|---|---|
 | `event_script_table` | `$1D:8000-$1D:801B` (`0x0E8000-0x0E801C`) | 13 pointer words + `$0000` sentinel | mapped |
 | `event_script_secondary_table` | `$1D:801C-$1D:804F` (`0x0E801C-0x0E8050`) | 26 pointer words | mapped |
-| `event_script_pool` | `$1D:8050-$1D:D8FF` (`0x0E8050-0x0ED900`) | 22,704 script bytes | partial (14,996 covered, 66.05%) |
+| `event_script_pool` | `$1D:8050-$1D:D8FF` (`0x0E8050-0x0ED900`) | 22,704 script bytes | partial (tracked decoder 14,996 / 66.05%; `$97F5` table walk 21,906, 745 unknown) |
 | `event_record_table` | `$1D:D900-$1D:DEFF` (`0x0ED900-0x0EDF00`) | 128 x 12 bytes | mapped |
 | `event_aux_table` | `$1D:DF00-$1D:E17F` (`0x0EDF00-0x0EE180`) | 128 x 5 bytes | mapped |
 | `spell_entry_table` | `$1D:E180-$1D:E53F` (`0x0EE180-0x0EE540`) | 80 x 12 bytes | mapped |
@@ -5759,6 +5759,19 @@ C0AA C0C5 C0F5 C111 C14F 8C7C C15B C165 C16F C429 C4A5 C4B6 C177 C4D4 C4F6 C4FF 
 into the same pool. 25 decode cleanly (69 segments, 1,064 commands); word 14 (`$8C7C`) breaks at
 `$1D:927B` with opcode `$13`, outside the 13-entry script table, and is recorded invalid. No
 caller of this table is identified; it sits between the script table and the first pool byte.
+
+**Embedded `$1D:97F5` pointer table and table-assisted pool map.** A 172-byte, 86-word
+little-endian pointer table sits at `$1D:97F5-$1D:98A0` between `goto $836F` at `$1D:97F2`
+and resumed code at `$1D:98A1` (`script-jsr $D7E6`). Every word points into the script pool and
+every target starts on a valid script opcode (61 `$05` script-jsr, 17 `$00` store-address, 5
+`$01` store-constant, 3 `$06` script-return); two targets (`$B3E3`, `$B44B`) were already
+segment starts in the tracked walk and 84 are new roots. No static reader of `$97F5` was found
+in the indexed code. Adding these 86 roots with their `$02`/`$05` edges raises the linear
+command walk from 14,996 to 21,906 bytes (21,906 command + 50 terminator + 3 truncation bytes
+= 21,959; 745 bytes unknown), a 6,912-byte increase, with no conflicting command boundaries.
+The first 5 table bytes (`$97F5-$97F9`) are falsely marked covered by the linear overread past
+`goto $836F`; the true table is the full 172 bytes and its uncovered tail `$97FA-$98A0` (167
+bytes) accounts for the largest remaining gap.
 
 **Record tables.** Each of the five tables ends exactly where the next begins. The 12-byte
 table at `$1D:D900-$1D:DEFF` is 128 records (not the 149 implied by the earlier "first `$700`
@@ -5825,9 +5838,60 @@ and `check` runs the same validator (`JP event scripts: 13 entries, 1418 entry c
 secondary pointers, 14996 pool bytes covered, 97 script-jsr targets / 363 segments, 5 record
 tables, F550 lead 21 nonzero bytes`).
 
-**Still unmapped in bank `$1D`:** the unwalked script-pool bytes (`$1D:8050-$1D:D8FF` minus the
-14,996 covered bytes; 7,708 bytes in 49 holes, largest `$97F9-$B332`), `$1D:F340-$1D:F54F`,
-the `$1D:F550-$1D:F64F` lead bytes, and `$1D:F650-$1D:FFFF`.
+**Remaining bank-`$1D` bytes (mapped 2026-12-20).** The 745 untracked script-pool bytes
+classify as:
+
+- `$1D:97FA-$1D:98A0` (167 bytes): uncovered tail of the `$97F5` 86-word pointer table above
+  (its first 5 bytes `$97F5-$97F9` are falsely covered by the linear overread).
+- Padding (46 bytes): `$1D:C509-$1D:C52F` is 39 zero bytes before the `script-jsr $C8B7` at
+  `$1D:C530`, and `$1D:D8F9-$1D:D8FF` is seven `$FF` bytes at the end of the pool tail.
+- Unrooted valid script fragments (532 bytes in 11 gaps; no static `$02`/`$05` reference from
+  the tracked walk enters any of them):
+  - `$8AAC-$8ADC` (49): valid `script-jsr $C5B4`/store/goto bytes with gotos to `$8ADD` and
+    `$8B18`.
+  - `$927C-$929B` (32): one `$1F` terminator byte at `$927C` followed by valid command bytes
+    from `$927D` (linear decode from `$927D` continues to the `$97F9` truncation).
+  - `$A2A6-$A2B7` (18): routine `script-jsr $A23C`, `$D32C`, `$D364`, `call 00:9821`, `call
+    00:9824`, `$06` return.
+  - `$BE9B-$BF2B` (145): two blocks: `$BE9B-$BEB3` (5 commands, terminator `$BEB3`) and
+    `$BEB4-$BF2B` (29 commands, repeated store-address/script-jsr pairs, terminator `$BF2B`).
+  - `$BF89-$C030` (168): one 29-command block ending at terminator `$C030`.
+  - `$C46D-$C4A4` (56): one 13-command block ending at terminator `$C4A4`.
+  - `$C894-$C89B` and `$C8AF-$C8B6` (8 each): two identical fragments `00 D6 0C D6 D1 0A 1F
+    06` (`$13:D6 = ...; return`).
+  - `$C95D-$C968` (12): `$06` return plus a store-constant block with terminator `$C964`, then
+    `$06` return and `goto $D8BD`.
+  - `$D120-$D13F` (32): two unrooted store-address/`script-jsr $CCFA` chunks immediately before
+    the covered `$D140` continuation.
+  - `$D360-$D363` (4): `$06` return and `goto $D336`.
+
+**Bank-`$1D` tail data and what still needs decoding.** The remaining non-pool bytes are mapped
+by content but not yet semantically decoded:
+
+- `$1D:F340-$1D:F54F` (528 bytes): non-script data. `$F340-$F44F` holds 8-byte aligned groups
+  dominated by 00/40/80/FF flag bytes, `$F450-$F46F` is the byte ramp `00 08 10 ... BC`, and
+  `$F470-$F4AF` is eight 8-byte zero-padded rows with increasing runs cut off by `$FF`; `$F4B0-$F54F` is 160
+  zero bytes. No direct long-addressed reader was found in the indexed code; its record stride
+  and field meaning remain open.
+- `$1D:F550-$1D:F64F`: the existing lead block (235 zeros and 21 `$01` bytes at
+  `$F630-$F64E`), unchanged; no static reader, `leads.json` stays `reported`.
+- `$1D:F650-$1D:FFFF` (2,480 bytes): non-script data tables. `$F650-$F67F` is a 0/1 flag area,
+  `$F698-$F6AD` and `$F6F0-$F71B` hold small byte runs (`05`/`08` and `0A`), `$F740-$FABF`
+  holds indexed small-value and 16-bit word arrays (many `$0001` entries mixed with larger
+  values), `$FAC0-$FD0F` holds byte/record tables (including `$FF`-masked entries and
+  pointer-looking words into `$FCD5-$FCFB`), and `$FF30-$FFEC` is a kana text block of stat and
+  status names (vitality/skill/speed/intellect/spirit/charm, "cannot move!", "escaped!!",
+  death, petrification, faint, marionette, temptation, panic, blind, curse, paralysis, sleep,
+  transform, poison, meditation). `$FFED-$FFFF` is 19 zero bytes. No direct reader was found in
+  the indexed code banks; table boundaries, record strides and field meanings for
+  `$F650-$FCEF` remain undecoded.
+
+Still undecoded: the owner/caller of the `$97F5` pointer table and the origin of the 532 unrooted
+script-fragment bytes (possibly runtime-computed dispatch or dead code); the record layouts and
+readers for `$1D:F340-$F4AF` and `$1D:F650-$FCEF`; and the static owner of the `$F550` lead and
+`$FF30` text block. The tracked event-script index remains at 14,996 covered bytes (66.05%)
+because the `$97F5` table walk and gap classification are documented here, not added to the
+index.
 
 ### 5.35 General JP code-index `.asm` export
 
@@ -5929,6 +5993,37 @@ corrected the bank-1 unowned-gap range to `$87ED-$8929`.
   `$89FE` evidence string `JSR $01:88E0 in Bank01_Routine_866F` was corrected to the real
   call site `JSR $01:87CB in Bank01_Routine_866F` (second caller `$01:8CC7` in `8C9B`).
 
+**Unowned `$87ED-$8929` gap follow-up (mapped 2026-12-19; not indexed).** The corrected
+bank-1 gap is four complete MF=1 XF=0 routines, all linear-clean and ending in `RTS`:
+`$87ED-$8842` (35 instructions / 85 bytes, `RTS` at `$8841`), `$8842-$8897` (35 / 85,
+`RTS` at `$8896`), `$8897-$88EC` (35 / 85, `RTS` at `$88EB`) and `$88EC-$8929` (25 / 61,
+`RTS` at `$8928`), 130 instructions / 316 bytes in total. Each calls the declared helpers
+`$8929`, `$8970`, `$89B7`, `$89FE` and `$8C6F`; the first three also branch to `$8A45`,
+`$8AD0`, `$8B59` and `$8BE4`. The four are the continuation bodies of four unindexed
+17-byte stubs in the `$8680-$86C4` block (7 instructions each): `$8680` ends `BRL $87ED`
+at `$868D`, `$8691` ends `BRL $8842` at `$869E`, `$86A2` ends `BRL $8897` at `$86AF`, and
+`$86B3` ends `BRL $88EC` at `$86C0` (that stub also calls `$877D` and has `BCS` targets to
+`$867F`). `$866F` is the first sibling stub and is the indexed entry.
+
+The dispatcher `$80AF` copies `$0E` to `$08` (`$80B4`/`$80B6`) and, when `$04` bit 7 is
+set, runs `LDX $08` / `JSR ($809F,X)` at `$80E7`/`$80E9`. The `$809F-$80AE` table is
+eight words: `[866F, 8680, 8691, 86A2, 86B3, 86B3, 86B3, 86B3]`. `$80AF` is reached from
+the `$8002` thunk (`BRL $80AF`, `JML $01:8002` at `$00:932F`) and the `$8016` init path
+(`BRL $80AF`, `JML $01:8000` at `$00:9333`).
+
+`$88E0` is the `JSR $89FE` instruction inside the `$8897-$88EC` routine, not a routine
+entry and not a direct branch or call target. It is statically reachable: table index 3
+selects the `$86A2` stub (`BRL $8897`); with the bit 8/4/2 checks skipped as needed,
+`BIT #$01` at `$88D8` falls through to `LDA $F6` at `$88DC` and `BNE $88EB` not taken
+(so `$F6 = 0`) reaches `$88E0 JSR $89FE`; `$1201 = $01` and `$F6 = 0` is a simple path.
+No tracked bank-1 call or code-ASM row targets the gap, and no direct absolute or long
+`JSR`/`JMP` or bank-1 LE16 literal points at `$87ED`, `$8842`, `$8897`, `$88EC` or
+`$88E0`; reachability is solely through the `$809F` table and the stubs. The gap is
+missing code, not dead data. It is not indexed yet, so the routine index (1,215 entries),
+code-ASM counts and the README/docs coverage percentages are unchanged; indexing it later
+would add the four routines and four stubs with their call sites, and the `$89FE` evidence
+could cite the `$88E0` call in `$8897`.
+
 **Repair implementation and validation.** Both repairs are implemented in the tracked data
 and remain reproducible from the Ghidra reports. Do not hand-edit `db-jp/code/code-asm.json`
 (it is regenerated by `node src/cli.mjs code --write --asm`) and do not clip `jp-b01-866f`
@@ -5963,8 +6058,8 @@ to its 17-byte window: the `BRL $8798` at `$867C` is a real continuation.
    355 rows / 764 bytes ending `AF0C:1:RTS` and no longer produces a terminal row;
    `jp-b01-ae35` has 23 rows / 54 bytes ending `AE6A:1:RTS`; no entry has a `BRK`, `COP` or
    `WDM` terminal row. Tests, 5.35 counts, README/docs prose and the generated progress/site
-   metrics are updated. The unowned `$87ED-$8929` gap and `$88E0` ownership remain separate
-   follow-ups; they are not needed for either repair.
+   metrics are updated. The unowned `$87ED-$8929` gap and `$88E0` ownership were mapped in the
+   follow-up above; they were not needed for either repair and remain unindexed.
 
 **ASM shape and validation.** Each entry prints as `; id name 0xBB:START-0xBB:END ...`,
 mode/source/kind/evidence/sparse/stub and block comments, then `code_bXX_XXXX:`, local
