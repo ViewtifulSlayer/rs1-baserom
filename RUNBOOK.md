@@ -92,6 +92,7 @@ Tiers are cumulative only through explicit presets. A Tier 5 build does not sile
 | `db-en/` | EN config, region map, character locator, text map, RAM map, table index and a code index transferred from JP |
 | `modules/` | One `module.json` contract per module |
 | `references/` | Reference tables (JP site tables, map tables, character blocks), Tiger manifest, patch inventory, Fated behavior log, offset leads |
+| `references/local/` | Local-only downloads, third-party captures and third-party tools; ignored through `.git/info/exclude` and never published |
 | `src/` | Zero-dependency ESM toolchain |
 | `tools/ghidra/` | Ghidra bank slicer, entry-point mode table, Jython postscript |
 | `extracted/`, `rebuilt/`, `build/`, `artifacts/` | Generated, gitignored |
@@ -466,6 +467,8 @@ Do not delete a contradicted entry. It is the record of why a path was rejected.
 Publish offsets, schemas, derived tables and extraction scripts on GitHub, not ROM files or copyrighted assets. Every published table records the source ROM CRC32, the script that produced it and the evidence status. Transparency is the point; redistribution is not.
 
 The Tiger's Nest manifest is metadata only. Do not publish its source HTML, text caches, images, headings or copied tables. Game data is captured from the ROM; the source pages are leads and cross-checks. See `NOTICE.md`.
+
+Local reference captures, third-party patches and third-party tools stay in `references/local/`; that directory is ignored through `.git/info/exclude` and is never published. Temporary scratch scripts and experiments belong under `artifacts/scratch/`, which is already gitignored.
 
 ### 5.9 Tier 1 gate
 
