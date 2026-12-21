@@ -3,6 +3,8 @@
 ![IMAGE](https://i.ibb.co/mV3xY3bh/RS-Baserom.png)
 
 [![check](https://github.com/ViewtifulSlayer/rs1-baserom/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/ViewtifulSlayer/rs1-baserom/actions/workflows/check.yml) [![EN dump guard](https://github.com/ViewtifulSlayer/rs1-baserom/actions/workflows/en-dump-guard.yml/badge.svg?branch=main)](https://github.com/ViewtifulSlayer/rs1-baserom/actions/workflows/en-dump-guard.yml)
+[![Github Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-30363D?&logo=GitHub-Sponsors&logoColor=EA4AAA)](https://github.com/sponsors/ViewtifulSlayer/)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/ViewtifulSlayer)
 
 Romancing SaGa (Super Famicom) base-ROM workspace: a five-tier extraction, rebuild, restoration and expansion toolchain.
 
