@@ -205,7 +205,7 @@ Local reference artifacts cited by the maps and runbook:
 
 - [references/jp-site-tables.md](references/jp-site-tables.md) - JP-sourced text glyphs, character graphics, gender/dominant hand, parents' occupations, magic proficiency, and item/equipment name tables.
 - [references/rs1-map-tables.md](references/rs1-map-tables.md) - region unlock PAR codes and map/area labels.
-- [references/RS1 Character Blocks.md](references/RS1%20Character%20Blocks.md) - party-slot record layouts.
+- [references/RS1 Character Blocks.md](references/RS1%20Character%20Blocks.md) - human-facing party-slot record layouts; see [references/rs1-character-blocks.md](references/rs1-character-blocks.md) for the companion record-layout reference.
 
 ## External references
 

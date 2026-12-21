@@ -1,3 +1,5 @@
+; Human-facing per-address guide. Companion layout reference:
+; [rs1-character-blocks.md](rs1-character-blocks.md) (compact record layout, field map, confidence labels, open items).
 ; Slot numbering: slot numbers are 1-based; db-jp/ram-map.json uses 0-based record indices.
 ; Slot N base = $7E:0000 + (N-1) * $80; every party record is $80 bytes.
 ; Slot 1 = record 0 = $7E:0000-$7E:007F
