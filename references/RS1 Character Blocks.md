@@ -2,10 +2,10 @@
 ; Slot N base = $7E:0000 + (N-1) * $80; every party record is $80 bytes.
 ; Slot 1 = record 0 = $7E:0000-$7E:007F
 ; Slot 2 = record 1 = $7E:0080-$7E:00FF
-; Slot 3 = record 1 = $7E:0100-$7E:017F
-; Slot 4 = record 1 = $7E:0180-$7E:01FF
-; Slot 5 = record 1 = $7E:0200-$7E:027F
-; Slot 6 = record 1 = $7E:0280-$7E:02FF
+; Slot 3 = record 2 = $7E:0100-$7E:017F
+; Slot 4 = record 3 = $7E:0180-$7E:01FF
+; Slot 5 = record 4 = $7E:0200-$7E:027F
+; Slot 6 = record 5 = $7E:0280-$7E:02FF
 
 ## CHARACTER SLOT 1
 
@@ -25,8 +25,8 @@
 | 7E000B  | Sex/Dominant Hand    | (00: Male, Right / 40: Male, Left / 80: Female, Right / C0: Female, Left)      
 | 7E000C  | Status Ailment       |       |
 | 7E000D  | Status Ailment       |       |
-| 7E000E  | Current HP (2nd Bit) |       |
-| 7E000F  | Current HP (1st Bit) |       |
+| 7E000E  | Current HP           | Little-endian |
+| 7E000F  | Current HP           | Little-endian |
 | 7E0010  | Max HP (2nd Bit)     |       |
 | 7E0011  | Max HP (1st Bit)     |       |
 | 7E0012  | Parents' Classes     | (1F+8M, 1F+8F, 2F+8M, 2F+8F, etc. / Bleeds into Male, Female, Right-handed, Left-handed, etc until FF)      |       |
@@ -78,7 +78,7 @@
 | 7E002F  | Mirage magic level (current)  |       |
 
 
-### Max MP
+### Magic Levels
 
 | Address | Function             | Notes |
 |---------|----------------------|-------|
@@ -247,7 +247,7 @@
 | 7E00AF  | Mirage magic level (current)  |       |
 
 
-### Max MP
+### Magic Levels
 
 | Address | Function             | Notes |
 |---------|----------------------|-------|
@@ -415,7 +415,7 @@
 | 7E012F  | Mirage magic level (current)  |       |
 
 
-### Max MP
+### Magic Levels
 
 | Address | Function             | Notes |
 |---------|----------------------|-------|
@@ -583,7 +583,7 @@
 | 7E01AF  | Mirage magic level (current)  |       |
 
 
-### Max MP
+### Magic Levels
 
 | Address | Function             | Notes |
 |---------|----------------------|-------|
@@ -752,7 +752,7 @@
 | 7E022F  | Mirage magic level (current)  |       |
 
 
-### Max MP
+### Magic Levels
 
 | Address | Function             | Notes |
 |---------|----------------------|-------|
@@ -921,7 +921,7 @@
 | 7E02AF  | Mirage magic level (current)  |       |
 
 
-### Max MP
+### Magic Levels
 
 | Address | Function             | Notes |
 |---------|----------------------|-------|
@@ -1025,10 +1025,16 @@
 
 | Address | Function                | Notes |
 |---------|-------------------------|-------|
-| [*7E0300*] | *Unknown through:* | [*7E0F21]* |
+| [*7E0300*] | *Unknown through:*   | [*7E0F21]* |
 | 7E0F22  | Counts upward during the attract sequence and rolls over every 256 ticks | Stops at 44 04 |
 | 7E0F23  | Counts upward during the attract sequence every 256 ticks | Stops at 44 04 |
-| [*7E0F24*] | *Unknown through:* | [*7E1005]* |
+| [*7E0F24*] | *Unknown through:*    | [*7E1005]* |
+| 7E1000  | Party Formation (Slot 1) | Unverified (source: http://www.codefrontier.com/kaizou_code/sfc_romancing_saga/code.htm) |
+| 7E1001  | Party Formation (Slot 2) | Unverified |
+| 7E1002  | Party Formation (Slot 3) | Unverified |
+| 7E1003  | Party Formation (Slot 4) | Unverified |
+| 7E1004  | Party Formation (Slot 5) | Unverified |
+| 7E1005  | Party Formation (Slot 6) | Unverified |
 | 7E1006  | Gold (2nd Bit)
 | 7E1007  | Gold (1st Bit)
 | 7E1008  | Jewels
