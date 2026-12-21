@@ -491,7 +491,7 @@
       "evidenceStatus": "confirmed",
       "codeRefs": [],
       "notes": [
-        "25 pointers decode cleanly (69 segments, 1064 commands); word 14 ($8C7C) breaks at 0x927B on opcode $13. No caller identified."
+        "25 pointers decode cleanly (72 segments, 1126 commands); word 14 ($8C7C) is invalid because the walk truncates at 0x97F9 on opcode $16. No caller identified."
       ]
     },
     {
@@ -513,7 +513,7 @@
         "0x00DD7C"
       ],
       "notes": [
-        "13 entry graphs cover 80 segments / 1418 entry commands; with the 25 valid secondary roots and the transitive $05 script-jsr walk (27 seed targets, 97 distinct targets, 363 segments) they cover 14996 pool bytes (66.05%); partial decode."
+        "13 entry graphs cover 82 segments / 1432 entry commands (2370 all-segment); with the 25 valid secondary roots and the transitive $05 script-jsr walk (27 seed targets, 99 distinct targets, 368 segments) they cover 15460 pool bytes (68.09%). Adding the 86 table roots at $1D:97F5 raises the walk to 22322 bytes (98.32%) in 638 segments; 382 bytes remain (168 table-tail, 47 padding, 119 unrooted script and 48 terminator bytes)."
       ]
     },
     {

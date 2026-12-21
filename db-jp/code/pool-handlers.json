@@ -1,15 +1,15 @@
 {
  "schemaVersion": 1,
  "target": "jp",
- "description": "Bank-$00 command handler bodies for the 171 unique handler addresses named by the RUNBOOK 5.24.3 main opcode table and the 5.24.5 $40 sub-table. Rows are MF=1 XF=0 traces from Ghidra 11.4.2 (TraceBodies.py) normalized to repo syntax; row tokens are ADDR:LENGTH:TEXT. exits lists branch targets (Bcc/BRA/BRL) outside the handler extent. codeIndexId marks the 4 handlers that already sit inside a db-jp/code/index.json bank-0 entry (op_1A at $A151 (jp-b00-a0a5), op_40 at $A227 (jp-b00-a227), op_3F at $A443 (jp-b00-a443), op_28 at $A65F (jp-b00-a65f)).",
+ "description": "Bank-$00 command handler bodies for the 171 unique handler addresses named by the RUNBOOK 5.24.3 main opcode table and the 5.24.5 $40 sub-table. Rows are MF=1 XF=0 traces from Ghidra 11.4.2 (TraceBodies.py) normalized to repo syntax; row tokens are ADDR:LENGTH:TEXT. exits lists branch targets (Bcc/BRA/BRL) outside the handler extent. codeIndexId marks the db-jp/code/index.json bank-0 entry that owns the handler; all 171 handlers are linked to a bank-0 entry (167 added by the phase-1-3A bank-0 index pass, 4 already linked).",
  "source": {
   "probe": "Ghidra 11.4.2 headless TraceBodies.py on bank-0 project rs1_jp_bank00, mode MF=1 XF=0, JP v1.1 ROM",
   "spec": "src/lib/command-pool-spec.mjs"
  },
  "summary": {
   "handlers": 171,
-  "ghidraBodies": 167,
-  "indexedBodies": 4,
+  "ghidraBodies": 0,
+  "indexedBodies": 171,
   "instructions": 3309,
   "bytes": 6981,
   "spanBytes": 7056,
@@ -57,6 +57,11 @@
     "op_0E",
     "op_0F"
    ],
+   "codeIndexId": "jp-b00-a176",
+   "codeIndexBody": [
+    "0xA176",
+    "0xA190"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA190",
@@ -88,6 +93,11 @@
     "op_01",
     "op_02",
     "op_03"
+   ],
+   "codeIndexId": "jp-b00-a190",
+   "codeIndexBody": [
+    "0xA190",
+    "0xA1AB"
    ],
    "mf": 1,
    "xf": 0,
@@ -126,6 +136,11 @@
     "sub_20",
     "sub_53",
     "sub_5A"
+   ],
+   "codeIndexId": "jp-b00-a223",
+   "codeIndexBody": [
+    "0xA223",
+    "0xA227"
    ],
    "mf": 1,
    "xf": 0,
@@ -171,6 +186,11 @@
    "labels": [
     "sub_6F"
    ],
+   "codeIndexId": "jp-b00-a32c",
+   "codeIndexBody": [
+    "0xA32C",
+    "0xA330"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA330",
@@ -185,6 +205,11 @@
    "address": "0xA330",
    "labels": [
     "sub_70"
+   ],
+   "codeIndexId": "jp-b00-a330",
+   "codeIndexBody": [
+    "0xA330",
+    "0xA334"
    ],
    "mf": 1,
    "xf": 0,
@@ -261,6 +286,11 @@
    "labels": [
     "op_3A"
    ],
+   "codeIndexId": "jp-b00-a606",
+   "codeIndexBody": [
+    "0xA606",
+    "0xA632"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA632",
@@ -295,6 +325,11 @@
    "address": "0xA632",
    "labels": [
     "op_3B"
+   ],
+   "codeIndexId": "jp-b00-a632",
+   "codeIndexBody": [
+    "0xA632",
+    "0xA65F"
    ],
    "mf": 1,
    "xf": 0,
@@ -373,6 +408,11 @@
    "labels": [
     "op_43"
    ],
+   "codeIndexId": "jp-b00-a68c",
+   "codeIndexBody": [
+    "0xA68C",
+    "0xA69B"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA69B",
@@ -393,6 +433,11 @@
    "labels": [
     "op_29"
    ],
+   "codeIndexId": "jp-b00-a69b",
+   "codeIndexBody": [
+    "0xA69B",
+    "0xA6AA"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA6AA",
@@ -412,6 +457,11 @@
    "address": "0xA6AA",
    "labels": [
     "op_2A"
+   ],
+   "codeIndexId": "jp-b00-a6aa",
+   "codeIndexBody": [
+    "0xA6AA",
+    "0xA6C4"
    ],
    "mf": 1,
    "xf": 0,
@@ -440,6 +490,11 @@
    "labels": [
     "op_2B"
    ],
+   "codeIndexId": "jp-b00-a6c4",
+   "codeIndexBody": [
+    "0xA6C4",
+    "0xA6DC"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA6DC",
@@ -465,6 +520,11 @@
    "address": "0xA6DC",
    "labels": [
     "op_2C"
+   ],
+   "codeIndexId": "jp-b00-a6dc",
+   "codeIndexBody": [
+    "0xA6DC",
+    "0xA6FD"
    ],
    "mf": 1,
    "xf": 0,
@@ -496,6 +556,11 @@
    "labels": [
     "sub_76"
    ],
+   "codeIndexId": "jp-b00-a6fd",
+   "codeIndexBody": [
+    "0xA6FD",
+    "0xA704"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA704",
@@ -512,6 +577,11 @@
    "address": "0xA704",
    "labels": [
     "sub_74"
+   ],
+   "codeIndexId": "jp-b00-a704",
+   "codeIndexBody": [
+    "0xA704",
+    "0xA70D"
    ],
    "mf": 1,
    "xf": 0,
@@ -530,6 +600,11 @@
    "address": "0xA70D",
    "labels": [
     "sub_2C"
+   ],
+   "codeIndexId": "jp-b00-a70d",
+   "codeIndexBody": [
+    "0xA70D",
+    "0xA725"
    ],
    "mf": 1,
    "xf": 0,
@@ -556,6 +631,11 @@
    "address": "0xA725",
    "labels": [
     "sub_2D"
+   ],
+   "codeIndexId": "jp-b00-a725",
+   "codeIndexBody": [
+    "0xA725",
+    "0xA749"
    ],
    "mf": 1,
    "xf": 0,
@@ -586,6 +666,11 @@
    "address": "0xA767",
    "labels": [
     "sub_55"
+   ],
+   "codeIndexId": "jp-b00-a767",
+   "codeIndexBody": [
+    "0xA767",
+    "0xA7C5"
    ],
    "mf": 1,
    "xf": 0,
@@ -647,6 +732,11 @@
    "labels": [
     "sub_75"
    ],
+   "codeIndexId": "jp-b00-a7c5",
+   "codeIndexBody": [
+    "0xA7C5",
+    "0xA7F2"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA7F2",
@@ -681,6 +771,11 @@
    "address": "0xA7F2",
    "labels": [
     "sub_56"
+   ],
+   "codeIndexId": "jp-b00-a7f2",
+   "codeIndexBody": [
+    "0xA7F2",
+    "0xA86D"
    ],
    "mf": 1,
    "xf": 0,
@@ -753,6 +848,11 @@
    "labels": [
     "sub_54"
    ],
+   "codeIndexId": "jp-b00-a86d",
+   "codeIndexBody": [
+    "0xA86D",
+    "0xA87F"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA87F",
@@ -774,6 +874,11 @@
    "address": "0xA87F",
    "labels": [
     "sub_51"
+   ],
+   "codeIndexId": "jp-b00-a87f",
+   "codeIndexBody": [
+    "0xA87F",
+    "0xA8AE"
    ],
    "mf": 1,
    "xf": 0,
@@ -813,6 +918,11 @@
    "labels": [
     "sub_52"
    ],
+   "codeIndexId": "jp-b00-a8ae",
+   "codeIndexBody": [
+    "0xA8AE",
+    "0xA8DA"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA8DA",
@@ -845,6 +955,11 @@
    "labels": [
     "sub_5F"
    ],
+   "codeIndexId": "jp-b00-a9b2",
+   "codeIndexBody": [
+    "0xA9B2",
+    "0xA9BB"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA9BB",
@@ -862,6 +977,11 @@
    "address": "0xA9BB",
    "labels": [
     "sub_60"
+   ],
+   "codeIndexId": "jp-b00-a9bb",
+   "codeIndexBody": [
+    "0xA9BB",
+    "0xA9C4"
    ],
    "mf": 1,
    "xf": 0,
@@ -881,6 +1001,11 @@
    "labels": [
     "op_42"
    ],
+   "codeIndexId": "jp-b00-a9c4",
+   "codeIndexBody": [
+    "0xA9C4",
+    "0xA9CD"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xA9CD",
@@ -899,6 +1024,11 @@
    "labels": [
     "sub_21",
     "sub_22"
+   ],
+   "codeIndexId": "jp-b00-a9cd",
+   "codeIndexBody": [
+    "0xA9CD",
+    "0xA9FE"
    ],
    "mf": 1,
    "xf": 0,
@@ -937,6 +1067,11 @@
    "labels": [
     "sub_32"
    ],
+   "codeIndexId": "jp-b00-a9fe",
+   "codeIndexBody": [
+    "0xA9FE",
+    "0xAA17"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAA17",
@@ -964,6 +1099,11 @@
    "address": "0xAA17",
    "labels": [
     "sub_71"
+   ],
+   "codeIndexId": "jp-b00-aa17",
+   "codeIndexBody": [
+    "0xAA17",
+    "0xAA5B"
    ],
    "mf": 1,
    "xf": 0,
@@ -1010,6 +1150,11 @@
    "address": "0xAA5B",
    "labels": [
     "sub_31"
+   ],
+   "codeIndexId": "jp-b00-aa5b",
+   "codeIndexBody": [
+    "0xAA5B",
+    "0xAAC2"
    ],
    "mf": 1,
    "xf": 0,
@@ -1073,6 +1218,11 @@
    "labels": [
     "sub_67"
    ],
+   "codeIndexId": "jp-b00-aaf5",
+   "codeIndexBody": [
+    "0xAAF5",
+    "0xAB0C"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAB0C",
@@ -1095,6 +1245,11 @@
    "address": "0xAB0C",
    "labels": [
     "sub_66"
+   ],
+   "codeIndexId": "jp-b00-ab0c",
+   "codeIndexBody": [
+    "0xAB0C",
+    "0xAB31"
    ],
    "mf": 1,
    "xf": 0,
@@ -1129,6 +1284,11 @@
    "labels": [
     "sub_23"
    ],
+   "codeIndexId": "jp-b00-ab31",
+   "codeIndexBody": [
+    "0xAB31",
+    "0xAB52"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAB52",
@@ -1159,6 +1319,11 @@
    "labels": [
     "sub_37"
    ],
+   "codeIndexId": "jp-b00-ab52",
+   "codeIndexBody": [
+    "0xAB52",
+    "0xAB6D"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAB6D",
@@ -1188,6 +1353,11 @@
    "address": "0xAB6D",
    "labels": [
     "sub_38"
+   ],
+   "codeIndexId": "jp-b00-ab6d",
+   "codeIndexBody": [
+    "0xAB6D",
+    "0xAB8F"
    ],
    "mf": 1,
    "xf": 0,
@@ -1225,6 +1395,11 @@
    "labels": [
     "sub_36"
    ],
+   "codeIndexId": "jp-b00-ab8f",
+   "codeIndexBody": [
+    "0xAB8F",
+    "0xABB4"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xABB4",
@@ -1257,6 +1432,11 @@
    "address": "0xABB4",
    "labels": [
     "sub_39"
+   ],
+   "codeIndexId": "jp-b00-abb4",
+   "codeIndexBody": [
+    "0xABB4",
+    "0xABE7"
    ],
    "mf": 1,
    "xf": 0,
@@ -1297,6 +1477,11 @@
    "labels": [
     "sub_3A"
    ],
+   "codeIndexId": "jp-b00-abe7",
+   "codeIndexBody": [
+    "0xABE7",
+    "0xAC1A"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAC1A",
@@ -1335,6 +1520,11 @@
    "address": "0xAC1A",
    "labels": [
     "sub_3B"
+   ],
+   "codeIndexId": "jp-b00-ac1a",
+   "codeIndexBody": [
+    "0xAC1A",
+    "0xAC4D"
    ],
    "mf": 1,
    "xf": 0,
@@ -1377,6 +1567,11 @@
    "labels": [
     "sub_3D"
    ],
+   "codeIndexId": "jp-b00-ac4d",
+   "codeIndexBody": [
+    "0xAC4D",
+    "0xAC7A"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAC7A",
@@ -1413,6 +1608,11 @@
    "address": "0xAC7A",
    "labels": [
     "sub_3E"
+   ],
+   "codeIndexId": "jp-b00-ac7a",
+   "codeIndexBody": [
+    "0xAC7A",
+    "0xACA8"
    ],
    "mf": 1,
    "xf": 0,
@@ -1454,6 +1654,11 @@
    "address": "0xACA8",
    "labels": [
     "sub_3F"
+   ],
+   "codeIndexId": "jp-b00-aca8",
+   "codeIndexBody": [
+    "0xACA8",
+    "0xACE1"
    ],
    "mf": 1,
    "xf": 0,
@@ -1497,6 +1702,11 @@
    "labels": [
     "sub_40"
    ],
+   "codeIndexId": "jp-b00-ace1",
+   "codeIndexBody": [
+    "0xACE1",
+    "0xAD0B"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAD0B",
@@ -1536,6 +1746,11 @@
    "address": "0xAD0B",
    "labels": [
     "sub_3C"
+   ],
+   "codeIndexId": "jp-b00-ad0b",
+   "codeIndexBody": [
+    "0xAD0B",
+    "0xAD3A"
    ],
    "mf": 1,
    "xf": 0,
@@ -1577,6 +1792,11 @@
    "labels": [
     "sub_24"
    ],
+   "codeIndexId": "jp-b00-ad3a",
+   "codeIndexBody": [
+    "0xAD3A",
+    "0xAD66"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAD66",
@@ -1613,6 +1833,11 @@
    "address": "0xAD66",
    "labels": [
     "sub_1F"
+   ],
+   "codeIndexId": "jp-b00-ad66",
+   "codeIndexBody": [
+    "0xAD66",
+    "0xADAB"
    ],
    "mf": 1,
    "xf": 0,
@@ -1662,6 +1887,11 @@
    "labels": [
     "sub_73"
    ],
+   "codeIndexId": "jp-b00-adab",
+   "codeIndexBody": [
+    "0xADAB",
+    "0xADC8"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xADC8",
@@ -1690,6 +1920,11 @@
    "labels": [
     "op_2D"
    ],
+   "codeIndexId": "jp-b00-adc8",
+   "codeIndexBody": [
+    "0xADC8",
+    "0xADD7"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xADD7",
@@ -1711,6 +1946,11 @@
    "labels": [
     "op_3E"
    ],
+   "codeIndexId": "jp-b00-add7",
+   "codeIndexBody": [
+    "0xADD7",
+    "0xADE1"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xADE1",
@@ -1729,6 +1969,11 @@
    "address": "0xADE1",
    "labels": [
     "op_27"
+   ],
+   "codeIndexId": "jp-b00-ade1",
+   "codeIndexBody": [
+    "0xADE1",
+    "0xAE03"
    ],
    "mf": 1,
    "xf": 0,
@@ -1758,6 +2003,11 @@
    "labels": [
     "op_48"
    ],
+   "codeIndexId": "jp-b00-ae03",
+   "codeIndexBody": [
+    "0xAE03",
+    "0xAE0F"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAE0F",
@@ -1777,6 +2027,11 @@
    "address": "0xAE0F",
    "labels": [
     "op_44"
+   ],
+   "codeIndexId": "jp-b00-ae0f",
+   "codeIndexBody": [
+    "0xAE0F",
+    "0xAE26"
    ],
    "mf": 1,
    "xf": 0,
@@ -1801,6 +2056,11 @@
    "address": "0xAE26",
    "labels": [
     "sub_4A"
+   ],
+   "codeIndexId": "jp-b00-ae26",
+   "codeIndexBody": [
+    "0xAE26",
+    "0xAEBE"
    ],
    "mf": 1,
    "xf": 0,
@@ -1894,6 +2154,11 @@
    "labels": [
     "sub_48"
    ],
+   "codeIndexId": "jp-b00-aebe",
+   "codeIndexBody": [
+    "0xAEBE",
+    "0xAF3C"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAF3C",
@@ -1964,6 +2229,11 @@
    "labels": [
     "sub_49"
    ],
+   "codeIndexId": "jp-b00-af3c",
+   "codeIndexBody": [
+    "0xAF3C",
+    "0xAF5A"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAF5A",
@@ -1993,6 +2263,11 @@
    "labels": [
     "op_1E"
    ],
+   "codeIndexId": "jp-b00-af5a",
+   "codeIndexBody": [
+    "0xAF5A",
+    "0xAF68"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAF68",
@@ -2014,6 +2289,11 @@
    "address": "0xAF68",
    "labels": [
     "op_47"
+   ],
+   "codeIndexId": "jp-b00-af68",
+   "codeIndexBody": [
+    "0xAF68",
+    "0xAF7B"
    ],
    "mf": 1,
    "xf": 0,
@@ -2037,6 +2317,11 @@
    "labels": [
     "op_1F"
    ],
+   "codeIndexId": "jp-b00-af7b",
+   "codeIndexBody": [
+    "0xAF7B",
+    "0xAF8D"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAF8D",
@@ -2059,6 +2344,11 @@
    "labels": [
     "op_22"
    ],
+   "codeIndexId": "jp-b00-af8d",
+   "codeIndexBody": [
+    "0xAF8D",
+    "0xAF9A"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAF9A",
@@ -2078,6 +2368,11 @@
    "address": "0xAF9A",
    "labels": [
     "op_23"
+   ],
+   "codeIndexId": "jp-b00-af9a",
+   "codeIndexBody": [
+    "0xAF9A",
+    "0xAFAC"
    ],
    "mf": 1,
    "xf": 0,
@@ -2101,6 +2396,11 @@
    "labels": [
     "op_24"
    ],
+   "codeIndexId": "jp-b00-afac",
+   "codeIndexBody": [
+    "0xAFAC",
+    "0xAFBE"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAFBE",
@@ -2123,6 +2423,11 @@
    "labels": [
     "op_25"
    ],
+   "codeIndexId": "jp-b00-afbe",
+   "codeIndexBody": [
+    "0xAFBE",
+    "0xAFC9"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAFC9",
@@ -2142,6 +2447,11 @@
    "labels": [
     "op_26"
    ],
+   "codeIndexId": "jp-b00-afc9",
+   "codeIndexBody": [
+    "0xAFC9",
+    "0xAFD4"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xAFD4",
@@ -2160,6 +2470,11 @@
    "address": "0xAFD4",
    "labels": [
     "op_21"
+   ],
+   "codeIndexId": "jp-b00-afd4",
+   "codeIndexBody": [
+    "0xAFD4",
+    "0xB007"
    ],
    "mf": 1,
    "xf": 0,
@@ -2198,6 +2513,11 @@
    "address": "0xB007",
    "labels": [
     "op_41"
+   ],
+   "codeIndexId": "jp-b00-b007",
+   "codeIndexBody": [
+    "0xB007",
+    "0xB059"
    ],
    "mf": 1,
    "xf": 0,
@@ -2255,6 +2575,11 @@
    "address": "0xB059",
    "labels": [
     "op_20"
+   ],
+   "codeIndexId": "jp-b00-b059",
+   "codeIndexBody": [
+    "0xB059",
+    "0xB19E"
    ],
    "mf": 1,
    "xf": 0,
@@ -2435,6 +2760,11 @@
    "labels": [
     "op_45"
    ],
+   "codeIndexId": "jp-b00-b203",
+   "codeIndexBody": [
+    "0xB203",
+    "0xB256"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB256",
@@ -2490,6 +2820,11 @@
    "labels": [
     "op_4B"
    ],
+   "codeIndexId": "jp-b00-b2a5",
+   "codeIndexBody": [
+    "0xB2A5",
+    "0xB2BA"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB2BA",
@@ -2512,6 +2847,11 @@
    "address": "0xB2BA",
    "labels": [
     "op_4A"
+   ],
+   "codeIndexId": "jp-b00-b2ba",
+   "codeIndexBody": [
+    "0xB2BA",
+    "0xB2FB"
    ],
    "mf": 1,
    "xf": 0,
@@ -2561,6 +2901,11 @@
    "address": "0xB2FB",
    "labels": [
     "op_49"
+   ],
+   "codeIndexId": "jp-b00-b2fb",
+   "codeIndexBody": [
+    "0xB2FB",
+    "0xB385"
    ],
    "mf": 1,
    "xf": 0,
@@ -2644,6 +2989,11 @@
    "labels": [
     "op_1B"
    ],
+   "codeIndexId": "jp-b00-b385",
+   "codeIndexBody": [
+    "0xB385",
+    "0xB3A1"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB3A1",
@@ -2672,6 +3022,11 @@
    "labels": [
     "sub_59"
    ],
+   "codeIndexId": "jp-b00-b3a1",
+   "codeIndexBody": [
+    "0xB3A1",
+    "0xB3AB"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB3AB",
@@ -2692,6 +3047,11 @@
    "address": "0xB3AB",
    "labels": [
     "sub_79"
+   ],
+   "codeIndexId": "jp-b00-b3ab",
+   "codeIndexBody": [
+    "0xB3AB",
+    "0xB3CD"
    ],
    "mf": 1,
    "xf": 0,
@@ -2721,6 +3081,11 @@
    "labels": [
     "sub_29"
    ],
+   "codeIndexId": "jp-b00-b3cd",
+   "codeIndexBody": [
+    "0xB3CD",
+    "0xB3E6"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB3E6",
@@ -2744,6 +3109,11 @@
    "address": "0xB3E6",
    "labels": [
     "sub_64"
+   ],
+   "codeIndexId": "jp-b00-b3e6",
+   "codeIndexBody": [
+    "0xB3E6",
+    "0xB3FC"
    ],
    "mf": 1,
    "xf": 0,
@@ -2772,6 +3142,11 @@
    "labels": [
     "sub_65"
    ],
+   "codeIndexId": "jp-b00-b3fc",
+   "codeIndexBody": [
+    "0xB3FC",
+    "0xB412"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB412",
@@ -2799,6 +3174,11 @@
    "labels": [
     "sub_2E"
    ],
+   "codeIndexId": "jp-b00-b412",
+   "codeIndexBody": [
+    "0xB412",
+    "0xB427"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB427",
@@ -2824,6 +3204,11 @@
    "address": "0xB427",
    "labels": [
     "op_19"
+   ],
+   "codeIndexId": "jp-b00-b427",
+   "codeIndexBody": [
+    "0xB427",
+    "0xB44F"
    ],
    "mf": 1,
    "xf": 0,
@@ -2857,6 +3242,11 @@
    "address": "0xB44F",
    "labels": [
     "sub_19"
+   ],
+   "codeIndexId": "jp-b00-b44f",
+   "codeIndexBody": [
+    "0xB44F",
+    "0xB4BC"
    ],
    "mf": 1,
    "xf": 0,
@@ -2928,6 +3318,11 @@
    "labels": [
     "sub_42"
    ],
+   "codeIndexId": "jp-b00-b4bc",
+   "codeIndexBody": [
+    "0xB4BC",
+    "0xB4DC"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB4DC",
@@ -2958,6 +3353,11 @@
    "labels": [
     "sub_1E"
    ],
+   "codeIndexId": "jp-b00-b4dc",
+   "codeIndexBody": [
+    "0xB4DC",
+    "0xB4F1"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB4F1",
@@ -2981,6 +3381,11 @@
    "address": "0xB4F1",
    "labels": [
     "sub_6D"
+   ],
+   "codeIndexId": "jp-b00-b4f1",
+   "codeIndexBody": [
+    "0xB4F1",
+    "0xB525"
    ],
    "mf": 1,
    "xf": 0,
@@ -3020,6 +3425,11 @@
    "labels": [
     "sub_68"
    ],
+   "codeIndexId": "jp-b00-b525",
+   "codeIndexBody": [
+    "0xB525",
+    "0xB542"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB542",
@@ -3047,6 +3457,11 @@
    "labels": [
     "sub_43"
    ],
+   "codeIndexId": "jp-b00-b542",
+   "codeIndexBody": [
+    "0xB542",
+    "0xB54E"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB54E",
@@ -3065,6 +3480,11 @@
    "address": "0xB54E",
    "labels": [
     "sub_1D"
+   ],
+   "codeIndexId": "jp-b00-b54e",
+   "codeIndexBody": [
+    "0xB54E",
+    "0xB594"
    ],
    "mf": 1,
    "xf": 0,
@@ -3111,6 +3531,11 @@
    "labels": [
     "sub_1C"
    ],
+   "codeIndexId": "jp-b00-b594",
+   "codeIndexBody": [
+    "0xB594",
+    "0xB59B"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB59B",
@@ -3127,6 +3552,11 @@
    "address": "0xB59B",
    "labels": [
     "sub_1B"
+   ],
+   "codeIndexId": "jp-b00-b59b",
+   "codeIndexBody": [
+    "0xB59B",
+    "0xB613"
    ],
    "mf": 1,
    "xf": 0,
@@ -3195,6 +3625,11 @@
    "labels": [
     "op_32"
    ],
+   "codeIndexId": "jp-b00-b6ad",
+   "codeIndexBody": [
+    "0xB6AD",
+    "0xB6B9"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB6B9",
@@ -3213,6 +3648,11 @@
    "address": "0xB6B9",
    "labels": [
     "sub_6C"
+   ],
+   "codeIndexId": "jp-b00-b6b9",
+   "codeIndexBody": [
+    "0xB6B9",
+    "0xB6C5"
    ],
    "mf": 1,
    "xf": 0,
@@ -3233,6 +3673,11 @@
    "labels": [
     "op_33"
    ],
+   "codeIndexId": "jp-b00-b6c5",
+   "codeIndexBody": [
+    "0xB6C5",
+    "0xB6D1"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB6D1",
@@ -3251,6 +3696,11 @@
    "address": "0xB726",
    "labels": [
     "op_1D"
+   ],
+   "codeIndexId": "jp-b00-b726",
+   "codeIndexBody": [
+    "0xB726",
+    "0xB773"
    ],
    "mf": 1,
    "xf": 0,
@@ -3301,6 +3751,11 @@
    "address": "0xB77E",
    "labels": [
     "sub_58"
+   ],
+   "codeIndexId": "jp-b00-b77e",
+   "codeIndexBody": [
+    "0xB77E",
+    "0xB7D2"
    ],
    "mf": 1,
    "xf": 0,
@@ -3355,6 +3810,11 @@
    "labels": [
     "sub_2F"
    ],
+   "codeIndexId": "jp-b00-b817",
+   "codeIndexBody": [
+    "0xB817",
+    "0xB861"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB861",
@@ -3405,6 +3865,11 @@
    "labels": [
     "sub_4B"
    ],
+   "codeIndexId": "jp-b00-b861",
+   "codeIndexBody": [
+    "0xB861",
+    "0xB86A"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB86A",
@@ -3422,6 +3887,11 @@
    "address": "0xB86A",
    "labels": [
     "op_1C"
+   ],
+   "codeIndexId": "jp-b00-b86a",
+   "codeIndexBody": [
+    "0xB86A",
+    "0xB8B7"
    ],
    "mf": 1,
    "xf": 0,
@@ -3472,6 +3942,11 @@
    "address": "0xB8B7",
    "labels": [
     "op_3D"
+   ],
+   "codeIndexId": "jp-b00-b8b7",
+   "codeIndexBody": [
+    "0xB8B7",
+    "0xB91E"
    ],
    "mf": 1,
    "xf": 0,
@@ -3541,6 +4016,11 @@
    "labels": [
     "op_18"
    ],
+   "codeIndexId": "jp-b00-b91e",
+   "codeIndexBody": [
+    "0xB91E",
+    "0xB925"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB925",
@@ -3557,6 +4037,11 @@
    "address": "0xB938",
    "labels": [
     "op_34"
+   ],
+   "codeIndexId": "jp-b00-b938",
+   "codeIndexBody": [
+    "0xB938",
+    "0xB947"
    ],
    "mf": 1,
    "xf": 0,
@@ -3577,6 +4062,11 @@
    "address": "0xB990",
    "labels": [
     "op_3C"
+   ],
+   "codeIndexId": "jp-b00-b990",
+   "codeIndexBody": [
+    "0xB990",
+    "0xB9A9"
    ],
    "mf": 1,
    "xf": 0,
@@ -3602,6 +4092,11 @@
    "labels": [
     "op_17"
    ],
+   "codeIndexId": "jp-b00-b9a9",
+   "codeIndexBody": [
+    "0xB9A9",
+    "0xB9BB"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB9BB",
@@ -3622,6 +4117,11 @@
    "address": "0xB9BB",
    "labels": [
     "sub_1A"
+   ],
+   "codeIndexId": "jp-b00-b9bb",
+   "codeIndexBody": [
+    "0xB9BB",
+    "0xB9D1"
    ],
    "mf": 1,
    "xf": 0,
@@ -3646,6 +4146,11 @@
    "labels": [
     "op_35"
    ],
+   "codeIndexId": "jp-b00-b9d1",
+   "codeIndexBody": [
+    "0xB9D1",
+    "0xB9DB"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB9DB",
@@ -3663,6 +4168,11 @@
    "address": "0xB9DB",
    "labels": [
     "op_36"
+   ],
+   "codeIndexId": "jp-b00-b9db",
+   "codeIndexBody": [
+    "0xB9DB",
+    "0xB9E6"
    ],
    "mf": 1,
    "xf": 0,
@@ -3682,6 +4192,11 @@
    "address": "0xB9E6",
    "labels": [
     "op_37"
+   ],
+   "codeIndexId": "jp-b00-b9e6",
+   "codeIndexBody": [
+    "0xB9E6",
+    "0xB9F4"
    ],
    "mf": 1,
    "xf": 0,
@@ -3703,6 +4218,11 @@
    "labels": [
     "op_39"
    ],
+   "codeIndexId": "jp-b00-b9f4",
+   "codeIndexBody": [
+    "0xB9F4",
+    "0xB9FE"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xB9FE",
@@ -3721,6 +4241,11 @@
    "address": "0xB9FE",
    "labels": [
     "sub_77"
+   ],
+   "codeIndexId": "jp-b00-b9fe",
+   "codeIndexBody": [
+    "0xB9FE",
+    "0xBA15"
    ],
    "mf": 1,
    "xf": 0,
@@ -3746,6 +4271,11 @@
    "address": "0xBA15",
    "labels": [
     "sub_78"
+   ],
+   "codeIndexId": "jp-b00-ba15",
+   "codeIndexBody": [
+    "0xBA15",
+    "0xBA36"
    ],
    "mf": 1,
    "xf": 0,
@@ -3776,6 +4306,11 @@
    "labels": [
     "op_38"
    ],
+   "codeIndexId": "jp-b00-ba36",
+   "codeIndexBody": [
+    "0xBA36",
+    "0xBA43"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xBA43",
@@ -3795,6 +4330,11 @@
    "labels": [
     "sub_63"
    ],
+   "codeIndexId": "jp-b00-ba43",
+   "codeIndexBody": [
+    "0xBA43",
+    "0xBA4E"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xBA4E",
@@ -3812,6 +4352,11 @@
    "address": "0xBA4E",
    "labels": [
     "sub_5B"
+   ],
+   "codeIndexId": "jp-b00-ba4e",
+   "codeIndexBody": [
+    "0xBA4E",
+    "0xBA5D"
    ],
    "mf": 1,
    "xf": 0,
@@ -3833,6 +4378,11 @@
    "labels": [
     "sub_5C"
    ],
+   "codeIndexId": "jp-b00-ba5d",
+   "codeIndexBody": [
+    "0xBA5D",
+    "0xBA69"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xBA69",
@@ -3851,6 +4401,11 @@
    "address": "0xBA69",
    "labels": [
     "sub_5D"
+   ],
+   "codeIndexId": "jp-b00-ba69",
+   "codeIndexBody": [
+    "0xBA69",
+    "0xBA7A"
    ],
    "mf": 1,
    "xf": 0,
@@ -3873,6 +4428,11 @@
    "labels": [
     "op_16"
    ],
+   "codeIndexId": "jp-b00-be9b",
+   "codeIndexBody": [
+    "0xBE9B",
+    "0xBEA3"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xBEA3",
@@ -3890,6 +4450,11 @@
    "address": "0xBEA3",
    "labels": [
     "op_10"
+   ],
+   "codeIndexId": "jp-b00-bea3",
+   "codeIndexBody": [
+    "0xBEA3",
+    "0xBEBD"
    ],
    "mf": 1,
    "xf": 0,
@@ -3919,6 +4484,11 @@
    "labels": [
     "op_11"
    ],
+   "codeIndexId": "jp-b00-bebd",
+   "codeIndexBody": [
+    "0xBEBD",
+    "0xBEDC"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xBEDC",
@@ -3947,6 +4517,11 @@
    "labels": [
     "sub_4D"
    ],
+   "codeIndexId": "jp-b00-bfa7",
+   "codeIndexBody": [
+    "0xBFA7",
+    "0xBFB1"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xBFB1",
@@ -3964,6 +4539,11 @@
    "address": "0xBFB1",
    "labels": [
     "sub_4C"
+   ],
+   "codeIndexId": "jp-b00-bfb1",
+   "codeIndexBody": [
+    "0xBFB1",
+    "0xBFD8"
    ],
    "mf": 1,
    "xf": 0,
@@ -3997,6 +4577,11 @@
    "address": "0xBFD8",
    "labels": [
     "sub_27"
+   ],
+   "codeIndexId": "jp-b00-bfd8",
+   "codeIndexBody": [
+    "0xBFD8",
+    "0xC038"
    ],
    "mf": 1,
    "xf": 0,
@@ -4049,6 +4634,11 @@
    "labels": [
     "sub_2A"
    ],
+   "codeIndexId": "jp-b00-c0b0",
+   "codeIndexBody": [
+    "0xC0B0",
+    "0xC0C7"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC0C7",
@@ -4073,6 +4663,11 @@
    "labels": [
     "sub_2B"
    ],
+   "codeIndexId": "jp-b00-c0c7",
+   "codeIndexBody": [
+    "0xC0C7",
+    "0xC0D2"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC0D2",
@@ -4092,6 +4687,11 @@
    "labels": [
     "sub_28"
    ],
+   "codeIndexId": "jp-b00-c0d2",
+   "codeIndexBody": [
+    "0xC0D2",
+    "0xC0D8"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC0D8",
@@ -4107,6 +4707,11 @@
    "address": "0xC227",
    "labels": [
     "sub_26"
+   ],
+   "codeIndexId": "jp-b00-c227",
+   "codeIndexBody": [
+    "0xC227",
+    "0xC235"
    ],
    "mf": 1,
    "xf": 0,
@@ -4127,6 +4732,11 @@
    "address": "0xC245",
    "labels": [
     "sub_34"
+   ],
+   "codeIndexId": "jp-b00-c245",
+   "codeIndexBody": [
+    "0xC245",
+    "0xC283"
    ],
    "mf": 1,
    "xf": 0,
@@ -4167,6 +4777,11 @@
    "labels": [
     "sub_50"
    ],
+   "codeIndexId": "jp-b00-c283",
+   "codeIndexBody": [
+    "0xC283",
+    "0xC292"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC292",
@@ -4189,6 +4804,11 @@
    "labels": [
     "sub_41"
    ],
+   "codeIndexId": "jp-b00-c292",
+   "codeIndexBody": [
+    "0xC292",
+    "0xC299"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC299",
@@ -4205,6 +4825,11 @@
    "address": "0xC299",
    "labels": [
     "sub_6A"
+   ],
+   "codeIndexId": "jp-b00-c299",
+   "codeIndexBody": [
+    "0xC299",
+    "0xC2BD"
    ],
    "mf": 1,
    "xf": 0,
@@ -4236,6 +4861,11 @@
    "labels": [
     "sub_69"
    ],
+   "codeIndexId": "jp-b00-c2bd",
+   "codeIndexBody": [
+    "0xC2BD",
+    "0xC2CB"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC2CB",
@@ -4259,6 +4889,11 @@
    "address": "0xC2CB",
    "labels": [
     "sub_47"
+   ],
+   "codeIndexId": "jp-b00-c2cb",
+   "codeIndexBody": [
+    "0xC2CB",
+    "0xC378"
    ],
    "mf": 1,
    "xf": 0,
@@ -4365,6 +5000,11 @@
    "labels": [
     "sub_46"
    ],
+   "codeIndexId": "jp-b00-c378",
+   "codeIndexBody": [
+    "0xC378",
+    "0xC3E9"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC3E9",
@@ -4433,6 +5073,11 @@
    "labels": [
     "sub_45"
    ],
+   "codeIndexId": "jp-b00-c3f2",
+   "codeIndexBody": [
+    "0xC3F2",
+    "0xC412"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC412",
@@ -4465,6 +5110,11 @@
    "address": "0xC500",
    "labels": [
     "sub_44"
+   ],
+   "codeIndexId": "jp-b00-c500",
+   "codeIndexBody": [
+    "0xC500",
+    "0xC549"
    ],
    "mf": 1,
    "xf": 0,
@@ -4515,6 +5165,11 @@
    "labels": [
     "sub_33"
    ],
+   "codeIndexId": "jp-b00-c549",
+   "codeIndexBody": [
+    "0xC549",
+    "0xC566"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC566",
@@ -4547,6 +5202,11 @@
    "labels": [
     "sub_25"
    ],
+   "codeIndexId": "jp-b00-c566",
+   "codeIndexBody": [
+    "0xC566",
+    "0xC578"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC578",
@@ -4574,6 +5234,11 @@
    "labels": [
     "op_31"
    ],
+   "codeIndexId": "jp-b00-c578",
+   "codeIndexBody": [
+    "0xC578",
+    "0xC58B"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC58B",
@@ -4595,6 +5260,11 @@
    "address": "0xC58B",
    "labels": [
     "op_30"
+   ],
+   "codeIndexId": "jp-b00-c58b",
+   "codeIndexBody": [
+    "0xC58B",
+    "0xC5A0"
    ],
    "mf": 1,
    "xf": 0,
@@ -4622,6 +5292,11 @@
    "labels": [
     "op_2F"
    ],
+   "codeIndexId": "jp-b00-c5a0",
+   "codeIndexBody": [
+    "0xC5A0",
+    "0xC5AF"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC5AF",
@@ -4642,6 +5317,11 @@
    "labels": [
     "op_2E"
    ],
+   "codeIndexId": "jp-b00-c5af",
+   "codeIndexBody": [
+    "0xC5AF",
+    "0xC5BE"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC5BE",
@@ -4661,6 +5341,11 @@
    "address": "0xC5BE",
    "labels": [
     "sub_6E"
+   ],
+   "codeIndexId": "jp-b00-c5be",
+   "codeIndexBody": [
+    "0xC5BE",
+    "0xC5E0"
    ],
    "mf": 1,
    "xf": 0,
@@ -4690,6 +5375,11 @@
    "address": "0xC5E0",
    "labels": [
     "op_46"
+   ],
+   "codeIndexId": "jp-b00-c5e0",
+   "codeIndexBody": [
+    "0xC5E0",
+    "0xC634"
    ],
    "mf": 1,
    "xf": 0,
@@ -4750,6 +5440,11 @@
    "labels": [
     "op_12"
    ],
+   "codeIndexId": "jp-b00-c634",
+   "codeIndexBody": [
+    "0xC634",
+    "0xC666"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC666",
@@ -4789,6 +5484,11 @@
    "labels": [
     "op_13"
    ],
+   "codeIndexId": "jp-b00-c666",
+   "codeIndexBody": [
+    "0xC666",
+    "0xC680"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC680",
@@ -4815,6 +5515,11 @@
    "labels": [
     "sub_4E"
    ],
+   "codeIndexId": "jp-b00-c680",
+   "codeIndexBody": [
+    "0xC680",
+    "0xC68B"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC68B",
@@ -4834,6 +5539,11 @@
    "labels": [
     "sub_4F"
    ],
+   "codeIndexId": "jp-b00-c68b",
+   "codeIndexBody": [
+    "0xC68B",
+    "0xC692"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC692",
@@ -4850,6 +5560,11 @@
    "address": "0xC692",
    "labels": [
     "sub_57"
+   ],
+   "codeIndexId": "jp-b00-c692",
+   "codeIndexBody": [
+    "0xC692",
+    "0xC695"
    ],
    "mf": 1,
    "xf": 0,
@@ -4868,6 +5583,11 @@
    "address": "0xC695",
    "labels": [
     "op_14"
+   ],
+   "codeIndexId": "jp-b00-c695",
+   "codeIndexBody": [
+    "0xC695",
+    "0xC6B0"
    ],
    "mf": 1,
    "xf": 0,
@@ -4897,6 +5617,11 @@
    "labels": [
     "sub_62"
    ],
+   "codeIndexId": "jp-b00-c6b0",
+   "codeIndexBody": [
+    "0xC6B0",
+    "0xC6B9"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC6B9",
@@ -4914,6 +5639,11 @@
    "address": "0xC6B9",
    "labels": [
     "sub_61"
+   ],
+   "codeIndexId": "jp-b00-c6b9",
+   "codeIndexBody": [
+    "0xC6B9",
+    "0xC6CD"
    ],
    "mf": 1,
    "xf": 0,
@@ -4938,6 +5668,11 @@
    "labels": [
     "sub_6B"
    ],
+   "codeIndexId": "jp-b00-c6cd",
+   "codeIndexBody": [
+    "0xC6CD",
+    "0xC6DB"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC6DB",
@@ -4958,6 +5693,11 @@
    "address": "0xC6DB",
    "labels": [
     "op_15"
+   ],
+   "codeIndexId": "jp-b00-c6db",
+   "codeIndexBody": [
+    "0xC6DB",
+    "0xC708"
    ],
    "mf": 1,
    "xf": 0,
@@ -4991,6 +5731,11 @@
    "labels": [
     "sub_17"
    ],
+   "codeIndexId": "jp-b00-c82f",
+   "codeIndexBody": [
+    "0xC82F",
+    "0xC83D"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC83D",
@@ -5012,6 +5757,11 @@
    "address": "0xC83D",
    "labels": [
     "sub_18"
+   ],
+   "codeIndexId": "jp-b00-c83d",
+   "codeIndexBody": [
+    "0xC83D",
+    "0xC86D"
    ],
    "mf": 1,
    "xf": 0,
@@ -5045,6 +5795,11 @@
    "address": "0xC86D",
    "labels": [
     "sub_16"
+   ],
+   "codeIndexId": "jp-b00-c86d",
+   "codeIndexBody": [
+    "0xC86D",
+    "0xC89D"
    ],
    "mf": 1,
    "xf": 0,
@@ -5083,6 +5838,11 @@
    "labels": [
     "sub_11"
    ],
+   "codeIndexId": "jp-b00-c89d",
+   "codeIndexBody": [
+    "0xC89D",
+    "0xC8AB"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC8AB",
@@ -5104,6 +5864,11 @@
    "address": "0xC8AB",
    "labels": [
     "sub_12"
+   ],
+   "codeIndexId": "jp-b00-c8ab",
+   "codeIndexBody": [
+    "0xC8AB",
+    "0xC8BB"
    ],
    "mf": 1,
    "xf": 0,
@@ -5127,6 +5892,11 @@
    "address": "0xC8BB",
    "labels": [
     "sub_07"
+   ],
+   "codeIndexId": "jp-b00-c8bb",
+   "codeIndexBody": [
+    "0xC8BB",
+    "0xC8DC"
    ],
    "mf": 1,
    "xf": 0,
@@ -5155,6 +5925,11 @@
    "labels": [
     "sub_15"
    ],
+   "codeIndexId": "jp-b00-c8dc",
+   "codeIndexBody": [
+    "0xC8DC",
+    "0xC8E3"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC8E3",
@@ -5171,6 +5946,11 @@
    "address": "0xC8E3",
    "labels": [
     "sub_14"
+   ],
+   "codeIndexId": "jp-b00-c8e3",
+   "codeIndexBody": [
+    "0xC8E3",
+    "0xC915"
    ],
    "mf": 1,
    "xf": 0,
@@ -5205,6 +5985,11 @@
    "labels": [
     "sub_06"
    ],
+   "codeIndexId": "jp-b00-c915",
+   "codeIndexBody": [
+    "0xC915",
+    "0xC91D"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC91D",
@@ -5222,6 +6007,11 @@
    "address": "0xC91D",
    "labels": [
     "sub_05"
+   ],
+   "codeIndexId": "jp-b00-c91d",
+   "codeIndexBody": [
+    "0xC91D",
+    "0xC941"
    ],
    "mf": 1,
    "xf": 0,
@@ -5252,6 +6042,11 @@
    "labels": [
     "sub_35"
    ],
+   "codeIndexId": "jp-b00-c941",
+   "codeIndexBody": [
+    "0xC941",
+    "0xC95C"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xC95C",
@@ -5279,6 +6074,11 @@
    "labels": [
     "sub_04"
    ],
+   "codeIndexId": "jp-b00-cb48",
+   "codeIndexBody": [
+    "0xCB48",
+    "0xCB5F"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xCB5F",
@@ -5302,6 +6102,11 @@
    "labels": [
     "sub_01",
     "sub_03"
+   ],
+   "codeIndexId": "jp-b00-cb5f",
+   "codeIndexBody": [
+    "0xCB5F",
+    "0xCB7B"
    ],
    "mf": 1,
    "xf": 0,
@@ -5333,6 +6138,11 @@
    "labels": [
     "sub_00",
     "sub_02"
+   ],
+   "codeIndexId": "jp-b00-cb7b",
+   "codeIndexBody": [
+    "0xCB7B",
+    "0xCBB5"
    ],
    "mf": 1,
    "xf": 0,
@@ -5373,6 +6183,11 @@
    "address": "0xCE57",
    "labels": [
     "sub_10"
+   ],
+   "codeIndexId": "jp-b00-ce57",
+   "codeIndexBody": [
+    "0xCE57",
+    "0xCEB9"
    ],
    "mf": 1,
    "xf": 0,
@@ -5434,6 +6249,11 @@
    "labels": [
     "sub_5E"
    ],
+   "codeIndexId": "jp-b00-d15b",
+   "codeIndexBody": [
+    "0xD15B",
+    "0xD171"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xD171",
@@ -5456,6 +6276,11 @@
    "address": "0xD1A8",
    "labels": [
     "sub_30"
+   ],
+   "codeIndexId": "jp-b00-d1a8",
+   "codeIndexBody": [
+    "0xD1A8",
+    "0xD416"
    ],
    "mf": 1,
    "xf": 0,
@@ -5747,6 +6572,11 @@
    "labels": [
     "sub_72"
    ],
+   "codeIndexId": "jp-b00-d56f",
+   "codeIndexBody": [
+    "0xD56F",
+    "0xD579"
+   ],
    "mf": 1,
    "xf": 0,
    "extent": "0xD579",
@@ -5764,6 +6594,11 @@
    "address": "0xD579",
    "labels": [
     "sub_13"
+   ],
+   "codeIndexId": "jp-b00-d579",
+   "codeIndexBody": [
+    "0xD579",
+    "0xD605"
    ],
    "mf": 1,
    "xf": 0,

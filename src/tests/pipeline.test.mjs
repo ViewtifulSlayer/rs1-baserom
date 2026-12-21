@@ -13,6 +13,7 @@ import { ROOT, readJson, sha256 } from '../lib/io.mjs';
 import { checkCountryTownSymbols, runCheck } from '../commands/check.mjs';
 import { findPlaceholderTokens, runDump } from '../commands/dump.mjs';
 import { page13Names, scriptEntries, scriptSegments } from '../lib/scripts.mjs';
+import { buildScriptVariableTable, collectScriptGraphs } from '../../tools/build-page13-table.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'rs1-baserom-'));
 const jpRomPath = join(ROOT, 'roms', 'romancing-saga-jp.sfc');
@@ -1188,7 +1189,7 @@ test('bank-$1D script table decodes every entry to a boundary', {
       .filter((segment) => segment.withinEntry)
       .reduce((total, segment) => total + segment.commands.length, 0);
   }
-  assert.equal(commands, 1418);
+  assert.equal(commands, 1432);
 });
 
 test('every page-$13 operand resolves through the variable table', {
@@ -1196,10 +1197,12 @@ test('every page-$13 operand resolves through the variable table', {
 }, () => {
   const jp = loadTarget('jp', { rom: jpRomPath });
   const spec = readJson(join(ROOT, 'db-jp', 'code', 'opcodes.json'));
+  const eventIndex = readJson(join(ROOT, 'db-jp', 'code', 'event-scripts.json'));
   const variables = readJson(join(ROOT, 'db-jp', 'code', 'script-variables.json'));
   const names = page13Names(variables);
-  const poolTail = Number.parseInt(spec.scriptTable.poolTail, 16);
-  const entries = scriptEntries(jp.data, spec.scriptTable, poolTail);
+  const { graphs, records, uniqueCommands } = collectScriptGraphs(jp.data, spec, eventIndex, names);
+  assert.equal(graphs.length, 39);
+  assert.equal(uniqueCommands.length, 3062);
 
   // A named field renders as its name; an unnamed one keeps *$13:XX / $13:XX.
   const forms = variables.fields.map((field) => ({
@@ -1211,19 +1214,16 @@ test('every page-$13 operand resolves through the variable table', {
   }));
 
   const seen = new Map();
-  for (const entry of entries) {
-    for (const segment of scriptSegments(jp.data, entry.pointer, entry.end, null, names).segments) {
-      for (const command of segment.commands) {
-        for (const form of forms) {
-          const hits = command.text.match(form.match)?.length ?? 0;
-          if (!hits) continue;
-          assert.equal(
-            form.name === null || !form.hex.test(command.text), true,
-            `${form.offset} rendered as an offset: ${command.text}`
-          );
-          seen.set(form.offset, (seen.get(form.offset) ?? 0) + hits);
-        }
-      }
+  for (const record of records.values()) {
+    const command = record.command;
+    for (const form of forms) {
+      const hits = command.text.match(form.match)?.length ?? 0;
+      if (!hits) continue;
+      assert.equal(
+        form.name === null || !form.hex.test(command.text), true,
+        `${form.offset} rendered as an offset: ${command.text}`
+      );
+      seen.set(form.offset, (seen.get(form.offset) ?? 0) + hits);
     }
   }
 
@@ -1232,6 +1232,9 @@ test('every page-$13 operand resolves through the variable table', {
   }
   assert.equal(seen.size, variables.fields.length);
   assert.equal([...seen.values()].reduce((total, count) => total + count, 0), variables.summary.operands);
+
+  const built = buildScriptVariableTable({ data: jp.data, spec, eventIndex, prior: variables });
+  assert.deepEqual(built.table, variables, 'tracked script-variables.json is current');
 });
 
 test('EN code index keeps the three former external calls resolved', () => {

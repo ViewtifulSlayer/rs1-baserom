@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "target": "jp",
   "strategy": "bank-partition",
-  "description": "Full 32 KB bank partition. The SNES header, the vector table, four confirmed data tables and the six indexed code banks are declared; every other byte is unmapped until a source confirms its contents.",
+  "description": "Full 32 KB bank partition. The header, vectors and every declared table, code span, text block and range-map region are listed; regions with status mapped or partial name their bytes, while undeclared bank debt stays explicit. The 24 outer banks $05-$08, $0A-$11, $13-$18 and $1A-$1F are fully partitioned, with partial status on blocks whose format or reader is still open.",
   "regions": [
     {
       "id": "bank00_code",
@@ -11,9 +11,9 @@
       "end": "0x06E2F",
       "status": "partial",
       "tier": 1,
-      "note": "Bank $00 code span, $8000-$EE2F. 182 indexed routines in 35 disjoint body runs cover 8,725 of 28,207 bytes (30.9%); the remainder is data islands between routines. Includes the dispatch windows at $8000 and $9800, the script interpreter and handler cluster, and the save/load path.",
+      "note": "Bank $00 code span, $8000-$EE2F (file 0x000000-0x006E2F). 519 indexed routines (509 confirmed, 19 stubs) in disjoint body runs cover 25,243 of 28,207 bytes (89.5%); the remainder is data islands. Includes the dispatch windows at $8000 and $9800, the script interpreter and handler cluster, and the save/load path.",
       "evidence": [
-        "db-jp/code/index.json bank 0: 182 routines, 281 call sites, 0 unresolved; body union 8,725 bytes.",
+        "db-jp/code/index.json bank 0: 519 routines, 1,032 call sites, 0 unresolved; body union 25,243 bytes.",
         "CDL union marks 2,358 code bytes in bank 0, a lower bound from the field and map-screen recordings (artifacts/cdl-field-20261208.cdl, artifacts/cdl-mapscreen-20261208.cdl)."
       ]
     },
@@ -48,22 +48,22 @@
       "end": "0x0FA4C",
       "status": "partial",
       "tier": 1,
-      "note": "Bank $01 code span, $8000-$FA4C. 213 indexed routines in 9 body runs cover 28,024 of 31,308 bytes (89.5%), the densest code in the ROM. Entered through the four-slot table at $8000; holds the per-frame service and the map-record loop at $C0FF/$C12A.",
+      "note": "Bank $01 code span, $8000-$FA4C (file 0x008000-0x00FA4C). 214 indexed routines (213 confirmed, 4 stubs) cover 28,024 of 31,308 bytes (89.5%), the densest code in the ROM. Entered through the four-slot table at $8000; holds the per-frame service and the map-record loop at $C0FF/$C12A.",
       "evidence": [
-        "db-jp/code/index.json bank 1: 213 routines, 425 call sites, 0 unresolved; body union 28,024 bytes.",
+        "db-jp/code/index.json bank 1: 214 routines, 453 call sites, 0 unresolved; body union 28,024 bytes.",
         "CDL union marks 5,650 code bytes in bank 1, the most-executed bank in both recordings."
       ]
     },
     {
       "id": "bank02_code",
       "kind": "code",
-      "start": "0x10020",
-      "end": "0x17FCA",
+      "start": "0x01000C",
+      "end": "0x017FCF",
       "status": "partial",
       "tier": 1,
-      "note": "Bank $02 code span, $8020-$FFCA. 201 indexed routines in 62 body runs cover 12,851 of 32,682 bytes (39.3%); the gaps hold the far-call tables at $AA90 and $FF85 and unindexed data.",
+      "note": "Bank $02 code span, $800C-$FFCF (file 0x01000C-0x017FCF). 490 indexed routines cover 27,412 of 32,707 bytes (83.8%); the gaps hold the far-call tables at $AA90 and $FF85 and unindexed data.",
       "evidence": [
-        "db-jp/code/index.json bank 2: 201 routines, 423 call sites, 0 unresolved; body union 12,851 bytes.",
+        "db-jp/code/index.json bank 2: 490 routines, 883 call sites, 0 unresolved; body union 27,412 bytes.",
         "CDL union marks 143 code bytes in bank 2, so most boundaries are static rather than execution-confirmed."
       ]
     },
@@ -83,53 +83,508 @@
     {
       "id": "bank04_code",
       "kind": "code",
-      "start": "0x20004",
+      "start": "0x020000",
       "end": "0x20602",
       "status": "partial",
       "tier": 1,
-      "note": "Bank $04 code span, $8004-$8602. 4 indexed routines in 4 body runs cover 917 of 1,534 bytes (59.8%). The sound service ends at $8602; the rest of the bank is SPC700 data and stays outside this region.",
+      "note": "Bank $04 code span, $8000-$8602 (file 0x020000-0x020602). 6 indexed routines cover 1,226 of 1,538 bytes (79.7%). Includes the $04:8000/$8004 thunks at the bank head; the sound service ends at $8602 and the rest of the bank is SPC700 data and pointer tables.",
       "evidence": [
-        "db-jp/code/index.json bank 4: 4 routines, 3 call sites, 0 unresolved; body union 917 bytes.",
+        "db-jp/code/index.json bank 4: 6 routines, 4 call sites, 0 unresolved; body union 1,226 bytes.",
         "CDL union marks 108 code bytes in bank 4; the bank is byte-identical between JP and EN."
+      ]
+    },
+    {
+      "id": "bank05_audio",
+      "kind": "audio",
+      "start": "0x028000",
+      "end": "0x030000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $05 SPC700 audio data. Bank-4 pointer table $04:C800 entries 10-38 (29 of 45 triples) resolve to CPU $05:81BD-$05:FF98; block boundaries and the bank head/tail are not pinned, so the whole bank stays partial.",
+      "evidence": [
+        "db-jp/code/code-asm.json bank-4 routine $04:85B5 normalizes the 45 triples at $04:C800; indices 10-38 target bank $05 ($05:81BD-$05:FF98).",
+        "SPC700 audio block layout and sample boundaries are not decoded yet."
+      ]
+    },
+    {
+      "id": "bank06_audio",
+      "kind": "audio",
+      "start": "0x030000",
+      "end": "0x038000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $06 SPC700 audio data. $04:C800 entries 39-44 (6 triples) target CPU $06:81DD-$06:9ACD and $04:C8C0 entries 0-7 (8 triples) target $06:9CA9-$06:FF78; block boundaries and bank head/tail are unpinned, whole bank partial.",
+      "evidence": [
+        "db-jp/code/code-asm.json bank-4 routine $04:85B5: $04:C800 triples 39-44 target bank $06; $04:C8C0 triples 0-7 target bank $06.",
+        "SPC700 audio block layout and sample boundaries are not decoded yet."
+      ]
+    },
+    {
+      "id": "bank07_audio",
+      "kind": "audio",
+      "start": "0x038000",
+      "end": "0x040000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $07 SPC700 audio data. $04:C8C0 entries 8-18 (11 triples) target CPU $07:8C97-$07:F9B9; block boundaries and bank head/tail are unpinned, whole bank partial.",
+      "evidence": [
+        "db-jp/code/code-asm.json bank-4 routine $04:85B5: $04:C8C0 triples 8-18 target bank $07 ($07:8C97-$07:F9B9).",
+        "SPC700 audio block layout and sample boundaries are not decoded yet."
+      ]
+    },
+    {
+      "id": "bank08_audio",
+      "kind": "audio",
+      "start": "0x040000",
+      "end": "0x048000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $08 SPC700 audio data. $04:C8C0 entries 19-26 (8 triples) target CPU $08:83A5-$08:DC66; block boundaries and bank head/tail are unpinned, whole bank partial.",
+      "evidence": [
+        "db-jp/code/code-asm.json bank-4 routine $04:85B5: $04:C8C0 triples 19-26 target bank $08 ($08:83A5-$08:DC66).",
+        "SPC700 audio block layout and sample boundaries are not decoded yet."
       ]
     },
     {
       "id": "bank09_code",
       "kind": "code",
       "start": "0x4C000",
-      "end": "0x4F55D",
+      "end": "0x04F57B",
       "status": "partial",
       "tier": 1,
-      "note": "Bank $09 code span, $C000-$F55D. 144 indexed routines in 28 body runs cover 8,149 of 13,661 bytes (59.7%). No CDL coverage, so bounds are static.",
+      "note": "Bank $09 code span, $C000-$F57B (file 0x04C000-0x04F57B). 291 indexed routines cover 13,611 of 13,691 bytes (99.4%); bounds are static (no CDL coverage).",
       "evidence": [
-        "db-jp/code/index.json bank 9: 144 routines, 211 call sites, 0 unresolved; body union 8,149 bytes.",
+        "db-jp/code/index.json bank 9: 291 routines, 408 call sites, 0 unresolved; body union 13,611 bytes.",
         "CDL union marks 0 code bytes in bank 9; the four API thunk pairs were identified by layout, not a trace."
       ]
     },
     {
-      "id": "item_technique_names",
-      "kind": "text",
-      "start": "0x0E4A20",
-      "end": "0x0E5DD0",
-      "status": "mapped",
+      "id": "bank0a_field_tile_atlas",
+      "kind": "graphics",
+      "start": "0x050000",
+      "end": "0x058000",
+      "status": "partial",
       "tier": 1,
-      "note": "504-slot shared item and technique name table, 10 bytes per record, codec rs1-kana-kanji. Slots 0xCA and above hold locations; 471 slots are non-empty.",
+      "note": "Bank $0A field tile-atlas data (16-bit tile words). $01:AF5F copies two 32-word (64-byte) rows from $0A:8000,X with a $1C0 destination stride into $7E:B000, selected by $19:A800 descriptors with bit 9 clear; bit 9 set uses the matching $0B source. Whole-bank graphics partial: the descriptor table bounds tile indices but not the bank extent.",
       "evidence": [
-        "db-jp/text.json family jp-item-technique-names; 504 x 10 B, 471 non-empty, 20 full records.",
-        "db-jp/item-technique-names.json decodes slot for slot against the EN 504-slot table and round-trips byte-identically under `node src/cli.mjs text verify --target=all --write`."
+        "$01:AF5F rows at $AF9A/$AFC6 read $0A:8000,X (32 words per row, two rows per descriptor) into $7E:B000 with $1C0 row stride.",
+        "Descriptor word at $19:A800: AND #$FC00, BIT #$0100 selects bank $0B at $AFDD."
       ]
     },
     {
-      "id": "monster_names",
-      "kind": "text",
-      "start": "0x0E6340",
-      "end": "0x0E6AC0",
+      "id": "bank0b_field_tile_atlas",
+      "kind": "graphics",
+      "start": "0x058000",
+      "end": "0x060000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $0B field tile-atlas data paired with bank $0A. $01:AF5F copies two 32-word (64-byte) rows from $0B:8000,X into $7E:B000 with $1C0 row stride when the $19:A800 descriptor has bit 9 set. Whole-bank graphics partial: descriptor table bounds indices but not the bank extent.",
+      "evidence": [
+        "$01:AF5F rows at $AFEE/$B018 read $0B:8000,X (32 words per row, two rows per descriptor).",
+        "Descriptor bit 9 redirects the $19:A800-selected tile atlas from bank $0A to bank $0B."
+      ]
+    },
+    {
+      "id": "bank0c_graphics_8000",
+      "kind": "graphics",
+      "start": "0x060000",
+      "end": "0x064000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $0C lower half, $0C:8000-$0C:BFFF: 16 KB of tile-like 4bpp graphics data (entropy 6.16 bits/byte, 22.1% zero bytes); no direct reader found in indexed code. Role and owner open.",
+      "evidence": [
+        "Range census 0x60000-0x63FFF: 16,384 B, entropy 6.16, 3,616 zero bytes, 2,010 0xFF bytes; no $0C: direct operand in decoded code.",
+        "The upper half $0C:C000-$0C:FFFF is the confirmed loader target at $00:E6E8."
+      ]
+    },
+    {
+      "id": "bank0c_tiles_c000",
+      "kind": "graphics",
+      "start": "0x064000",
+      "end": "0x068000",
       "status": "mapped",
       "tier": 1,
-      "note": "192-slot monster name table, 10 bytes per record, codec rs1-kana-kanji. All 192 slots are non-empty.",
+      "note": "Bank $0C upper half, $0C:C000-$0C:FFFF: 16 KB copied word by word to VRAM $4000 ($00:E6E8-$00:E6F4, CPX #$4000) behind the $15:C940 palette load; 4bpp tile data for the mode-1 BG sheet. Whole span pinned by the loader loop.",
       "evidence": [
-        "db-jp/text.json family jp-monster-names; 192 x 10 B, all slots round-trip byte-identically.",
-        "The table aligns slot for slot with the EN 192 x 16 B monster family at 0x10A400."
+        "$00:E655 loop $E6E8 reads $0C:C000,X 16-bit words for X<0x4000 (16,384 bytes) to VRAM $4000.",
+        "$00:E700/$E715 load $15:C940-$15:CA3F 0x100 bytes twice as the paired CGRAM palette."
+      ]
+    },
+    {
+      "id": "bank0d_tile_blocks",
+      "kind": "graphics",
+      "start": "0x068000",
+      "end": "0x070000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $0D field tile-block data, addressed in 512-byte blocks at $0D:8000 + ((descriptor & $3F) << 9) by $01:D1A3/$01:D1EB; descriptor words come from $19:F800 and $19:FE00. Blocks are MVN-copied to $7F:AC00/$7F:A000; the bank holds 64 possible 512-byte blocks, none individually decoded, so whole bank partial.",
+      "evidence": [
+        "$01:D1A3 at $D1A9 reads $19:F800,X; descriptor bit $40 selects bank $0E; masked index times 512 plus $8000 is the MVN source.",
+        "$01:D1B9-$D1C0 MVN $0D,$7F 0x200 bytes; $01:D1EB/$01:D24C use $19:FE00 with the same block addressing."
+      ]
+    },
+    {
+      "id": "bank0e_tile_blocks_low",
+      "kind": "graphics",
+      "start": "0x070000",
+      "end": "0x073400",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $0E field tile-block data below the confirmed $0E:B400 block, $0E:8000-$0E:B3FF (13,312 B). Same 512-byte block pool as bank $0D, selected when a $19 descriptor word has bit $40 set; individual blocks not decoded.",
+      "evidence": [
+        "$01:D1CF-$D1DC MVN $0E,$7F 0x200 bytes using $8000 + ((word & $3F) << 9); the $01:D220 branch is the $19:FE00 equivalent.",
+        "Bank-$0E block $0E:B400-$0E:B5FF is loaded directly by $03:8FE4."
+      ]
+    },
+    {
+      "id": "bank0e_tile_b400",
+      "kind": "graphics",
+      "start": "0x073400",
+      "end": "0x073600",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank $0E 512-byte tile block at $0E:B400-$0E:B5FF, copied word by word to VRAM $6000 ($03:909F-$03:90AB, CPX #$0200) by the $03:8FE4 scene loader. Whole block pinned.",
+      "evidence": [
+        "$03:8FE4 loop $909F: LDA $0E:B400,X; STA $2118 for X<0x200, VRAM $6000.",
+        "Same routine copies $1F:F900-$1F:FC7F and the $15:C880-$15:C89F palette."
+      ]
+    },
+    {
+      "id": "bank0e_tile_blocks_high",
+      "kind": "graphics",
+      "start": "0x073600",
+      "end": "0x078000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $0E remaining field tile-block pool, $0E:B600-$0E:FFFF (12,800 B), above the confirmed $0E:B400 block; same descriptor-indexed 512-byte block addressing, blocks undecoded.",
+      "evidence": [
+        "Descriptor-indexed block addressing from $01:D1A3/$01:D1EB/$01:D24C covers $8000 + block*0x200 including this range.",
+        "No per-block structure decode yet."
+      ]
+    },
+    {
+      "id": "bank0f_graphics",
+      "kind": "graphics",
+      "start": "0x078000",
+      "end": "0x080000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $0F full 32 KB tile-like graphics data ($0F:8000-$0F:FFFF). Range census shows entropy 5.6-5.9 bits/byte and 29-34% zero bytes; no direct $0F: long-operand reference appears in the indexed code gates, and raw 24-bit-pointer scans produce only scattered hits. Owner and tile-sheet boundaries not identified.",
+      "evidence": [
+        "Range census 0x78000-0x7FFFF: 32,768 B, entropy 5.6-5.9, zero bytes 29-34%, 0xFF bytes 1-4%.",
+        "No direct $0F: reference in db-jp/code/code-asm.json; owner open."
+      ]
+    },
+    {
+      "id": "bank10_graphics",
+      "kind": "graphics",
+      "start": "0x080000",
+      "end": "0x088000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $10 full 32 KB tile-like graphics data ($10:8000-$10:FFFF). Range census shows entropy 5.6-5.9 bits/byte and 29-34% zero bytes; no direct $10: long-operand reference appears in the indexed code gates, and raw 24-bit-pointer scans produce only scattered hits. Owner and tile-sheet boundaries not identified.",
+      "evidence": [
+        "Range census 0x80000-0x87FFF: 32,768 B, entropy 5.6-5.9, zero bytes 29-34%, 0xFF bytes 1-4%.",
+        "No direct $10: reference in db-jp/code/code-asm.json; owner open."
+      ]
+    },
+    {
+      "id": "bank11_graphics",
+      "kind": "graphics",
+      "start": "0x088000",
+      "end": "0x090000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $11 full 32 KB tile-like graphics data ($11:8000-$11:FFFF). Range census shows entropy 5.6-5.9 bits/byte and 29-34% zero bytes; no direct $11: long-operand reference appears in the indexed code gates, and raw 24-bit-pointer scans produce only scattered hits. Owner and tile-sheet boundaries not identified.",
+      "evidence": [
+        "Range census 0x88000-0x8FFFF: 32,768 B, entropy 5.6-5.9, zero bytes 29-34%, 0xFF bytes 1-4%.",
+        "No direct $11: reference in db-jp/code/code-asm.json; owner open."
+      ]
+    },
+    {
+      "id": "bank13_graphics",
+      "kind": "graphics",
+      "start": "0x098000",
+      "end": "0x0A0000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $13 full 32 KB tile-like graphics data ($13:8000-$13:FFFF). Range census shows entropy 5.6-5.9 bits/byte and 29-34% zero bytes; no direct $13: long-operand reference appears in the indexed code gates, and raw 24-bit-pointer scans produce only scattered hits. Owner and tile-sheet boundaries not identified.",
+      "evidence": [
+        "Range census 0x98000-0x9FFFF: 32,768 B, entropy 5.6-5.9, zero bytes 29-34%, 0xFF bytes 1-4%.",
+        "No direct $13: reference in db-jp/code/code-asm.json; owner open."
+      ]
+    },
+    {
+      "id": "bank14_graphics",
+      "kind": "graphics",
+      "start": "0x0A0000",
+      "end": "0x0A8000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $14 full 32 KB tile-like graphics data ($14:8000-$14:FFFF). Range census shows entropy 5.6-5.9 bits/byte and 29-34% zero bytes; no direct $14: long-operand reference appears in the indexed code gates, and raw 24-bit-pointer scans produce only scattered hits. Owner and tile-sheet boundaries not identified.",
+      "evidence": [
+        "Range census 0xA0000-0xA7FFF: 32,768 B, entropy 5.6-5.9, zero bytes 29-34%, 0xFF bytes 1-4%.",
+        "No direct $14: reference in db-jp/code/code-asm.json; owner open."
+      ]
+    },
+    {
+      "id": "bank15_palette_8000",
+      "kind": "table",
+      "start": "0x0A8000",
+      "end": "0x0AB160",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $15 palette-data head, $15:8000-$15:B15F (12,640 B = 6,320 words). 94.5% of words are palette-like (high byte <= $7F), 244 zero words; 32-byte rows with frequent $1F00 black and zero padding. No direct reader found; whole block partial.",
+      "evidence": [
+        "Range census 0xA8000-0xAB15F: 6,320 words, 5,974 palette-like (94.5%), 244 zero words.",
+        "Next byte range starts at the directly read $15:B160-$15:B17F palette block."
+      ]
+    },
+    {
+      "id": "bank15_palette_b160",
+      "kind": "table",
+      "start": "0x0AB160",
+      "end": "0x0AB180",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank $15 32-byte palette block at $15:B160-$15:B17F, read directly by $03:BC6B (0x20 bytes to CGRAM). Span pinned by the fixed copy.",
+      "evidence": [
+        "Direct reader $03:BC6B copies 0x20 bytes from $15:B160.",
+        "Range census 0xAB160-0xAB17F = 0x20 bytes."
+      ]
+    },
+    {
+      "id": "bank15_palette_b180",
+      "kind": "table",
+      "start": "0x0AB180",
+      "end": "0x0AB840",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $15 intermediate palette-like block, $15:B180-$15:B83F (1,728 B = 864 words): 86.9% palette-like, 299 zero words; no direct reader; partial.",
+      "evidence": [
+        "Range census 0xAB180-0xAB83F: 864 words, 751 palette-like (86.9%), 299 zero words.",
+        "No direct $15:B180-$15:B83F operand in decoded code."
+      ]
+    },
+    {
+      "id": "bank15_palette_b840",
+      "kind": "table",
+      "start": "0x0AB840",
+      "end": "0x0ABA40",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank $15 windowed 16-palette block, $15:B840-$15:BA3F (512 B). $01:A899 reads a 0x100-byte window from $15:B840+X for X=$DB..$DB+0x100 (max byte $BA3F), and $01:EE2B MVNs 0x20 bytes from $15:B840+$20*(B4&0F)+DB; both stay inside this 0x200-byte block. 100% palette-like words.",
+      "evidence": [
+        "$01:A899 at $A8AB/$A8B3 loops LDA $15:B840,X until X=$DB+0x100.",
+        "$01:EE2B at $EE63 computes $B840+$20*(B4&0F)+$DB and MVN-copies 0x20 bytes from bank $15."
+      ]
+    },
+    {
+      "id": "bank15_palette_ba40",
+      "kind": "table",
+      "start": "0x0ABA40",
+      "end": "0x0AC840",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $15 remaining palette-like block before the C840 palette, $15:BA40-$15:C83F (3,584 B = 1,792 words): 100% palette-like (high byte <= $7F), 18 zero words; no direct reader; partial.",
+      "evidence": [
+        "Range census 0xABA40-0xAC83F: 1,792 words, all palette-like, 18 zero words.",
+        "No direct $15:BA40-$15:C83F operand in decoded code."
+      ]
+    },
+    {
+      "id": "bank15_palette_c840",
+      "kind": "table",
+      "start": "0x0AC840",
+      "end": "0x0AC940",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank $15 256-byte palette at $15:C840-$15:C93F, read by $03:90D4 (full 0x100 bytes to CGRAM after the $03:F8C0 palette), $01:A8DF (from $0E to $0100), and $03:9B67 (first 0x80 bytes); the $15:C880-$15:C89F subblock is loaded at $03:907A to CGRAM $D0. Span pinned.",
+      "evidence": [
+        "$03:90D4 loop $90EC: LDA $15:C840,X; STA $2122 for X<0x100.",
+        "$03:8FE4 loop $907A: LDA $15:C880,X 0x20 bytes to CGRAM $D0; $01:A8DF indexes $15:C840,X."
+      ]
+    },
+    {
+      "id": "bank15_palette_c940",
+      "kind": "table",
+      "start": "0x0AC940",
+      "end": "0x0ACA40",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank $15 256-byte palette at $15:C940-$15:CA3F, loaded twice by $00:E655 ($E700 and $E715, CPX #$0100) to CGRAM $00 and $80 with tiles $0C:C000; fixed 0x100-byte loop pins the span.",
+      "evidence": [
+        "$00:E655 loops $E700 and $E715 read $15:C940,X 0x100 bytes.",
+        "Paired with the bank-$0C 16 KB tile load."
+      ]
+    },
+    {
+      "id": "bank15_tiles_ca40",
+      "kind": "graphics",
+      "start": "0x0ACA40",
+      "end": "0x0ACBE0",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $15 416-byte tile-like gap at $15:CA40-$15:CBDF between the C940 palette and the CBE0 palette block; heavy $FF content, no direct reader; partial graphics.",
+      "evidence": [
+        "Range census 0xACA40-0xACBDF: 416 B, 193 bytes $FF (46.4%), 0 zero, entropy 4.59; tile-like bytes.",
+        "No direct $15:CA40-$15:CBDF operand in decoded code."
+      ]
+    },
+    {
+      "id": "bank15_palette_cbe0",
+      "kind": "table",
+      "start": "0x0ACBE0",
+      "end": "0x0ACCC0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank $15 224-byte palette block at $15:CBE0-$15:CCBF, read by $03:8A64 (LDA $15:CBE0,X; STA $2122 for X<0xE0 after CGRAM $10) and by $03:877B (0x20-byte window from CBE0+X). Span pinned.",
+      "evidence": [
+        "$03:8A64 loop reads $15:CBE0,X 0xE0 bytes to CGRAM $10.",
+        "$03:877B reads 0x20 bytes from $15:CBE0,X."
+      ]
+    },
+    {
+      "id": "bank15_palette_ccc0",
+      "kind": "table",
+      "start": "0x0ACCC0",
+      "end": "0x0ACDC0",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $15 256-byte palette-like block at $15:CCC0-$15:CDBF; 100% of 128 words have high byte <= $7F and one zero word; no direct reader found, partial.",
+      "evidence": [
+        "Range check 0xACCC0-0xACDBF: 128 words, all palette-like, 1 zero word.",
+        "No direct $15:CCC0-$15:CDBF operand in decoded code."
+      ]
+    },
+    {
+      "id": "bank15_tiles_cdc0",
+      "kind": "graphics",
+      "start": "0x0ACDC0",
+      "end": "0x0ACFC0",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $15 512-byte $FF-heavy tile-like gap at $15:CDC0-$15:CFBF between the CCC0 palette-like block and the CFC0 tile block; no direct reader; partial graphics.",
+      "evidence": [
+        "Range census 0xACDC0-0xACFBF: 512 B, $FF-dominated rows from 0xACDE0.",
+        "No direct $15:CDC0-$15:CFBF operand in decoded code."
+      ]
+    },
+    {
+      "id": "bank15_tiles_cfc0",
+      "kind": "graphics",
+      "start": "0x0ACFC0",
+      "end": "0x0AD7C0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank $15 0x800-byte tile block at $15:CFC0-$15:D7BF, copied by $00:C9E9 to VRAM $0000 ($C9FC, LDY #$0400 words). Loop bound pins the span.",
+      "evidence": [
+        "$00:C9E9 loop $C9FC: LDA $15:CFC0,X for 0x400 words (0x800 bytes) to VRAM $0000.",
+        "Range census 0xACFC0-0xAD7BF = 0x800 bytes."
+      ]
+    },
+    {
+      "id": "bank15_tiles_d7c0",
+      "kind": "graphics",
+      "start": "0x0AD7C0",
+      "end": "0x0AEFC0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank $15 0x1800-byte tile block at $15:D7C0-$15:EFBF, read by $00:CA8C ($CAAF, CPX #$1800) and by $00:CAF7 ($CB29 first 0x800 bytes); loop bounds pin the full 0x1800 range.",
+      "evidence": [
+        "$00:CA8C loop $CAAF: LDA $15:D7C0,X for X<0x1800.",
+        "$00:CAF7 loop $CB29 reads the first 0x800 bytes of $15:D7C0; $00:CAC5 reads $15:EFC0 from +0x400."
+      ]
+    },
+    {
+      "id": "bank15_tiles_efc0",
+      "kind": "graphics",
+      "start": "0x0AEFC0",
+      "end": "0x0AF7C0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank $15 0x800-byte tile block at $15:EFC0-$15:F7BF, read by $00:CA8C ($CA97, CPX #$0800), $00:CAC5 ($CAD3, X from 0x400..0x7FF) and $00:CAF7 ($CB05, X<0x0800); the $03:B9A2 reader uses the $15:F0C0-$15:F1FF 0x140-byte subwindow. Loop bounds pin the span.",
+      "evidence": [
+        "$00:CA8C loop $CA97 reads $15:EFC0,X for X<0x800.",
+        "$00:CAC5/$00:CAF7 read EFC0 windows; subwindow $15:F0C0-$15:F1FF at $03:B9A2."
+      ]
+    },
+    {
+      "id": "bank15_tiles_f7c0",
+      "kind": "graphics",
+      "start": "0x0AF7C0",
+      "end": "0x0B0000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $15 2,112-byte tail at $15:F7C0-$15:FFFF, tile-like data after the confirmed EFC0 block (75.2% palette-like words, 461 zero words, dense tile-like bytes from $F800); no direct reader; partial.",
+      "evidence": [
+        "Range census 0xAF7C0-0xAFFFF: 2,112 bytes, 794/1,056 palette-like words (75.2%), 461 zero words.",
+        "No $15: direct operand targets $F7C0 or above in decoded code."
+      ]
+    },
+    {
+      "id": "bank16_tilemap_streams",
+      "kind": "data",
+      "start": "0x0B0000",
+      "end": "0x0B8000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $16 tilemap/display-list bytecode streams. $01:9978 builds a 24-bit pointer at $85 in bank $16 or $17 from the sign of $15E6/$15E4, then $01:99CB walks the stream through the 16-word handler table at $01:9950-$01:996F. Whole-bank data partial; stream boundaries and bank extent unpinned.",
+      "evidence": [
+        "$01:9978 selects bank $16/$17 by $15E6/$15E4 sign and builds the pointer in $85.",
+        "$01:99CB dispatches bytes with JSR ($9950,X)."
+      ]
+    },
+    {
+      "id": "bank17_tilemap_streams",
+      "kind": "data",
+      "start": "0x0B8000",
+      "end": "0x0C0000",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $17 tilemap/display-list bytecode streams, the second source selected by $01:9978 when $15E6/$15E4 sign is negative; walked by $01:99CB through the $01:9950 handler table. Whole-bank data partial; stream boundaries and bank extent unpinned.",
+      "evidence": [
+        "$01:9978 selects bank $16/$17 by $15E6/$15E4 sign and builds the pointer in $85.",
+        "$01:99CB dispatches bytes with JSR ($9950,X)."
+      ]
+    },
+    {
+      "id": "bank18_pointer_table",
+      "kind": "table",
+      "start": "0x0C0000",
+      "end": "0x0C0228",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank $18 276-word little-endian pointer table at $18:8000-$18:8227 (file 0xC0000-0xC0227), nondecreasing with duplicates, first word $8228 (table end) and max $FD75. Readers $01:9824 (LDA $18:8000,X) and $01:987F (scan CMP $18:8000,X).",
+      "evidence": [
+        "Range check: 276 words sorted nondecreasing; values $8228-$FD75; first word $8228.",
+        "$01:9824 at $9848 and $01:987F at $9881/$9891 read $18:8000,X."
+      ]
+    },
+    {
+      "id": "bank18_records",
+      "kind": "data",
+      "start": "0x0C0228",
+      "end": "0x0C7E00",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank $18 record data at $18:8228-$18:FDFF (31,704 B; file 0xC0228-0xC7DFF) targeted by the 276-word pointer table ($8228-$FD75). 28,870 nonzero bytes; the final 138 bytes $FD76-$FDFF contain 127 nonzero bytes and are not padding. Record layout and field meanings undecoded.",
+      "evidence": [
+        "Pointer-table values bound the targets at $8228-$FD75; region runs through $FDFF to the lookup table.",
+        "Byte census 0xC0228-0xC7DFF: 28,870 nonzero / 31,704; tail 0xC7D76-0xC7DFF has 127 nonzero / 138."
+      ]
+    },
+    {
+      "id": "bank18_lookup_table",
+      "kind": "table",
+      "start": "0x0C7E00",
+      "end": "0x0C8000",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank $18 256-word lookup table at $18:FE00-$18:FFFF (file 0xC7E00-0xC7FFF), read by $01:9824 at $9850 (LDA $18:FE00,X after mask/shift). Every word low byte equals its index; high byte is $09 for 40 entries and $0A for 216 entries (256 unique values, range $090D-$0AFF).",
+      "evidence": [
+        "Range check: 256 words; low byte equals index for all; 40 high-byte-$09 and 216 high-byte-$0A entries.",
+        "$01:9824 reads $18:FE00,X after AND/shift processing."
       ]
     },
     {
@@ -143,19 +598,6 @@
       "evidence": [
         "db-jp/text.json family jp-town-blocks and countryTownSymbols; 16 map pointers, 65 blocks, 42 symbol records.",
         "`node src/cli.mjs dump --target=jp` prints all 65 blocks with 0 residual VRAM tile tokens; map pointers resolve to 0xC0000 + pointer in CPU bank $19."
-      ]
-    },
-    {
-      "id": "character_table",
-      "kind": "table",
-      "start": "0x0F2208",
-      "end": "0x0F3108",
-      "status": "mapped",
-      "tier": 1,
-      "note": "60-slot character record table, 64 bytes per record, HP at +1, defense at +58, weight at +59. The next table begins at 0x0F3108.",
-      "evidence": [
-        "db-jp/character-locator.json status confirmed; HP at +1 matched against 25 documented values and the record layout checked against four class and stat rows.",
-        "`node src/cli.mjs characters dump --target=jp` enumerates all 60 slots, including the blank templates."
       ]
     },
     {
@@ -191,10 +633,23 @@
       "end": "0x0E2614",
       "status": "partial",
       "tier": 1,
-      "note": "Bank $1C command-pool spans, $8000-$A613. 149 primary spans cover $81A0-$A613; $8000-$819F is the continuation of wrap span 873, text-like data decoded provisionally under the width rules. The 10 bytes $A614-$A61D stay unmapped before the boundary table.",
+      "note": "Bank $1C command-pool spans, $8000-$A613. 149 primary spans cover $81A0-$A613; $8000-$819F is the continuation of wrap span 873, text-like data decoded provisionally under the width rules. The 10 bytes $A614-$A61D are the separate partial region command_pool_gap_1c_a614 before the boundary table.",
       "evidence": [
         "db-jp/code/pool.json: 149 decoded entries in bank $1C, plus the wrap span 873 tail; 9 of the 39 dead spans are in this bank.",
         "Entry 873's $1C tail is flagged provisional in db-jp/code/pool.json wrapSpans."
+      ]
+    },
+    {
+      "id": "command_pool_gap_1c_a614",
+      "kind": "data",
+      "start": "0x0E2614",
+      "end": "0x0E261E",
+      "status": "partial",
+      "tier": 1,
+      "note": "10-byte gap at $1C:A614-$1C:A61D between the decoded command-pool end ($1C:A613) and the split word $036A at $1C:A61E. Bytes C1 96 8A B6 BE F3 03 1A E1 59; not covered by the tracked decoder and role unresolved.",
+      "evidence": [
+        "Range dump 0xE2614 10 bytes: C1 96 8A B6 BE F3 03 1A E1 59.",
+        "db-jp/code/pool.json ends the last primary span at $1C:A614; command_pool_boundary starts at 0xE261E."
       ]
     },
     {
@@ -208,6 +663,45 @@
       "evidence": [
         "db-jp/code/pool.json table block records split 874, 1025 words and the final limit $8000.",
         "RUNBOOK 5.24.9 decodes $A01A and the live switch probe at $A04F."
+      ]
+    },
+    {
+      "id": "command_pool_graphics_1c",
+      "kind": "graphics",
+      "start": "0x0E2E22",
+      "end": "0x0E4A20",
+      "status": "partial",
+      "tier": 1,
+      "note": "Clipped 7,166-byte graphics gap at $1C:AE22-$1C:CA1F between the command-pool boundary table and the item/technique name table. $03:892C loop $03:89E3 reads 0x2000 bytes from $1C:AE20,X to VRAM $2000, starting 2 bytes before this region (in the final boundary word) and ending 0x400 bytes past it inside the item name table ($1C:CA20-$1C:CE1F); the source range is reader-confirmed but overlaps both neighbors, so region bounds are clipped to the gap and this classification is partial.",
+      "evidence": [
+        "$03:892C loop $89E3 reads $1C:AE20,X for X<0x2000 (8,192 bytes) to VRAM $2000.",
+        "Source start 0xE2E20 is 2 bytes before this region and source end 0xE4E20 is 0x400 bytes into item_technique_names (0xE4A20-0xE5DD0); open boundary overlap recorded."
+      ]
+    },
+    {
+      "id": "item_technique_names",
+      "kind": "text",
+      "start": "0x0E4A20",
+      "end": "0x0E5DD0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "504-slot shared item and technique name table, 10 bytes per record, codec rs1-kana-kanji. Slots 0xCA and above hold locations; 471 slots are non-empty.",
+      "evidence": [
+        "db-jp/text.json family jp-item-technique-names; 504 x 10 B, 471 non-empty, 20 full records.",
+        "db-jp/item-technique-names.json decodes slot for slot against the EN 504-slot table and round-trips byte-identically under `node src/cli.mjs text verify --target=all --write`."
+      ]
+    },
+    {
+      "id": "command_pool_gap_1c_e5dd0",
+      "kind": "padding",
+      "start": "0x0E5DD0",
+      "end": "0x0E5E20",
+      "status": "mapped",
+      "tier": 1,
+      "note": "80-byte $FF padding at $1C:E5D0-$1C:E61F between the item/technique name table (ends 0xE4A20-0xE5DCF) and the 80-slot technique-name table (starts 0xE5E20). 80/80 bytes are $FF.",
+      "evidence": [
+        "Range check 0xE5DD0-0xE5E1F: 80 bytes, all $FF.",
+        "Sits between item_technique_names and technique_names_80."
       ]
     },
     {
@@ -237,6 +731,45 @@
       ]
     },
     {
+      "id": "bank1c_name_table_1",
+      "kind": "text",
+      "start": "0x0E61F8",
+      "end": "0x0E6340",
+      "status": "partial",
+      "tier": 1,
+      "note": "41 x 8-byte text-slot table at $1C:E1F8-$1C:E33F (file 0xE61F8-0xE633F) with 22 non-empty slots; every slot is FF-terminated with FF padding. Bytes decode under the rs1-kana-kanji codec (examples include シェラハ and ミニオン); no tracked reader and the table is not registered in text.json, so partial.",
+      "evidence": [
+        "Slot check 0xE61F8-0xE633F: 41 slots x 8 bytes, 22 non-empty, all FF-padded after terminator.",
+        "Slots decode under rs1-kana-kanji; not in db-jp/text.json and no reader in decoded code."
+      ]
+    },
+    {
+      "id": "monster_names",
+      "kind": "text",
+      "start": "0x0E6340",
+      "end": "0x0E6AC0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "192-slot monster name table, 10 bytes per record, codec rs1-kana-kanji. All 192 slots are non-empty.",
+      "evidence": [
+        "db-jp/text.json family jp-monster-names; 192 x 10 B, all slots round-trip byte-identically.",
+        "The table aligns slot for slot with the EN 192 x 16 B monster family at 0x10A400."
+      ]
+    },
+    {
+      "id": "bank1c_name_table_2",
+      "kind": "text",
+      "start": "0x0E6AC0",
+      "end": "0x0E6D40",
+      "status": "partial",
+      "tier": 1,
+      "note": "64 x 10-byte text-slot table at $1C:EAC0-$1C:ED3F (file 0xE6AC0-0xE6D3F) with 62 non-empty slots and one fully empty slot (index 53); slot 36 at 0xE6C28 carries an interior $FF after four glyphs (two FF-separated substrings). Names/messages decode under rs1-kana-kanji with some glyph pairs outside the canonical map; no tracked reader and not registered in text.json, so partial.",
+      "evidence": [
+        "Slot check 0xE6AC0-0xE6D3F: 64 x 10 bytes, 62 non-empty, 1 empty, slot 36 interior FF at 0xE6C28.",
+        "Decode probe matches the rs1-kana-kanji glyph page; five slots carry $3F-prefixed pairs not in the canonical kanji map."
+      ]
+    },
+    {
       "id": "area_names",
       "kind": "text",
       "start": "0x0E6D40",
@@ -250,55 +783,41 @@
       ]
     },
     {
-      "id": "display_object_lookup",
-      "kind": "table",
-      "start": "0x0F0000",
-      "end": "0x0F0408",
-      "status": "mapped",
-      "tier": 1,
-      "note": "Bank-$1E display-object lookup tables at $1E:8000-$1E:8407 (file 0x0F0000-0x0F0408, 1032 bytes): 8 class thresholds at $1E:8000 ($02:B801 binary search), 16 cumulative bucket words at $1E:8008 ($02:B7E0), 16 x 46-byte blocks at $1E:8028 ($02:B86E), 128 words at $1E:8308 ($02:B880).",
-      "evidence": [
-        "db-jp/code/display-objects.json lookupTables block records the bytes and words.",
-        "artifacts/ghidra/jp-bank02-listing.txt: $02:B801, $02:B7E0, $02:B86E, $02:B880."
-      ]
-    },
-    {
-      "id": "display_object_records",
-      "kind": "table",
-      "start": "0x0F3DE8",
-      "end": "0x0F3E68",
-      "status": "mapped",
-      "tier": 1,
-      "note": "32 x 4-byte display-object tile-record table at $1E:BDE8-$1E:BE67 (file 0x0F3DE8-0x0F3E68), read by Bank09_RecordDispatch ($09:C6CA): tileRow = byte 0, flags = (byte 1 >> 3) & $1E, arg = byte 1 & $0F, word = LE bytes 2-3.",
-      "evidence": [
-        "db-jp/code/display-objects.json records block; records 0-31 decoded.",
-        "references/rs1-bank09-scroll-tilemap-api.md describes the $D8 dispatch path into $09:C6CA."
-      ]
-    },
-    {
-      "id": "display_object_pointers",
-      "kind": "table",
-      "start": "0x0F50F8",
-      "end": "0x0F52FA",
-      "status": "mapped",
-      "tier": 1,
-      "note": "Display-object script pointer table at $1E:D0F8-$1E:D2F7 (256 little-endian words, ids $00-$FF; 252 distinct pointers, 5 duplicate pairs) plus the extra word at $1E:D2F8 = $FE90 (id $100, read by $02:8712 with A=0).",
-      "evidence": [
-        "db-jp/code/display-objects.json table block lists entries, duplicate pointers and the extra word.",
-        "artifacts/ghidra/jp-bank02-listing.txt: $02:8712 and $02:874A table users; sole $02:8712 caller $02:BA42 loads A=0."
-      ]
-    },
-    {
-      "id": "display_object_scripts",
-      "kind": "script",
-      "start": "0x0F52FA",
-      "end": "0x0F7EF7",
+      "id": "area_names_tail_data",
+      "kind": "data",
+      "start": "0x0E70A0",
+      "end": "0x0E7540",
       "status": "partial",
       "tier": 1,
-      "note": "Bank-$1E display-object script pool at $1E:D2FA-$1E:FEF6 (file 0x0F52FA-0x0F7EF7, 11261 bytes). 257 roots (256 table pointers plus extra $100) and 287 discovered call/gate/spawn/jump targets form 544 streams; 11,809 tokens decode 11,046 bytes (98.09%). 14 unreferenced holes / 215 bytes remain inside the pool; all 257 roots end at $FF.",
+      "note": "Slots 0x6C-0xFF of the 256-slot area-name table at $1C:F0A0-$1C:F53F (file 0xE70A0-0xE753F): 148 x 8-byte records, 1,034 of 1,184 bytes $FF, no zero bytes; sparse flag/bit data, non-text. The $00:AB0C area-name index formula addresses all 256 slots, but no reader for this non-text tail is identified.",
       "evidence": [
-        "db-jp/code/display-objects.json streams, holes and summary blocks.",
-        "node src/cli.mjs objects --check reports 0 errors; npm run objects:asm writes artifacts/dump/jp-display-objects.asm."
+        "Slot census 0xE70A0-0xE753F: 1,184 bytes, 1,034 $FF, 0 zero; not text.",
+        "RUNBOOK 5.31: slots 0x6C-0xFF of jp-area-names are non-text data; db-jp/text.json covers only slots 0x00-0x6B."
+      ]
+    },
+    {
+      "id": "bank1c_tail_7540",
+      "kind": "data",
+      "start": "0x0E7540",
+      "end": "0x0E7F80",
+      "status": "partial",
+      "tier": 1,
+      "note": "Mixed bank-$1C tail block at $1C:F540-$1C:FF7F (file 0xE7540-0xE7F7F, 2,624 B): 1,251 bytes $FF and 2 zero bytes, with sparse flag rows and kana-glyph-like runs near 0xE7A00/0xE7D00; repeated 8-byte rows at 0xE7F00. No tracked reader; not registered as a text family; partial data.",
+      "evidence": [
+        "Range census 0xE7540-0xE7F7F: 2,624 bytes, 1,251 $FF, 2 zero.",
+        "Sample windows 0xE7A00/0xE7D00 show kana-byte runs; 0xE7F00 starts repeated 8-byte rows."
+      ]
+    },
+    {
+      "id": "bank1c_tail_padding",
+      "kind": "padding",
+      "start": "0x0E7F80",
+      "end": "0x0E8000",
+      "status": "partial",
+      "tier": 1,
+      "note": "128-byte bank-$1C tail at $1C:FF80-$1C:FFFF: 122 bytes $FF, 5 zero bytes and one stray $04 at file 0xE7FFF ($1C:FFFF); residual padding, no reader.",
+      "evidence": [
+        "Range check 0xE7F80-0xE7FFF: 122 FF, 5 zero, 1 byte 0x04 at 0xE7FFF."
       ]
     },
     {
@@ -321,7 +840,7 @@
       "end": "0x0E8050",
       "status": "mapped",
       "tier": 1,
-      "note": "Bank-$1D secondary script pointer table at $1D:801C-$1D:804F (26 little-endian words, file 0x0E801C-0x0E8050). 25 words decode cleanly to script boundaries (69 segments, 1064 commands); word 14 ($8C7C) breaks at 0x927B on opcode $13, outside the 13-entry script table. No caller of this table is identified; it sits between the 13-word table and the first pool byte.",
+      "note": "Bank-$1D secondary script pointer table at $1D:801C-$1D:804F (26 little-endian words, file 0x0E801C-0x0E8050). 25 words decode cleanly to script boundaries (72 segments, 1126 commands); word 14 ($8C7C) is invalid because the walk truncates at 0x97F9 on opcode $16 and yields no clean segments. No caller of this table is identified; it sits between the 13-word table and the first pool byte.",
       "evidence": [
         "db-jp/code/event-scripts.json secondaryTable and secondaryEntries blocks.",
         "node src/cli.mjs events --check reports 25 decoded / 1 invalid of 26."
@@ -334,7 +853,7 @@
       "end": "0x0ED900",
       "status": "partial",
       "tier": 1,
-      "note": "Bank-$1D event-script pool at $1D:8050-$1D:D8FF (file 0x0E8050-0x0ED900, 22704 bytes). The 13 entry graphs decode 80 segments / 1418 entry commands (2319 all-segment) with 0 problems; with the 25 valid secondary roots and the transitive $05 script-jsr walk (27 seed targets, 97 distinct targets, 363 segments, 60023 commands) they cover 14996 bytes (66.05%). The walk stops at two data boundaries, $927B (opcode $13) and $97F9 (opcode $16); the shared terminator at $1D:D8F8 ends the last chains before $1D:D900.",
+      "note": "Bank-$1D event-script pool at $1D:8050-$1D:D8FF (file 0x0E8050-0x0ED900, 22704 bytes). The 13 entry graphs decode 82 segments / 1432 entry commands (2370 all-segment) with 0 problems; with the 25 valid secondary roots and the transitive $05 script-jsr walk (27 seed targets, 99 distinct targets, 368 segments, 191902 commands) they cover 15460 bytes (68.09%). Adding the 86 table roots at $1D:97F5 raises the walk to 22322 bytes (98.32%) in 638 segments; the remaining 382 bytes are 168 uncovered table bytes at $97F9-$98A0, 47 padding bytes ($C509-$C52F zero, $D8F8-$D8FF $FF), 119 unrooted script bytes at $BEB4-$BF2A and 48 $1F terminator bytes. The tracked walk truncates at $97F9 (opcode $16).",
       "evidence": [
         "db-jp/code/event-scripts.json summary and entries blocks.",
         "npm run events:asm writes artifacts/dump/jp-event-scripts.asm (ASCII-only); node src/cli.mjs events --check validates the index."
@@ -403,6 +922,402 @@
       "evidence": [
         "db-jp/code/event-scripts.json tables.eventWords.",
         "artifacts/_bank1d-refs-detail.mjs: $00:D028 reads $1D:F140."
+      ]
+    },
+    {
+      "id": "event_tail_flags_f340",
+      "kind": "data",
+      "start": "0x0EF340",
+      "end": "0x0EF450",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1D $F340-$F44F (272 B): 8-byte-aligned groups dominated by 00/40/80/FF flag bytes. Verified script readers under active bank $1D: $D1FA reads $F340+$13:BC, $D229 reads $F348+$13:BC, $84B4 reads $F350+$13:0C (byte reads; decoded, not reached by the strict CFG). Record stride and meaning open.",
+      "evidence": [
+        "Byte dump 0xEF340-0xEF44F: 8-byte rows of 1E/32/00/40/80/FF flags.",
+        "RUNBOOK 5.34 tail description; current region is provisional before Phase 5."
+      ]
+    },
+    {
+      "id": "event_tail_ramp_f450",
+      "kind": "data",
+      "start": "0x0EF450",
+      "end": "0x0EF470",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1D $F450-$F46F (32 B): byte ramp 00,08,10,18,20,28,30,38,40,48,50,58,60,68,70,78,80,84,88,8C,90,94,98,9C,A0,A4,A8,AC,B0,B4,B8,BC. Verified script readers under active bank $1D: $84C1 reads $F450+$13:B1 (byte) and $8451 reads $F460+$13:B1 (word); decoded, not reached by the strict CFG. Role open.",
+      "evidence": [
+        "Exact byte dump 0xEF450-0xEF46F confirms the 32-byte ramp.",
+        "RUNBOOK 5.34 tail description."
+      ]
+    },
+    {
+      "id": "event_tail_rows_f470",
+      "kind": "data",
+      "start": "0x0EF470",
+      "end": "0x0EF4B0",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1D $F470-$F4AF (64 B): eight 8-byte zero-padded rows with increasing runs cut off by $FF (row starts: FF, FF, 23, 0C 53, 05 1D 6E, 05 13 3C 71, 04 0C 23 53 A0, 04 0C 1D 3C 6E B3). $8594 computes $F470+8*$13:67 and $859E writes a row byte; verified script writer under active bank $1D, not reached by the strict CFG. Row semantics open.",
+      "evidence": [
+        "Exact dump 0xEF470-0xEF4AF: eight 8-byte rows with FF-terminated increasing runs.",
+        "RUNBOOK 5.34 tail description."
+      ]
+    },
+    {
+      "id": "event_tail_zero_f4b0",
+      "kind": "padding",
+      "start": "0x0EF4B0",
+      "end": "0x0EF550",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1D $F4B0-$F54F: 160 zero bytes after the eight padded rows and before the $F550 lead block; pure zero span (mapped). Base $F4B0 is used by the statically unreachable $877A block: $878A/$8795/$87A9 compute pointers and $87B9/$87C1 write 0/1; no live hit in the Phase 5 battle probes.",
+      "evidence": [
+        "Exact dump 0xEF4B0-0xEF54F: 160 zero bytes."
+      ]
+    },
+    {
+      "id": "event_tail_lead_f550",
+      "kind": "data",
+      "start": "0x0EF550",
+      "end": "0x0EF650",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1D $F550-$F64F lead block: 235 zero bytes plus 21 bytes of $01 inside $F630-$F64F (all 256 bytes are 00 or 01). leads.json keeps the reported lead at $EF550. No direct reader; the $8795 computed arm in the statically unreachable $877A block would land at $F630+ and was not hit in live probes; semantics open.",
+      "evidence": [
+        "Exact count 0xEF550-0xEF64F: 235 zeros, 21 ones, 0 other.",
+        "RUNBOOK 5.34 and references/offsets/leads.json lead $EF550."
+      ]
+    },
+    {
+      "id": "event_tail_flags_f650",
+      "kind": "data",
+      "start": "0x0EF650",
+      "end": "0x0EF680",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1D $F650-$F67F (48 B): 0/1 flag area with 30 ones and 18 zeros. No direct reader; the $8795 computed pointer can land here only if the $877A block is entered (no static incoming edge, zero live hits). Provisional.",
+      "evidence": [
+        "Exact count 0xEF650-0xEF67F: 30 ones, 18 zeros, 0 other.",
+        "RUNBOOK 5.34 tail tables."
+      ]
+    },
+    {
+      "id": "event_tail_runs_f680",
+      "kind": "data",
+      "start": "0x0EF680",
+      "end": "0x0EF740",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1D $F680-$F73F (192 B): byte parameter runs between the $F650 flags and $F740 arrays. Verified script readers under active bank $1D: $9091 ($F680), $CA52 ($F680+$13:BB), $CA44 ($F698+$13:BB), $92E4 ($F6B0+$13:B4), $92B9 ($F6F0+$13:B4), $9065/$9082/$90A8/$91E9/$920D/$92CE/$9457 ($F730-$F737 bytes), and $C2B3/$BB89 ($F700+0x20*...); all decoded, not reached by the strict CFG. Field meanings open.",
+      "evidence": [
+        "Range bytes 0xEF680-0xEF73F dumped; small runs at $F698-$F6AD and $F6F0-$F71B.",
+        "RUNBOOK 5.34 tail description."
+      ]
+    },
+    {
+      "id": "event_tail_arrays_f740",
+      "kind": "table",
+      "start": "0x0EF740",
+      "end": "0x0EFAC0",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1D $F740-$FABF (896 B): indexed byte/word arrays. Verified script readers under active bank $1D: $9573 reads $F740 + var-7f *$13:96 (byte); $BB01/$BC3D read $F840 + 2*(*ptr) words; $C233 reads $FA20 + 2*(...*$13:BB) words; decoded, not reached by the strict CFG. Table layout open.",
+      "evidence": [
+        "RUNBOOK 5.34 tail description; byte dump 0xEF740-0xEFABF.",
+        "Provisional classification pending Phase 5."
+      ]
+    },
+    {
+      "id": "event_tail_records_fac0",
+      "kind": "data",
+      "start": "0x0EFAC0",
+      "end": "0x0EFF30",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1D $FAC0-$FF2F (1,136 B): record and byte tables. Verified script readers under active bank $1D: core CFG reaches $B6EF/$B728 ($FBC0/$FBD8 3-byte), $B783 ($FD25), $B8BA ($FBF0+...), $B8CB/$B905/$B930 ($FC38/$FC54/$FCB6), $B97B/$B9C1 ($FCBD/$FD15) and $8103/$8113 ($FD2D/$FD4D); table graph adds $CCA4 ($FF2D) and $D30D ($FDDD); dead sites include $B948 ($FC30), $B5CD/$B62D ($FAC0), $D2FE ($FE2C), $D31E ($FD5D) and $D3C3/$D3D2/$D3E3. $13:DD is written by $90F9/$94A8/$934A/$D273/$D280/$D293 and live-confirmed consumed by native $00:B4BC; $D31E was live-confirmed at $FD95 (frame 25801), and the extended run hit $FDDB/$FD91. Record layouts beyond accessed offsets open.",
+      "evidence": [
+        "RUNBOOK 5.34 tail description (tables through $FD0F); byte dump 0xEFAC0-0xEFF2F.",
+        "Provisional classification pending Phase 5."
+      ]
+    },
+    {
+      "id": "event_tail_status_text",
+      "kind": "text",
+      "start": "0x0EFF30",
+      "end": "0x0EFFED",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1D $FF30-$FFEC (189 B): kana text block of stat and status names (vitality/skill/speed/intellect/spirit/charm, cannot move!, escaped!!, death, petrification, faint, marionette, temptation, panic, blind, curse, paralysis, sleep, transform, poison, meditation); 138 of 189 bytes non-$FF, delimited by $FF. Table graph reaches $CB7A ($FF8D+6*$13:BC), $D1C7 ($FF33) and $A114 ($FF39+$13:CB); dead sites are $C987, $CBE9, $A5D0 and $AEBA; six-byte copies go through $13:B4. $9E66 and #$F5FF, $8319 and #$FF32 and $C8F1 and #$FDED are immediate masks, not readers. Codec/table not registered.",
+      "evidence": [
+        "RUNBOOK 5.34: $FF30-$FFEC kana stat/status name block.",
+        "Byte census 0xEFF30-0xEFFEC: 189 bytes, 138 non-$FF; 0x3F-prefixed kanji pairs present."
+      ]
+    },
+    {
+      "id": "event_tail_zero_ffed",
+      "kind": "padding",
+      "start": "0x0EFFED",
+      "end": "0x0F0000",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1D $FFED-$FFFF: 19 zero bytes closing the bank; $BE94 and $D87C store the immediate #$FFFF, not region readers.",
+      "evidence": [
+        "Byte dump 0xEFFED-0xEFFFF: 19 zero bytes."
+      ]
+    },
+    {
+      "id": "display_object_lookup",
+      "kind": "table",
+      "start": "0x0F0000",
+      "end": "0x0F0408",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1E display-object lookup tables at $1E:8000-$1E:8407 (file 0x0F0000-0x0F0408, 1032 bytes): 8 class thresholds at $1E:8000 ($02:B801 binary search), 16 cumulative bucket words at $1E:8008 ($02:B7E0), 16 x 46-byte blocks at $1E:8028 ($02:B86E), 128 words at $1E:8308 ($02:B880).",
+      "evidence": [
+        "db-jp/code/display-objects.json lookupTables block records the bytes and words.",
+        "artifacts/ghidra/jp-bank02-listing.txt: $02:B801, $02:B7E0, $02:B86E, $02:B880."
+      ]
+    },
+    {
+      "id": "bank1e_8408_data",
+      "kind": "data",
+      "start": "0x0F0408",
+      "end": "0x0F20A3",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1E $8408-$A0A2 (7,323 B) between display_object_lookup and the character table. Dense structured data: first 1,024 B at 0xF0408 has entropy 7.48 bits/byte; next blocks 4.1-6.0 bits/byte with repeating byte patterns; 5,894 nonzero bytes. No direct reader found in decoded code; contents not semantically decoded.",
+      "evidence": [
+        "Range census 0xF0408-0xF20A2: 7,323 B, 5,894 nonzero; chunk entropies 7.48 / 4.59 / 5.94 / 5.81 / 5.96 / 5.23 / 5.62 / 2.85.",
+        "Lookup region ends 0xF0408; zero padding 0xF20A3-0xF2207 precedes character_table."
+      ]
+    },
+    {
+      "id": "bank1e_20a3_zero",
+      "kind": "padding",
+      "start": "0x0F20A3",
+      "end": "0x0F2208",
+      "status": "mapped",
+      "tier": 1,
+      "note": "357 zero bytes 0xF20A3-0xF2207 between the dense lookup-adjacent data and character_table at 0x0F2208. Exact zero span.",
+      "evidence": [
+        "Verification 0xF20A3-0xF2207 every byte is 0x00."
+      ]
+    },
+    {
+      "id": "character_table",
+      "kind": "table",
+      "start": "0x0F2208",
+      "end": "0x0F3108",
+      "status": "mapped",
+      "tier": 1,
+      "note": "60-slot character record table, 64 bytes per record, HP at +1, defense at +58, weight at +59. The next table begins at 0x0F3108.",
+      "evidence": [
+        "db-jp/character-locator.json status confirmed; HP at +1 matched against 25 documented values and the record layout checked against four class and stat rows.",
+        "`node src/cli.mjs characters dump --target=jp` enumerates all 60 slots, including the blank templates."
+      ]
+    },
+    {
+      "id": "bank1e_b108_table",
+      "kind": "table",
+      "start": "0x0F3108",
+      "end": "0x0F3208",
+      "status": "partial",
+      "tier": 1,
+      "note": "256-byte block $1E:B108-$1E:B207 directly after the 60-slot character table: structured bit masks/bitplane-like words (first bytes 40 C8 11 00 00 00 00 0F 40 3F 60 3F 60 7F 70 FF). $02:E05E indexes $1E:B13B,X with X=(argument>>2) after reading a row descriptor; exact index range depends on the caller, so partial.",
+      "evidence": [
+        "Byte dump 0xF3108-0xF3207: 16-bit mask rows; character table ends at 0xF3108.",
+        "$02:E05E at $E077 reads $1E:B13B,X; caller $02:E099 passes $10 through JSR $E05E after LDX $10."
+      ]
+    },
+    {
+      "id": "display_object_aux_views",
+      "kind": "table",
+      "start": "0x0F3208",
+      "end": "0x0F33E8",
+      "status": "partial",
+      "tier": 1,
+      "note": "Union of two overlapping 256-byte indexed views at $1E:B208-$1E:B307 (attr, readers $09:E428/$00:961E) and $1E:B2E8-$1E:B3E7 (byteMap, readers $02:D738/$09:E42E); 32-byte overlap $1E:B2E8-$1E:B307. Declared once to avoid overlapping regions; structured attr data ends at $1E:B2E7. Partial because the table-index views overlap and are not separate regions.",
+      "evidence": [
+        "db-jp/code/display-objects.json auxTables attr/byteMap: attr file 0x0F3208 count 256, byteMap file 0x0F32E8 count 256.",
+        "RUNBOOK 5.33 auxiliary views; $09:E428/$09:E42E/$00:961E/$02:D738 readers."
+      ]
+    },
+    {
+      "id": "bank1e_b3e8_data",
+      "kind": "data",
+      "start": "0x0F33E8",
+      "end": "0x0F3DE8",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1E $B3E8-$BDE7 (2,560 B) between the aux views and the 32 x 4-byte display_object_records table: bitplane/flag-pattern data (chunk entropies 4.63/4.11/3.05, 1,083 zero bytes, 44 FF bytes); no direct reader; partial.",
+      "evidence": [
+        "Range census 0xF33E8-0xF3DE7: 2,560 B, 1,083 zero, 44 FF; patterned 16-bit mask runs.",
+        "display_object_records starts at 0xF3DE8."
+      ]
+    },
+    {
+      "id": "display_object_records",
+      "kind": "table",
+      "start": "0x0F3DE8",
+      "end": "0x0F3E68",
+      "status": "mapped",
+      "tier": 1,
+      "note": "32 x 4-byte display-object tile-record table at $1E:BDE8-$1E:BE67 (file 0x0F3DE8-0x0F3E68), read by Bank09_RecordDispatch ($09:C6CA): tileRow = byte 0, flags = (byte 1 >> 3) & $1E, arg = byte 1 & $0F, word = LE bytes 2-3.",
+      "evidence": [
+        "db-jp/code/display-objects.json records block; records 0-31 decoded.",
+        "references/rs1-bank09-scroll-tilemap-api.md describes the $D8 dispatch path into $09:C6CA."
+      ]
+    },
+    {
+      "id": "bank1e_be68_data",
+      "kind": "data",
+      "start": "0x0F3E68",
+      "end": "0x0F4668",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1E $BE68-$C667 (2,048 B) after display_object_records: 1,741 nonzero bytes; chunk entropies 5.56/5.56 and last 16 bytes zero before the $C678 view. No direct reader found; partial.",
+      "evidence": [
+        "Range census 0xF3E68-0xF4667: 2,048 B, 1,741 nonzero; 0xF4668-0xF4677 is 16 zero bytes.",
+        "No direct reader in decoded code; record structure not decoded."
+      ]
+    },
+    {
+      "id": "bank1e_c668_zero",
+      "kind": "padding",
+      "start": "0x0F4668",
+      "end": "0x0F4678",
+      "status": "mapped",
+      "tier": 1,
+      "note": "16 zero bytes $1E:C668-$1E:C677 between the $BE68 data block and the $C678 indexed view.",
+      "evidence": [
+        "Verification 0xF4668-0xF4677 every byte is 0x00."
+      ]
+    },
+    {
+      "id": "display_object_descriptor_table",
+      "kind": "table",
+      "start": "0x0F4678",
+      "end": "0x0F50F8",
+      "status": "partial",
+      "tier": 1,
+      "note": "Descriptor table around the $1E:C678-$1E:C777 indexed view read by $09:E42E (256 bytes); structured word entries with repeated 5f 5b words begin at $1E:C6B8 and continue past the indexed window toward $1E:D0F1; bytes $1E:D0F2-$1E:D0F7 sit before the $1E:D0F8 pointer table. Registered as one non-overlapping region because the extension has no separate reader; partial.",
+      "evidence": [
+        "db-jp/code/display-objects.json auxTables descriptor: cpu 0x1E:C678, fileOffset 0x0F4678, count 256; note says table continues past the window and structured data starts $1E:C6B8.",
+        "RUNBOOK 5.33 auxiliary views; display_object_pointers starts at 0x0F50F8."
+      ]
+    },
+    {
+      "id": "display_object_pointers",
+      "kind": "table",
+      "start": "0x0F50F8",
+      "end": "0x0F52FA",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Display-object script pointer table at $1E:D0F8-$1E:D2F7 (256 little-endian words, ids $00-$FF; 252 distinct pointers, 5 duplicate pairs) plus the extra word at $1E:D2F8 = $FE90 (id $100, read by $02:8712 with A=0).",
+      "evidence": [
+        "db-jp/code/display-objects.json table block lists entries, duplicate pointers and the extra word.",
+        "artifacts/ghidra/jp-bank02-listing.txt: $02:8712 and $02:874A table users; sole $02:8712 caller $02:BA42 loads A=0."
+      ]
+    },
+    {
+      "id": "display_object_scripts",
+      "kind": "script",
+      "start": "0x0F52FA",
+      "end": "0x0F7EF7",
+      "status": "partial",
+      "tier": 1,
+      "note": "Bank-$1E display-object script pool at $1E:D2FA-$1E:FEF6 (file 0x0F52FA-0x0F7EF7, 11261 bytes). 257 roots (256 table pointers plus extra $100) and 287 discovered call/gate/spawn/jump targets form 544 streams; 11,809 tokens decode 11,046 bytes (98.09%). 14 unreferenced holes / 215 bytes remain inside the pool; all 257 roots end at $FF.",
+      "evidence": [
+        "db-jp/code/display-objects.json streams, holes and summary blocks.",
+        "node src/cli.mjs objects --check reports 0 errors; npm run objects:asm writes artifacts/dump/jp-display-objects.asm."
+      ]
+    },
+    {
+      "id": "display_object_pool_overhang",
+      "kind": "data",
+      "start": "0x0F7EF7",
+      "end": "0x0F7F00",
+      "status": "partial",
+      "tier": 1,
+      "note": "9 nonzero bytes at $1E:FEF7-$1E:FEFF immediately after the 11,261-byte display-object stream pool and before the zero-heavy tail: 97 74 4E DF 70 23 F6 4E C5. No pointer or stream targets them; pool overhang/record tail, identity open.",
+      "evidence": [
+        "Exact bytes 0xF7EF7-0xF7EFF: 97 74 4E DF 70 23 F6 4E C5.",
+        "display_object_scripts ends at 0xF7EF7 (RUNBOOK 5.33); no hole or root targets these bytes."
+      ]
+    },
+    {
+      "id": "display_object_tail_pad",
+      "kind": "data",
+      "start": "0x0F7F00",
+      "end": "0x0F8000",
+      "status": "partial",
+      "tier": 1,
+      "note": "256-byte bank-$1E tail $1E:FF00-$1E:FFFF: 250 zero bytes and six isolated nonzero bytes at file 0xF7F08=04, 0xF7F2F=02, 0xF7F99=01, 0xF7FA5=04, 0xF7FB1=80 and 0xF7FFE=40. Not pure padding; no reader.",
+      "evidence": [
+        "Byte census 0xF7F00-0xF7FFF: 250 zero bytes; nonzero offsets 08,2F,99,A5,B1,FE with values 04,02,01,04,80,40."
+      ]
+    },
+    {
+      "id": "bank1f_tiles_8000",
+      "kind": "graphics",
+      "start": "0x0F8000",
+      "end": "0x0FC000",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1F 16,384-byte tile block at $1F:8000-$1F:BFFF, copied word by word to VRAM $0000 by $03:892C loop $03:89CC (LDA $1F:8000,X; STA $2118, CPX #$4000). Whole span pinned by the loop.",
+      "evidence": [
+        "$03:892C loop $89CC: CPX #$4000, 16-bit words from $1F:8000,X to VRAM $0000.",
+        "Range 0xF8000-0xFBFFF = 16,384 B."
+      ]
+    },
+    {
+      "id": "bank1f_tiles_c000",
+      "kind": "graphics",
+      "start": "0x0FC000",
+      "end": "0x0FF900",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1F 14,592-byte tile block at $1F:C000-$1F:F8FF, copied twice by $03:9C2E ($9C37 to VRAM $0000 and $9C4E to VRAM $6000, CPX #$3900 each); called by $03:8FE4 and $03:97FE. Whole span pinned.",
+      "evidence": [
+        "$03:9C2E loops $9C37/$9C4E: LDA $1F:C000,X for X<0x3900 to VRAM $0000 and $6000.",
+        "Range 0xFC000-0xFF8FF = 0x3900 B."
+      ]
+    },
+    {
+      "id": "bank1f_tiles_f900",
+      "kind": "graphics",
+      "start": "0x0FF900",
+      "end": "0x0FFC80",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1F 0x380-byte tile block at $1F:F900-$1F:FC7F, copied to VRAM $41C0 by $03:8FE4 loop $03:9053 (CPX #$0380).",
+      "evidence": [
+        "$03:8FE4 loop $9053: LDA $1F:F900,X; STA $2118 for X<0x380 to VRAM $41C0."
+      ]
+    },
+    {
+      "id": "bank1f_tiles_fc80",
+      "kind": "graphics",
+      "start": "0x0FFC80",
+      "end": "0x0FFFC0",
+      "status": "mapped",
+      "tier": 1,
+      "note": "Bank-$1F 0x340-byte tile block at $1F:FC80-$1F:FFBF, read to VRAM $41E0 by $03:97FE loop $03:992A (CPX #$0340; zero words skip the VRAM write but still advance destination).",
+      "evidence": [
+        "$03:97FE loop $992A: LDA $1F:FC80,X for X<0x340 to VRAM $41E0 with BEQ skip-zero.",
+        "Range 0xFFC80-0xFFFBF = 0x340 B."
+      ]
+    },
+    {
+      "id": "bank1f_tail",
+      "kind": "data",
+      "start": "0x0FFFC0",
+      "end": "0x100000",
+      "status": "partial",
+      "tier": 1,
+      "note": "64-byte bank-$1F tail $1F:FFC0-$1F:FFFF: 63 zero bytes and one $80 at file 0xFFFCA ($1F:FFCA). Residual tail; no reader.",
+      "evidence": [
+        "Byte census 0xFFFC0-0xFFFFF: 63 zero bytes; single nonzero byte 0x80 at 0xFFFCA."
       ]
     }
   ],

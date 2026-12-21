@@ -290,8 +290,8 @@ test('tracked command-handler index covers the 5.24 handlers and cross-checks th
   assert.equal(handlers.handlers.length, 171);
   assert.deepEqual(handlers.summary, {
     handlers: 171,
-    ghidraBodies: 167,
-    indexedBodies: 4,
+    ghidraBodies: 0,
+    indexedBodies: 171,
     instructions: 3309,
     bytes: 6981,
     spanBytes: 7056,
@@ -347,21 +347,14 @@ test('tracked command-handler index covers the 5.24 handlers and cross-checks th
   const codeIndex = readJson(join(PATHS.dbJp, 'code', 'index.json'));
   const bank0 = codeIndex.entries.filter((entry) => entry.bank === 0);
   const byId = new Map(bank0.map((entry) => [entry.id, entry]));
+  // Every traced handler is linked to a bank-0 code-index body that contains it.
   for (const handler of handlers.handlers) {
-    if (handler.codeIndexId === undefined) continue;
+    assert.ok(handler.codeIndexId, `${handler.address} has no codeIndexId`);
     const entry = byId.get(handler.codeIndexId);
     assert.ok(entry, `missing code index entry ${handler.codeIndexId}`);
     assert.deepEqual(entry.body, handler.codeIndexBody, `${handler.address} code index body`);
     const start = Number.parseInt(handler.address, 16);
     assert.ok(start >= Number(entry.body[0]) && start < Number(entry.body[1]), `${handler.address} sits in ${entry.id}`);
-  }
-  // The 167 traced bodies avoid every bank-0 code-index body.
-  for (const handler of handlers.handlers) {
-    if (handler.codeIndexId !== undefined) continue;
-    const start = Number.parseInt(handler.address, 16);
-    const extent = Number.parseInt(handler.extent, 16);
-    const owner = bank0.find((entry) => start < Number(entry.body[1]) && extent > Number(entry.body[0]));
-    assert.equal(owner, undefined, `${handler.address} overlaps ${owner?.id}`);
   }
   // Every branch exit lands inside another handler or an indexed bank-0 routine.
   const handlerRanges = handlers.handlers.map((handler) => [
@@ -446,7 +439,7 @@ test('command-pool ASM export is deterministic, ASCII-only and names control flo
   const withHandlers = renderPoolAsm(index, data, handlers);
   assert.equal(withHandlers, renderPoolAsm(index, data, handlers), 'handler render is deterministic');
   assert.doesNotMatch(withHandlers, /[^\x00-\x7F]/, 'handler ASM must be ASCII-only');
-  assert.match(withHandlers, /; Command handlers: 171 \(4 inside indexed routines\), 3309 instructions, 6981 bytes, 25 handlers with 28 branch exits/);
+  assert.match(withHandlers, /; Command handlers: 171 \(171 inside indexed routines\), 3309 instructions, 6981 bytes, 25 handlers with 28 branch exits/);
   assert.match(withHandlers, /^handler_A176:$/m);
   assert.match(withHandlers, /^; Labels: op_3F$/m);
   assert.match(withHandlers, /^handler_A443:$/m);

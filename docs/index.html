@@ -518,7 +518,7 @@ a:hover { color: var(--teal); }
         <article class="card">
           <p class="card-kicker">Code index</p>
           <h3>Closed call graph</h3>
-          <p>Every indexed call site resolves, with zero unresolved in both targets; one JP edge lands in a runtime-written work-RAM stub. The EN index is a transfer for byte-identical banks plus partial rows for byte-identical external call targets, not an independent decode. The JP command-pool export appends all 171 bank-<code>$00</code> command handlers to the <code>.asm</code> dump; the general <code>code</code> export renders all 1,215 JP code-index entries (39,191 instructions), and the <code>events</code> export covers the 13 bank-<code>$1D</code> event scripts and locates the dialogue pool inline in the bank-<code>$1A-$1C</code> streams.</p>
+          <p>Every indexed call site resolves, with zero unresolved in both targets; one JP edge lands in a runtime-written work-RAM stub. The EN index is a transfer for byte-identical banks plus partial rows for byte-identical external call targets, not an independent decode. The JP command-pool export appends all 171 bank-<code>$00</code> command handlers to the <code>.asm</code> dump; the general <code>code</code> export renders all 1,608 JP code-index entries (48,394 instructions), and the <code>events</code> export covers the 13 bank-<code>$1D</code> event scripts and locates the dialogue pool inline in the bank-<code>$1A-$1C</code> streams.</p>
         </article>
         <article class="card">
           <p class="card-kicker">Gate</p>
@@ -541,10 +541,10 @@ a:hover { color: var(--teal); }
     <article class="metric">
       <h3>Indexed routines</h3>
       <dl class="metric-values">
-        <div><dt>JP</dt><dd>1,215</dd></div>
+        <div><dt>JP</dt><dd>1,608</dd></div>
         <div><dt>EN</dt><dd>354</dd></div>
       </dl>
-      <p class="metric-note">1,103 JP / 353 EN confirmed; EN banks are transferred where byte-identical.</p>
+      <p class="metric-note">1,493 JP / 353 EN confirmed; EN banks are transferred where byte-identical.</p>
     </article>
     <article class="metric">
       <h3>Call sites resolved</h3>
@@ -552,7 +552,7 @@ a:hover { color: var(--teal); }
         <div><dt>JP</dt><dd>100%</dd></div>
         <div><dt>EN</dt><dd>100%</dd></div>
       </dl>
-      <p class="metric-note">2,115 JP / 637 EN sites; unresolved: 0 JP / 0 EN.</p>
+      <p class="metric-note">2,959 JP / 637 EN sites; unresolved: 0 JP / 0 EN.</p>
     </article>
     <article class="metric">
       <h3>RAM map confirmed</h3>
@@ -581,17 +581,17 @@ a:hover { color: var(--teal); }
     <article class="metric">
       <h3>ROM bytes named</h3>
       <dl class="metric-values">
-        <div><dt>JP</dt><dd>24.5%</dd></div>
+        <div><dt>JP</dt><dd>86.9%</dd></div>
         <div><dt>EN</dt><dd>8.8%</dd></div>
       </dl>
-      <p class="metric-note">Fully mapped: 2.35% JP / 0.96% EN. The rest is bank debt, not a completion estimate.</p>
+      <p class="metric-note">Fully mapped: 8.3% JP / 0.96% EN. The rest is bank debt, not a completion estimate.</p>
     </article>
   </div>
   <div class="bank-chart" role="group" aria-label="Per-bank routine-body coverage">
     <div class="bank-row">
       <span class="bank-name">0x00</span>
       <div class="bank-lines">
-        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">██▋░░░░░░░</span><span class="bank-pct">26.6%</span></div>
+        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">███████▊░░</span><span class="bank-pct">77%</span></div>
         <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">▏░░░░░░░░░</span><span class="bank-pct">0.44%</span></div>
       </div>
     </div>
@@ -605,7 +605,7 @@ a:hover { color: var(--teal); }
     <div class="bank-row">
       <span class="bank-name">0x02</span>
       <div class="bank-lines">
-        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">████████▎░</span><span class="bank-pct">82.3%</span></div>
+        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">████████▍░</span><span class="bank-pct">83.7%</span></div>
         <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">███▉░░░░░░</span><span class="bank-pct">39.2%</span></div>
       </div>
     </div>
@@ -619,14 +619,14 @@ a:hover { color: var(--teal); }
     <div class="bank-row">
       <span class="bank-name">0x04</span>
       <div class="bank-lines">
-        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">▎░░░░░░░░░</span><span class="bank-pct">2.8%</span></div>
+        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">▍░░░░░░░░░</span><span class="bank-pct">3.74%</span></div>
         <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">▎░░░░░░░░░</span><span class="bank-pct">2.8%</span></div>
       </div>
     </div>
     <div class="bank-row">
       <span class="bank-name">0x09</span>
       <div class="bank-lines">
-        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">███▋░░░░░░</span><span class="bank-pct">35.9%</span></div>
+        <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">████▏░░░░░</span><span class="bank-pct">41.5%</span></div>
         <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">██▌░░░░░░░</span><span class="bank-pct">24.9%</span></div>
       </div>
     </div>
@@ -757,7 +757,7 @@ a:hover { color: var(--teal); }
         </a>
         <a class="link-card" href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/references/patches/inventory.json">
           <h3>Patch inventory</h3>
-          <p>38 entries with source type, evidence status and the decision recorded for each.</p>
+          <p>41 entries with source type, evidence status and the decision recorded for each.</p>
           <span class="arrow">GitHub &nearr;</span>
         </a>
         <a class="link-card" href="https://github.com/ViewtifulSlayer/rs1-baserom/blob/main/references/tigers/index.json">

@@ -16,11 +16,13 @@
 // Everything else is fixed.
 //
 // A store block is an expression: sub-commands dispatched through the table at
-// $E018, each one byte plus an $E42A operand ($E42A itself reads one stream byte
-// and two when that byte's field is 7). Index 31 is the store handler at $E058,
-// so the byte $1F ends the block and writes the result. Inside a block $1F is
-// never an operand: those bytes dispatch first. That distinction is what makes
-// $1D:B4C9 and $1D:B9E9 all the way to their last byte.
+// $E018. The sub-command header byte is also the $E42A operand header for the
+// general handlers: its top three bits pick the operand form and its low five
+// bits pick the handler. $E42A consumes one operand byte (two when the header's
+// field is 7); the special low-five handlers $12/$13/$14 consume one byte, a
+// word and one byte respectively. Index 31 is the store handler at $E058, so
+// the byte $1F ends the block and writes the result. Inside a block $1F is
+// never an operand: those bytes dispatch first.
 
 export const SCRIPT_BANK = 0x1D;
 
@@ -54,7 +56,7 @@ const STORE_PREFIX = new Set([0x00, 0x01, 0x0a]);
 //   0x0B $E357 shl       ASL/ROL loop, count = operand
 //   0x11 $E29A sub-zero  $E59D then clamp to zero on borrow
 //   0x0C-0x10, 0x12-0x14, 0x15-0x1E  see below
-const VAR_INDICES = [0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x12, 0x13, 0x14];
+const VAR_INDICES = [0x0c, 0x0d, 0x0e, 0x0f, 0x10];
 const PUSH_INDICES = [0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e];
 
 const SUB_NAMES = new Map([
@@ -72,10 +74,13 @@ const SUB_NAMES = new Map([
   [0x0b, 'shl'],
   [0x11, 'sub-zero'],
   [0x1f, 'store'],
-  // 0x0C-0x14 and 0x15-0x1E share handlers: $E36D for the variable forms (it
-  // rereads the next byte and routes $12/$13/$14 to $E398/$E3BB/$E3D8, everything
-  // else to $E418), and $E17D for the high ten.
+  // 0x0C-0x10, 0x12-0x14 and 0x15-0x1E share handlers: $E36D for the variable
+  // forms ($12/$13/$14 route to $E398/$E3BB/$E3D8, the rest to $E418 -> $E42A),
+  // and $E17D for the high ten.
   ...VAR_INDICES.map((index) => [index, 'var']),
+  [0x12, 'rand-var'],
+  [0x13, 'var-abs'],
+  [0x14, 'var-7f'],
   ...PUSH_INDICES.map((index) => [index, 'push'])
 ]);
 
@@ -114,13 +119,7 @@ export function hexBytes(data, address, count) {
     ?.join(' ') ?? '';
 }
 
-// $E42A: one stream byte, two when that byte's length field is 7.
-export function operandWidth(data, address) {
-  const byte = data[fileOffset(address)];
-  return byte === undefined ? 1 : ((byte >> 5) & 7) === 7 ? 2 : 1;
-}
-
-// How $E42A turns its one operand byte into a value. The length field picks the
+// How $E42A turns its one operand byte into a value. The header byte's field picks the
 // addressing mode, so the dump spells it out rather than showing a bare byte.
 // Field 5 is not a literal: $E4B8 passes the byte to $801B, slot 9 of the bank-0
 // vector table (JMP $8888), with $07=0 and $08=<byte>. That routine steps the seed
@@ -144,7 +143,18 @@ function page13Text(byte, word, names) {
   return `${word ? '*' : ''}${name ?? `$13:${offset}`}`;
 }
 
-function subOperand(data, at, field, names = null) {
+function subOperand(data, at, field, index = null, names = null) {
+  if (index === 0x12) {
+    return page13Text(data[fileOffset(at)], false, names);
+  }
+  if (index === 0x13) {
+    const lo = data[fileOffset(at)];
+    const hi = data[fileOffset(at + 1)];
+    return `${field >= 3 ? '*' : ''}$${hex2(hi)}${hex2(lo)}`;
+  }
+  if (index === 0x14) {
+    return `${field >= 3 ? '*' : ''}${page13Text(data[fileOffset(at)], false, names)}`;
+  }
   if (field === 7) {
     const lo = data[fileOffset(at)];
     const hi = data[fileOffset(at + 1)];
@@ -158,6 +168,10 @@ function subOperand(data, at, field, names = null) {
 
 // One store block: sub-commands until the byte $1F, which is the store at
 // $E018 index 31. Returns the sub-commands and the address just past the block.
+// A subcommand byte is also the $E42A header: its top three bits (the field)
+// choose the operand form/width, and its low five bits choose the handler. Low
+// five $12/$13/$14 take one byte / a word / one byte respectively regardless
+// of the field bits (see $E36D above).
 export function decodeStore(data, start, limit, names = null) {
   const subs = [];
   let address = start;
@@ -170,18 +184,25 @@ export function decodeStore(data, start, limit, names = null) {
       return { subs, end: address + 1, problem: null };
     }
     const index = byte & 0x1f;
-    const operandAt = address + 1;
-    // A bare $1F dispatches, so it is never taken as this sub-command's operand.
-    const width = data[fileOffset(operandAt)] === 0x1f ? 1 : 1 + operandWidth(data, operandAt);
+    const field = (byte >> 5) & 7;
+    const width = index === 0x13 ? 3 : index === 0x12 || index === 0x14 ? 2 : field === 7 ? 3 : 2;
+    if (address + width > limit) {
+      return { subs, end: address, problem: `store subcommand at ${hex4(address)} crosses the block end ${hex4(limit)}` };
+    }
+    if (data[fileOffset(address + width - 1)] === undefined) {
+      return { subs, end: address, problem: 'store block ran past the end of the ROM' };
+    }
     const name = SUB_NAMES.get(index) ?? `expr-${hex2(index)}`;
-    const operand = width > 1 ? subOperand(data, operandAt, (data[fileOffset(operandAt)] >> 5) & 7, names) : '';
+    const operand = subOperand(data, address + 1, field, index, names);
     subs.push({
       address,
       addressHex: hex4(address),
+      byte,
       index,
+      field,
       name,
       width,
-      text: width > 1 ? `${name} ${operand}` : name
+      text: `${name} ${operand}`
     });
     address += width;
   }
@@ -250,8 +271,12 @@ export function decodeScript(data, start, stop, names = null) {
     }
     if (STORE_PREFIX.has(opcode)) {
       const addressBytes = opcode === 0x01 ? 0 : opcode === 0x00 ? (field >= 5 ? 2 : 1) : (field < 3 ? 2 : 1);
-      let inner = address + 1 + addressBytes;
-      if (opcode === 0x01) inner += operandWidth(data, inner);
+      const prefixOperandBytes = opcode === 0x01 ? (field === 7 ? 2 : 1) : 0;
+      const inner = address + 1 + addressBytes + prefixOperandBytes;
+      if (inner > limit) {
+        truncated = { address, reason: `command ran past the entry end ${hex4(limit)}` };
+        break;
+      }
       const store = decodeStore(data, inner, limit, names);
       if (store.problem) {
         truncated = { address, reason: store.problem, raw: hexBytes(data, address, 6) };
@@ -298,14 +323,19 @@ function renderStore(data, address, opcode, subs, names = null) {
   const at = fileOffset(address);
   const field = (data[at] >> 5) & 7;
   const body = subs.map((sub) => sub.text).join('; ');
-  if (opcode === 0x01) return body;
+  if (opcode === 0x01) {
+    // $DF4A sets $164D = 1 and enters the push handler with $6F still on the
+    // prefix byte, so the prefix byte is itself the first $E42A operand.
+    const prefix = subOperand(data, address + 1, field, 0x00, names);
+    return `${prefix}; ${body}`;
+  }
   if (opcode === 0x0a) {
-    const where = field < 3 ? `$7F:${hex4(word(data, at + 1))}` : page13Text(data[at + 1], false, names);
+    const where = field < 3 ? `$7F:${hex4(word(data, at + 1))}` : page13Text(data[at + 1], true, names);
     return `${where} = ${body}`;
   }
   const where = field >= 5
     ? `$${hex2(data[at + 2])}${hex2(data[at + 1])}`
-    : page13Text(data[at + 1], false, names);
+    : page13Text(data[at + 1], field >= 3, names);
   return `${where} = ${body}`;
 }
 

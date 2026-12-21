@@ -40,6 +40,7 @@
     "events:write": "node src/cli.mjs events --write",
     "events:asm": "node src/cli.mjs events --asm",
     "events:check": "node src/cli.mjs events --check",
+    "page13:write": "node tools/build-page13-table.mjs --write",
     "code": "node src/cli.mjs code",
     "code:write": "node src/cli.mjs code --write",
     "code:asm": "node src/cli.mjs code --asm",

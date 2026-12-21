@@ -236,7 +236,7 @@ Output: `artifacts/preflight-<target>.json`.
 
 ### 5.2 Header, vectors and bank map
 
-JP declares 31 regions (20 mapped, 11 partial) and EN declares 11 (5 mapped, 6 partial). JP's mapped set holds the SNES header (`0x7FC0-0x7FE0`), the vector table (`0x7FE0-0x8000`), the character table, item/technique names, monster names, town blocks, the command-pool boundary, the bank-`$1C` name text blocks and the bank-`$1D`/`$1E` lookup and record tables; EN maps the five regions that transfer (header, vectors, character table, item/technique names, monster names). The six code spans (banks 0, 1, 2, 3, 4 and 9) are `partial` on both targets and record how much of each span is actually routine bodies (30.9% to 89.5%). JP's other five partial regions are the three command-pool spans (`command_pool_1a/1b/1c`), the bank-`$1E` display-object stream pool and the bank-`$1D` event-script pool. JP maps 24,678 bytes (2.35%) inside a 73-region partition and EN maps 15,040 bytes (0.96%) inside a 64-region partition; the JP bytes inside partial regions (232,120) and the 122,871 EN code-span bytes are named but not counted as mapped. Everything else starts as unmapped bank debt. This is deliberate: the guide's story data and the ROM layout are independent evidence.
+JP declares 102 regions (41 mapped, 61 partial) and EN declares 11 (5 mapped, 6 partial). JP's mapped set holds the SNES header (`0x7FC0-0x7FE0`), the vector table (`0x7FE0-0x8000`), the character table, item/technique names, monster names, town blocks, the command-pool boundary, the bank-`$1C` name text blocks, the bank-`$1D`/`$1E` lookup and record tables, and the directly-read palette/tile blocks, bank-18 tables and bank-1F tiles mapped in 5.36; EN maps the five regions that transfer (header, vectors, character table, item/technique names, monster names). The six code spans (banks 0, 1, 2, 3, 4 and 9) are `partial` on both targets and record how much of each span is actually routine bodies. The remaining partial bytes are the outer-bank graphic/audio/data regions of 5.36 and the code spans. JP maps 87,494 bytes (8.34%) inside a 113-piece partition (102 declared regions merged with the bank cuts) and EN maps 15,040 bytes (0.96%) inside a 64-piece partition; the JP bytes inside partial regions (823,372) and the 122,871 EN code-span bytes are named but not counted as mapped. Named JP bytes total 910,866 (86.9%); 137,710 JP bytes remain unmapped in banks `$00-$04`, `$09`, `$12` and `$19`. This is deliberate: the guide's story data and the ROM layout are independent evidence.
 
 `references/offsets/leads.json` records reported addresses from the romancing @Wiki struct supplement: the event-battle conversation table at `0x4AC00-0x4AEFF`, enemy spell usage at `0xEF550-0xEF64F`, and the chest gold encoding. They are leads, not mapped regions, and must be confirmed on the target ROM before use.
 
@@ -2011,9 +2011,11 @@ chain left to right:
 | `$1F` | `$E058` | store | write the accumulator to `$164B:$1649` |
 
 `$E42A` does not treat the operand as a literal for every field: fields 0-2 read the word at
-`$13:<byte>`, fields 3-4 read a pointer there and follow it, field 6 is an immediate byte and
-field 7 an immediate word. The dump spells those out as `$13:XX`, `*$13:XX`, `#$XX` and
-`#$XXXX`. Over the 13 entries the mix is 1368 / 615 / 128 / 106.
+`$13:<byte>`, fields 3-4 read a pointer there and follow it, field 5 is a random byte, field
+6 is an immediate byte and field 7 an immediate word. The dump spells those out as
+`$13:XX`, `*$13:XX`, `rand(XX)`, `#$XX` and `#$XXXX`. Across the 3,062 unique commands in
+the tracked graph the 2,972 `$E42A` operands split as fields 0-2 = 1,090, 3-4 = 310, 5 = 15,
+6 = 1,064 and 7 = 493.
 
 **Field 5 is a random number.** `$E4B8` sets `$07=0`, `$08=<byte>` and calls `$801B`, which is
 slot 9 of the bank-0 vector table (`$8000` holds 17 three-byte `JMP`s, `$8000-$8032`) and jumps
@@ -2026,12 +2028,13 @@ to `$8888`. That routine steps a seed at direct-page `$10`/`$11`:
 So the result is `seed mod (hi - lo + 1) + lo`, and with the interpreter's `lo = 0` that is a
 random byte in `0..<operand>`. The seed lives at DP `$10`/`$11`, which is why the API wrapper at
 `$887B` (slot 8) sets `D = $1200` before calling `$8888`; the interpreter already runs with that
-direct page, so `$801B` can jump straight to the body. 284 operands use this form, and they sit
-in variance formulas such as `... mul rand(B6); div *$13:64`, where the random multiplier is a
-percentage. The dump prints them as `rand(XX)`.
+direct page, so `$801B` can jump straight to the body. 15 operands in the tracked graph use
+this form (none in the 13 entry streams), and they sit in variance formulas such as
+`... mul rand(B6); div *$13:64`, where the random multiplier is a percentage. The dump prints
+them as `rand(XX)`.
 
 Validated on all 13 entries: every body decodes to a terminator or ends exactly on its last
-byte, 1418 commands, no segment that overruns its entry, and no `$02` target that is not a
+byte, 1,432 commands, no segment that overruns its entry, and no `$02` target that is not a
 command boundary. Entry 0 ends on its final byte (`$1F` at `$BEB8`) and entry 1 on its own
 (`$1F` at `$B5BA`); entries 2 and 8 land exactly on their pool bounds. A decode that produces
 opcode `$0D` or higher is still desynced, because `$DDCF` holds exactly 13 words and ends at
@@ -2095,7 +2098,9 @@ Nothing else in the ROM observes it. A scan of all 1 MiB for the `13 7E` long-ad
 found three hits, and all three are operand bytes inside unrelated instructions; no absolute
 access to page `$13` appears anywhere in the bank-0 listing. Boot clears `$0000-$16FF` at
 `$00:8191` (`CPX #$1700`), which puts the page inside the cleared block: it is script scratch,
-not save data. Across the 13 streams the page carries 2973 operands over 93 offsets.
+not save data. Across the 13 entry streams, the 25 valid secondary graphs and the script-jsr
+target graph (39 graphs, 3,062 unique commands) the page carries 2,941 operands over 130
+offsets.
 
 One engine routine publishes the head of the page. `$00:AE50`-`$AF56` runs on the map screen
 and needs no script:
@@ -2114,8 +2119,8 @@ mapping uses, seen from the drawing side. `$13:73` and `$13:74` are one little-e
 the engine writes the two bytes separately, and the streams read the result with `*$13:73`.
 
 `db-jp/code/script-variables.json` holds the field table and `npm run dump` writes
-`artifacts/dump/jp-script-variables.txt`. Twelve fields are named, which covers 1410 of the
-2973 operands (47%):
+`artifacts/dump/jp-script-variables.txt`. Eleven fields are named, which covers 1,290 of the
+2,941 operands (44%):
 
 | Offset | Name | Kind | Basis |
 |---|---|---|---|
@@ -2124,23 +2129,22 @@ the engine writes the two bytes separately, and the streams read the result with
 | `$13:74` | `cellOffset` | engine | high byte of the same word, added after scaling |
 | `$13:75` | `cellAlt` | engine | the single `$AF50` write |
 | `$13:76` | `cellSpan` | engine | the extent halved, and `div *$13:76` reads it as a divisor |
-| `$13:7F` | `mask` | read-only | every use is `x and *$13:7F` |
-| `$13:80` | `range` | read-only | `rand(B7) mul *$13:80` and `var *$13:80 mul ...` |
-| `$13:85` | `scale` | read-only | `$1990 = var *$13:85 mul` |
+| `$13:7F` | `mask` | script | written and read in the script-jsr target graph; `var-7f` loads it from the workPtr record |
+| `$13:80` | `range` | script | script-written in the script-jsr target graph; loaded by `var-7f` or `var` and compared with `#$5F` |
 | `$13:96` | `copyDest` | script | the record-1 Strength byte at `$7E:0096` (`$1396` holds `$0096` at battle end) |
 | `$13:98` | `workPtr` | script | loaded from `$13:1D`, stepped, read back |
-| `$13:9A` | `workIndex` | script | `rand(B7) mul *$13:80 add rand(B6)` |
-| `$13:9C` | `workPtr2` | script | `#$D2 mul $13:02 add *$13:91`, then dereferenced |
+| `$13:9A` | `workIndex` | script | `#$FAC0 + $13:B6` bit-field pointer (`1 shl $13:B8`, read with `*workIndex`) |
+| `$13:9C` | `workPtr2` | script | `$13:D2 * 2 + $9891` (entry 1 / script-jsr) or `$97F5` (script-jsr), then dereferenced |
 
-The other 81 offsets stay unnamed on purpose. Their read/write counts and the overlays that
-touch them are in the table, but no static evidence fixes what they hold: 43 of them are read
-and never written by any stream, so their writer is outside the 13 bodies, and a name invented from the
-shape of an expression would be worse than the offset. One live read (`read_memory` on
+The other 119 offsets stay unnamed on purpose. Their read/write counts and the overlays that
+touch them are recorded, but no static evidence fixes what they hold: 20 of them are read and
+never written by any tracked command, and a name invented from the shape of an expression
+would be worse than the offset. One live read (`read_memory` on
 `snesWorkRam` `0x1300`, castle-prologue state) is recorded in `observation` and agrees with the
 engine paths - `$13:00` reads `$80`, the byte that branch stores - but a single state cannot
 name a field.
 
-`tests/build-page13-table.mjs` regenerates the table from the ROM (it decodes with names
+`tools/build-page13-table.mjs` regenerates the table from the ROM (it decodes with names
 disabled, so it never feeds on its own output), and the test *every page-$13 operand resolves
 through the variable table* keeps the counts and the renderer in step: a named field must never
 fall back to hex, and no offset may appear in a stream without a row.
@@ -2376,8 +2380,8 @@ current page selector) to `$1125` before jumping to `$C06A`, in script 8 of the 
 table, which no map record dispatches.
 
 The running totals above are chronological. The authoritative counts are in
-`db-jp/code/index.json`: 1,215 routines (1,103 confirmed), 2,115 call sites, 264 cross-bank edges
-and 0 unresolved, with EN at 354 routines (353 confirmed) and 637 call sites. The JP entry table
+`db-jp/code/index.json`: 1,608 routines (1,493 confirmed, 115 observed), 2,959 call sites, 289
+cross-bank edges and 0 unresolved, with EN at 354 routines (353 confirmed) and 637 call sites. The JP entry table
 adds the 37 bank-9 scroll and tile-row gap entries (`$09:C7E2-$09:CB13`), three named tile-row
 helpers (`$DFB9`, `$E020`, `$E04A`), the 18 hidden bank-2 far-call stubs (`$02:AA4A-$02:AA9F`,
 bodies ending at `$02:AAA3`), the 14 `Bank02_DisplayObject_*` wrapper handlers
@@ -2991,9 +2995,14 @@ the BG1 shadows at `$7F:818C/$818E`, stage through `$C846` into `$7F:819E/$81A0`
 `$7F:819A/$819C`, backup at handle+`$200`, and upload targets `$C086`/`$C037`. The full range
 map and opcode caller table are in `references/rs1-bank09-scroll-tilemap-api.md`.
 
-The current JP index is 1,215 routines (1,103 confirmed), 2,115 call sites, 264 cross-bank edges
-and 0 unresolved; bank 2 is 477 routines (376 confirmed declared entries, including all 148 gap
-handlers, plus 101 observed call targets outside the gap) and bank 9 is 250, all confirmed. The 88 remaining positional bank-9 routines outside the far-call path are now named (table below); no `Bank09_Routine_*` names remain in the JP index. All
+The current JP index is 1,608 routines (1,493 confirmed, 115 observed), 2,959 call sites, 289
+cross-bank edges and 0 unresolved; bank 2 is 490 routines (386 confirmed declared entries,
+including all 148 gap handlers, plus 104 observed call targets outside the gap) and bank 9 is
+291, all confirmed. The Phase 3A bank-9 gap pass added 41 entries (250 -> 291) and closed every
+remaining callable gap; bank 2 also gained the IRQ wrapper pair `$02:800C`/`$02:BCC0` (488 ->
+490), and bank 4 gained two boot-transfer entries (4 -> 6). All call sites now resolve. The 88
+remaining positional bank-9 routines outside the far-call path are now named (table below); no
+`Bank09_Routine_*` names remain in the JP index. All
 148 routines in the `$02:895C-$AA30` gap are indexed as `Bank02_DisplayObject_*` entries (134
 added on 2026-12-18; the two bytecode islands remain data). The 18 new bank-2 stubs resolve
 their `JSL` to the matching bank-9 thunks, so each of the new target thunks lists its bank-2 stub
@@ -3020,6 +3029,30 @@ Mesen2 smoke test called `$09:C85F` with A=5 (Y shadow `$7F:818E` `$1234` -> `$1
 snapshot is `artifacts/ghidra/bank9-smoke-before.mss`; the emulator was restored from it
 afterwards.
 
+**Six still-unhit bank-9 routines (Phase 3B, 2026-12-20).** Natural-scene probes left all six
+routines below at zero hits (the 120-frame census from frame 26807 counted NMI 119 times; the
+prior-session field-to-battle walk, name-verify baseline and dialogue/battle states were also
+zero), and static checks explain why: `$09:C781` has no real caller (`$1D:80D8` is a misaligned
+store, not `CALL $02:8050`), `$09:E81C`/`$09:E842` sit behind unreferenced bank-2 stubs
+`$02:C551`/`$02:C556`, `$09:E867`/`$09:E8C8` need class-2 opcodes `$81`/`$82` (zero tokens in
+the 544-stream display-object corpus), and `$09:D152` needs `$7E:1980 != 8` at `$09:D211`
+entry. Controlled one-shot probes from a restored WRAM stub executed each indexed body to its
+final `RTS`; the results are in `artifacts/ghidra/bank9-six-routine-evidence-20261220.json`
+(JP ROM SHA-1 `6ab826e716869d4065307186a09925dde7cd488d`), and the snapshot
+`artifacts/ghidra/bank9-controlled-before-20261220.mss` (frame 26807) was restored with
+breakpoints cleared afterwards:
+
+| Routine | Entry / thunk | Stop | Key observed delta |
+| --- | --- | --- | --- |
+| `Bank09_QueueVramUpload_4400` | `$09:C781` / `$09:C77D` | `$09:C7C3` | `$7F:81CC` 0->1; release `$7F:8024` 1->0; `$7F:8300` queue fields updated. |
+| `Bank09_FlushTransferQueue` | `$09:D152` via `$09:D211` | `$09:D1D4` | Gate `$7E:1980` forced 8->7 with `$7F:81CC=1`; `$7E:1960` and `$7F:8300` queue fields updated; no VRAM write during the stopped single-step probe. |
+| `Bank09_RenderDisplayObject` | `$09:E81C` / `$09:E818` | `$09:E83D` | Idempotent re-render of active record `$7F:AF80`: no net WRAM change beyond the stack. |
+| `Bank09_SetDisplayObjectAttr` | `$09:E842` / `$09:E83E` | `$09:E862` | `$7F:AF96` 3->1; eight child records `$7F:9309+n*$10` (`+$09`) 3->1; OAM shadow `$7F:9563+n*4` `$30`->`$10`; dirty `$7F:81F2` 0->1. |
+| `Bank09_FreeDisplayObject` | `$09:E867` / `$09:E863` | `$09:E8C3` | Record `$7F:AF80-$7F:AFCF` zeroed; slot `$7F:8501` 0->`$80`; tilemap/sprite records and OAM shadow cleared. |
+| `Bank09_DestroyDisplayObject` | `$09:E8C8` / `$09:E8C4` | `$09:E938` | `$7F:AF81` `$10`->`$18` (OR `#$08`); pointer and child-pointer fields zeroed; sprite/tilemap slots and OAM shadow cleared. |
+
+These probes confirm execution and behavior under forced entry; they are separate from natural
+coverage, which remains zero for the six routines.
 
 **Remaining bank-9 behavioral names (2026-12-18).** The 88 positional `Bank09_Routine_*`
 entries outside the far-call path now carry behavioral names. Ranges are the measured
@@ -5550,15 +5583,15 @@ the area-name terminal marker. The five `rs1-kana-kanji` families' glyph maps
 each; `jp-town-blocks` remains the separate `rs1-town` font-page family. `node src/cli.mjs
 text verify --target=jp --write` records byte-identical round-trip proofs for all five families.
 
-**Registry totals.** JP now registers 28 tables (5 prior, the 4 bank-`$1C` tables
+**Registry totals.** JP registers 28 tables (5 prior, the 4 bank-`$1C` tables
 `technique-names-80`, `template-names`, `area-names` and `command-pool-boundary`, the 11
 bank-`$1E` display-object tables in 5.33, and the 8 bank-`$1D` event-script tables in 5.34)
-and 6 text families; EN stays at 5 tables and 3 families. JP declares 31 regions: the 11
-added in the command-pool and display-object passes (`command_pool_1a`, `command_pool_1b`,
-`command_pool_1c`, `command_pool_boundary`, `technique_names_80`, `template_names`,
-`area_names` and the four bank-`$1E` display-object regions in 5.33) plus the 8 bank-`$1D`
-event-script regions in 5.34. The 10 bytes `$1C:A614-$A61D` between the last pool span and
-the split word stay unmapped; so do slots `0x6C-0xFF` of `area-names`.
+and 6 text families; EN stays at 5 tables and 3 families. JP declares 102 regions (41
+mapped, 61 partial), which the builder merges with the bank partition into 113 pieces: 87,494
+mapped bytes (8.34%), 823,372 partial bytes and 137,710 unmapped bytes. The 10 bytes
+`$1C:A614-$A61D` between the last pool span and the split word are the separate partial
+region `command_pool_gap_1c_a614`; slots `0x6C-0xFF` of `area-names` stay partial as
+`area_names_tail_data`.
 
 **Follow-on roadmap and Blue guardrails.** Bank `$1E` display-object and character data is now
 mapped in 5.33: the `$1E:8000-$1E:8407` lookup tables, the `$1E:B208`/`$1E:B2E8`/`$1E:C678`
@@ -5718,15 +5751,15 @@ the registered views, `$1E:C778-$1E:D0F7`) and the pool tail `$1E:FEF7-$1E:FFFF`
 ### 5.34 Bank `$1D` event/battle data and the dialogue pool
 
 Bank `$1D` (bank 29, file `0x0E8000-0x0EFFFF`) holds the event-script tables, the script pool,
-five fixed record tables and the `$1D:F550` lead. It now has a tracked decoder, index and
-ASCII `.asm` export (`events`), and the dialogue pool is located: the dialogue text is inline
-in the bank-`$1A-$1C` command streams (5.24.9), not in bank `$1D`.
+five fixed record tables, the tail data tables and the `$1D:F550` lead. It has a tracked
+decoder, index and ASCII `.asm` export (`events`), and the dialogue pool is located: the
+dialogue text is inline in the bank-`$1A-$1C` command streams (5.24.9), not in bank `$1D`.
 
 | Region | CPU span (file) | Shape | Status |
 |---|---|---|---|
 | `event_script_table` | `$1D:8000-$1D:801B` (`0x0E8000-0x0E801C`) | 13 pointer words + `$0000` sentinel | mapped |
 | `event_script_secondary_table` | `$1D:801C-$1D:804F` (`0x0E801C-0x0E8050`) | 26 pointer words | mapped |
-| `event_script_pool` | `$1D:8050-$1D:D8FF` (`0x0E8050-0x0ED900`) | 22,704 script bytes | partial (tracked decoder 14,996 / 66.05%; `$97F5` table walk 21,906, 745 unknown) |
+| `event_script_pool` | `$1D:8050-$1D:D8FF` (`0x0E8050-0x0ED900`) | 22,704 script bytes | partial (tracked decoder 15,460 / 68.09%; `$97F5` table walk 22,322, 382 unknown) |
 | `event_record_table` | `$1D:D900-$1D:DEFF` (`0x0ED900-0x0EDF00`) | 128 x 12 bytes | mapped |
 | `event_aux_table` | `$1D:DF00-$1D:E17F` (`0x0EDF00-0x0EE180`) | 128 x 5 bytes | mapped |
 | `spell_entry_table` | `$1D:E180-$1D:E53F` (`0x0EE180-0x0EE540`) | 80 x 12 bytes | mapped |
@@ -5738,40 +5771,49 @@ BE27 BE2E B5BB B61B BCEF BA05`) tile `$1D:B4C9-$1D:BE2E` with pool tail `$1D:BE4
 `$1D:801A` is `$0000`, and the loader at `$00:DD7C` reads the table (`$00:DD85`/`$00:DD8B` load
 `$1D:8000`/`$1D:8001` indexed). The entries keep the 5.15 names (cave-overlay, dungeon-beast-
 overlay, cape-rock-overlay, town-forwarder-a/b, plateau-town-overlay, field-overlay-stub,
-city-overlay, and unreferenced-4/8/9/10/11). The 13 entry graphs decode 80 segments (50
-within-entry), 1,418 entry commands and 2,319 all-segment commands with 0 truncated segments and
-0 graph problems; their distinct targets are 61 goto, 26 `script-jsr` and 2 `call` (`01:8005`,
+city-overlay, and unreferenced-4/8/9/10/11). The 13 entry graphs decode 82 segments (50
+within-entry), 1,432 entry commands and 2,370 all-segment commands with 0 truncated segments and
+0 graph problems; their distinct targets are 63 goto, 26 `script-jsr` and 2 `call` (`01:8005`,
 `01:800B`).
 
-**Script-jsr walk.** The 13 entry graphs hold 100 distinct `$05` commands over 26 distinct
-targets; the 25 valid secondary graphs add 10 commands and one new target (`$D6BE`), for 110
+**Script-jsr walk.** The 13 entry graphs hold 106 distinct `$05` commands over 26 distinct
+targets; the 25 valid secondary graphs add 21 commands and one new target (`$D6BE`), for 127
 seed commands and 27 seed targets. From each seed the walk decodes to the pool end `$D900`
-and follows both `$02` goto and `$05` script-jsr edges to a fixpoint. It reaches 97 distinct
-`$05` targets in 363 segments (27 seed, 267 first reached through goto, 69 through jsr) and
-60,023 commands: 286 segments end at `$06` script-return and 77 truncate on opcodes outside
-the 13-entry table, `$1D:927B` (opcode `$13`, 41 segments) and `$1D:97F9` (opcode `$16`, 36
-segments). Together with the entries and secondary roots it covers 14,996 of 22,704 pool bytes
-(66.05%); the 7,708 unwalked bytes form 49 holes, the largest `$97F9-$B332` (6,969 bytes)
-between the two truncation boundaries.
+and follows both `$02` goto and `$05` script-jsr edges to a fixpoint. It reaches 99 distinct
+`$05` targets in 368 segments (27 seed, 270 first reached through goto, 71 through jsr) and
+191,902 commands: 214 segments end at `$06` script-return and 154 truncate at `$97F9`
+(opcode `$16`, outside the 13-entry table). Together with the entries and secondary roots it
+covers 15,460 of 22,704 pool bytes (68.09%); the 7,244 unwalked bytes form 47 holes, the
+largest `$97F9-$B331` (6,969 bytes) up to the truncation boundary.
 
 **Secondary table.** The 26 words at `$1D:801C` (`8050 BD05 BE2E BE42 BE47 BE4E BE55 BE94 C06A
 C0AA C0C5 C0F5 C111 C14F 8C7C C15B C165 C16F C429 C4A5 C4B6 C177 C4D4 C4F6 C4FF C4E1`) point
-into the same pool. 25 decode cleanly (69 segments, 1,064 commands); word 14 (`$8C7C`) breaks at
-`$1D:927B` with opcode `$13`, outside the 13-entry script table, and is recorded invalid. No
-caller of this table is identified; it sits between the script table and the first pool byte.
+into the same pool. 25 decode cleanly (72 segments, 1,126 commands); word 14 (`$8C7C`) is
+recorded invalid because the walk truncates at `$97F9` on opcode `$16` and yields no clean
+segments. No caller of this table is identified; it sits between the script table and the
+first pool byte.
 
 **Embedded `$1D:97F5` pointer table and table-assisted pool map.** A 172-byte, 86-word
-little-endian pointer table sits at `$1D:97F5-$1D:98A0` between `goto $836F` at `$1D:97F2`
-and resumed code at `$1D:98A1` (`script-jsr $D7E6`). Every word points into the script pool and
-every target starts on a valid script opcode (61 `$05` script-jsr, 17 `$00` store-address, 5
-`$01` store-constant, 3 `$06` script-return); two targets (`$B3E3`, `$B44B`) were already
-segment starts in the tracked walk and 84 are new roots. No static reader of `$97F5` was found
-in the indexed code. Adding these 86 roots with their `$02`/`$05` edges raises the linear
-command walk from 14,996 to 21,906 bytes (21,906 command + 50 terminator + 3 truncation bytes
-= 21,959; 745 bytes unknown), a 6,912-byte increase, with no conflicting command boundaries.
-The first 5 table bytes (`$97F5-$97F9`) are falsely marked covered by the linear overread past
-`goto $836F`; the true table is the full 172 bytes and its uncovered tail `$97FA-$98A0` (167
-bytes) accounts for the largest remaining gap.
+little-endian pointer table sits at `$1D:97F5-$1D:98A0`. Every word is unique and points
+into the script pool; every target starts on a valid script opcode (61 `$05` script-jsr, 17
+`$00` store-address, 5 `$01` store-constant, 3 `$06` script-return). The table is
+non-monotonic: word 0 is `$AE43`, word 7 is the minimum `$98A1`, word 78 is `$B31C`, and
+word 85 is the maximum `$BCCD`; the last eight words (`$9891-$98A0`) are `$B31C $B33B $B35C
+$B3AC $B3E3 $B44B $B466 $BCCD`. `$98A1` is table word 7, not fallthrough code after the
+table, and begins `script-jsr $D7E6; $13:B2=1; goto $B1D5` (`$D7E6` tracks as `script-jsr
+$D8BD`). Two targets (`$B3E3`, `$B44B`) were already segment starts in the tracked walk,
+so the table supplies 84 new roots. Two decoded owners compute the table base in active
+bank `$1D`: `$8B3A` computes `$13:9C = $13:D2*2 + $97F5`, `$8B44` dereferences it and
+`$8B49` executes `jump-table index $9C`; `$B525` uses the same form with base `$9891`
+(word 78). Both jump through the page-`$13` word slot `0x9C` (target word at `$7E:139C`,
+read by `$00:DF52`). The strict CFG from entries, secondary graphs and table roots does not
+reach either owner, and the live battle probe (below) confirms `$8B3A` executes while
+`$B525` remains a static candidate. Adding the 86 roots with their `$02`/`$05` edges raises
+the linear walk from 15,460 to 22,322 bytes (98.32%), a 6,862-byte increase, with no
+conflicting command boundaries; it also raises the distinct command set from 3,089 to 4,718
+(1,629 added by the table targets). The first 4 table bytes (`$97F5-$97F8`) are falsely
+covered by the linear overread past `goto $836F`; the true table is the full 172 bytes and
+its uncovered tail `$97F9-$98A0` (168 bytes) is the largest remaining gap.
 
 **Record tables.** Each of the five tables ends exactly where the next begins. The 12-byte
 table at `$1D:D900-$1D:DEFF` is 128 records (not the 149 implied by the earlier "first `$700`
@@ -5793,8 +5835,10 @@ claimed beyond the bytes those readers touch.
 
 **`$1D:F550` lead.** File `0xEF550-0xEF64F` (256 bytes) is 235 zero bytes and 21 bytes equal to
 `0x01`, all at `$1D:F630-$1D:F64E`; the wiki claim of one populated byte per monster does not
-match the dump. No static reader targets `$1D:F550`, the range stays unmapped bank-`$1D`
-bytes, and `references/offsets/leads.json` records `evidenceStatus: reported`,
+match the dump. No direct reader targets `$1D:F550`: the only computed writer arm (`$8795` in
+the statically unreachable `$877A` block) would land at `$F630+` and was not hit in the Phase 5
+live probes. The range is the partial region `event_tail_lead_f550`, and
+`references/offsets/leads.json` records `evidenceStatus: reported`,
 `verification.romStructure: corroborated`, `verification.codeLink: not found`.
 
 **Dialogue pool located.** The dialogue text is inline in the bank `$1A-$1C` command streams
@@ -5827,70 +5871,82 @@ tracked decoder counts.
 |---|---|
 | `src/lib/event-scripts.mjs` | Script/secondary-table readers, script-jsr walk, record-table constants, lead scan, validator and ASCII renderer. |
 | `src/commands/events.mjs` | `npm run events`, `events --write`, `events --asm`, `events --check`, `events --entry=N`, `--json`; `--target=en` is refused. |
-| `db-jp/code/event-scripts.json` | Tracked index (94 KB): table, secondaryTable, pool, summary, 13 entries, 26 secondary entries, scriptJsr walk block, 5 record tables, lead block and dialoguePool. |
-| `artifacts/dump/jp-event-scripts.asm` | Generated `.asm` (4.46 MB, 63,282 lines, gitignored, ASCII-only): `event_script_XX_*`, `secondary_XX`, `jsr_XXXX` and `seg_XXXX` labels. |
+| `db-jp/code/event-scripts.json` | Tracked index (100 KB): table, secondaryTable, pool, summary, 13 entries, 26 secondary entries, scriptJsr walk block, 5 record tables, lead block and dialoguePool. |
+| `artifacts/dump/jp-event-scripts.asm` | Generated `.asm` (14 MB, 195,350 lines, gitignored, ASCII-only): `event_script_XX_*`, `secondary_XX`, `jsr_XXXX` and `seg_XXXX` labels. |
 | `src/tests/event-scripts.test.mjs` | Decode-vs-tracked equality, script-jsr walk and ASM determinism, validator tamper cases, CLI and `--entry`. |
 
 The 8 new table-index entries are `event-script-table`, `event-script-secondary-table`,
 `event-script-pool`, `event-record-table`, `event-aux-table`, `spell-entry-table`,
 `event-block-table` and `event-word-table`. `npm run events:check` validates the tracked index
-and `check` runs the same validator (`JP event scripts: 13 entries, 1418 entry commands, 25/26
-secondary pointers, 14996 pool bytes covered, 97 script-jsr targets / 363 segments, 5 record
+and `check` runs the same validator (`JP event scripts: 13 entries, 1432 entry commands, 25/26
+secondary pointers, 15460 pool bytes covered, 99 script-jsr targets / 368 segments, 5 record
 tables, F550 lead 21 nonzero bytes`).
 
-**Remaining bank-`$1D` bytes (mapped 2026-12-20).** The 745 untracked script-pool bytes
-classify as:
+**Remaining bank-`$1D` bytes (mapped 2026-12-20).** After adding the 86 `$97F5` table
+roots the script-pool walk covers 22,322 of 22,704 bytes (98.32%); 382 bytes remain
+uncovered in 47 gaps:
 
-- `$1D:97FA-$1D:98A0` (167 bytes): uncovered tail of the `$97F5` 86-word pointer table above
-  (its first 5 bytes `$97F5-$97F9` are falsely covered by the linear overread).
-- Padding (46 bytes): `$1D:C509-$1D:C52F` is 39 zero bytes before the `script-jsr $C8B7` at
-  `$1D:C530`, and `$1D:D8F9-$1D:D8FF` is seven `$FF` bytes at the end of the pool tail.
-- Unrooted valid script fragments (532 bytes in 11 gaps; no static `$02`/`$05` reference from
-  the tracked walk enters any of them):
-  - `$8AAC-$8ADC` (49): valid `script-jsr $C5B4`/store/goto bytes with gotos to `$8ADD` and
-    `$8B18`.
-  - `$927C-$929B` (32): one `$1F` terminator byte at `$927C` followed by valid command bytes
-    from `$927D` (linear decode from `$927D` continues to the `$97F9` truncation).
-  - `$A2A6-$A2B7` (18): routine `script-jsr $A23C`, `$D32C`, `$D364`, `call 00:9821`, `call
-    00:9824`, `$06` return.
-  - `$BE9B-$BF2B` (145): two blocks: `$BE9B-$BEB3` (5 commands, terminator `$BEB3`) and
-    `$BEB4-$BF2B` (29 commands, repeated store-address/script-jsr pairs, terminator `$BF2B`).
-  - `$BF89-$C030` (168): one 29-command block ending at terminator `$C030`.
-  - `$C46D-$C4A4` (56): one 13-command block ending at terminator `$C4A4`.
-  - `$C894-$C89B` and `$C8AF-$C8B6` (8 each): two identical fragments `00 D6 0C D6 D1 0A 1F
-    06` (`$13:D6 = ...; return`).
-  - `$C95D-$C968` (12): `$06` return plus a store-constant block with terminator `$C964`, then
-    `$06` return and `goto $D8BD`.
-  - `$D120-$D13F` (32): two unrooted store-address/`script-jsr $CCFA` chunks immediately before
-    the covered `$D140` continuation.
-  - `$D360-$D363` (4): `$06` return and `goto $D336`.
+- `$1D:97F9-$1D:98A0` (168 bytes): uncovered tail of the `$97F5` pointer table (its first
+  4 bytes `$97F5-$97F8` are falsely covered by the linear overread).
+- Padding (47 bytes): `$1D:C509-$1D:C52F` is 39 zero bytes before the `script-jsr $C8B7` at
+  `$1D:C530`, and `$1D:D8F8-$1D:D8FF` is eight `$FF` bytes at the end of the pool tail.
+- Unrooted valid script fragment (119 bytes in one gap): `$1D:BEB4-$1D:BF2A` decodes as 29
+  commands (repeated `$13:F7` stores and `script-jsr $807C`/`$D7DA`/`$D390`/`$D720`/`$D719`
+  chains with `call 01:800B`) and ends at the `$1F` terminator at `$1D:BF2B`; no tracked
+  `$02`/`$05` reference enters it.
+- The remaining 48 bytes are `$1F` terminator bytes (43 gaps are pure one- or two-byte `$1F`
+  runs; `$BEB3`, `$BF2B` and `$C508` are the other three).
 
-**Bank-`$1D` tail data and what still needs decoding.** The remaining non-pool bytes are mapped
-by content but not yet semantically decoded:
+**Bank-`$1D` tail data and verified readers.** The remaining non-pool bytes are mapped by
+content and their script readers are identified under active bank `$1D`; the record layouts
+and field meanings are still open.
 
-- `$1D:F340-$1D:F54F` (528 bytes): non-script data. `$F340-$F44F` holds 8-byte aligned groups
-  dominated by 00/40/80/FF flag bytes, `$F450-$F46F` is the byte ramp `00 08 10 ... BC`, and
-  `$F470-$F4AF` is eight 8-byte zero-padded rows with increasing runs cut off by `$FF`; `$F4B0-$F54F` is 160
-  zero bytes. No direct long-addressed reader was found in the indexed code; its record stride
-  and field meaning remain open.
-- `$1D:F550-$1D:F64F`: the existing lead block (235 zeros and 21 `$01` bytes at
-  `$F630-$F64E`), unchanged; no static reader, `leads.json` stays `reported`.
-- `$1D:F650-$1D:FFFF` (2,480 bytes): non-script data tables. `$F650-$F67F` is a 0/1 flag area,
-  `$F698-$F6AD` and `$F6F0-$F71B` hold small byte runs (`05`/`08` and `0A`), `$F740-$FABF`
-  holds indexed small-value and 16-bit word arrays (many `$0001` entries mixed with larger
-  values), `$FAC0-$FD0F` holds byte/record tables (including `$FF`-masked entries and
-  pointer-looking words into `$FCD5-$FCFB`), and `$FF30-$FFEC` is a kana text block of stat and
-  status names (vitality/skill/speed/intellect/spirit/charm, "cannot move!", "escaped!!",
-  death, petrification, faint, marionette, temptation, panic, blind, curse, paralysis, sleep,
-  transform, poison, meditation). `$FFED-$FFFF` is 19 zero bytes. No direct reader was found in
-  the indexed code banks; table boundaries, record strides and field meanings for
-  `$F650-$FCEF` remain undecoded.
+| Region | Verified script readers (active bank `$1D`; strict CFG unless noted) | Access and status |
+|---|---|---|
+| `event_tail_flags_f340` (`$F340-$F44F`) | `$D1FA` (`$F340+$13:BC`), `$D229` (`$F348+$13:BC`), `$84B4` (`$F350+$13:0C`) | byte flags/records; decoded, not reached by the strict CFG |
+| `event_tail_ramp_f450` (`$F450-$F46F`) | `$84C1` (`$F450+$13:B1` byte), `$8451` (`$F460+$13:B1` word) | byte ramp; decoded, not reached by the strict CFG |
+| `event_tail_rows_f470` (`$F470-$F4AF`) | `$8594` computes `$F470 + 8*$13:67`; `$859E` writes a row byte | writer verified, not reached by the strict CFG |
+| `event_tail_zero_f4b0` (`$F4B0-$F54F`) | `$878A`/`$8795`/`$87A9` compute pointers from `$F4B0`; `$87B9`/`$87C1` write 0/1 | `$877A` block has no incoming `$02`/`$05` edge and no live hit; 160 zero bytes remain a zero-run region (mapped) |
+| `event_tail_lead_f550` (`$F550-$F64F`) | no direct reader; `$8795` computed arm would land at `$F630+` | only candidate is the unreachable `$877A` block; lead stays `reported` |
+| `event_tail_flags_f650` (`$F650-$F67F`) | no direct reader; same `$8795` computed-arm candidate only | 48-byte 0/1 area; no live hit |
+| `event_tail_runs_f680` (`$F680-$F73F`) | `$9091` (`$F680`), `$CA52` (`$F680+$13:BB`), `$CA44` (`$F698+$13:BB`), `$92E4` (`$F6B0+$13:B4`), `$92B9` (`$F6F0+$13:B4`), `$9065`/`$9082`/`$90A8`/`$91E9`/`$920D`/`$92CE`/`$9457` (`$F730-$F737` bytes), `$C2B3`/`$BB89` (`$F700+0x20*...`) | byte runs; decoded, not reached by the strict CFG |
+| `event_tail_arrays_f740` (`$F740-$FABF`) | `$9573` (`$F740 + var-7f *$13:96`, byte), `$BB01`/`$BC3D` (`$F840 + 2*(*ptr)` words), `$C233` (`$FA20 + 2*(...*$13:BB)` words) | indexed byte/word arrays; decoded, not reached by the strict CFG |
+| `event_tail_records_fac0` (`$FAC0-$FF2F`) | core CFG reaches `$B6EF`/`$B728` (`$FBC0`/`$FBD8` 3-byte), `$B783` (`$FD25`), `$B8BA` (`$FBF0+...`), `$B8CB`/`$B905`/`$B930` (`$FC38`/`$FC54`/`$FCB6`), `$B97B`/`$B9C1` (`$FCBD`/`$FD15`), `$8103`/`$8113` (`$FD2D`/`$FD4D`); table graph adds `$CCA4` (`$FF2D`) and `$D30D` (`$FDDD`); dead sites are `$B948` (`$FC30`), `$B5CD`/`$B62D` (`$FAC0`), `$D2FE` (`$FE2C`), `$D31E` (`$FD5D`), `$D3C3`/`$D3D2`/`$D3E3` siblings | strict CFG and table sites above; `$D31E` (`$FD5D+$13:73`) was live-confirmed at frame 25801 reading `$FD95` with `$13:73=$38`; `$13:DD` writes at `$90F9`/`$94A8`/`$934A`/`$D273`/`$D280`/`$D293` and native read by `$00:B4BC` |
+| `event_tail_status_text` (`$FF30-$FFEC`) | table graph reaches `$CB7A` (`$FF8D+6*$13:BC`), `$D1C7` (`$FF33`) and `$A114` (`$FF39+$13:CB`); dead sites are `$C987` (`$FF69`), `$CBE9` (`$FFBD+6*$13:BC`), `$A5D0` (`$FF39+6*$13:CB`) and `$AEBA` (`$FF6F`) | kana stat/status-name text; six-byte copies through `$13:B4` |
+| `event_tail_zero_ffed` (`$FFED-$FFFF`) | none; `$BE94` and `$D87C` store the immediate `#$FFFF` | 19 zero bytes (mapped) |
 
-Still undecoded: the owner/caller of the `$97F5` pointer table and the origin of the 532 unrooted
-script-fragment bytes (possibly runtime-computed dispatch or dead code); the record layouts and
-readers for `$1D:F340-$F4AF` and `$1D:F650-$FCEF`; and the static owner of the `$F550` lead and
-`$FF30` text block. The tracked event-script index remains at 14,996 covered bytes (66.05%)
-because the `$97F5` table walk and gap classification are documented here, not added to the
+`$9E66 and #$F5FF`, `$8319 and #$FF32` and `$C8F1 and #$FDED` are immediate masks, not
+readers. The `$877A` block stays unreferenced and unhit, so its `$F4B0`/`$F630` arithmetic is
+a static candidate only. The `$B525` owner of the `$9891` table base has no static caller
+and zero live hits.
+
+**Phase 5 live probes (2026-12-20).** Evidence:
+`artifacts/ghidra/phase5-live-probe-evidence-20261220.json`. Mesen2 log breakpoints (no
+halting) over saved JP states; the pre-probe snapshot was saved to
+`artifacts/ghidra/phase5-pre-probe-20261220.mss` and restored after the runs.
+
+- `rs1-battle-live-20261208`, 300 frames (25675 -> 25975): `$1D:8B3A-$8B4A` 25 reads, the
+  `$97F5` table 2 reads, `$FAC0-$FF2F` 1 read and WRAM `$13:DD` 2 reads + 2 writes; all other
+  tail regions, `$B525` and the `$877A` block zero. Frame 25801: `$8B3A` computes
+  `$13:9C = $13:D2*2 + $97F5` with `$13:D2=7`, reads `$1D:9803/$9804 = $98A1` through
+  `$00:E477/$00:E486`, then `$8B49` jumps through slot `$9C`. The live `$8B34`/`$8B37` calls
+  precede `$8B3A`, while `$8B31` and the `$8B2E goto` precede the snapshot. Frame 25801 also
+  reads `$1D:FD95` (`$FDDD` table; value `$18`) with `$13:73=$38` through the `$FD5D+$13:73`
+  reader. Frame 25940 writes `$13:DD/$DE = $0C/$CF` (`$CF0C`) from `$D273`; frame 25947 reads
+  it at native `$00:B4CB` via `$00:B4C7` (`LDA $00:1300,X`, `X=$DD`).
+- Extended 2300-frame run: `$8B3A` 100 reads, `$97F5` 8, `$FAC0-$FF2F` 4, `$13:DD` 6+6;
+  `$B525`, `$877A`, `$F550-$67F`, `$FF30` still zero. The record hits include `$FDDB` and
+  `$FD91`.
+- `rs1-castle-prologue-20261208` (300 frames): all 17 breakpoints zero; the saved state's
+  `$7E:139C=$B31C` matches table word 78, supporting `$B525` statically but not proving the
+  read.
+- Negative probes: `dialogue-pirate-coast-729-20261219`, `dialogue-kanji-266-20261219` and
+  `battle-status-pretest-20261213`: all 17 breakpoints zero.
+
+Still undecoded: the record layouts and field meanings for the tail tables, the entry edge
+into the `$8B31` chain that reaches `$8B3A`, the caller of `$B525`, and the reachability of
+the `$877A` block. The tracked event-script index remains at 15,460 covered bytes (68.09%)
+because the `$97F5` table walk and the tail-reader map are documented here, not added to the
 index.
 
 ### 5.35 General JP code-index `.asm` export
@@ -5903,19 +5959,19 @@ renders them in the repository instruction syntax used by the command-handler in
 |---|---|
 | `src/lib/code-asm.mjs` | Full 256-opcode 65816 decoder, entry-point mode lookup with default M=0 X=0, CFG body walk over the indexed span, row-index builder, validator and ASCII renderer. |
 | `src/commands/code.mjs` | `npm run code`, `code --write`, `code --asm`, `code --check`, `code --entry=ID`, `--json`; `--target=en` is refused. |
-| `db-jp/code/code-asm.json` | Tracked index (1.55 MB): one entry per code-index entry with `id`, `bank`, `address`, `cpuAddress`, `name`, `kind`, `stub`, `evidenceStatus`, `sparse`, `body`, `mf`, `xf`, `modeSource`, `instructions`, `bytes` and `rows` as `ADDR:LENGTH:TEXT` tokens. |
-| `artifacts/dump/jp-code.asm` | Generated dump (1.67 MB, 48,541 lines, gitignored, ASCII-only): 6 bank headers, 1,215 `code_bXX_XXXX:` labels, 1,988 `loc_bXX_xxxx:` local branch labels and 1,215 entry headers. |
+| `db-jp/code/code-asm.json` | Tracked index (1.9 MB): one entry per code-index entry with `id`, `bank`, `address`, `cpuAddress`, `name`, `kind`, `stub`, `evidenceStatus`, `sparse`, `body`, `mf`, `xf`, `modeSource`, `instructions`, `bytes` and `rows` as `ADDR:LENGTH:TEXT` tokens. |
+| `artifacts/dump/jp-code.asm` | Generated dump (2.01 MB, 60,673 lines, gitignored, ASCII-only): 6 bank headers, 1,608 `code_bXX_XXXX:` labels, 2,552 `loc_bXX_xxxx:` local branch labels and 1,608 entry headers. |
 | `src/tests/code-asm.test.mjs` | Decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI check and `--entry`. |
 
-**Modes and counts.** The code index has 1,215 entries: 1,103 match records in
-`tools/ghidra/entry-points.json` (843 MF=0 XF=0 and 260 MF=1 XF=0), while the 112 observed
+**Modes and counts.** The code index has 1,608 entries: 1,493 match records in
+`tools/ghidra/entry-points.json` (900 MF=0 XF=0 and 593 MF=1 XF=0), while the 115 observed
 entries without an entry-point record decode to their indexed count at the default
-M=0 X=0. Across all entries that is 955 MF=0 XF=0 and 260 MF=1 XF=0; no entry uses XF=1.
-The index records 1,103 confirmed entries, 112 observed, 24 stubs and 19 sparse entries.
-Across all entries the rows cover 39,191 instructions and 74,449 decoded bytes, matching
-the code index instruction count for every entry (1,215 / 1,215). By bank: `$00` 182
-entries / 4,109 instructions / 8,676 bytes; `$01` 214 / 9,298 / 19,363; `$02` 477 /
-15,402 / 26,874; `$03` 88 / 3,069 / 6,888; `$04` 4 / 452 / 914; `$09` 250 / 6,861 / 11,734.
+M=0 X=0. Across all entries that is 1,015 MF=0 XF=0 and 593 MF=1 XF=0; no entry uses XF=1.
+The index records 1,493 confirmed entries, 115 observed, 31 stubs and 19 sparse entries.
+Across all entries the rows cover 48,394 instructions and 93,462 decoded bytes, matching
+the code index instruction count for every entry (1,608 / 1,608). By bank: `$00` 519
+entries / 11,788 instructions / 25,084 bytes; `$01` 214 / 9,298 / 19,363; `$02` 490 /
+15,669 / 27,325; `$03` 88 / 3,069 / 6,888; `$04` 6 / 598 / 1,223; `$09` 291 / 7,972 / 13,579.
 
 **Walk rules.** From each entry address, the walk stays inside `[body[0], body[1])` and
 follows conditional branches plus `BRA`/`BRL` targets and fallthrough; `JMP`/`JML` end the
@@ -5925,7 +5981,7 @@ conditional branch target, so the `PLP` return path at `$CE17` wins over the ear
 branch join. Bytes inside another declared `function` window from `entry-points.json` are
 masked (`label` and `jumptable` records do not mask), a row that crosses the body end is
 dropped, and the first mode reached at a branch reconvergence wins deterministically. This
-reproduces the indexed instruction count for all 1,215 entries.
+reproduces the indexed instruction count for all 1,608 entries.
 
 Both Ghidra-derived terminal-row bodies are repaired as of 2026-12-19: `jp-b09-cda2` was
 repaired first with the walk order change plus the reviewed `bodyRepair` extent
@@ -6019,10 +6075,10 @@ selects the `$86A2` stub (`BRL $8897`); with the bit 8/4/2 checks skipped as nee
 No tracked bank-1 call or code-ASM row targets the gap, and no direct absolute or long
 `JSR`/`JMP` or bank-1 LE16 literal points at `$87ED`, `$8842`, `$8897`, `$88EC` or
 `$88E0`; reachability is solely through the `$809F` table and the stubs. The gap is
-missing code, not dead data. It is not indexed yet, so the routine index (1,215 entries),
-code-ASM counts and the README/docs coverage percentages are unchanged; indexing it later
-would add the four routines and four stubs with their call sites, and the `$89FE` evidence
-could cite the `$88E0` call in `$8897`.
+missing code, not dead data. It is not indexed yet, so the routine index (1,608 entries),
+code-ASM counts, README/docs coverage percentages and the generated dump do not include it;
+indexing it later would add the four routines and four stubs with their call sites, and the
+`$89FE` evidence could cite the `$88E0` call in `$8897`.
 
 **Repair implementation and validation.** Both repairs are implemented in the tracked data
 and remain reproducible from the Ghidra reports. Do not hand-edit `db-jp/code/code-asm.json`
@@ -6051,10 +6107,11 @@ to its 17-byte window: the `BRL $8798` at `$867C` is a real continuation.
    `db-jp/code/index.json`, so `ghidra:index` reproduces the reviewed count.
    `node src/cli.mjs code --write --asm` regenerates `db-jp/code/code-asm.json` and
    `artifacts/dump/jp-code.asm`.
-   Final totals: 1,215 entries (1,103 confirmed, 112 observed, 24 stubs, 19 sparse), 39,191
-   instructions / 74,449 decoded bytes, 2,115 call sites, 264 cross-bank edges, 0 unresolved;
-   bank `$01` 214 entries / 9,298 instructions / 19,363 bytes; modes 955 MF=0 / 260 MF=1
-   (843 entry-point MF=0 + 112 default MF=0, and 260 entry-point MF=1). `jp-b01-866f` has
+   Current totals (after the later index passes): 1,608 entries (1,493 confirmed, 115 observed,
+   31 stubs, 19 sparse), 48,394 instructions / 93,462 decoded bytes, 2,959 call sites, 289
+   cross-bank edges, 0 unresolved; bank `$01` 214 entries / 9,298 instructions / 19,363 bytes;
+   modes 1,015 MF=0 / 593 MF=1 (900 entry-point MF=0 + 115 default MF=0, and 593 entry-point
+   MF=1). `jp-b01-866f` has
    355 rows / 764 bytes ending `AF0C:1:RTS` and no longer produces a terminal row;
    `jp-b01-ae35` has 23 rows / 54 bytes ending `AE6A:1:RTS`; no entry has a `BRK`, `COP` or
    `WDM` terminal row. Tests, 5.35 counts, README/docs prose and the generated progress/site
@@ -6069,9 +6126,95 @@ this entry)` comments between blocks. The renderer is deterministic and rejects 
 output. `npm run code:check` validates schema, ids, addresses, sorting, row syntax, body
 spans, instruction/byte totals and summary/bank totals, and cross-checks the source code
 index and entry-point modes when present; `check` runs the same validator and prints
-`JP code asm: 1215 entries (1103 confirmed, 112 observed), 39191 instructions, 74449 bytes, 19 sparse`.
+`JP code asm: 1608 entries (1493 confirmed, 115 observed), 48394 instructions, 93462 bytes, 19 sparse`.
 `npm run code:write` regenerates the tracked index, `npm run code:asm` regenerates the dump,
 and `code --entry=jp-b00-e612` prints one entry.
+
+### 5.36 JP range map: the 24 outer banks
+
+The range map now partitions every byte of the 24 outer banks `$05-$08`, `$0A-$11`,
+`$13-$18` and `$1A-$1F` (786,432 bytes, 75% of the ROM). Banks `$12` and `$19` keep their
+existing data-bank rows, and the interior gaps in `$00-$04` and `$09` stay outside this
+pass. The JP map declares 102 regions (41 mapped, 61 partial), which the builder merges
+with the bank partition into 113 pieces: 87,494 mapped bytes (8.34%), 823,372 partial
+bytes and 137,710 unmapped bytes left only in banks `$00-$04`, `$09`, `$12` and `$19`.
+Named bytes (mapped + partial) are 910,866 (86.9% of the ROM). Statuses follow evidence,
+not the metric: `mapped` requires a direct reader or copy loop that pins the whole span,
+or a format round-trip; byte-shape census and unreferenced blocks stay `partial`.
+
+**Per-bank partition.** M = mapped, P = partial; byte counts are file offsets.
+
+| Bank (file range) | Declared regions (status) | Mapped / partial bytes | Basis |
+|---|---|---:|---|
+| `$05` (`0x28000-0x2FFFF`) | `bank05_audio` (P) | 0 / 32,768 | `$04:C800` entries 10-38 target `$05:81BD-$05:FF98`; no SPC block decode. |
+| `$06` (`0x30000-0x37FFF`) | `bank06_audio` (P) | 0 / 32,768 | `$04:C800` 39-44 and `$04:C8C0` 0-7 target `$06:81DD-$06:FF78`. |
+| `$07` (`0x38000-0x3FFFF`) | `bank07_audio` (P) | 0 / 32,768 | `$04:C8C0` 8-18 target `$07:8C97-$07:F9B9`. |
+| `$08` (`0x40000-0x47FFF`) | `bank08_audio` (P) | 0 / 32,768 | `$04:C8C0` 19-26 target `$08:83A5-$08:DC66`. |
+| `$0A` (`0x50000-0x57FFF`) | `bank0a_field_tile_atlas` (P) | 0 / 32,768 | `$01:AF5F` 32-word rows from `$0A:8000,X`, selected by `$19:A800` bit 9 clear. |
+| `$0B` (`0x58000-0x5FFFF`) | `bank0b_field_tile_atlas` (P) | 0 / 32,768 | Same reader, `$0B:8000,X` when descriptor bit 9 is set. |
+| `$0C` (`0x60000-0x67FFF`) | `bank0c_graphics_8000` (P), `bank0c_tiles_c000` (M) | 16,384 / 16,384 | `$00:E6E8` copies `$0C:C000,X` 0x4000 B to VRAM `$4000`; lower half census only. |
+| `$0D` (`0x68000-0x6FFFF`) | `bank0d_tile_blocks` (P) | 0 / 32,768 | 512-byte block pool indexed from `$19:F800`/`$19:FE00` by `$01:D1A3`/`$01:D1EB`. |
+| `$0E` (`0x70000-0x77FFF`) | `bank0e_tile_blocks_low` (P), `bank0e_tile_b400` (M), `bank0e_tile_blocks_high` (P) | 512 / 32,256 | `$03:8FE4` loop `$909F` copies `$0E:B400,X` 0x200 B to VRAM `$6000`; rest is block pool. |
+| `$0F` (`0x78000-0x7FFFF`) | `bank0f_graphics` (P) | 0 / 32,768 | Tile-like census, entropy 5.6-5.9, no `$0F:` reader. |
+| `$10` (`0x80000-0x87FFF`) | `bank10_graphics` (P) | 0 / 32,768 | Tile-like census, no `$10:` reader. |
+| `$11` (`0x88000-0x8FFFF`) | `bank11_graphics` (P) | 0 / 32,768 | Tile-like census, no `$11:` reader. |
+| `$13` (`0x98000-0x9FFFF`) | `bank13_graphics` (P) | 0 / 32,768 | Tile-like census, no `$13:` reader. |
+| `$14` (`0xA0000-0xA7FFF`) | `bank14_graphics` (P) | 0 / 32,768 | Tile-like census, no `$14:` reader. |
+| `$15` (`0xA8000-0xAFFFF`) | 15 regions: palette `bank15_palette_{8000,b180,ba40,ccc0}` (P), `{b160,b840,c840,c940,cbe0}` (M); tiles `bank15_tiles_{ca40,cdc0,f7c0}` (P), `{cfc0,d7c0,efc0}` (M) | 11,520 / 21,248 | Direct readers `$01:A899`, `$01:EE2B`, `$01:A8DF`, `$03:90D4`, `$03:8FE4`, `$03:8A64`, `$00:E655`, `$00:C9E9`, `$00:CA8C`, `$00:CAC5`, `$00:CAF7`; unreferenced palette-like blocks stay partial. |
+| `$16` (`0xB0000-0xB7FFF`) | `bank16_tilemap_streams` (P) | 0 / 32,768 | `$01:9978` builds bank `$16`/`$17` pointer; `$01:99CB` walks via `$01:9950` handlers. |
+| `$17` (`0xB8000-0xBFFFF`) | `bank17_tilemap_streams` (P) | 0 / 32,768 | Same tilemap/display-list walker, second bank. |
+| `$18` (`0xC0000-0xC7FFF`) | `bank18_pointer_table` (M), `bank18_records` (P), `bank18_lookup_table` (M) | 1,064 / 31,704 | 276-word sorted pointer table `0xC0000-0xC0227`; 31,704 B records; 256-word LUT `0xC7E00-0xC7FFF`; readers `$01:9824`/`$01:987F`. |
+| `$1A` (`0xD0000-0xD7FFF`) | `command_pool_1a` (P) | 0 / 32,768 | Existing 407 primary spans plus wrap span 408. |
+| `$1B` (`0xD8000-0xDFFFF`) | `command_pool_1b` (P) | 0 / 32,768 | Existing 464 primary spans plus wrap spans 408 and 873. |
+| `$1C` (`0xE0000-0xE7FFF`) | 15 regions: `command_pool_1c` (P), `command_pool_gap_1c_a614` (P), `command_pool_boundary` (M), `command_pool_graphics_1c` (P), `item_technique_names` (M), `command_pool_gap_1c_e5dd0` (M), `technique_names_80` (M), `template_names` (M), `bank1c_name_table_1` (P), `monster_names` (M), `bank1c_name_table_2` (P), `area_names` (M), `area_names_tail_data` (P), `bank1c_tail_7540` (P), `bank1c_tail_padding` (P) | 10,940 / 21,828 | Players/readers in 5.31 and 5.33; `$00:E655`, `$03:89E3`; new text tables decode but are unregistered. |
+| `$1D` (`0xE8000-0xEFFFF`) | 19 regions: 8 existing event tables/pool; tail `event_tail_{flags_f340,ramp_f450,rows_f470,lead_f550,flags_f650,runs_f680,arrays_f740,records_fac0,status_text}` (P) and `event_tail_{zero_f4b0,zero_ffed}` (M) | 6,979 / 25,789 | Tail classified in 5.34 with verified script readers under active bank `$1D` and live `$8B3A`/`$FD5D`/`$13:DD` evidence; the `$877A` block and `$B525` remain static-only, and the F550 lead stays reported. |
+| `$1E` (`0xF0000-0xF7FFF`) | 15 regions: `display_object_lookup` (M), `bank1e_8408_data` (P), `bank1e_20a3_zero` (M), `character_table` (M), `bank1e_b108_table` (P), `display_object_aux_views` (P), `bank1e_b3e8_data` (P), `display_object_records` (M), `bank1e_be68_data` (P), `bank1e_c668_zero` (M), `display_object_descriptor_table` (P), `display_object_pointers` (M), `display_object_scripts` (P), `display_object_pool_overhang` (P), `display_object_tail_pad` (P) | 5,887 / 26,881 | Existing 5.33 regions plus gaps; `$09:E428`/`$09:E42E`/`$00:961E`/`$02:D738`/`$02:E05E` readers; aux views overlap. |
+| `$1F` (`0xF8000-0xFFFFF`) | `bank1f_tiles_8000` (M), `bank1f_tiles_c000` (M), `bank1f_tiles_f900` (M), `bank1f_tiles_fc80` (M), `bank1f_tail` (P) | 32,704 / 64 | `$03:892C` loop `$89CC`, `$03:9C2E` loops `$9C37`/`$9C4E`, `$03:8FE4` loop `$9053`, `$03:97FE` loop `$992A`. |
+
+**Largest unknown or partial blocks in the 24 banks.** All entries below remain `partial`; confidence is in the classification, not in decoded semantics.
+
+| Region | File range | Bytes | Classification | Evidence | Confidence |
+|---|---|---:|---|---|---|
+| `bank05_audio` .. `bank08_audio` | `0x28000-0x47FFF` (4 regions) | 131,072 | Audio, SPC700 data | Bank-4 `$04:C800`/`$04:C8C0` triples target the four banks; no block decode. | Low |
+| `bank0a_field_tile_atlas`, `bank0b_field_tile_atlas` | `0x50000-0x5FFFF` (2) | 65,536 | Graphics, 16-bit tile atlas | `$01:AF5F` 32-word row copy; `$19:A800` descriptor bit 9 selects the bank. | Medium |
+| `bank0d_tile_blocks` | `0x68000-0x6FFFF` | 32,768 | Graphics, 512-byte tile blocks | `$01:D1A3`/`$01:D1EB`/`$01:D24C` address `$8000 + (id & $3F)*0x200`; descriptors at `$19:F800`/`$19:FE00`. | Medium |
+| `bank0f_graphics` .. `bank11_graphics`, `bank13_graphics`, `bank14_graphics` | `0x78000-0x8FFFF`, `0x98000-0xA7FFF` (5) | 163,840 | Graphics, tile-like tiles | Range census only (entropy 5.6-5.9, 29-34% zero); no direct long operand in indexed code. | Low |
+| `bank16_tilemap_streams`, `bank17_tilemap_streams` | `0xB0000-0xBFFFF` (2) | 65,536 | Data, tilemap/display-list bytecode | `$01:9978` selects bank by `$15E6`/`$15E4` sign; `$01:99CB` walks through `$01:9950` handler table. | Medium |
+| `bank18_records` | `0xC0228-0xC7DFF` | 31,704 | Data, pointer-targeted records | 276-word pointer table targets `$8228-$FD75`; final 138 B `$FD76-$FDFF` has 127 nonzero. | Medium |
+| `bank0e_tile_blocks_high` | `0x73600-0x77FFF` | 18,944 | Graphics, 512-byte tile blocks | Same `$19` descriptor block pool; only `$0E:B400` (0x200 B) is direct-loaded. | Medium |
+| `bank0c_graphics_8000` | `0x60000-0x63FFF` | 16,384 | Graphics, tile-like lower half | Entropy 6.16, 22.1% zero, no `$0C:` operand; paired with direct-loaded `$0C:C000`. | Low |
+| `bank0e_tile_blocks_low` | `0x70000-0x733FF` | 13,312 | Graphics, 512-byte tile blocks | Same block pool; descriptor index formula only. | Medium |
+| `bank15_palette_8000` | `0xA8000-0xAB15F` | 12,640 | Table, palette-data head | 94.5% palette-like words (5,974/6,320), 244 zero words; no direct reader. | Medium |
+| `bank1e_8408_data` | `0xF0408-0xF20A2` | 7,323 | Data, dense tables | 5,894 nonzero; leading 1 KB entropy 7.48; no reader; bounded by lookup and zero pad. | Low |
+| `command_pool_graphics_1c` | `0xE2E22-0xE4A1F` | 7,166 | Graphics, clipped gap | `$03:89E3` reads `$1C:AE20,X` 8 KB to VRAM `$2000`; source overlaps boundary word and item names (open boundary). | Medium-High |
+| `bank15_palette_ba40` | `0xABA40-0xAC83F` | 3,584 | Table, palette-like block | 1,792/1,792 words palette-like, 18 zero words; no direct reader. | Medium |
+| `display_object_descriptor_table` | `0xF4678-0xF50F7` | 2,688 | Table, indexed view plus extension | `$09:E42E` indexes `$1E:C678,X`; structured `5f 5b` words from `$1E:C6B8`; extension reader not separate. | Medium |
+| `bank1c_tail_7540` | `0xE7540-0xE7F7F` | 2,624 | Data, mixed tail | 1,251 `$FF`, 2 zero; kana-like runs near `0xE7A00`/`0xE7D00`; no reader. | Low |
+| `bank1e_b3e8_data` | `0xF33E8-0xF3DE7` | 2,560 | Data, bitplane/flag patterns | Chunk entropies 4.63/4.11/3.05, 1,083 zero, 44 `$FF`; no reader. | Low |
+| `bank15_tiles_f7c0` | `0xAF7C0-0xAFFFF` | 2,112 | Graphics, tail tiles | 75.2% palette-like words, 461 zero words; no `$15:` operand at or above `$F7C0`. | Low |
+| `bank1e_be68_data` | `0xF3E68-0xF4667` | 2,048 | Data, nonzero block | 1,741 nonzero, entropy 5.59, final 16 bytes zero; no reader. | Low |
+| `bank15_palette_b180` | `0xAB180-0xAB83F` | 1,728 | Table, palette-like block | 86.9% palette-like words, 299 zero words; no reader. | Medium |
+
+**Evidence boundaries and open overlaps.** No regions overlap; every boundary conflict is clipped and
+recorded in the region note. The open items are:
+
+- Bank `$1C`: the `$03:89E3` 8 KB source `$1C:AE20-$1C:CE1F` starts 2 bytes before
+  `command_pool_graphics_1c` (in the final word of `command_pool_boundary`) and ends 0x400
+  bytes inside `item_technique_names` (`0xE4A20-0xE5DD0`). The gap region covers only
+  `0xE2E22-0xE4A20` and is marked partial; the loader source and destination loop are confirmed,
+  the semantic boundary between graphics and item names is not.
+- Bank `$1E`: the attr view (`$1E:B208-$1E:B307`) and byteMap (`$1E:B2E8-$1E:B3E7`) overlap by
+  32 bytes, so `display_object_aux_views` is a single union region; the three auxiliary table
+  entries remain in `db-jp/tables/index.json`, not separate overlapping regions. The
+  `display_object_descriptor_table` region includes the 256-byte indexed view and its
+  unseparated extension through `$1E:D0F7`.
+- Bank `$1D`: the `event_tail_*` regions are classified in 5.34. The `$F4B0` zero run and
+  `$FFED` zero tail are mapped; the other tail regions remain partial pending record layouts. No
+  overlaps.
+- Banks `$00-$04`, `$09`, `$12` and `$19` are outside the 24-bank gate. Their remaining
+  unmapped bytes are still explicit bank debt; `$00-$04` and `$09` code interiors were
+  partially named in earlier phases, and `$12`/`$19` keep their existing data-bank rows and
+  town-block region.
 
 ## 6. Tier 2: Bugfix
 

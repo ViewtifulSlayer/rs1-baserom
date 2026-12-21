@@ -5,9 +5,11 @@
 // 26 words at $1D:801C-$1D:804F form a secondary pointer table into the same
 // script pool ($1D:8050-$1D:D8FF). After the pool sit five fixed tables:
 // $1D:D900 (128 x 12), $1D:DF00 (128 x 5), $1D:E180 (80 x 12),
-// $1D:E540 (64 x 48) and $1D:F140 (256 x 2). The $1D:F550 lead is checked
-// byte-for-byte. Dialogue is not in bank $1D: it is inline in the bank
-// $1A-$1C command streams (the dialoguePool block records where).
+// $1D:E540 (64 x 48) and $1D:F140 (256 x 2). The $1D:F340-$FFFF tail data is
+// mapped in regions.json and its readers are recorded in RUNBOOK 5.34. The
+// $1D:F550 lead is checked byte-for-byte. Dialogue is not in bank $1D: it is
+// inline in the bank $1A-$1C command streams (the dialoguePool block records
+// where).
 
 import { decodeScript, fileOffset, hexBytes, scriptEntries, scriptSegments } from './scripts.mjs';
 
@@ -238,7 +240,7 @@ function scanLead(data) {
     values: [...values].sort((a, b) => a - b),
     firstNonzero: nonzero.length ? hex4(bankAddr(nonzero[0])) : null,
     lastNonzero: nonzero.length ? hex4(bankAddr(nonzero[nonzero.length - 1])) : null,
-    note: 'The 256 bytes are 235 zero bytes and 21 bytes equal to 0x01, all at $1D:F630-$1D:F64E. No static reader targets $1D:F550, so the claim stays reported (RUNBOOK 5.34).'
+    note: 'The 256 bytes are 235 zero bytes and 21 bytes equal to 0x01, all at $1D:F630-$1D:F64E. No direct reader targets $1D:F550; the only computed writer arm ($8795 in the statically unreachable $877A block) would land at $F630+ and was not hit in the Phase 5 live probes, so the claim stays reported (RUNBOOK 5.34).'
   };
 }
 

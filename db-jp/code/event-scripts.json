@@ -74,32 +74,32 @@
   "summary": {
     "entries": 13,
     "decodedEntries": 13,
-    "entrySegments": 80,
+    "entrySegments": 82,
     "withinEntrySegments": 50,
-    "entryCommands": 1418,
-    "entryAllCommands": 2319,
+    "entryCommands": 1432,
+    "entryAllCommands": 2370,
     "secondaryPointers": 26,
     "secondaryDecoded": 25,
     "secondaryInvalid": 1,
-    "secondarySegments": 69,
-    "secondaryCommands": 1064,
+    "secondarySegments": 72,
+    "secondaryCommands": 1126,
     "targets": {
-      "goto": 61,
+      "goto": 63,
       "scriptJsr": 26,
       "call": 2
     },
     "scriptJsr": {
-      "seedCommands": 110,
+      "seedCommands": 127,
       "seedTargets": 27,
-      "targets": 97,
-      "segments": 363,
-      "commands": 60023,
-      "terminated": 286,
-      "truncated": 77,
+      "targets": 99,
+      "segments": 368,
+      "commands": 191902,
+      "terminated": 214,
+      "truncated": 154,
       "problems": 0
     },
-    "coveredBytes": 14996,
-    "coveragePercent": 66.05
+    "coveredBytes": 15460,
+    "coveragePercent": 68.09
   },
   "entries": [
     {
@@ -110,8 +110,8 @@
       "size": 816,
       "segments": 7,
       "withinEntrySegments": 7,
-      "commands": 360,
-      "allCommands": 360,
+      "commands": 362,
+      "allCommands": 362,
       "truncated": 0,
       "problems": 0,
       "status": "decoded",
@@ -409,10 +409,10 @@
       "pointer": "0xBA05",
       "end": "0xBCEF",
       "size": 746,
-      "segments": 38,
+      "segments": 40,
       "withinEntrySegments": 15,
-      "commands": 704,
-      "allCommands": 1586,
+      "commands": 716,
+      "allCommands": 1635,
       "truncated": 0,
       "problems": 0,
       "status": "decoded",
@@ -437,6 +437,7 @@
           "0xBDEA",
           "0xBDF0",
           "0xBE0F",
+          "0xBE9B",
           "0xBF2C",
           "0xC031",
           "0xC06A",
@@ -454,6 +455,7 @@
           "0xC413",
           "0xC431",
           "0xC462",
+          "0xC46D",
           "0xC4C0"
         ],
         "scriptJsr": [
@@ -488,8 +490,8 @@
       "id": 0,
       "pointer": "0x8050",
       "status": "decoded",
-      "segments": 9,
-      "commands": 76,
+      "segments": 13,
+      "commands": 129,
       "truncated": 0,
       "problems": 0
     },
@@ -533,8 +535,8 @@
       "id": 5,
       "pointer": "0xBE4E",
       "status": "decoded",
-      "segments": 2,
-      "commands": 13,
+      "segments": 1,
+      "commands": 1,
       "truncated": 0,
       "problems": 0
     },
@@ -614,10 +616,10 @@
       "id": 14,
       "pointer": "0x8C7C",
       "status": "invalid",
-      "reason": "truncated at 0x927B: opcode 0x13 is outside the 13-entry table",
+      "reason": "truncated at 0x97F9: opcode 0x16 is outside the 13-entry table",
       "segments": 0,
       "commands": 0,
-      "truncated": 76,
+      "truncated": 147,
       "problems": 0
     },
     {
@@ -652,7 +654,7 @@
       "pointer": "0xC429",
       "status": "decoded",
       "segments": 3,
-      "commands": 23,
+      "commands": 25,
       "truncated": 0,
       "problems": 0
     },
@@ -670,7 +672,7 @@
       "pointer": "0xC4B6",
       "status": "decoded",
       "segments": 15,
-      "commands": 789,
+      "commands": 808,
       "truncated": 0,
       "problems": 0
     },
@@ -723,7 +725,7 @@
   "scriptJsr": {
     "description": "Transitive $05 script-jsr walk seeded from every distinct $05 command in the 13 entry graphs and the 25 valid secondary graphs; each segment decodes against the pool end 0xD900 and the walk follows both $02 goto and $05 script-jsr edges.",
     "limit": "0xD900",
-    "seedCommands": 110,
+    "seedCommands": 127,
     "seedTargets": [
       "0x807C",
       "0xB44B",
@@ -783,6 +785,7 @@
       "0xC7E2",
       "0xC8B7",
       "0xC919",
+      "0xC928",
       "0xC937",
       "0xC990",
       "0xC99A",
@@ -821,6 +824,7 @@
       "0xD1B0",
       "0xD263",
       "0xD2B1",
+      "0xD2C1",
       "0xD2D1",
       "0xD2EE",
       "0xD32C",
@@ -856,1058 +860,1305 @@
       {
         "start": "0x807C",
         "source": "seed",
-        "commands": 513,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1212,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x80DE",
         "source": "goto",
-        "commands": 502,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1194,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
+      },
+      {
+        "start": "0x80E2",
+        "source": "goto",
+        "commands": 1193,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8135",
         "source": "goto",
-        "commands": 486,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1179,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8172",
         "source": "goto",
-        "commands": 475,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1168,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8183",
         "source": "goto",
-        "commands": 471,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1164,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8224",
         "source": "goto",
-        "commands": 435,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1128,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8269",
         "source": "goto",
-        "commands": 420,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1113,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8287",
         "source": "goto",
-        "commands": 418,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1107,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x82A6",
         "source": "goto",
-        "commands": 411,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1100,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x82BA",
         "source": "goto",
-        "commands": 406,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1095,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x82F9",
         "source": "goto",
-        "commands": 395,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1082,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x830C",
         "source": "goto",
-        "commands": 391,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1078,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8324",
         "source": "goto",
-        "commands": 385,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1072,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8359",
         "source": "goto",
-        "commands": 375,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1061,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x836F",
         "source": "goto",
-        "commands": 373,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1056,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x83B3",
         "source": "goto",
-        "commands": 358,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1041,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x83C0",
         "source": "goto",
-        "commands": 354,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1037,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x83D5",
         "source": "goto",
-        "commands": 348,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1031,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x83EA",
         "source": "goto",
-        "commands": 342,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1025,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x83EF",
         "source": "goto",
-        "commands": 341,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1024,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x843D",
         "source": "goto",
-        "commands": 329,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 1008,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x847D",
         "source": "goto",
-        "commands": 319,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 997,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8485",
         "source": "goto",
-        "commands": 317,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 995,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x84A8",
         "source": "goto",
-        "commands": 310,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 988,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x84DE",
         "source": "goto",
-        "commands": 302,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 979,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x84EA",
         "source": "goto",
-        "commands": 300,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 977,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x84F7",
         "source": "goto",
-        "commands": 296,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 973,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x84FA",
         "source": "goto",
-        "commands": 295,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 972,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x84FD",
         "source": "goto",
-        "commands": 294,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 971,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x850C",
         "source": "goto",
-        "commands": 290,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 967,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8554",
         "source": "goto",
-        "commands": 281,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 957,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x855D",
         "source": "goto",
-        "commands": 279,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 955,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8563",
         "source": "goto",
-        "commands": 278,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 954,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8566",
         "source": "goto",
-        "commands": 277,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 953,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x857B",
         "source": "goto",
-        "commands": 273,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 949,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x858A",
         "source": "goto",
-        "commands": 269,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 945,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x859E",
         "source": "goto",
-        "commands": 266,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 942,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
+      },
+      {
+        "start": "0x85A6",
+        "source": "goto",
+        "commands": 940,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x85B4",
         "source": "goto",
-        "commands": 260,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 936,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x85F3",
         "source": "goto",
-        "commands": 251,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 925,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8611",
         "source": "goto",
-        "commands": 245,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 919,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8633",
         "source": "goto",
-        "commands": 240,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 914,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8649",
         "source": "goto",
-        "commands": 237,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 911,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x864C",
         "source": "goto",
-        "commands": 236,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 910,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8685",
         "source": "goto",
-        "commands": 224,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 898,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x869B",
         "source": "goto",
-        "commands": 217,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 891,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x86A8",
         "source": "goto",
-        "commands": 213,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 887,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x86B5",
         "source": "goto",
-        "commands": 210,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 884,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x86D1",
         "source": "goto",
-        "commands": 205,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 879,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x86DE",
         "source": "goto",
-        "commands": 201,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 875,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x86F7",
         "source": "goto",
-        "commands": 193,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 867,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8709",
         "source": "goto",
-        "commands": 189,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 863,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8723",
         "source": "goto",
-        "commands": 181,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 855,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8730",
         "source": "goto",
-        "commands": 178,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 852,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8755",
         "source": "goto",
-        "commands": 170,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 844,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8764",
         "source": "goto",
-        "commands": 166,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 840,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8772",
         "source": "goto",
-        "commands": 161,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 835,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8795",
         "source": "goto",
-        "commands": 153,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 827,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x87A9",
         "source": "goto",
-        "commands": 151,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 825,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x87B9",
         "source": "goto",
-        "commands": 150,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 824,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x87C9",
         "source": "goto",
-        "commands": 146,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 820,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x87E9",
         "source": "goto",
-        "commands": 141,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 815,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x87F4",
         "source": "goto",
-        "commands": 139,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 813,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8830",
         "source": "goto",
-        "commands": 128,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 802,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x885B",
         "source": "goto",
-        "commands": 120,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 794,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8875",
         "source": "goto",
-        "commands": 114,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 788,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x887E",
         "source": "goto",
-        "commands": 112,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 786,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8889",
         "source": "goto",
-        "commands": 110,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 784,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x88E8",
         "source": "goto",
-        "commands": 93,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 766,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8976",
         "source": "goto",
-        "commands": 67,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 739,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x899F",
         "source": "goto",
-        "commands": 60,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 732,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x89C6",
         "source": "goto",
-        "commands": 51,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 723,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x89ED",
         "source": "goto",
-        "commands": 42,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 714,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8A0D",
         "source": "goto",
-        "commands": 34,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 706,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8A2A",
         "source": "goto",
-        "commands": 27,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 699,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8AA5",
         "source": "goto",
-        "commands": 1,
-        "end": "0x8AAB",
-        "terminated": true,
-        "truncated": null
+        "commands": 672,
+        "end": "0x97F9",
+        "terminated": false,
+        "truncated": {
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
+        }
       },
       {
         "start": "0x8ADD",
         "source": "goto",
-        "commands": 378,
-        "end": "0x927B",
+        "commands": 662,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8AE4",
         "source": "goto",
-        "commands": 377,
-        "end": "0x927B",
+        "commands": 661,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8B13",
         "source": "goto",
-        "commands": 367,
-        "end": "0x927B",
+        "commands": 651,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8B18",
         "source": "goto",
-        "commands": 365,
-        "end": "0x927B",
+        "commands": 649,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8B3A",
         "source": "goto",
-        "commands": 358,
-        "end": "0x927B",
+        "commands": 642,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8B92",
         "source": "goto",
-        "commands": 343,
-        "end": "0x927B",
+        "commands": 625,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8BD6",
         "source": "goto",
-        "commands": 330,
-        "end": "0x927B",
+        "commands": 612,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8BF0",
         "source": "goto",
-        "commands": 325,
-        "end": "0x927B",
+        "commands": 607,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8C19",
         "source": "goto",
-        "commands": 317,
-        "end": "0x927B",
+        "commands": 599,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8C4F",
         "source": "goto",
-        "commands": 313,
-        "end": "0x927B",
+        "commands": 591,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8C62",
         "source": "goto",
-        "commands": 308,
-        "end": "0x927B",
+        "commands": 586,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8C99",
         "source": "goto",
-        "commands": 297,
-        "end": "0x927B",
+        "commands": 575,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8CCF",
         "source": "goto",
-        "commands": 288,
-        "end": "0x927B",
+        "commands": 564,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8CF5",
         "source": "goto",
-        "commands": 279,
-        "end": "0x927B",
+        "commands": 555,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8CFA",
         "source": "goto",
-        "commands": 278,
-        "end": "0x927B",
+        "commands": 554,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8D48",
         "source": "goto",
-        "commands": 260,
-        "end": "0x927B",
+        "commands": 536,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8D82",
         "source": "goto",
-        "commands": 246,
-        "end": "0x927B",
+        "commands": 522,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8DDB",
         "source": "goto",
-        "commands": 226,
-        "end": "0x927B",
+        "commands": 502,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8E1D",
         "source": "goto",
-        "commands": 210,
-        "end": "0x927B",
+        "commands": 486,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8E62",
         "source": "goto",
-        "commands": 196,
-        "end": "0x927B",
+        "commands": 472,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8E70",
         "source": "goto",
-        "commands": 194,
-        "end": "0x927B",
+        "commands": 470,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8EA1",
         "source": "goto",
-        "commands": 183,
-        "end": "0x927B",
+        "commands": 459,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8ED6",
         "source": "goto",
-        "commands": 170,
-        "end": "0x927B",
+        "commands": 446,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8EDB",
         "source": "goto",
-        "commands": 169,
-        "end": "0x927B",
+        "commands": 445,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8F31",
         "source": "goto",
-        "commands": 150,
-        "end": "0x927B",
+        "commands": 426,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8F34",
         "source": "goto",
-        "commands": 149,
-        "end": "0x927B",
+        "commands": 425,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8F59",
         "source": "goto",
-        "commands": 140,
-        "end": "0x927B",
+        "commands": 416,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8F69",
         "source": "jsr",
-        "commands": 138,
-        "end": "0x927B",
+        "commands": 414,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8F82",
         "source": "goto",
-        "commands": 133,
-        "end": "0x927B",
+        "commands": 409,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8FA0",
         "source": "goto",
-        "commands": 126,
-        "end": "0x927B",
+        "commands": 402,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8FA8",
         "source": "goto",
-        "commands": 124,
-        "end": "0x927B",
+        "commands": 400,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8FDB",
         "source": "goto",
-        "commands": 114,
-        "end": "0x927B",
+        "commands": 390,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x8FFA",
         "source": "goto",
-        "commands": 107,
-        "end": "0x927B",
+        "commands": 383,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x9050",
         "source": "goto",
-        "commands": 94,
-        "end": "0x927B",
+        "commands": 368,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x90E2",
         "source": "goto",
-        "commands": 70,
-        "end": "0x927B",
+        "commands": 343,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x910D",
         "source": "goto",
-        "commands": 63,
-        "end": "0x927B",
+        "commands": 336,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x912D",
         "source": "goto",
-        "commands": 57,
-        "end": "0x927B",
+        "commands": 330,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x91CA",
         "source": "goto",
-        "commands": 32,
-        "end": "0x927B",
+        "commands": 305,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x9256",
         "source": "goto",
-        "commands": 9,
-        "end": "0x927B",
+        "commands": 281,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x9263",
         "source": "goto",
-        "commands": 5,
-        "end": "0x927B",
+        "commands": 277,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x9268",
         "source": "goto",
-        "commands": 4,
-        "end": "0x927B",
+        "commands": 276,
+        "end": "0x97F9",
         "terminated": false,
         "truncated": {
-          "address": "0x927B",
-          "reason": "opcode 0x13 is outside the 13-entry table"
+          "address": "0x97F9",
+          "reason": "opcode 0x16 is outside the 13-entry table"
         }
       },
       {
         "start": "0x929C",
         "source": "goto",
-        "commands": 264,
+        "commands": 266,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -1918,7 +2169,7 @@
       {
         "start": "0x92A8",
         "source": "goto",
-        "commands": 261,
+        "commands": 263,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -1929,7 +2180,7 @@
       {
         "start": "0x935E",
         "source": "goto",
-        "commands": 230,
+        "commands": 231,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -1940,7 +2191,7 @@
       {
         "start": "0x9368",
         "source": "goto",
-        "commands": 227,
+        "commands": 228,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -1951,7 +2202,7 @@
       {
         "start": "0x937F",
         "source": "goto",
-        "commands": 223,
+        "commands": 224,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -1962,7 +2213,7 @@
       {
         "start": "0x938E",
         "source": "goto",
-        "commands": 220,
+        "commands": 221,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -1973,7 +2224,7 @@
       {
         "start": "0x93A2",
         "source": "goto",
-        "commands": 213,
+        "commands": 214,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -1984,7 +2235,7 @@
       {
         "start": "0x93DC",
         "source": "goto",
-        "commands": 203,
+        "commands": 204,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -1995,7 +2246,7 @@
       {
         "start": "0x93F5",
         "source": "goto",
-        "commands": 195,
+        "commands": 196,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -2006,7 +2257,7 @@
       {
         "start": "0x941C",
         "source": "goto",
-        "commands": 188,
+        "commands": 189,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -2017,7 +2268,7 @@
       {
         "start": "0x9429",
         "source": "goto",
-        "commands": 184,
+        "commands": 185,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -2028,7 +2279,7 @@
       {
         "start": "0x9438",
         "source": "jsr",
-        "commands": 180,
+        "commands": 181,
         "end": "0x97F9",
         "terminated": false,
         "truncated": {
@@ -2439,7 +2690,7 @@
       {
         "start": "0xC3B5",
         "source": "seed",
-        "commands": 31,
+        "commands": 32,
         "end": "0xC46C",
         "terminated": true,
         "truncated": null
@@ -2447,7 +2698,7 @@
       {
         "start": "0xC3E3",
         "source": "seed",
-        "commands": 24,
+        "commands": 25,
         "end": "0xC46C",
         "terminated": true,
         "truncated": null
@@ -2455,7 +2706,7 @@
       {
         "start": "0xC3EE",
         "source": "seed",
-        "commands": 21,
+        "commands": 22,
         "end": "0xC46C",
         "terminated": true,
         "truncated": null
@@ -2463,7 +2714,7 @@
       {
         "start": "0xC3FF",
         "source": "goto",
-        "commands": 18,
+        "commands": 19,
         "end": "0xC46C",
         "terminated": true,
         "truncated": null
@@ -2471,7 +2722,7 @@
       {
         "start": "0xC413",
         "source": "goto",
-        "commands": 14,
+        "commands": 15,
         "end": "0xC46C",
         "terminated": true,
         "truncated": null
@@ -2479,7 +2730,7 @@
       {
         "start": "0xC431",
         "source": "goto",
-        "commands": 9,
+        "commands": 10,
         "end": "0xC46C",
         "terminated": true,
         "truncated": null
@@ -2495,1023 +2746,1047 @@
       {
         "start": "0xC54B",
         "source": "jsr",
-        "commands": 177,
-        "end": "0xC893",
+        "commands": 1058,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC55A",
         "source": "jsr",
-        "commands": 173,
-        "end": "0xC893",
+        "commands": 1054,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC569",
         "source": "jsr",
-        "commands": 169,
-        "end": "0xC893",
+        "commands": 1050,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC596",
         "source": "jsr",
-        "commands": 157,
-        "end": "0xC893",
+        "commands": 1038,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC5A8",
         "source": "goto",
-        "commands": 153,
-        "end": "0xC893",
+        "commands": 1034,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC5AE",
         "source": "seed",
-        "commands": 151,
-        "end": "0xC893",
+        "commands": 1032,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC5B4",
         "source": "jsr",
-        "commands": 149,
-        "end": "0xC893",
+        "commands": 1030,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC5D3",
         "source": "goto",
-        "commands": 143,
-        "end": "0xC893",
+        "commands": 1022,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC5E2",
         "source": "jsr",
-        "commands": 138,
-        "end": "0xC893",
+        "commands": 1017,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC618",
         "source": "jsr",
-        "commands": 127,
-        "end": "0xC893",
+        "commands": 1006,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC629",
         "source": "jsr",
-        "commands": 122,
-        "end": "0xC893",
+        "commands": 1001,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC655",
         "source": "jsr",
-        "commands": 115,
-        "end": "0xC893",
+        "commands": 993,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC668",
         "source": "jsr",
-        "commands": 111,
-        "end": "0xC893",
+        "commands": 990,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC6A6",
         "source": "jsr",
-        "commands": 101,
-        "end": "0xC893",
+        "commands": 979,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC6F4",
         "source": "jsr",
-        "commands": 86,
-        "end": "0xC893",
+        "commands": 965,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC743",
         "source": "jsr",
-        "commands": 67,
-        "end": "0xC893",
+        "commands": 945,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC76A",
         "source": "jsr",
-        "commands": 57,
-        "end": "0xC893",
+        "commands": 935,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC78D",
         "source": "goto",
-        "commands": 49,
-        "end": "0xC893",
+        "commands": 927,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC78E",
         "source": "jsr",
-        "commands": 48,
-        "end": "0xC893",
+        "commands": 926,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC7AE",
         "source": "goto",
-        "commands": 40,
-        "end": "0xC893",
+        "commands": 918,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC7C7",
         "source": "goto",
-        "commands": 35,
-        "end": "0xC893",
+        "commands": 913,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC7E2",
         "source": "jsr",
-        "commands": 30,
-        "end": "0xC893",
+        "commands": 908,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC815",
         "source": "goto",
-        "commands": 19,
-        "end": "0xC893",
+        "commands": 897,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC82A",
         "source": "goto",
-        "commands": 16,
-        "end": "0xC893",
+        "commands": 894,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC841",
         "source": "goto",
-        "commands": 13,
-        "end": "0xC893",
+        "commands": 891,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC858",
         "source": "goto",
-        "commands": 10,
-        "end": "0xC893",
+        "commands": 888,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC86C",
         "source": "goto",
-        "commands": 8,
-        "end": "0xC893",
+        "commands": 886,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC881",
         "source": "goto",
-        "commands": 3,
-        "end": "0xC893",
+        "commands": 881,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC89C",
         "source": "goto",
-        "commands": 3,
-        "end": "0xC8AE",
+        "commands": 876,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC8B7",
         "source": "jsr",
-        "commands": 38,
-        "end": "0xC95C",
+        "commands": 871,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC8CF",
         "source": "goto",
-        "commands": 32,
-        "end": "0xC95C",
+        "commands": 865,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC919",
         "source": "jsr",
-        "commands": 15,
-        "end": "0xC95C",
+        "commands": 848,
+        "end": "0xD8F8",
+        "terminated": true,
+        "truncated": null
+      },
+      {
+        "start": "0xC928",
+        "source": "jsr",
+        "commands": 844,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC937",
         "source": "jsr",
-        "commands": 7,
-        "end": "0xC95C",
+        "commands": 840,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC956",
         "source": "goto",
-        "commands": 1,
-        "end": "0xC95C",
+        "commands": 832,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC990",
         "source": "jsr",
-        "commands": 401,
-        "end": "0xD11F",
+        "commands": 818,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC99A",
         "source": "jsr",
-        "commands": 398,
-        "end": "0xD11F",
+        "commands": 815,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC9A9",
         "source": "jsr",
-        "commands": 394,
-        "end": "0xD11F",
+        "commands": 811,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC9BD",
         "source": "jsr",
-        "commands": 391,
-        "end": "0xD11F",
+        "commands": 808,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC9D1",
         "source": "jsr",
-        "commands": 388,
-        "end": "0xD11F",
+        "commands": 805,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC9E0",
         "source": "jsr",
-        "commands": 384,
-        "end": "0xD11F",
+        "commands": 801,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xC9EA",
         "source": "jsr",
-        "commands": 381,
-        "end": "0xD11F",
+        "commands": 798,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCA19",
         "source": "goto",
-        "commands": 372,
-        "end": "0xD11F",
+        "commands": 787,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCA28",
         "source": "jsr",
-        "commands": 367,
-        "end": "0xD11F",
+        "commands": 782,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCA44",
         "source": "jsr",
-        "commands": 362,
-        "end": "0xD11F",
+        "commands": 777,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCA52",
         "source": "jsr",
-        "commands": 359,
-        "end": "0xD11F",
+        "commands": 774,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCA75",
         "source": "jsr",
-        "commands": 352,
-        "end": "0xD11F",
+        "commands": 768,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCAE7",
         "source": "goto",
-        "commands": 324,
-        "end": "0xD11F",
+        "commands": 741,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCB01",
         "source": "goto",
-        "commands": 318,
-        "end": "0xD11F",
+        "commands": 735,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCB25",
         "source": "goto",
-        "commands": 311,
-        "end": "0xD11F",
+        "commands": 728,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCB35",
         "source": "goto",
-        "commands": 307,
-        "end": "0xD11F",
+        "commands": 725,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCB5E",
         "source": "goto",
-        "commands": 299,
-        "end": "0xD11F",
+        "commands": 717,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCB7A",
         "source": "goto",
-        "commands": 292,
-        "end": "0xD11F",
+        "commands": 710,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCBCD",
         "source": "goto",
-        "commands": 278,
-        "end": "0xD11F",
+        "commands": 696,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCBE9",
         "source": "goto",
-        "commands": 271,
-        "end": "0xD11F",
+        "commands": 689,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCC01",
         "source": "jsr",
-        "commands": 266,
-        "end": "0xD11F",
+        "commands": 684,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCC16",
         "source": "goto",
-        "commands": 261,
-        "end": "0xD11F",
+        "commands": 679,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCC23",
         "source": "goto",
-        "commands": 260,
-        "end": "0xD11F",
+        "commands": 678,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCC8D",
         "source": "goto",
-        "commands": 243,
-        "end": "0xD11F",
+        "commands": 661,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCC98",
         "source": "goto",
-        "commands": 241,
-        "end": "0xD11F",
+        "commands": 659,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCCAD",
         "source": "jsr",
-        "commands": 237,
-        "end": "0xD11F",
+        "commands": 655,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCCB6",
         "source": "jsr",
-        "commands": 235,
-        "end": "0xD11F",
+        "commands": 653,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCCDC",
         "source": "goto",
-        "commands": 227,
-        "end": "0xD11F",
+        "commands": 645,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCCEF",
         "source": "jsr",
-        "commands": 224,
-        "end": "0xD11F",
+        "commands": 642,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCCFA",
         "source": "jsr",
-        "commands": 222,
-        "end": "0xD11F",
+        "commands": 640,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCD07",
         "source": "jsr",
-        "commands": 219,
-        "end": "0xD11F",
+        "commands": 638,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCD12",
         "source": "jsr",
-        "commands": 217,
-        "end": "0xD11F",
+        "commands": 636,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCD27",
         "source": "goto",
-        "commands": 214,
-        "end": "0xD11F",
+        "commands": 633,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCD39",
         "source": "jsr",
-        "commands": 208,
-        "end": "0xD11F",
+        "commands": 627,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCD59",
         "source": "goto",
-        "commands": 203,
-        "end": "0xD11F",
+        "commands": 622,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCD66",
         "source": "goto",
-        "commands": 201,
-        "end": "0xD11F",
+        "commands": 620,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCD78",
         "source": "goto",
-        "commands": 195,
-        "end": "0xD11F",
+        "commands": 614,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCD85",
         "source": "goto",
-        "commands": 193,
-        "end": "0xD11F",
+        "commands": 612,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCD98",
         "source": "jsr",
-        "commands": 191,
-        "end": "0xD11F",
+        "commands": 610,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCDD9",
         "source": "goto",
-        "commands": 182,
-        "end": "0xD11F",
+        "commands": 602,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCDE6",
         "source": "goto",
-        "commands": 180,
-        "end": "0xD11F",
+        "commands": 600,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCDF8",
         "source": "goto",
-        "commands": 174,
-        "end": "0xD11F",
+        "commands": 594,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCE05",
         "source": "goto",
-        "commands": 172,
-        "end": "0xD11F",
+        "commands": 592,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCE18",
         "source": "jsr",
-        "commands": 170,
-        "end": "0xD11F",
+        "commands": 590,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCE2A",
         "source": "jsr",
-        "commands": 166,
-        "end": "0xD11F",
+        "commands": 587,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCE30",
         "source": "goto",
-        "commands": 165,
-        "end": "0xD11F",
+        "commands": 586,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCE44",
-        "source": "jsr",
-        "commands": 159,
-        "end": "0xD11F",
+        "source": "goto",
+        "commands": 580,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCE70",
         "source": "jsr",
-        "commands": 145,
-        "end": "0xD11F",
+        "commands": 567,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCE73",
         "source": "goto",
-        "commands": 144,
-        "end": "0xD11F",
+        "commands": 566,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCE80",
         "source": "goto",
-        "commands": 141,
-        "end": "0xD11F",
+        "commands": 563,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCEB1",
         "source": "goto",
-        "commands": 132,
-        "end": "0xD11F",
+        "commands": 554,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCEC5",
         "source": "jsr",
-        "commands": 126,
-        "end": "0xD11F",
+        "commands": 548,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCED3",
         "source": "jsr",
-        "commands": 123,
-        "end": "0xD11F",
+        "commands": 545,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCF17",
         "source": "goto",
-        "commands": 109,
-        "end": "0xD11F",
+        "commands": 531,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCF2D",
         "source": "goto",
-        "commands": 104,
-        "end": "0xD11F",
+        "commands": 526,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCF3D",
         "source": "goto",
-        "commands": 101,
-        "end": "0xD11F",
+        "commands": 523,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCF48",
         "source": "goto",
-        "commands": 97,
-        "end": "0xD11F",
+        "commands": 519,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCF5E",
         "source": "goto",
-        "commands": 92,
-        "end": "0xD11F",
+        "commands": 514,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCF74",
         "source": "goto",
-        "commands": 87,
-        "end": "0xD11F",
+        "commands": 509,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCF8A",
         "source": "goto",
-        "commands": 82,
-        "end": "0xD11F",
+        "commands": 504,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCFC1",
         "source": "goto",
-        "commands": 73,
-        "end": "0xD11F",
+        "commands": 493,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCFDE",
         "source": "goto",
-        "commands": 68,
-        "end": "0xD11F",
+        "commands": 488,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xCFFC",
         "source": "jsr",
-        "commands": 61,
-        "end": "0xD11F",
+        "commands": 481,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD014",
         "source": "jsr",
-        "commands": 60,
-        "end": "0xD11F",
+        "commands": 477,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD023",
         "source": "goto",
-        "commands": 56,
-        "end": "0xD11F",
+        "commands": 473,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD030",
         "source": "jsr",
-        "commands": 53,
-        "end": "0xD11F",
+        "commands": 470,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD035",
         "source": "jsr",
-        "commands": 51,
-        "end": "0xD11F",
+        "commands": 468,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD04D",
         "source": "goto",
-        "commands": 45,
-        "end": "0xD11F",
+        "commands": 462,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD06D",
         "source": "goto",
-        "commands": 40,
-        "end": "0xD11F",
+        "commands": 457,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD15D",
         "source": "jsr",
-        "commands": 101,
-        "end": "0xD35F",
+        "commands": 406,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD198",
         "source": "jsr",
-        "commands": 92,
-        "end": "0xD35F",
+        "commands": 397,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD19E",
         "source": "jsr",
-        "commands": 90,
-        "end": "0xD35F",
+        "commands": 395,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD1A9",
         "source": "seed",
-        "commands": 88,
-        "end": "0xD35F",
+        "commands": 393,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD1B0",
         "source": "seed",
-        "commands": 86,
-        "end": "0xD35F",
+        "commands": 391,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD1DE",
         "source": "goto",
-        "commands": 77,
-        "end": "0xD35F",
+        "commands": 382,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD1FA",
         "source": "goto",
-        "commands": 70,
-        "end": "0xD35F",
+        "commands": 375,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD20D",
         "source": "goto",
-        "commands": 66,
-        "end": "0xD35F",
+        "commands": 371,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD229",
         "source": "goto",
-        "commands": 59,
-        "end": "0xD35F",
+        "commands": 364,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD241",
         "source": "goto",
-        "commands": 54,
-        "end": "0xD35F",
+        "commands": 359,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD263",
         "source": "jsr",
-        "commands": 47,
-        "end": "0xD35F",
+        "commands": 352,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD280",
         "source": "goto",
-        "commands": 41,
-        "end": "0xD35F",
+        "commands": 346,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD293",
         "source": "goto",
-        "commands": 39,
-        "end": "0xD35F",
+        "commands": 344,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD2A3",
         "source": "goto",
-        "commands": 38,
-        "end": "0xD35F",
+        "commands": 343,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD2B1",
         "source": "seed",
-        "commands": 36,
-        "end": "0xD35F",
+        "commands": 341,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD2C1",
-        "source": "goto",
-        "commands": 32,
-        "end": "0xD35F",
+        "source": "jsr",
+        "commands": 336,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD2D1",
         "source": "jsr",
-        "commands": 28,
-        "end": "0xD35F",
+        "commands": 331,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD2E9",
         "source": "goto",
-        "commands": 23,
-        "end": "0xD35F",
+        "commands": 326,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD2EE",
         "source": "jsr",
-        "commands": 21,
-        "end": "0xD35F",
+        "commands": 324,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD30D",
         "source": "goto",
-        "commands": 15,
-        "end": "0xD35F",
+        "commands": 318,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD31E",
         "source": "goto",
-        "commands": 13,
-        "end": "0xD35F",
+        "commands": 316,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD326",
         "source": "goto",
-        "commands": 12,
-        "end": "0xD35F",
+        "commands": 315,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD32C",
         "source": "jsr",
-        "commands": 10,
-        "end": "0xD35F",
+        "commands": 313,
+        "end": "0xD8F8",
+        "terminated": true,
+        "truncated": null
+      },
+      {
+        "start": "0xD336",
+        "source": "goto",
+        "commands": 311,
+        "end": "0xD8F8",
+        "terminated": true,
+        "truncated": null
+      },
+      {
+        "start": "0xD344",
+        "source": "goto",
+        "commands": 307,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD359",
         "source": "goto",
-        "commands": 1,
-        "end": "0xD35F",
+        "commands": 303,
+        "end": "0xD8F8",
         "terminated": true,
         "truncated": null
       },
       {
         "start": "0xD364",
         "source": "goto",
-        "commands": 293,
+        "commands": 300,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3519,7 +3794,7 @@
       {
         "start": "0xD36E",
         "source": "goto",
-        "commands": 290,
+        "commands": 297,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3527,7 +3802,7 @@
       {
         "start": "0xD384",
         "source": "seed",
-        "commands": 286,
+        "commands": 293,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3535,7 +3810,7 @@
       {
         "start": "0xD390",
         "source": "seed",
-        "commands": 284,
+        "commands": 291,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3543,7 +3818,7 @@
       {
         "start": "0xD3D2",
         "source": "goto",
-        "commands": 270,
+        "commands": 277,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3551,7 +3826,7 @@
       {
         "start": "0xD3E3",
         "source": "goto",
-        "commands": 268,
+        "commands": 275,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3559,7 +3834,7 @@
       {
         "start": "0xD3EB",
         "source": "goto",
-        "commands": 267,
+        "commands": 274,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3567,7 +3842,7 @@
       {
         "start": "0xD3F1",
         "source": "seed",
-        "commands": 265,
+        "commands": 272,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3575,7 +3850,7 @@
       {
         "start": "0xD400",
         "source": "goto",
-        "commands": 263,
+        "commands": 269,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3583,7 +3858,7 @@
       {
         "start": "0xD414",
         "source": "goto",
-        "commands": 262,
+        "commands": 266,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3591,7 +3866,7 @@
       {
         "start": "0xD439",
         "source": "seed",
-        "commands": 254,
+        "commands": 258,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3599,7 +3874,7 @@
       {
         "start": "0xD447",
         "source": "seed",
-        "commands": 251,
+        "commands": 255,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3607,7 +3882,7 @@
       {
         "start": "0xD455",
         "source": "seed",
-        "commands": 248,
+        "commands": 252,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3615,7 +3890,7 @@
       {
         "start": "0xD458",
         "source": "goto",
-        "commands": 247,
+        "commands": 251,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3623,7 +3898,7 @@
       {
         "start": "0xD4D9",
         "source": "goto",
-        "commands": 223,
+        "commands": 227,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3631,7 +3906,7 @@
       {
         "start": "0xD4E8",
         "source": "goto",
-        "commands": 220,
+        "commands": 224,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3639,7 +3914,7 @@
       {
         "start": "0xD4F3",
         "source": "goto",
-        "commands": 216,
+        "commands": 220,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3647,7 +3922,7 @@
       {
         "start": "0xD4FD",
         "source": "seed",
-        "commands": 214,
+        "commands": 218,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3655,7 +3930,7 @@
       {
         "start": "0xD51F",
         "source": "seed",
-        "commands": 209,
+        "commands": 212,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3663,7 +3938,7 @@
       {
         "start": "0xD52B",
         "source": "seed",
-        "commands": 206,
+        "commands": 209,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3671,7 +3946,7 @@
       {
         "start": "0xD54D",
         "source": "goto",
-        "commands": 200,
+        "commands": 203,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3679,7 +3954,7 @@
       {
         "start": "0xD580",
         "source": "goto",
-        "commands": 192,
+        "commands": 195,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3687,7 +3962,7 @@
       {
         "start": "0xD58A",
         "source": "goto",
-        "commands": 191,
+        "commands": 194,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3695,7 +3970,7 @@
       {
         "start": "0xD5FB",
         "source": "goto",
-        "commands": 168,
+        "commands": 171,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3703,7 +3978,7 @@
       {
         "start": "0xD60F",
         "source": "goto",
-        "commands": 165,
+        "commands": 168,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3711,7 +3986,7 @@
       {
         "start": "0xD61E",
         "source": "goto",
-        "commands": 163,
+        "commands": 166,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3719,7 +3994,7 @@
       {
         "start": "0xD629",
         "source": "jsr",
-        "commands": 159,
+        "commands": 162,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3727,7 +4002,7 @@
       {
         "start": "0xD65A",
         "source": "goto",
-        "commands": 150,
+        "commands": 153,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3735,7 +4010,7 @@
       {
         "start": "0xD682",
         "source": "goto",
-        "commands": 143,
+        "commands": 145,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3743,7 +4018,7 @@
       {
         "start": "0xD68D",
         "source": "goto",
-        "commands": 140,
+        "commands": 142,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3751,7 +4026,7 @@
       {
         "start": "0xD695",
         "source": "goto",
-        "commands": 138,
+        "commands": 140,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3759,7 +4034,7 @@
       {
         "start": "0xD6A0",
         "source": "goto",
-        "commands": 135,
+        "commands": 137,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3767,7 +4042,7 @@
       {
         "start": "0xD6AA",
         "source": "jsr",
-        "commands": 133,
+        "commands": 135,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3775,7 +4050,7 @@
       {
         "start": "0xD6BE",
         "source": "seed",
-        "commands": 129,
+        "commands": 131,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3783,7 +4058,7 @@
       {
         "start": "0xD713",
         "source": "jsr",
-        "commands": 115,
+        "commands": 117,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3791,7 +4066,7 @@
       {
         "start": "0xD719",
         "source": "seed",
-        "commands": 113,
+        "commands": 115,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3799,7 +4074,7 @@
       {
         "start": "0xD720",
         "source": "seed",
-        "commands": 111,
+        "commands": 113,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3807,7 +4082,7 @@
       {
         "start": "0xD725",
         "source": "jsr",
-        "commands": 109,
+        "commands": 111,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3815,7 +4090,7 @@
       {
         "start": "0xD72C",
         "source": "jsr",
-        "commands": 107,
+        "commands": 109,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3823,7 +4098,7 @@
       {
         "start": "0xD735",
         "source": "seed",
-        "commands": 105,
+        "commands": 107,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3831,7 +4106,7 @@
       {
         "start": "0xD751",
         "source": "goto",
-        "commands": 100,
+        "commands": 102,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3839,7 +4114,7 @@
       {
         "start": "0xD754",
         "source": "goto",
-        "commands": 99,
+        "commands": 101,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3847,7 +4122,7 @@
       {
         "start": "0xD75F",
         "source": "goto",
-        "commands": 96,
+        "commands": 98,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3855,7 +4130,7 @@
       {
         "start": "0xD778",
         "source": "goto",
-        "commands": 89,
+        "commands": 91,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3863,7 +4138,7 @@
       {
         "start": "0xD782",
         "source": "goto",
-        "commands": 87,
+        "commands": 89,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3871,7 +4146,7 @@
       {
         "start": "0xD785",
         "source": "goto",
-        "commands": 86,
+        "commands": 88,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3879,7 +4154,7 @@
       {
         "start": "0xD7A5",
         "source": "seed",
-        "commands": 80,
+        "commands": 82,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3887,7 +4162,7 @@
       {
         "start": "0xD7AB",
         "source": "goto",
-        "commands": 78,
+        "commands": 80,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3895,7 +4170,7 @@
       {
         "start": "0xD7C1",
         "source": "goto",
-        "commands": 71,
+        "commands": 73,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3903,7 +4178,7 @@
       {
         "start": "0xD7C8",
         "source": "jsr",
-        "commands": 69,
+        "commands": 71,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3911,7 +4186,7 @@
       {
         "start": "0xD7DA",
         "source": "seed",
-        "commands": 65,
+        "commands": 67,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3919,7 +4194,7 @@
       {
         "start": "0xD80A",
         "source": "goto",
-        "commands": 52,
+        "commands": 54,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3927,7 +4202,7 @@
       {
         "start": "0xD818",
         "source": "jsr",
-        "commands": 48,
+        "commands": 50,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3935,7 +4210,7 @@
       {
         "start": "0xD837",
         "source": "jsr",
-        "commands": 43,
+        "commands": 45,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3943,7 +4218,7 @@
       {
         "start": "0xD85D",
         "source": "goto",
-        "commands": 36,
+        "commands": 38,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3951,7 +4226,7 @@
       {
         "start": "0xD87A",
         "source": "goto",
-        "commands": 30,
+        "commands": 32,
         "end": "0xD8F8",
         "terminated": true,
         "truncated": null
@@ -3966,7 +4241,7 @@
       },
       {
         "start": "0xD8C3",
-        "source": "goto",
+        "source": "jsr",
         "commands": 16,
         "end": "0xD8F8",
         "terminated": true,
@@ -3991,19 +4266,14 @@
     ],
     "sources": {
       "seed": 27,
-      "goto": 267,
-      "jsr": 69
+      "goto": 270,
+      "jsr": 71
     },
     "truncations": [
       {
-        "address": "0x927B",
-        "reason": "opcode 0x13 is outside the 13-entry table",
-        "segments": 41
-      },
-      {
         "address": "0x97F9",
         "reason": "opcode 0x16 is outside the 13-entry table",
-        "segments": 36
+        "segments": 154
       }
     ],
     "problems": []
@@ -4133,7 +4403,7 @@
     ],
     "firstNonzero": "0xF630",
     "lastNonzero": "0xF64E",
-    "note": "The 256 bytes are 235 zero bytes and 21 bytes equal to 0x01, all at $1D:F630-$1D:F64E. No static reader targets $1D:F550, so the claim stays reported (RUNBOOK 5.34)."
+    "note": "The 256 bytes are 235 zero bytes and 21 bytes equal to 0x01, all at $1D:F630-$1D:F64E. No direct reader targets $1D:F550; the only computed writer arm ($8795 in the statically unreachable $877A block) would land at $F630+ and was not hit in the Phase 5 live probes, so the claim stays reported (RUNBOOK 5.34)."
   },
   "dialoguePool": {
     "status": "located",
