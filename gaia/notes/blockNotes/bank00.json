@@ -1,0 +1,10 @@
+{
+    "bank01_entry": "Module (Phase 9, scripts/import/code-modules.mjs): bank $01 entry thunks and the code reached from them.",
+    "command_pool_reader": "Module (Phase 9, scripts/import/code-modules.mjs): the command pool readers (rs1 RUNBOOK 5.24.9), $01:C384-$01:D2DB.",
+    "engine_core": "Module (Phase 9, scripts/import/code-modules.mjs): boot, reset, NMI, IRQ, the VRAM DMA service and the shared bank-0 helpers (157 outside users).",
+    "event_interpreter": "Module (Phase 9, scripts/import/code-modules.mjs): EventExecute_Dispatch and the EventOp_* handlers.",
+    "field_map": "Module (Phase 9, scripts/import/code-modules.mjs): code_00BAD6 (loads the map in $15F0) and the map/event script reader at $01:BC24.",
+    "map_screen": "Module (Phase 9, scripts/import/code-modules.mjs): MapScreen_Load and the country/town name writers.",
+    "module_00_C708": "Module (Phase 9, scripts/import/code-modules.mjs): party-record readers among them (code_0051A8).",
+    "module_01_D2DC": "Module (Phase 9, scripts/import/code-modules.mjs): reads the field-map word (rs1 RUNBOOK 5.26)."
+}

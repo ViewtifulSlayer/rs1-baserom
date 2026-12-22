@@ -1,0 +1,1448 @@
+{
+    "melvir": {
+        "prefix": "me",
+        "description": "Melvir (メルビル), area-name id $00",
+        "scenes": {
+            "melvir_01": {
+                "id": 27,
+                "description": "map record $18:9020 (index $1B); map ids $0500, $0513, $0514, $0515, $0518, $0519, $051E, $0522, $0523, $0524, $0525, $076F, $0770, $0771, $0772, $0773, $0775, $0776, $0819, $081A, $0831, $083C, $08FF"
+            },
+            "melvir_02": {
+                "id": 28,
+                "description": "map record $18:9201 (index $1C); map ids $0501, $0503, $0505, $0507, $0508, $083D"
+            },
+            "melvir_03": {
+                "id": 29,
+                "description": "map record $18:92D3 (index $1D); map ids $0502, $0504, $0506, $0509"
+            },
+            "melvir_04": {
+                "id": 30,
+                "description": "map record $18:936E (index $1E); map ids $050A, $050B, $0516, $0517, $0526, $0529"
+            },
+            "melvir_05": {
+                "id": 31,
+                "description": "map record $18:949B (index $1F); map ids $0511, $0521"
+            },
+            "melvir_06": {
+                "id": 32,
+                "description": "map record $18:94D3 (index $20); map ids $0512"
+            },
+            "melvir_07": {
+                "id": 35,
+                "description": "map record $18:96DC (index $23); map ids $050C, $051C, $0528, $0818"
+            },
+            "melvir_08": {
+                "id": 36,
+                "description": "map record $18:9785 (index $24); map ids $051A, $081B, $084D, $084F"
+            },
+            "melvir_09": {
+                "id": 37,
+                "description": "map record $18:98B0 (index $25); map ids $051B, $084E, $0867"
+            },
+            "melvir_10": {
+                "id": 256,
+                "description": "map record $18:FA88 (index $100, $101); map ids $0704, $0706"
+            },
+            "melvir_11": {
+                "id": 272,
+                "description": "map record $18:FD6A (index $110, $111, $112; also $18:FD60 (index $10E, $10F, shares bytes)); map ids $054E, $072D, $072E, $0786, $0800, $0850, $0851, $0852, $08FC, $08FE"
+            }
+        }
+    },
+    "mazewood": {
+        "prefix": "ma",
+        "description": "Mazewood (迷いの森), area-name id $01",
+        "scenes": {
+            "mazewood_01": {
+                "id": 48,
+                "description": "map record $18:9D45 (index $30, $31); map ids $0543, $0544, $080A, $0836, $0837, $0842, $0861"
+            }
+        }
+    },
+    "aurefont": {
+        "prefix": "au",
+        "description": "Aurefont (ゴールドマイン), area-name id $02",
+        "scenes": {
+            "aurefont_01": {
+                "id": 50,
+                "description": "map record $18:9E4A (index $32); map ids $0545, $0553, $0817"
+            },
+            "aurefont_02": {
+                "id": 51,
+                "description": "map record $18:9F74 (index $33); map ids $0547, $0548, $054A, $054B"
+            },
+            "aurefont_03": {
+                "id": 52,
+                "description": "map record $18:9FE5 (index $34); map ids $054D"
+            },
+            "aurefont_04": {
+                "id": 53,
+                "description": "map record $18:A02C (index $35); map ids $0546, $0550, $0551, $0552, $0554, $0556"
+            },
+            "aurefont_05": {
+                "id": 54,
+                "description": "map record $18:A0D7 (index $36); map ids $054F, $055A"
+            },
+            "aurefont_06": {
+                "id": 55,
+                "description": "map record $18:A16B (index $37); map ids $0555, $0557, $0559"
+            },
+            "aurefont_07": {
+                "id": 56,
+                "description": "map record $18:A1FB (index $38); map ids $0558"
+            }
+        }
+    },
+    "loban": {
+        "prefix": "lo",
+        "description": "Loban (ローバーン), area-name id $03",
+        "scenes": {
+            "loban_01": {
+                "id": 38,
+                "description": "map record $18:994F (index $26); map ids $052A, $0532, $0534, $053B, $0816"
+            },
+            "loban_02": {
+                "id": 39,
+                "description": "map record $18:99C2 (index $27); map ids $052B, $052C, $052D, $052E, $052F, $0539"
+            },
+            "loban_03": {
+                "id": 40,
+                "description": "map record $18:9A44 (index $28, $29); map ids $0530, $0533, $0536, $0537, $0538, $0814"
+            },
+            "loban_04": {
+                "id": 42,
+                "description": "map record $18:9A7E (index $2A, $2B); map ids $0535, $053A"
+            },
+            "loban_05": {
+                "id": 44,
+                "description": "map record $18:9B26 (index $2C); map ids $0531, $081C"
+            }
+        }
+    },
+    "bayre_plateau": {
+        "prefix": "bp",
+        "description": "Bayre Plateau (ベイルこうげん), area-name id $04",
+        "scenes": {
+            "bayre_plateau_01": {
+                "id": 57,
+                "description": "map record $18:A283 (index $39, $3A, $3B, $3C); map ids $055B, $055C, $055D, $055E, $055F, $0560, $0561, $0562, $0563, $0564, $0565, $0566, $0567, $0568, $0569, $056B"
+            }
+        }
+    },
+    "bruelle": {
+        "prefix": "br",
+        "description": "Bruelle (ブルエーレ), area-name id $05",
+        "scenes": {
+            "bruelle_01": {
+                "id": 45,
+                "description": "map record $18:9B9C (index $2D); map ids $053C, $0830"
+            },
+            "bruelle_02": {
+                "id": 46,
+                "description": "map record $18:9C35 (index $2E); map ids $053D, $053F, $0541, $0542, $0864"
+            },
+            "bruelle_03": {
+                "id": 47,
+                "description": "map record $18:9D06 (index $2F); map ids $053E, $0540"
+            }
+        }
+    },
+    "pirates_coast": {
+        "prefix": "pc",
+        "description": "Pirates' Coast (パイレーツコースト), area-name id $07",
+        "scenes": {
+            "pirates_coast_01": {
+                "id": 252,
+                "description": "map record $18:F866 (index $FC); map ids $06F9, $083A, $0865"
+            },
+            "pirates_coast_02": {
+                "id": 253,
+                "description": "map record $18:F934 (index $FD); map ids $06FF, $083B"
+            },
+            "pirates_coast_03": {
+                "id": 254,
+                "description": "map record $18:F9BE (index $FE); map ids $06FA, $06FB, $06FC, $06FD, $06FE"
+            }
+        }
+    },
+    "coral_sea": {
+        "prefix": "cs",
+        "description": "Coral Sea (サンゴ海), area-name id $08",
+        "scenes": {
+            "coral_sea_01": {
+                "id": 269,
+                "description": "map record $18:FCBF (index $10D); map ids $058B, $0700, $0701, $0702, $0806"
+            }
+        }
+    },
+    "mask_isle": {
+        "prefix": "mi",
+        "description": "Mask Isle (マスク島), area-name id $09",
+        "scenes": {
+            "mask_isle_01": {
+                "id": 255,
+                "description": "map record $18:FA27 (index $FF); map ids $0703, $083E"
+            }
+        }
+    },
+    "godongo": {
+        "prefix": "go",
+        "description": "Godongo (ゴドンゴ), area-name id $0B",
+        "scenes": {
+            "godongo_01": {
+                "id": 193,
+                "description": "map record $18:DF1B (index $C1); map ids $05C6, $0833, $0840"
+            },
+            "godongo_02": {
+                "id": 194,
+                "description": "map record $18:DF9E (index $C2); map ids $05C7, $05C8, $05C9, $05CA, $05CB"
+            }
+        }
+    },
+    "jungle": {
+        "prefix": "ju",
+        "description": "Jungle (ジャングル), area-name id $0C",
+        "scenes": {
+            "jungle_01": {
+                "id": 195,
+                "description": "map record $18:DFE4 (index $C3); map ids $05CC, $05D2, $05D5, $05D6, $05DB, $05E0"
+            },
+            "jungle_02": {
+                "id": 198,
+                "description": "map record $18:E108 (index $C6); map ids $05CE, $05CF, $05D9, $05DA"
+            },
+            "jungle_03": {
+                "id": 199,
+                "description": "map record $18:E1A4 (index $C7); map ids $05D7, $05D8"
+            }
+        }
+    },
+    "oapu": {
+        "prefix": "oa",
+        "description": "Oapu (ウェイプ), area-name id $0D",
+        "scenes": {
+            "oapu_01": {
+                "id": 191,
+                "description": "map record $18:DDE0 (index $BF); map ids $05C0, $083F, $0841"
+            },
+            "oapu_02": {
+                "id": 192,
+                "description": "map record $18:DE48 (index $C0); map ids $05C1, $05C2, $05C3, $05C4, $05C5"
+            }
+        }
+    },
+    "jelton": {
+        "prefix": "je",
+        "description": "Jelton (ジェルトン), area-name id $0E",
+        "scenes": {
+            "jelton_01": {
+                "id": 208,
+                "description": "map record $18:E6AB (index $D0); map ids $076E, $0805"
+            },
+            "jelton_02": {
+                "id": 209,
+                "description": "map record $18:E784 (index $D1); map ids $0768, $0769, $076A, $076B, $076C, $076D"
+            }
+        }
+    },
+    "mt_tomae": {
+        "prefix": "mt",
+        "description": "Mt. Tomae (トマエ火山), area-name id $0F",
+        "scenes": {
+            "mt_tomae_01": {
+                "id": 210,
+                "description": "map record $18:E83F (index $D2, $D3, $D4, $D5, $D6, $D7, $D8, $D9, $DA, $DB, $DC); map ids $078D, $078E, $0796, $07CC"
+            },
+            "mt_tomae_02": {
+                "id": 221,
+                "description": "map record $18:E8F3 (index $DD); map ids $078C, $0790"
+            },
+            "mt_tomae_03": {
+                "id": 222,
+                "description": "map record $18:E990 (index $DE); map ids $078F, $0792"
+            },
+            "mt_tomae_04": {
+                "id": 223,
+                "description": "map record $18:EA33 (index $DF); map ids $0791, $0794"
+            },
+            "mt_tomae_05": {
+                "id": 224,
+                "description": "map record $18:EADA (index $E0); map ids $078B, $0793, $0797"
+            }
+        }
+    },
+    "plains": {
+        "prefix": "pl",
+        "description": "Plains (そうげん), area-name id $10",
+        "scenes": {
+            "plains_01": {
+                "id": 231,
+                "description": "map record $18:EECC (index $E7); map ids $0781, $0782, $0783, $0784, $0785, $0787, $0839"
+            }
+        }
+    },
+    "jewel_beast": {
+        "prefix": "jb",
+        "description": "Jewel Beast (ジュエルビースト), area-name id $11",
+        "scenes": {
+            "jewel_beast_01": {
+                "id": 113,
+                "description": "map record $18:BADE (index $71); map ids $0729, $0734, $0735, $0747"
+            },
+            "jewel_beast_02": {
+                "id": 114,
+                "description": "map record $18:BB7F (index $72); map ids $0745, $0746, $074A"
+            },
+            "jewel_beast_03": {
+                "id": 115,
+                "description": "map record $18:BBC7 (index $73); map ids $0748, $0749, $074E, $074F, $0750"
+            },
+            "jewel_beast_04": {
+                "id": 116,
+                "description": "map record $18:BC70 (index $74); map ids $05F2, $074B, $074C, $074D"
+            },
+            "jewel_beast_05": {
+                "id": 117,
+                "description": "map record $18:BCE0 (index $75); map ids $0751"
+            }
+        }
+    },
+    "cave": {
+        "prefix": "ca",
+        "description": "Cave (どうくつ), area-name id $12",
+        "scenes": {
+            "cave_01": {
+                "id": 104,
+                "description": "map record $18:B5D7 (index $68); map ids $0728, $084C"
+            },
+            "cave_02": {
+                "id": 105,
+                "description": "map record $18:B62C (index $69); map ids $0730"
+            }
+        }
+    },
+    "dungeon": {
+        "prefix": "du",
+        "description": "Dungeon (ダンジョン), area-name id $13",
+        "scenes": {
+            "dungeon_01": {
+                "id": 106,
+                "description": "map record $18:B6A7 (index $6A); map ids $0733, $075B"
+            },
+            "dungeon_02": {
+                "id": 107,
+                "description": "map record $18:B746 (index $6B); map ids $0732, $0738"
+            },
+            "dungeon_03": {
+                "id": 108,
+                "description": "map record $18:B7E6 (index $6C); map ids $0737"
+            }
+        }
+    },
+    "ne_village": {
+        "prefix": "nv",
+        "description": "NE Village (ほくとうのむら), area-name id $14",
+        "scenes": {
+            "ne_village_01": {
+                "id": 100,
+                "description": "map record $18:B4B7 (index $64, $65); map ids $072B, $0731, $0754, $0755, $0756, $0757"
+            }
+        }
+    },
+    "north_village": {
+        "prefix": "nv",
+        "description": "North Village (きたのむら), area-name id $15",
+        "scenes": {
+            "north_village_01": {
+                "id": 96,
+                "description": "map record $18:B468 (index $60, $61, $62, $63); map ids $072A, $0843, $086A"
+            }
+        }
+    },
+    "weston": {
+        "prefix": "we",
+        "description": "Weston (ウエストエンド), area-name id $16",
+        "scenes": {
+            "weston_01": {
+                "id": 94,
+                "description": "map record $18:B310 (index $5E); map ids $072F, $0742, $0752, $075A, $0762, $07CB, $080C, $0872"
+            },
+            "weston_02": {
+                "id": 95,
+                "description": "map record $18:B3EC (index $5F); map ids $0720, $0721, $0722, $0723, $0724, $0868"
+            }
+        }
+    },
+    "vampire": {
+        "prefix": "va",
+        "description": "Vampire (バンパイア), area-name id $17",
+        "scenes": {
+            "vampire_01": {
+                "id": 109,
+                "description": "map record $18:B879 (index $6D); map ids $073C, $0753"
+            },
+            "vampire_02": {
+                "id": 110,
+                "description": "map record $18:B911 (index $6E); map ids $073B, $073F, $0740"
+            },
+            "vampire_03": {
+                "id": 111,
+                "description": "map record $18:B9A9 (index $6F); map ids $073A, $073D, $073E"
+            },
+            "vampire_04": {
+                "id": 112,
+                "description": "map record $18:BA2B (index $70); map ids $0741"
+            }
+        }
+    },
+    "new_road": {
+        "prefix": "nr",
+        "description": "New Road (ニューロード), area-name id $18",
+        "scenes": {
+            "new_road_01": {
+                "id": 102,
+                "description": "map record $18:B52E (index $66, $67); map ids $072C, $075C, $075D, $075E, $075F, $0760, $0761, $0763, $080B"
+            }
+        }
+    },
+    "south_estamir": {
+        "prefix": "se",
+        "description": "South Estamir (みなみエスタミル), area-name id $19",
+        "scenes": {
+            "south_estamir_01": {
+                "id": 71,
+                "description": "map record $18:A77B (index $47); map ids $056E, $065D, $065E, $066A, $066E, $0670, $0802, $0844, $0863"
+            },
+            "south_estamir_02": {
+                "id": 72,
+                "description": "map record $18:A88B (index $48); map ids $065F, $0661, $0663, $0664, $0665, $0666"
+            },
+            "south_estamir_03": {
+                "id": 73,
+                "description": "map record $18:A957 (index $49, $4A); map ids $0660, $0662, $0668, $0669, $066B, $0803, $0849"
+            },
+            "south_estamir_04": {
+                "id": 75,
+                "description": "map record $18:A9FA (index $4B); map ids $0667"
+            }
+        }
+    },
+    "copper_pass": {
+        "prefix": "cp",
+        "description": "Copper Pass (コパーとうげ), area-name id $1A",
+        "scenes": {
+            "copper_pass_01": {
+                "id": 145,
+                "description": "map record $18:C570 (index $91); map ids $069A, $069B"
+            }
+        }
+    },
+    "tarmitta": {
+        "prefix": "ta",
+        "description": "Tarmitta (タルミッタ), area-name id $1B",
+        "scenes": {
+            "tarmitta_01": {
+                "id": 80,
+                "description": "map record $18:ABCA (index $50); map ids $0674, $0675, $067C, $067E"
+            },
+            "tarmitta_02": {
+                "id": 81,
+                "description": "map record $18:AD08 (index $51); map ids $0676, $0677, $0678, $0679, $067A"
+            }
+        }
+    },
+    "assassins_guild": {
+        "prefix": "ag",
+        "description": "Assassins' Guild (アサシンギルド), area-name id $1C",
+        "scenes": {
+            "assassins_guild_01": {
+                "id": 85,
+                "description": "map record $18:AE35 (index $55; also $18:AE34 (index $54, shares bytes)); map ids $0680, $0681, $0682, $0683, $0684, $0685, $0687, $0688, $068A, $068D"
+            },
+            "assassins_guild_02": {
+                "id": 86,
+                "description": "map record $18:AEC9 (index $56); map ids $0686, $0689, $068C"
+            },
+            "assassins_guild_03": {
+                "id": 87,
+                "description": "map record $18:AF5B (index $57); map ids $068B"
+            }
+        }
+    },
+    "lake_malar": {
+        "prefix": "lm",
+        "description": "Lake Malar (マラル湖), area-name id $1D",
+        "scenes": {
+            "lake_malar_01": {
+                "id": 88,
+                "description": "map record $18:AFF3 (index $58); map ids $068E, $068F, $0699"
+            }
+        }
+    },
+    "mirsaburg": {
+        "prefix": "mi",
+        "description": "Mirsaburg (ミルザブール), area-name id $1E",
+        "scenes": {
+            "mirsaburg_01": {
+                "id": 146,
+                "description": "map record $18:C593 (index $92); map ids $0576, $057D, $059D, $05A1, $082A"
+            },
+            "mirsaburg_02": {
+                "id": 147,
+                "description": "map record $18:C653 (index $93); map ids $0578, $0579, $057A, $057B, $057C"
+            },
+            "mirsaburg_03": {
+                "id": 148,
+                "description": "map record $18:C6C0 (index $94); map ids $0577, $0581, $0582, $05A0, $0821"
+            },
+            "mirsaburg_04": {
+                "id": 149,
+                "description": "map record $18:C756 (index $95); map ids $057E, $059E, $081F, $086D"
+            },
+            "mirsaburg_05": {
+                "id": 150,
+                "description": "map record $18:C815 (index $96); map ids $057F, $0580"
+            },
+            "mirsaburg_06": {
+                "id": 275,
+                "description": "map record $18:FD75 (index $113); map ids $059F, $0820, $0853"
+            }
+        }
+    },
+    "monsters": {
+        "prefix": "mo",
+        "description": "Monsters (モンスター), area-name id $1F",
+        "scenes": {
+            "monsters_01": {
+                "id": 157,
+                "description": "map record $18:CAD8 (index $9D); map ids $05A7, $05A9"
+            },
+            "monsters_02": {
+                "id": 158,
+                "description": "map record $18:CB70 (index $9E); map ids $05A8, $05AB"
+            },
+            "monsters_03": {
+                "id": 159,
+                "description": "map record $18:CC0D (index $9F); map ids $05AA"
+            }
+        }
+    },
+    "weiserheim": {
+        "prefix": "we",
+        "description": "Weiserheim (バイゼルハイム), area-name id $20",
+        "scenes": {
+            "weiserheim_01": {
+                "id": 154,
+                "description": "map record $18:C957 (index $9A); map ids $058D, $0594"
+            },
+            "weiserheim_02": {
+                "id": 155,
+                "description": "map record $18:CA0F (index $9B); map ids $058F, $0590, $0591, $0592, $0593"
+            },
+            "weiserheim_03": {
+                "id": 156,
+                "description": "map record $18:CA87 (index $9C); map ids $058E, $0595, $0596, $0597, $0598, $0599, $059A, $059B, $059C"
+            }
+        }
+    },
+    "constance": {
+        "prefix": "co",
+        "description": "Constance (コンスタンツ), area-name id $21",
+        "scenes": {
+            "constance_01": {
+                "id": 160,
+                "description": "map record $18:CCA4 (index $A0); map ids $058A, $05AF, $05B0, $05B1"
+            },
+            "constance_02": {
+                "id": 161,
+                "description": "map record $18:CD31 (index $A1); map ids $05AC, $05AD, $05AE, $05B5, $05B6"
+            },
+            "constance_03": {
+                "id": 162,
+                "description": "map record $18:CDCF (index $A2); map ids $05B2, $05B3"
+            },
+            "constance_04": {
+                "id": 163,
+                "description": "map record $18:CE5A (index $A3); map ids $05B4"
+            }
+        }
+    },
+    "eugenstadt": {
+        "prefix": "eu",
+        "description": "Eugenstadt (オイゲンシュタット), area-name id $22",
+        "scenes": {
+            "eugenstadt_01": {
+                "id": 151,
+                "description": "map record $18:C84E (index $97); map ids $0583"
+            },
+            "eugenstadt_02": {
+                "id": 152,
+                "description": "map record $18:C89E (index $98); map ids $0585, $0586, $0587, $0588, $0589"
+            },
+            "eugenstadt_03": {
+                "id": 153,
+                "description": "map record $18:C90B (index $99); map ids $0584, $086C"
+            }
+        }
+    },
+    "theodore": {
+        "prefix": "th",
+        "description": "Theodore (テオドール), area-name id $23",
+        "scenes": {
+            "theodore_01": {
+                "id": 164,
+                "description": "map record $18:CEF8 (index $A4); map ids $05B7, $05B9"
+            },
+            "theodore_02": {
+                "id": 165,
+                "description": "map record $18:CF97 (index $A5); map ids $05B8, $05BB"
+            },
+            "theodore_03": {
+                "id": 166,
+                "description": "map record $18:D028 (index $A6); map ids $05BA, $05BD"
+            },
+            "theodore_04": {
+                "id": 167,
+                "description": "map record $18:D0BD (index $A7); map ids $05BC, $05BF"
+            },
+            "theodore_05": {
+                "id": 168,
+                "description": "map record $18:D147 (index $A8); map ids $05BE"
+            }
+        }
+    },
+    "valhalland": {
+        "prefix": "va",
+        "description": "Valhalland (バルハラント), area-name id $24",
+        "scenes": {
+            "valhalland_01": {
+                "id": 126,
+                "description": "map record $18:BDA0 (index $7E; also $18:BD9F (index $76, $77, $78, $79, $7A, $7B, $7C, $7D, shares bytes)); map ids $056D, $0736, $0739, $0743, $0744, $07A3, $07AC, $07AD, $07AE, $07AF, $07B0, $07B2, $07B6, $07BD, $080D, $0873"
+            },
+            "valhalland_02": {
+                "id": 144,
+                "description": "map record $18:C51D (index $90); map ids $056C, $0829"
+            }
+        }
+    },
+    "northpoint": {
+        "prefix": "no",
+        "description": "Northpoint (ノースポイント), area-name id $25",
+        "scenes": {
+            "northpoint_01": {
+                "id": 169,
+                "description": "map record $18:D1F0 (index $A9); map ids $06C8, $0832"
+            },
+            "northpoint_02": {
+                "id": 170,
+                "description": "map record $18:D240 (index $AA); map ids $06C9, $06CA, $06CB, $06CC, $06CD"
+            }
+        }
+    },
+    "kaklim_desert": {
+        "prefix": "kd",
+        "description": "Kaklim Desert (カクラムさばく), area-name id $26",
+        "scenes": {
+            "kaklim_desert_01": {
+                "id": 182,
+                "description": "map record $18:D87F (index $B6); map ids $06BD, $06BE, $06BF, $06C0, $06C1, $06CE, $06E2"
+            }
+        }
+    },
+    "old_castle": {
+        "prefix": "oc",
+        "description": "Old Castle (オールドキャッスル), area-name id $27",
+        "scenes": {
+            "old_castle_01": {
+                "id": 176,
+                "description": "map record $18:D56D (index $B0, $B1); map ids $06A0, $06A2, $06AB, $06AC, $06B0, $06B1"
+            },
+            "old_castle_02": {
+                "id": 178,
+                "description": "map record $18:D5F4 (index $B2); map ids $06AD, $06AF"
+            },
+            "old_castle_03": {
+                "id": 179,
+                "description": "map record $18:D697 (index $B3); map ids $05F0, $06AE"
+            },
+            "old_castle_04": {
+                "id": 180,
+                "description": "map record $18:D737 (index $B4); map ids $05F1, $06B3"
+            },
+            "old_castle_05": {
+                "id": 181,
+                "description": "map record $18:D7D7 (index $B5); map ids $06B2, $06B4, $06B5, $06B7"
+            }
+        }
+    },
+    "uro": {
+        "prefix": "ur",
+        "description": "Uro (ウロ), area-name id $28",
+        "scenes": {
+            "uro_01": {
+                "id": 171,
+                "description": "map record $18:D307 (index $AB); map ids $06C2"
+            },
+            "uro_02": {
+                "id": 172,
+                "description": "map record $18:D361 (index $AC); map ids $06C3, $06C4, $06C5, $06C6, $06C7"
+            }
+        }
+    },
+    "galessa_steppes": {
+        "prefix": "gs",
+        "description": "Galessa Steppes (ガレサステップ), area-name id $29",
+        "scenes": {
+            "galessa_steppes_01": {
+                "id": 173,
+                "description": "map record $18:D41E (index $AD); map ids $069C, $069D, $069E, $069F, $06A3, $0808"
+            },
+            "galessa_steppes_02": {
+                "id": 189,
+                "description": "map record $18:DCCA (index $BD); map ids $06E3, $0822"
+            }
+        }
+    },
+    "mt_scurve": {
+        "prefix": "ms",
+        "description": "Mt. Scurve (スカーブ山), area-name id $2A",
+        "scenes": {
+            "mt_scurve_01": {
+                "id": 23,
+                "description": "map record $18:8D70 (index $17); map ids $063B, $063C, $0642"
+            },
+            "mt_scurve_02": {
+                "id": 24,
+                "description": "map record $18:8E0B (index $18); map ids $063D, $063F"
+            },
+            "mt_scurve_03": {
+                "id": 25,
+                "description": "map record $18:8EB5 (index $19); map ids $063E, $0641"
+            },
+            "mt_scurve_04": {
+                "id": 26,
+                "description": "map record $18:8F5F (index $1A); map ids $0640, $0643"
+            }
+        }
+    },
+    "crystal_city": {
+        "prefix": "cc",
+        "description": "Crystal City (クリスタルシティ), area-name id $2B",
+        "scenes": {
+            "crystal_city_01": {
+                "id": 0,
+                "description": "map record $18:8228 (index $00); map ids $0549, $054C, $058C, $0600, $060D, $06E4, $0725, $0726, $0727, $0764, $0765, $0766, $0767, $07CD, $0823"
+            },
+            "crystal_city_02": {
+                "id": 1,
+                "description": "map record $18:82EE (index $01); map ids $0601, $0603, $0605, $0607, $0608"
+            },
+            "crystal_city_03": {
+                "id": 2,
+                "description": "map record $18:8375 (index $02); map ids $0602, $0604, $0606, $0609"
+            },
+            "crystal_city_04": {
+                "id": 3,
+                "description": "map record $18:8430 (index $03); map ids $060A, $060B"
+            },
+            "crystal_city_05": {
+                "id": 4,
+                "description": "map record $18:845F (index $04); map ids $05A6, $060C, $0611, $0824, $0862"
+            },
+            "crystal_city_06": {
+                "id": 5,
+                "description": "map record $18:84B3 (index $05); map ids $060E, $060F"
+            },
+            "crystal_city_07": {
+                "id": 7,
+                "description": "map record $18:84E7 (index $07); map ids $05A2, $05A3, $05A4, $05A5, $0610, $0845, $0846, $0847, $0848"
+            }
+        }
+    },
+    "crystal_lake": {
+        "prefix": "cl",
+        "description": "Crystal Lake (クリスタルレイク), area-name id $2C",
+        "scenes": {
+            "crystal_lake_01": {
+                "id": 17,
+                "description": "map record $18:8A8E (index $11); map ids $062C, $062D, $062F"
+            },
+            "crystal_lake_02": {
+                "id": 18,
+                "description": "map record $18:8B11 (index $12); map ids $062E"
+            }
+        }
+    },
+    "altours": {
+        "prefix": "al",
+        "description": "Altours (アルツール), area-name id $2D",
+        "scenes": {
+            "altours_01": {
+                "id": 19,
+                "description": "map record $18:8BCD (index $13); map ids $0630"
+            },
+            "altours_02": {
+                "id": 20,
+                "description": "map record $18:8BF6 (index $14); map ids $0631, $0632, $0633, $0634"
+            }
+        }
+    },
+    "isthmus": {
+        "prefix": "is",
+        "description": "Isthmus (イスマス), area-name id $2E",
+        "scenes": {
+            "isthmus_01": {
+                "id": 6,
+                "description": "map record $18:84CD (index $06); map ids $0614, $0618"
+            },
+            "isthmus_02": {
+                "id": 8,
+                "description": "map record $18:857F (index $08); map ids $0612, $0613, $0616, $0619, $0801"
+            },
+            "isthmus_03": {
+                "id": 9,
+                "description": "map record $18:85F0 (index $09); map ids $061A, $061B, $061D, $061F, $0624"
+            },
+            "isthmus_04": {
+                "id": 10,
+                "description": "map record $18:86BF (index $0A); map ids $0615, $0617, $0621, $0810, $0811, $0812, $0813"
+            },
+            "isthmus_05": {
+                "id": 11,
+                "description": "map record $18:8773 (index $0B); map ids $061C, $061E, $0622, $0623, $0625"
+            }
+        }
+    },
+    "yeoville": {
+        "prefix": "ye",
+        "description": "Yeoville (オービル), area-name id $2F",
+        "scenes": {
+            "yeoville_01": {
+                "id": 21,
+                "description": "map record $18:8C7D (index $15); map ids $0635, $0636, $0835, $0860"
+            },
+            "yeoville_02": {
+                "id": 22,
+                "description": "map record $18:8CF2 (index $16); map ids $0637, $0638, $0639, $063A"
+            }
+        }
+    },
+    "great_pit": {
+        "prefix": "gp",
+        "description": "Great Pit (グレートピット), area-name id $30",
+        "scenes": {
+            "great_pit_01": {
+                "id": 61,
+                "description": "map record $18:A30B (index $3D); map ids $056A, $0571"
+            },
+            "great_pit_02": {
+                "id": 62,
+                "description": "map record $18:A39B (index $3E); map ids $0570, $0573"
+            },
+            "great_pit_03": {
+                "id": 63,
+                "description": "map record $18:A41A (index $3F); map ids $0572, $0575"
+            },
+            "great_pit_04": {
+                "id": 64,
+                "description": "map record $18:A49F (index $40); map ids $0574"
+            }
+        }
+    },
+    "isle_of_evil": {
+        "prefix": "io",
+        "description": "Isle of Evil (魔の島), area-name id $31",
+        "scenes": {
+            "isle_of_evil_01": {
+                "id": 244,
+                "description": "map record $18:F3E5 (index $F4); map ids $056F, $06E5, $06E6, $06F8"
+            },
+            "isle_of_evil_02": {
+                "id": 245,
+                "description": "map record $18:F472 (index $F5); map ids $06E7, $06E8"
+            },
+            "isle_of_evil_03": {
+                "id": 246,
+                "description": "map record $18:F4FD (index $F6); map ids $06E9, $06EB"
+            },
+            "isle_of_evil_04": {
+                "id": 247,
+                "description": "map record $18:F598 (index $F7); map ids $06EA, $06EC, $06ED, $06EF"
+            },
+            "isle_of_evil_05": {
+                "id": 248,
+                "description": "map record $18:F63D (index $F8); map ids $06EE, $06F0, $06F1, $06F3"
+            },
+            "isle_of_evil_06": {
+                "id": 249,
+                "description": "map record $18:F6F0 (index $F9); map ids $06F2, $06F4, $06F5, $06F6, $06F7, $086E"
+            }
+        }
+    },
+    "water_d_temple": {
+        "prefix": "wd",
+        "description": "Water D. Temple (水竜の神殿), area-name id $32",
+        "scenes": {
+            "water_d_temple_01": {
+                "id": 89,
+                "description": "map record $18:B06E (index $59); map ids $0690, $0692"
+            },
+            "water_d_temple_02": {
+                "id": 90,
+                "description": "map record $18:B0BC (index $5A); map ids $0691, $0694"
+            },
+            "water_d_temple_03": {
+                "id": 91,
+                "description": "map record $18:B154 (index $5B); map ids $0693, $0696"
+            },
+            "water_d_temple_04": {
+                "id": 92,
+                "description": "map record $18:B1FF (index $5C); map ids $0695, $0698"
+            },
+            "water_d_temple_05": {
+                "id": 93,
+                "description": "map record $18:B2A3 (index $5D); map ids $0697"
+            }
+        }
+    },
+    "underworld": {
+        "prefix": "un",
+        "description": "Underworld (めいふ), area-name id $33",
+        "scenes": {
+            "underworld_01": {
+                "id": 225,
+                "description": "map record $18:EB49 (index $E1); map ids $0795, $0799, $079A, $079C"
+            },
+            "underworld_02": {
+                "id": 226,
+                "description": "map record $18:EC35 (index $E2); map ids $0798, $079D"
+            },
+            "underworld_03": {
+                "id": 227,
+                "description": "map record $18:EC8C (index $E3); map ids $079B, $07A0"
+            },
+            "underworld_04": {
+                "id": 228,
+                "description": "map record $18:ED05 (index $E4); map ids $079E, $07A1"
+            },
+            "underworld_05": {
+                "id": 229,
+                "description": "map record $18:ED99 (index $E5); map ids $0774, $079F"
+            },
+            "underworld_06": {
+                "id": 230,
+                "description": "map record $18:EE1C (index $E6); map ids $07A2"
+            }
+        }
+    },
+    "giants_village": {
+        "prefix": "gv",
+        "description": "Giants' Village (巨人のさと), area-name id $34",
+        "scenes": {
+            "giants_village_01": {
+                "id": 250,
+                "description": "map record $18:F775 (index $FA); map ids $06B6"
+            },
+            "giants_village_02": {
+                "id": 251,
+                "description": "map record $18:F7BE (index $FB); map ids $06B8, $06B9, $06BA, $06BB, $06BC"
+            }
+        }
+    },
+    "under_desert": {
+        "prefix": "ud",
+        "description": "Under Desert (さばくのちか), area-name id $35",
+        "scenes": {
+            "under_desert_01": {
+                "id": 183,
+                "description": "map record $18:D906 (index $B7); map ids $06CF, $06D0, $06D3, $06D4"
+            },
+            "under_desert_02": {
+                "id": 184,
+                "description": "map record $18:D9A8 (index $B8); map ids $06D1, $06D2, $06D7, $06D8"
+            },
+            "under_desert_03": {
+                "id": 185,
+                "description": "map record $18:DA57 (index $B9); map ids $06D5, $06D6, $06DB, $06DC"
+            },
+            "under_desert_04": {
+                "id": 186,
+                "description": "map record $18:DB03 (index $BA); map ids $06D9, $06DA, $06DF, $06E0"
+            },
+            "under_desert_05": {
+                "id": 187,
+                "description": "map record $18:DBAC (index $BB); map ids $06DD, $06DE, $0870"
+            },
+            "under_desert_06": {
+                "id": 188,
+                "description": "map record $18:DC2E (index $BC); map ids $06E1"
+            }
+        }
+    },
+    "twinmoon_temple": {
+        "prefix": "tt",
+        "description": "Twinmoon Temple (月のしんでん), area-name id $36",
+        "scenes": {
+            "twinmoon_temple_01": {
+                "id": 203,
+                "description": "map record $18:E400 (index $CB); map ids $05D0, $05E2"
+            },
+            "twinmoon_temple_02": {
+                "id": 204,
+                "description": "map record $18:E433 (index $CC); map ids $05E1, $05E4"
+            },
+            "twinmoon_temple_03": {
+                "id": 205,
+                "description": "map record $18:E4C6 (index $CD); map ids $05E3, $05E6"
+            },
+            "twinmoon_temple_04": {
+                "id": 206,
+                "description": "map record $18:E554 (index $CE); map ids $05E5, $05E8"
+            },
+            "twinmoon_temple_05": {
+                "id": 207,
+                "description": "map record $18:E5FB (index $CF); map ids $05E7"
+            }
+        }
+    },
+    "silvers_cave": {
+        "prefix": "sc",
+        "description": "Silver's Cave (シルバーのどうくつ), area-name id $37",
+        "scenes": {
+            "silvers_cave_01": {
+                "id": 200,
+                "description": "map record $18:E22C (index $C8); map ids $05D1, $05DD"
+            },
+            "silvers_cave_02": {
+                "id": 201,
+                "description": "map record $18:E2B4 (index $C9); map ids $05DC, $05DF"
+            },
+            "silvers_cave_03": {
+                "id": 202,
+                "description": "map record $18:E364 (index $CA); map ids $05DE"
+            }
+        }
+    },
+    "dinosaur_nest": {
+        "prefix": "dn",
+        "description": "Dinosaur Nest (きょうりゅうのす), area-name id $38",
+        "scenes": {
+            "dinosaur_nest_01": {
+                "id": 235,
+                "description": "map record $18:F109 (index $EB); map ids $0777"
+            },
+            "dinosaur_nest_02": {
+                "id": 236,
+                "description": "map record $18:F14E (index $EC); map ids $0778"
+            },
+            "dinosaur_nest_03": {
+                "id": 237,
+                "description": "map record $18:F197 (index $ED); map ids $0779"
+            },
+            "dinosaur_nest_04": {
+                "id": 238,
+                "description": "map record $18:F1F1 (index $EE); map ids $077A"
+            },
+            "dinosaur_nest_05": {
+                "id": 239,
+                "description": "map record $18:F24B (index $EF); map ids $077B"
+            },
+            "dinosaur_nest_06": {
+                "id": 240,
+                "description": "map record $18:F29C (index $F0); map ids $077C"
+            },
+            "dinosaur_nest_07": {
+                "id": 241,
+                "description": "map record $18:F2F1 (index $F1); map ids $077D"
+            },
+            "dinosaur_nest_08": {
+                "id": 242,
+                "description": "map record $18:F349 (index $F2); map ids $077E"
+            },
+            "dinosaur_nest_09": {
+                "id": 243,
+                "description": "map record $18:F383 (index $F3); map ids $077F"
+            }
+        }
+    },
+    "geckling_village": {
+        "prefix": "gv",
+        "description": "Geckling Village (ゲッコぞくのむら), area-name id $39",
+        "scenes": {
+            "geckling_village_01": {
+                "id": 196,
+                "description": "map record $18:E077 (index $C4); map ids $05CD, $05D4"
+            },
+            "geckling_village_02": {
+                "id": 197,
+                "description": "map record $18:E098 (index $C5); map ids $05D3, $086F"
+            }
+        }
+    },
+    "taralian_village": {
+        "prefix": "tv",
+        "description": "Taralian Village (タラールぞくのむら), area-name id $3A",
+        "scenes": {
+            "taralian_village_01": {
+                "id": 174,
+                "description": "map record $18:D4C0 (index $AE); map ids $06A4, $0809, $0825, $0866"
+            },
+            "taralian_village_02": {
+                "id": 175,
+                "description": "map record $18:D51A (index $AF); map ids $06A5, $06A6, $06A7, $06A8, $06A9, $06AA, $0826, $0871"
+            }
+        }
+    },
+    "melvir_sewer": {
+        "prefix": "ms",
+        "description": "Melvir Sewer (メルビルげすい), area-name id $3B",
+        "scenes": {
+            "melvir_sewer_01": {
+                "id": 33,
+                "description": "map record $18:9584 (index $21); map ids $050D, $050E, $050F, $0510, $051D, $051F, $0527"
+            },
+            "melvir_sewer_02": {
+                "id": 34,
+                "description": "map record $18:964D (index $22); map ids $0520"
+            }
+        }
+    },
+    "estamir_sewer": {
+        "prefix": "es",
+        "description": "Estamir Sewer (エスタミルげすい), area-name id $3C",
+        "scenes": {
+            "estamir_sewer_01": {
+                "id": 76,
+                "description": "map record $18:AA1F (index $4C); map ids $0657, $0659, $065B, $066C, $066D, $066F"
+            },
+            "estamir_sewer_02": {
+                "id": 77,
+                "description": "map record $18:AAC2 (index $4D); map ids $0671"
+            },
+            "estamir_sewer_03": {
+                "id": 78,
+                "description": "map record $18:AB16 (index $4E); map ids $0672"
+            },
+            "estamir_sewer_04": {
+                "id": 79,
+                "description": "map record $18:AB3B (index $4F); map ids $0673"
+            }
+        }
+    },
+    "sekhet_palace": {
+        "prefix": "sp",
+        "description": "Sekhet Palace (セケトきゅうでん), area-name id $3D",
+        "scenes": {
+            "sekhet_palace_01": {
+                "id": 82,
+                "description": "map record $18:AD84 (index $52); map ids $067B, $067F"
+            },
+            "sekhet_palace_02": {
+                "id": 83,
+                "description": "map record $18:ADE8 (index $53); map ids $067D"
+            }
+        }
+    },
+    "gatos_village": {
+        "prefix": "gv",
+        "description": "Gato's Village (ガトのむら), area-name id $3E",
+        "scenes": {
+            "gatos_village_01": {
+                "id": 127,
+                "description": "map record $18:BE50 (index $7F); map ids $07AA, $080E, $081D, $082C, $082D, $0869"
+            },
+            "gatos_village_02": {
+                "id": 128,
+                "description": "map record $18:BEA1 (index $80); map ids $07B7, $07B8, $07B9, $07BA, $07BB, $07BC, $082B"
+            },
+            "gatos_village_03": {
+                "id": 129,
+                "description": "map record $18:BF0E (index $81, $82, $83, $84); map ids $0758, $0759, $080F, $0875"
+            }
+        }
+    },
+    "frozen_lake": {
+        "prefix": "fl",
+        "description": "Frozen Lake (とうけつこ), area-name id $3F",
+        "scenes": {
+            "frozen_lake_01": {
+                "id": 133,
+                "description": "map record $18:BF50 (index $85); map ids $07AB, $07C2, $0874"
+            },
+            "frozen_lake_02": {
+                "id": 134,
+                "description": "map record $18:BF62 (index $86); map ids $07BE, $07C4, $07C5, $07C6"
+            },
+            "frozen_lake_03": {
+                "id": 135,
+                "description": "map record $18:C00E (index $87); map ids $07BF, $07C0, $07C1, $07C8"
+            },
+            "frozen_lake_04": {
+                "id": 136,
+                "description": "map record $18:C0AA (index $88); map ids $07C3, $07CA"
+            },
+            "frozen_lake_05": {
+                "id": 137,
+                "description": "map record $18:C13A (index $89); map ids $07C7"
+            },
+            "frozen_lake_06": {
+                "id": 138,
+                "description": "map record $18:C1C7 (index $8A); map ids $07C9"
+            }
+        }
+    },
+    "west_cave": {
+        "prefix": "wc",
+        "description": "West Cave (にしのどうくつ), area-name id $40",
+        "scenes": {
+            "west_cave_01": {
+                "id": 141,
+                "description": "map record $18:C36B (index $8D); map ids $07A4, $07B4"
+            },
+            "west_cave_02": {
+                "id": 142,
+                "description": "map record $18:C3FB (index $8E); map ids $07B3"
+            },
+            "west_cave_03": {
+                "id": 143,
+                "description": "map record $18:C484 (index $8F); map ids $07B5"
+            }
+        }
+    },
+    "south_cave": {
+        "prefix": "sc",
+        "description": "South Cave (みなみのどうくつ), area-name id $41",
+        "scenes": {
+            "south_cave_01": {
+                "id": 139,
+                "description": "map record $18:C25C (index $8B); map ids $07A5, $07A6, $07A7, $07A8, $07A9, $081E"
+            },
+            "south_cave_02": {
+                "id": 140,
+                "description": "map record $18:C2EB (index $8C); map ids $07B1"
+            }
+        }
+    },
+    "east_cave": {
+        "prefix": "ec",
+        "description": "East Cave (ひがしのどうくつ), area-name id $42",
+        "scenes": {
+            "east_cave_01": {
+                "id": 12,
+                "description": "map record $18:87F8 (index $0C); map ids $0620, $0626, $0708"
+            }
+        }
+    },
+    "treasure_hole": {
+        "prefix": "th",
+        "description": "Treasure Hole (ざいほうのあな), area-name id $43",
+        "scenes": {
+            "treasure_hole_01": {
+                "id": 232,
+                "description": "map record $18:EF68 (index $E8); map ids $0780, $078A"
+            },
+            "treasure_hole_02": {
+                "id": 233,
+                "description": "map record $18:EFEF (index $E9); map ids $0788, $0838"
+            },
+            "treasure_hole_03": {
+                "id": 234,
+                "description": "map record $18:F07D (index $EA); map ids $0789"
+            }
+        }
+    },
+    "north_estamir": {
+        "prefix": "ne",
+        "description": "North Estamir (きたエスタミル), area-name id $44",
+        "scenes": {
+            "north_estamir_01": {
+                "id": 65,
+                "description": "map record $18:A4F0 (index $41); map ids $0644, $0645, $0651, $0652, $065A, $065C, $0834, $084B"
+            },
+            "north_estamir_02": {
+                "id": 66,
+                "description": "map record $18:A5BE (index $42); map ids $0646, $0648, $064A, $064C, $064D, $064E"
+            },
+            "north_estamir_03": {
+                "id": 67,
+                "description": "map record $18:A683 (index $43, $44); map ids $0647, $0649, $064B, $064F, $084A"
+            },
+            "north_estamir_04": {
+                "id": 69,
+                "description": "map record $18:A755 (index $45, $46); map ids $0650, $0653, $0654, $0655, $0656, $0658, $0815, $086B, $08FD"
+            }
+        }
+    },
+    "merchant_ship": {
+        "prefix": "ms",
+        "description": "Merchant Ship (しょうせん), area-name id $4D",
+        "scenes": {
+            "merchant_ship_01": {
+                "id": 258,
+                "description": "map record $18:FB00 (index $102); map ids $05E9, $05EC, $05ED"
+            },
+            "merchant_ship_02": {
+                "id": 259,
+                "description": "map record $18:FB91 (index $103, $104); map ids $05EA, $05EB, $05EE, $0804"
+            },
+            "merchant_ship_03": {
+                "id": 261,
+                "description": "map record $18:FBF8 (index $105); map ids $05EF, $05F3, $0807"
+            },
+            "merchant_ship_04": {
+                "id": 262,
+                "description": "map record $18:FC3E (index $106, $107, $108, $109, $10A, $10B, $10C); map ids $0705, $0827, $0828, $082E, $082F"
+            }
+        }
+    },
+    "last_dungeon": {
+        "prefix": "ld",
+        "description": "Last Dungeon (ラストダンジョン), area-name id $4E",
+        "scenes": {
+            "last_dungeon_01": {
+                "id": 13,
+                "description": "map record $18:8877 (index $0D); map ids $0628, $0707, $070A, $070F, $0710, $0711, $0712, $0713, $0714, $0716"
+            },
+            "last_dungeon_02": {
+                "id": 14,
+                "description": "map record $18:8913 (index $0E); map ids $0627, $062A, $0709, $070C, $0715, $0718"
+            },
+            "last_dungeon_03": {
+                "id": 15,
+                "description": "map record $18:89AD (index $0F); map ids $0629, $062B, $070B, $070E, $0717, $071A, $071B"
+            },
+            "last_dungeon_04": {
+                "id": 16,
+                "description": "map record $18:8A47 (index $10); map ids $070D, $0719"
+            }
+        }
+    },
+    "final_trial": {
+        "prefix": "ft",
+        "description": "Final Trial (さいごのしれん), area-name id $4F",
+        "scenes": {
+            "final_trial_01": {
+                "id": 190,
+                "description": "map record $18:DD01 (index $BE); map ids $06A1"
+            }
+        }
+    },
+    "world_map": {
+        "prefix": "wm",
+        "description": "The world map: one scene per region screen (map_number $1681, table $19:8000); regions $05-$07 and $0A have no map of their own",
+        "scenes": {
+            "world_melvir": {
+                "id": 1024,
+                "description": "world map region $00: Melvir, Mazewood, Aurefont, Bayre Plateau"
+            },
+            "world_loban": {
+                "id": 1025,
+                "description": "world map region $01: Loban, Bayre Plateau, Bruelle, Iron Rock"
+            },
+            "world_coral_sea": {
+                "id": 1026,
+                "description": "world map region $02: Aron Isle, Pirates' Coast, Coral Sea, Mask Isle, Kanto Isle, Melvir, Rigau Isle"
+            },
+            "world_godongo": {
+                "id": 1027,
+                "description": "world map region $03: Godongo, Jungle, Oapu, Coral Sea"
+            },
+            "world_jelton": {
+                "id": 1028,
+                "description": "world map region $04: Coral Sea, Jelton, Mt. Tomae, Plains"
+            },
+            "world_weston": {
+                "id": 1032,
+                "description": "world map region $08: Jewel Beast, Cave, Dungeon, two villages, Weston, Vampire, New Road"
+            },
+            "world_estamir": {
+                "id": 1033,
+                "description": "world map region $09: Estamir, Dradore, Copper Pass, Tarmitta, Assassins' Guild, Lake Malar"
+            },
+            "world_mirsaburg": {
+                "id": 1035,
+                "description": "world map region $0B: Copper Pass, Mirsaburg, Monsters, Weiserheim, Constance, Eugenstadt, Theodore"
+            },
+            "world_region_0c": {
+                "id": 1036,
+                "description": "world map region $0C: no towns"
+            },
+            "world_northpoint": {
+                "id": 1037,
+                "description": "world map region $0D: Northpoint, Kaklim Desert"
+            },
+            "world_old_castle": {
+                "id": 1038,
+                "description": "world map region $0E: Kaklim Desert, Old Castle, Uro, Galessa Steppes"
+            },
+            "world_crystal_city": {
+                "id": 1039,
+                "description": "world map region $0F: Galessa Steppes, Mt. Scurve, Crystal City, Crystal Lake, Altours, Isthmus, Yeoville, Estamir"
+            },
+            "world_tables": {
+                "id": 1040,
+                "description": "the region table ($19:8000), town blocks and country symbols every region reads"
+            }
+        }
+    },
+    "title": {
+        "prefix": "ti",
+        "description": "The title screen (the Romancing SaGa logo, NEW GAME / LOAD): its graphics, tilemaps and palettes at $03:BC77-$03:FFFF, read by the bank-$03 code in system/engine",
+        "scenes": {
+            "title_screen": {
+                "id": 1280,
+                "description": "title screen assets, loaded by the bank $03 title code"
+            }
+        }
+    },
+    "system": {
+        "prefix": "sy",
+        "description": "Engine code and data shared by every scene",
+        "scenes": {
+            "graphics": {
+                "id": 768,
+                "description": "shared graphics"
+            },
+            "battle_sprites": {
+                "id": 769,
+                "description": "shared battle sprites"
+            },
+            "field_sprites": {
+                "id": 770,
+                "description": "shared field sprites"
+            },
+            "map_tiles": {
+                "id": 771,
+                "description": "shared map tiles"
+            },
+            "palettes": {
+                "id": 772,
+                "description": "shared palettes"
+            },
+            "audio": {
+                "id": 773,
+                "description": "shared audio"
+            },
+            "engine": {
+                "id": 774,
+                "description": "boot, NMI/IRQ, the bank entry points and shared helpers"
+            },
+            "events": {
+                "id": 775,
+                "description": "the event interpreter and the event scripts"
+            },
+            "field": {
+                "id": 776,
+                "description": "the field map engine, the map record index and the field tables"
+            },
+            "display_objects": {
+                "id": 777,
+                "description": "display objects (actors and sprites): their code, records and lookup tables"
+            },
+            "text": {
+                "id": 778,
+                "description": "the command pool text banks, their indexes, the name tables and their reader"
+            }
+        }
+    }
+}

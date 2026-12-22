@@ -1,0 +1,8 @@
+{
+    "audio_sample_pointers": "28 x 3-byte linear pointers to the audio sample-set blocks ($04:C8C0 + 3*n; zero triples follow).",
+    "audio_sequence_pointers": "45 x 3-byte linear pointers to the audio sequence blocks (the sound service indexes $04:C800 by 3*n; 19 zero triples follow). Audio data: 73 blocks, each a size word and that many bytes, contiguous from $04:D2C0 to $09:A874 (scripts/import/audio-blocks.mjs). The sound service (code_02014E and on) reads a 3-byte linear pointer from `audio_sequence_pointers` ($04:C800, 45 sequences, uploaded to APU $2000) or `audio_sample_pointers` ($04:C8C0, 28 sample sets); code_0205B5 turns it into bank:address (file offset = pointer - $28000) and the copy loops step from $xx:FFFF to $xx+1:8000, so blocks run across bank ends. Blocks inside one bank are files of scene `audio` (`audio_seq_XX`.seq, `audio_samples_XX`.smp); the 5 that cross a bank stay two Binary parts, `<name>` and `<name>_cont`.",
+    "audio_table_c980": "$04:C980-$04:D2BF: read by the sound service as LDA $C980,Y (word lists of small ids, e.g. 01 00 17 00 10 00 13 00); layout not decoded.",
+    "Bank04_Thunk_8000": "Bank $04 code span, $8000-$8602 (file 0x020000-0x020602). 6 indexed routines cover 1,226 of 1,538 bytes (79.7%). Includes the $04:8000/$8004 thunks at the bank head; the sound service ends at $8602 and the rest of the bank is SPC700 data and pointer tables.\nrs1-baserom region `bank04_code` (code, partial): 0x020000..0x20602.",
+    "Bank04_Thunk_8004": "4-byte thunk, `JSR $8139` (rs1-baserom RUNBOOK.md, Script CALL targets)",
+    "binary_02474F": "$04:C74F-$04:C7FF between the end of the SPC driver upload blocks and the audio pointer tables; no reader found."
+}

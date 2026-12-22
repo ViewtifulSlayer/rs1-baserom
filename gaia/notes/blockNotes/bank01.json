@@ -1,0 +1,12 @@
+{
+    "bank02_entry": "Module (Phase 9, scripts/import/code-modules.mjs): bank $02 IRQ wrapper and entry thunks.",
+    "bank03_data_9df3": "Module (Phase 9, scripts/import/code-modules.mjs): data read by code_001AAA and code_001C52.",
+    "bank03_slots_8000": "Module (Phase 9, scripts/import/code-modules.mjs): bank $03 slot table at $8000 and its routines.",
+    "bank03_slots_b800": "Module (Phase 9, scripts/import/code-modules.mjs): bank $03 slot table at $B800 and its routines.",
+    "display_object_actor_ops": "Module (Phase 9, scripts/import/code-modules.mjs): display-object opcode handlers: actor animation, BG1 scroll.",
+    "display_object_engine": "Module (Phase 9, scripts/import/code-modules.mjs): the display-object engine and the IRQ frame handler (141 outside users).",
+    "display_object_ops": "Module (Phase 9, scripts/import/code-modules.mjs): display-object opcode handlers: call frames, node stack, position records.",
+    "display_object_spawn": "Module (Phase 9, scripts/import/code-modules.mjs): display-object thunks, spawn and stack opcodes.",
+    "display_object_sprites": "Module (Phase 9, scripts/import/code-modules.mjs): sprite records: allocation, attributes, OAM commit.",
+    "title_gap_block": "Title screen assets in bank $03 ($03:BC77-$03:FFFF), cut where the title code reads them (scripts/import/title-screen.mjs). Files: `title_palette_bc77` $03:BC77: code_01BC41 copies 64 bytes to CGRAM $E0. `title_tiles_c000` $03:C000: $03:8426 copies $1400 bytes to VRAM $0000; $03:C001/C010/C011 are read for a mask. `title_map_d400` $03:D400: $03:846A copies $300/$580 bytes; $03:D79A is a 16-word row of it. `title_map_d980` $03:D980: $03:8481 copies $300 bytes. `title_palette_dd00` $03:DD00: $03:859D writes it to CGDATA (AND $6C). `title_map_dd80` $03:DD80: $03:8A39 writes 16-word rows (ORA #$2000). `title_map_df80` $03:DF80: $03:9891 copies $80 bytes. `title_map_e000` $03:E000: $03:89FD copies $2C0 bytes (ADC #$0400). `title_map_e2c0` $03:E2C0: $03:8A18 copies $2C0 bytes (ADC #$0400). `title_map_e580` $03:E580: $03:8642 copies $400 bytes (ADC #$0400). `title_map_e980` $03:E980: $03:86F1 copies $340 bytes (ADC #$0400). `title_map_ecc0` $03:ECC0: $03:8618 writes 16-word rows (ORA #$2000). `title_map_eec0` $03:EEC0: $03:8712 writes 16-word rows (ORA #$2000). `title_palette_f8c0` $03:F8C0: $03:90DC copies $100 bytes to CGDATA. `title_map_f9c0` $03:F9C0: $03:98EF writes rows (ORA #$2000). `title_map_fc00` $03:FC00: $03:9C6B copies words to VMDATA."
+}

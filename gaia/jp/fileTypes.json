@@ -1,0 +1,50 @@
+{
+    "Bitmap": {
+        "extension": "bin",
+        "type": "Bitmap"
+    },
+    "Palette": {
+        "extension": "pal",
+        "type": "Palette"
+    },
+    "Tilemap": {
+        "extension": "map",
+        "type": "Tilemap"
+    },
+    "AudioSequence": {
+        "extension": "seq",
+        "type": "Music"
+    },
+    "AudioSamples": {
+        "extension": "smp",
+        "type": "Binary"
+    },
+    "SpcProgram": {
+        "extension": "spc",
+        "type": "Binary"
+    },
+    "WorldMap": {
+        "extension": "wmp",
+        "type": "Binary",
+        "compressed": true,
+        "compression": "PlaneRLE"
+    },
+    "MapStream": {
+        "extension": "mst",
+        "type": "Binary"
+    },
+    "Assembly": {
+        "extension": "asm",
+        "type": "Assembly",
+        "isBlock": true
+    },
+    "Patch": {
+        "extension": "patch.asm",
+        "type": "Patch",
+        "isPatch": true
+    },
+    "Unknown": {
+        "extension": "unk",
+        "type": "Unknown"
+    }
+}

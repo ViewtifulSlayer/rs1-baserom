@@ -1,0 +1,4 @@
+{
+    "command_pool_1a": "Bank $1A command-pool spans, $8000-$FFFF. 407 primary spans cover $8000-$FFFA; the last 5 bytes ($FFFB-$FFFF) are the first block of wrap span 408. The primary census decodes 1,020 spans into 4,337 blocks; 7 of the 39 dead spans are in this bank.\nrs1-baserom region `command_pool_1a` (script, partial): 0x0D0000..0x0D8000.",
+    "command_pool_1b": "Bank $1B command-pool spans, $8000-$FFFF. 464 primary spans cover $8042-$FFEB; $8000-$8041 is the continuation of wrap span 408 and $FFEC-$FFFF is the start of wrap span 873. 23 of the 39 dead spans are in this bank.\nrs1-baserom region `command_pool_1b` (script, partial): 0x0D8000..0x0E0000."
+}

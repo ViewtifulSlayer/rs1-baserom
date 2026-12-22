@@ -1,0 +1,3225 @@
+{
+  "world-map-region": {
+    "types": [ "&Binary", "Byte", "Byte" ]
+  },
+  "map-entrance": {
+    "types": [ "Word", "Word" ]
+  },
+  "tileset": {
+    "types": [ "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word" ]
+  },
+  "audio-pointer": {
+    "types": [ "Word", "Byte" ]
+  },
+  "map-header": {
+    "types": [ "&Binary", "&Binary", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "map-colour": {
+    "types": [ "Byte", "Byte", "Byte" ]
+  },
+  "map-byte": {
+    "types": [ "Byte" ]
+  },
+  "map-colour-bytes": {
+    "types": [ "Byte", "map-byte[@0]" ]
+  },
+  "map-tile": {
+    "types": [ "Byte", "Byte" ]
+  },
+  "map-tiles": {
+    "types": [ "Byte", "map-tile[@0]" ]
+  },
+  "map-object": {
+    "discriminator": 0,
+    "delimiter": 255,
+    "types": [ "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "map-byte[@8]" ]
+  },
+  "map-object-copy": {
+    "parent": "map-object",
+    "discriminator": 254,
+    "types": [ "Byte", "Byte", "Byte" ]
+  },
+  "map-event-pair": {
+    "types": [ "Byte", "Byte" ]
+  },
+  "map-trigger": {
+    "types": [ "Byte", "Byte", "Byte" ]
+  },
+  "map-triggers": {
+    "types": [ "Byte", "map-trigger[@0]" ]
+  },
+  "map-e6-pair": {
+    "types": [ "Byte", "Byte" ]
+  },
+    "battle_sprite_record": {
+        "types": [
+            "@Binary",
+            "Binary(8)"
+        ]
+    },
+    "battle_sprite_record_large": {
+        "types": [
+            "@Binary",
+            "Binary(20)"
+        ]
+    },
+    "battle_sprite_record_special": {
+        "types": [
+            "@Binary",
+            "Binary(30)"
+        ]
+    },
+  "character": {
+    "types": [ "Byte", "Word", "Byte", "Binary(3)", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Binary(2B)", "Byte", "Byte", "Binary(4)" ]
+  },
+  "display-object-lookup-block": {
+    "types": [ "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word", "Word" ]
+  },
+  "display-object-tile-record": {
+    "types": [ "Byte", "Byte", "Word" ]
+  },
+  "event-record": {
+    "types": [ "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "event-aux": {
+    "types": [ "Byte", "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "spell-entry": {
+    "types": [ "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "event-block-record": {
+    "types": [ "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "town-block": {
+    "delimiter": 255,
+    "types": [ "Byte", "Byte", "Byte", "Byte", "TownString(A)", "Byte", "Byte" ]
+  },
+  "country-symbol": {
+    "delimiter": 255,
+    "types": [ "Byte", "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "event_script": {
+    "delimiter": 255,
+    "discriminator": 0,
+    "types": [ "Byte" ]
+  },
+  "ev_set": {
+    "parent": "event_script",
+    "discriminator": 0,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_setc": {
+    "parent": "event_script",
+    "discriminator": 1,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_goto": {
+    "parent": "event_script",
+    "discriminator": 2,
+    "types": [ "&event_script" ]
+  },
+  "ev_call": {
+    "parent": "event_script",
+    "discriminator": 3,
+    "types": [ "Word", "Byte" ]
+  },
+  "ev_bank": {
+    "parent": "event_script",
+    "discriminator": 4,
+    "types": [ "Byte" ]
+  },
+  "ev_jsr": {
+    "parent": "event_script",
+    "discriminator": 5,
+    "types": [ "&event_script" ]
+  },
+  "ev_return": {
+    "parent": "event_script",
+    "discriminator": 6,
+    "types": []
+  },
+  "ev_inc": {
+    "parent": "event_script",
+    "discriminator": 7,
+    "types": [ "Byte" ]
+  },
+  "ev_dec": {
+    "parent": "event_script",
+    "discriminator": 8,
+    "types": [ "Byte" ]
+  },
+  "ev_jtable": {
+    "parent": "event_script",
+    "discriminator": 9,
+    "types": [ "Byte" ]
+  },
+  "ev_copy": {
+    "parent": "event_script",
+    "discriminator": 10,
+    "types": [ "Word", "event_expr" ]
+  },
+  "ev_mirror_up": {
+    "parent": "event_script",
+    "discriminator": 11,
+    "types": [ "Byte" ]
+  },
+  "ev_mirror_down": {
+    "parent": "event_script",
+    "discriminator": 12,
+    "types": [ "Byte" ]
+  },
+  "ev_end": {
+    "parent": "event_script",
+    "discriminator": 31,
+    "types": []
+  },
+  "ev_set_1": {
+    "parent": "event_script",
+    "discriminator": 32,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_setc_1": {
+    "parent": "event_script",
+    "discriminator": 33,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_goto_1": {
+    "parent": "event_script",
+    "discriminator": 34,
+    "types": [ "&event_script" ]
+  },
+  "ev_call_1": {
+    "parent": "event_script",
+    "discriminator": 35,
+    "types": [ "Word", "Byte" ]
+  },
+  "ev_bank_1": {
+    "parent": "event_script",
+    "discriminator": 36,
+    "types": [ "Byte" ]
+  },
+  "ev_jsr_1": {
+    "parent": "event_script",
+    "discriminator": 37,
+    "types": [ "&event_script" ]
+  },
+  "ev_return_1": {
+    "parent": "event_script",
+    "discriminator": 38,
+    "types": []
+  },
+  "ev_inc_1": {
+    "parent": "event_script",
+    "discriminator": 39,
+    "types": [ "Byte" ]
+  },
+  "ev_dec_1": {
+    "parent": "event_script",
+    "discriminator": 40,
+    "types": [ "Byte" ]
+  },
+  "ev_jtable_1": {
+    "parent": "event_script",
+    "discriminator": 41,
+    "types": [ "Byte" ]
+  },
+  "ev_copy_1": {
+    "parent": "event_script",
+    "discriminator": 42,
+    "types": [ "Word", "event_expr" ]
+  },
+  "ev_mirror_up_1": {
+    "parent": "event_script",
+    "discriminator": 43,
+    "types": [ "Byte" ]
+  },
+  "ev_mirror_down_1": {
+    "parent": "event_script",
+    "discriminator": 44,
+    "types": [ "Byte" ]
+  },
+  "ev_end_1": {
+    "parent": "event_script",
+    "discriminator": 63,
+    "types": []
+  },
+  "ev_set_2": {
+    "parent": "event_script",
+    "discriminator": 64,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_setc_2": {
+    "parent": "event_script",
+    "discriminator": 65,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_goto_2": {
+    "parent": "event_script",
+    "discriminator": 66,
+    "types": [ "&event_script" ]
+  },
+  "ev_call_2": {
+    "parent": "event_script",
+    "discriminator": 67,
+    "types": [ "Word", "Byte" ]
+  },
+  "ev_bank_2": {
+    "parent": "event_script",
+    "discriminator": 68,
+    "types": [ "Byte" ]
+  },
+  "ev_jsr_2": {
+    "parent": "event_script",
+    "discriminator": 69,
+    "types": [ "&event_script" ]
+  },
+  "ev_return_2": {
+    "parent": "event_script",
+    "discriminator": 70,
+    "types": []
+  },
+  "ev_inc_2": {
+    "parent": "event_script",
+    "discriminator": 71,
+    "types": [ "Byte" ]
+  },
+  "ev_dec_2": {
+    "parent": "event_script",
+    "discriminator": 72,
+    "types": [ "Byte" ]
+  },
+  "ev_jtable_2": {
+    "parent": "event_script",
+    "discriminator": 73,
+    "types": [ "Byte" ]
+  },
+  "ev_copy_2": {
+    "parent": "event_script",
+    "discriminator": 74,
+    "types": [ "Word", "event_expr" ]
+  },
+  "ev_mirror_up_2": {
+    "parent": "event_script",
+    "discriminator": 75,
+    "types": [ "Byte" ]
+  },
+  "ev_mirror_down_2": {
+    "parent": "event_script",
+    "discriminator": 76,
+    "types": [ "Byte" ]
+  },
+  "ev_end_2": {
+    "parent": "event_script",
+    "discriminator": 95,
+    "types": []
+  },
+  "ev_set_3": {
+    "parent": "event_script",
+    "discriminator": 96,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_setc_3": {
+    "parent": "event_script",
+    "discriminator": 97,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_goto_3": {
+    "parent": "event_script",
+    "discriminator": 98,
+    "types": [ "&event_script" ]
+  },
+  "ev_call_3": {
+    "parent": "event_script",
+    "discriminator": 99,
+    "types": [ "Word", "Byte" ]
+  },
+  "ev_bank_3": {
+    "parent": "event_script",
+    "discriminator": 100,
+    "types": [ "Byte" ]
+  },
+  "ev_jsr_3": {
+    "parent": "event_script",
+    "discriminator": 101,
+    "types": [ "&event_script" ]
+  },
+  "ev_return_3": {
+    "parent": "event_script",
+    "discriminator": 102,
+    "types": []
+  },
+  "ev_inc_3": {
+    "parent": "event_script",
+    "discriminator": 103,
+    "types": [ "Byte" ]
+  },
+  "ev_dec_3": {
+    "parent": "event_script",
+    "discriminator": 104,
+    "types": [ "Byte" ]
+  },
+  "ev_jtable_3": {
+    "parent": "event_script",
+    "discriminator": 105,
+    "types": [ "Byte" ]
+  },
+  "ev_copy_3": {
+    "parent": "event_script",
+    "discriminator": 106,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_mirror_up_3": {
+    "parent": "event_script",
+    "discriminator": 107,
+    "types": [ "Byte" ]
+  },
+  "ev_mirror_down_3": {
+    "parent": "event_script",
+    "discriminator": 108,
+    "types": [ "Byte" ]
+  },
+  "ev_end_3": {
+    "parent": "event_script",
+    "discriminator": 127,
+    "types": []
+  },
+  "ev_set_4": {
+    "parent": "event_script",
+    "discriminator": 128,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_setc_4": {
+    "parent": "event_script",
+    "discriminator": 129,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_goto_4": {
+    "parent": "event_script",
+    "discriminator": 130,
+    "types": [ "&event_script" ]
+  },
+  "ev_call_4": {
+    "parent": "event_script",
+    "discriminator": 131,
+    "types": [ "Word", "Byte" ]
+  },
+  "ev_bank_4": {
+    "parent": "event_script",
+    "discriminator": 132,
+    "types": [ "Byte" ]
+  },
+  "ev_jsr_4": {
+    "parent": "event_script",
+    "discriminator": 133,
+    "types": [ "&event_script" ]
+  },
+  "ev_return_4": {
+    "parent": "event_script",
+    "discriminator": 134,
+    "types": []
+  },
+  "ev_inc_4": {
+    "parent": "event_script",
+    "discriminator": 135,
+    "types": [ "Byte" ]
+  },
+  "ev_dec_4": {
+    "parent": "event_script",
+    "discriminator": 136,
+    "types": [ "Byte" ]
+  },
+  "ev_jtable_4": {
+    "parent": "event_script",
+    "discriminator": 137,
+    "types": [ "Byte" ]
+  },
+  "ev_copy_4": {
+    "parent": "event_script",
+    "discriminator": 138,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_mirror_up_4": {
+    "parent": "event_script",
+    "discriminator": 139,
+    "types": [ "Byte" ]
+  },
+  "ev_mirror_down_4": {
+    "parent": "event_script",
+    "discriminator": 140,
+    "types": [ "Byte" ]
+  },
+  "ev_end_4": {
+    "parent": "event_script",
+    "discriminator": 159,
+    "types": []
+  },
+  "ev_set_5": {
+    "parent": "event_script",
+    "discriminator": 160,
+    "types": [ "Word", "event_expr" ]
+  },
+  "ev_setc_5": {
+    "parent": "event_script",
+    "discriminator": 161,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_goto_5": {
+    "parent": "event_script",
+    "discriminator": 162,
+    "types": [ "&event_script" ]
+  },
+  "ev_call_5": {
+    "parent": "event_script",
+    "discriminator": 163,
+    "types": [ "Word", "Byte" ]
+  },
+  "ev_bank_5": {
+    "parent": "event_script",
+    "discriminator": 164,
+    "types": [ "Byte" ]
+  },
+  "ev_jsr_5": {
+    "parent": "event_script",
+    "discriminator": 165,
+    "types": [ "&event_script" ]
+  },
+  "ev_return_5": {
+    "parent": "event_script",
+    "discriminator": 166,
+    "types": []
+  },
+  "ev_inc_5": {
+    "parent": "event_script",
+    "discriminator": 167,
+    "types": [ "Byte" ]
+  },
+  "ev_dec_5": {
+    "parent": "event_script",
+    "discriminator": 168,
+    "types": [ "Byte" ]
+  },
+  "ev_jtable_5": {
+    "parent": "event_script",
+    "discriminator": 169,
+    "types": [ "Byte" ]
+  },
+  "ev_copy_5": {
+    "parent": "event_script",
+    "discriminator": 170,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_mirror_up_5": {
+    "parent": "event_script",
+    "discriminator": 171,
+    "types": [ "Byte" ]
+  },
+  "ev_mirror_down_5": {
+    "parent": "event_script",
+    "discriminator": 172,
+    "types": [ "Byte" ]
+  },
+  "ev_end_5": {
+    "parent": "event_script",
+    "discriminator": 191,
+    "types": []
+  },
+  "ev_set_6": {
+    "parent": "event_script",
+    "discriminator": 192,
+    "types": [ "Word", "event_expr" ]
+  },
+  "ev_setc_6": {
+    "parent": "event_script",
+    "discriminator": 193,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_goto_6": {
+    "parent": "event_script",
+    "discriminator": 194,
+    "types": [ "&event_script" ]
+  },
+  "ev_call_6": {
+    "parent": "event_script",
+    "discriminator": 195,
+    "types": [ "Word", "Byte" ]
+  },
+  "ev_bank_6": {
+    "parent": "event_script",
+    "discriminator": 196,
+    "types": [ "Byte" ]
+  },
+  "ev_jsr_6": {
+    "parent": "event_script",
+    "discriminator": 197,
+    "types": [ "&event_script" ]
+  },
+  "ev_return_6": {
+    "parent": "event_script",
+    "discriminator": 198,
+    "types": []
+  },
+  "ev_inc_6": {
+    "parent": "event_script",
+    "discriminator": 199,
+    "types": [ "Byte" ]
+  },
+  "ev_dec_6": {
+    "parent": "event_script",
+    "discriminator": 200,
+    "types": [ "Byte" ]
+  },
+  "ev_jtable_6": {
+    "parent": "event_script",
+    "discriminator": 201,
+    "types": [ "Byte" ]
+  },
+  "ev_copy_6": {
+    "parent": "event_script",
+    "discriminator": 202,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_mirror_up_6": {
+    "parent": "event_script",
+    "discriminator": 203,
+    "types": [ "Byte" ]
+  },
+  "ev_mirror_down_6": {
+    "parent": "event_script",
+    "discriminator": 204,
+    "types": [ "Byte" ]
+  },
+  "ev_end_6": {
+    "parent": "event_script",
+    "discriminator": 223,
+    "types": []
+  },
+  "ev_set_7": {
+    "parent": "event_script",
+    "discriminator": 224,
+    "types": [ "Word", "event_expr" ]
+  },
+  "ev_setc_7": {
+    "parent": "event_script",
+    "discriminator": 225,
+    "types": [ "Word", "event_expr" ]
+  },
+  "ev_goto_7": {
+    "parent": "event_script",
+    "discriminator": 226,
+    "types": [ "&event_script" ]
+  },
+  "ev_call_7": {
+    "parent": "event_script",
+    "discriminator": 227,
+    "types": [ "Word", "Byte" ]
+  },
+  "ev_bank_7": {
+    "parent": "event_script",
+    "discriminator": 228,
+    "types": [ "Byte" ]
+  },
+  "ev_jsr_7": {
+    "parent": "event_script",
+    "discriminator": 229,
+    "types": [ "&event_script" ]
+  },
+  "ev_return_7": {
+    "parent": "event_script",
+    "discriminator": 230,
+    "types": []
+  },
+  "ev_inc_7": {
+    "parent": "event_script",
+    "discriminator": 231,
+    "types": [ "Byte" ]
+  },
+  "ev_dec_7": {
+    "parent": "event_script",
+    "discriminator": 232,
+    "types": [ "Byte" ]
+  },
+  "ev_jtable_7": {
+    "parent": "event_script",
+    "discriminator": 233,
+    "types": [ "Byte" ]
+  },
+  "ev_copy_7": {
+    "parent": "event_script",
+    "discriminator": 234,
+    "types": [ "Byte", "event_expr" ]
+  },
+  "ev_mirror_up_7": {
+    "parent": "event_script",
+    "discriminator": 235,
+    "types": [ "Byte" ]
+  },
+  "ev_mirror_down_7": {
+    "parent": "event_script",
+    "discriminator": 236,
+    "types": [ "Byte" ]
+  },
+  "event_expr": {
+    "delimiter": 31,
+    "discriminator": 0,
+    "types": [ "Byte", "Byte" ]
+  },
+  "ex_push_v0": {
+    "parent": "event_expr",
+    "discriminator": 0,
+    "types": [ "Byte" ]
+  },
+  "ex_mul_v0": {
+    "parent": "event_expr",
+    "discriminator": 1,
+    "types": [ "Byte" ]
+  },
+  "ex_div_v0": {
+    "parent": "event_expr",
+    "discriminator": 2,
+    "types": [ "Byte" ]
+  },
+  "ex_add_v0": {
+    "parent": "event_expr",
+    "discriminator": 3,
+    "types": [ "Byte" ]
+  },
+  "ex_sub_v0": {
+    "parent": "event_expr",
+    "discriminator": 4,
+    "types": [ "Byte" ]
+  },
+  "ex_and_v0": {
+    "parent": "event_expr",
+    "discriminator": 5,
+    "types": [ "Byte" ]
+  },
+  "ex_or_v0": {
+    "parent": "event_expr",
+    "discriminator": 6,
+    "types": [ "Byte" ]
+  },
+  "ex_andnot_v0": {
+    "parent": "event_expr",
+    "discriminator": 7,
+    "types": [ "Byte" ]
+  },
+  "ex_xor_v0": {
+    "parent": "event_expr",
+    "discriminator": 8,
+    "types": [ "Byte" ]
+  },
+  "ex_not_v0": {
+    "parent": "event_expr",
+    "discriminator": 9,
+    "types": [ "Byte" ]
+  },
+  "ex_shr_v0": {
+    "parent": "event_expr",
+    "discriminator": 10,
+    "types": [ "Byte" ]
+  },
+  "ex_shl_v0": {
+    "parent": "event_expr",
+    "discriminator": 11,
+    "types": [ "Byte" ]
+  },
+  "ex_var0c_v0": {
+    "parent": "event_expr",
+    "discriminator": 12,
+    "types": [ "Byte" ]
+  },
+  "ex_var0d_v0": {
+    "parent": "event_expr",
+    "discriminator": 13,
+    "types": [ "Byte" ]
+  },
+  "ex_var0e_v0": {
+    "parent": "event_expr",
+    "discriminator": 14,
+    "types": [ "Byte" ]
+  },
+  "ex_var0f_v0": {
+    "parent": "event_expr",
+    "discriminator": 15,
+    "types": [ "Byte" ]
+  },
+  "ex_var10_v0": {
+    "parent": "event_expr",
+    "discriminator": 16,
+    "types": [ "Byte" ]
+  },
+  "ex_subz_v0": {
+    "parent": "event_expr",
+    "discriminator": 17,
+    "types": [ "Byte" ]
+  },
+  "ex_randvar_v0": {
+    "parent": "event_expr",
+    "discriminator": 18,
+    "types": [ "Byte" ]
+  },
+  "ex_varabs_v0": {
+    "parent": "event_expr",
+    "discriminator": 19,
+    "types": [ "Word" ]
+  },
+  "ex_var7f_v0": {
+    "parent": "event_expr",
+    "discriminator": 20,
+    "types": [ "Byte" ]
+  },
+  "ex_push15_v0": {
+    "parent": "event_expr",
+    "discriminator": 21,
+    "types": [ "Byte" ]
+  },
+  "ex_push16_v0": {
+    "parent": "event_expr",
+    "discriminator": 22,
+    "types": [ "Byte" ]
+  },
+  "ex_push17_v0": {
+    "parent": "event_expr",
+    "discriminator": 23,
+    "types": [ "Byte" ]
+  },
+  "ex_push18_v0": {
+    "parent": "event_expr",
+    "discriminator": 24,
+    "types": [ "Byte" ]
+  },
+  "ex_push19_v0": {
+    "parent": "event_expr",
+    "discriminator": 25,
+    "types": [ "Byte" ]
+  },
+  "ex_push1a_v0": {
+    "parent": "event_expr",
+    "discriminator": 26,
+    "types": [ "Byte" ]
+  },
+  "ex_push1b_v0": {
+    "parent": "event_expr",
+    "discriminator": 27,
+    "types": [ "Byte" ]
+  },
+  "ex_push1c_v0": {
+    "parent": "event_expr",
+    "discriminator": 28,
+    "types": [ "Byte" ]
+  },
+  "ex_push1d_v0": {
+    "parent": "event_expr",
+    "discriminator": 29,
+    "types": [ "Byte" ]
+  },
+  "ex_push1e_v0": {
+    "parent": "event_expr",
+    "discriminator": 30,
+    "types": [ "Byte" ]
+  },
+  "ex_push_v1": {
+    "parent": "event_expr",
+    "discriminator": 32,
+    "types": [ "Byte" ]
+  },
+  "ex_mul_v1": {
+    "parent": "event_expr",
+    "discriminator": 33,
+    "types": [ "Byte" ]
+  },
+  "ex_div_v1": {
+    "parent": "event_expr",
+    "discriminator": 34,
+    "types": [ "Byte" ]
+  },
+  "ex_add_v1": {
+    "parent": "event_expr",
+    "discriminator": 35,
+    "types": [ "Byte" ]
+  },
+  "ex_sub_v1": {
+    "parent": "event_expr",
+    "discriminator": 36,
+    "types": [ "Byte" ]
+  },
+  "ex_and_v1": {
+    "parent": "event_expr",
+    "discriminator": 37,
+    "types": [ "Byte" ]
+  },
+  "ex_or_v1": {
+    "parent": "event_expr",
+    "discriminator": 38,
+    "types": [ "Byte" ]
+  },
+  "ex_andnot_v1": {
+    "parent": "event_expr",
+    "discriminator": 39,
+    "types": [ "Byte" ]
+  },
+  "ex_xor_v1": {
+    "parent": "event_expr",
+    "discriminator": 40,
+    "types": [ "Byte" ]
+  },
+  "ex_not_v1": {
+    "parent": "event_expr",
+    "discriminator": 41,
+    "types": [ "Byte" ]
+  },
+  "ex_shr_v1": {
+    "parent": "event_expr",
+    "discriminator": 42,
+    "types": [ "Byte" ]
+  },
+  "ex_shl_v1": {
+    "parent": "event_expr",
+    "discriminator": 43,
+    "types": [ "Byte" ]
+  },
+  "ex_var0c_v1": {
+    "parent": "event_expr",
+    "discriminator": 44,
+    "types": [ "Byte" ]
+  },
+  "ex_var0d_v1": {
+    "parent": "event_expr",
+    "discriminator": 45,
+    "types": [ "Byte" ]
+  },
+  "ex_var0e_v1": {
+    "parent": "event_expr",
+    "discriminator": 46,
+    "types": [ "Byte" ]
+  },
+  "ex_var0f_v1": {
+    "parent": "event_expr",
+    "discriminator": 47,
+    "types": [ "Byte" ]
+  },
+  "ex_var10_v1": {
+    "parent": "event_expr",
+    "discriminator": 48,
+    "types": [ "Byte" ]
+  },
+  "ex_subz_v1": {
+    "parent": "event_expr",
+    "discriminator": 49,
+    "types": [ "Byte" ]
+  },
+  "ex_randvar_v1": {
+    "parent": "event_expr",
+    "discriminator": 50,
+    "types": [ "Byte" ]
+  },
+  "ex_varabs_v1": {
+    "parent": "event_expr",
+    "discriminator": 51,
+    "types": [ "Word" ]
+  },
+  "ex_var7f_v1": {
+    "parent": "event_expr",
+    "discriminator": 52,
+    "types": [ "Byte" ]
+  },
+  "ex_push15_v1": {
+    "parent": "event_expr",
+    "discriminator": 53,
+    "types": [ "Byte" ]
+  },
+  "ex_push16_v1": {
+    "parent": "event_expr",
+    "discriminator": 54,
+    "types": [ "Byte" ]
+  },
+  "ex_push17_v1": {
+    "parent": "event_expr",
+    "discriminator": 55,
+    "types": [ "Byte" ]
+  },
+  "ex_push18_v1": {
+    "parent": "event_expr",
+    "discriminator": 56,
+    "types": [ "Byte" ]
+  },
+  "ex_push19_v1": {
+    "parent": "event_expr",
+    "discriminator": 57,
+    "types": [ "Byte" ]
+  },
+  "ex_push1a_v1": {
+    "parent": "event_expr",
+    "discriminator": 58,
+    "types": [ "Byte" ]
+  },
+  "ex_push1b_v1": {
+    "parent": "event_expr",
+    "discriminator": 59,
+    "types": [ "Byte" ]
+  },
+  "ex_push1c_v1": {
+    "parent": "event_expr",
+    "discriminator": 60,
+    "types": [ "Byte" ]
+  },
+  "ex_push1d_v1": {
+    "parent": "event_expr",
+    "discriminator": 61,
+    "types": [ "Byte" ]
+  },
+  "ex_push1e_v1": {
+    "parent": "event_expr",
+    "discriminator": 62,
+    "types": [ "Byte" ]
+  },
+  "ex_undefined_v1": {
+    "parent": "event_expr",
+    "discriminator": 63,
+    "types": [ "Byte" ]
+  },
+  "ex_push_v2": {
+    "parent": "event_expr",
+    "discriminator": 64,
+    "types": [ "Byte" ]
+  },
+  "ex_mul_v2": {
+    "parent": "event_expr",
+    "discriminator": 65,
+    "types": [ "Byte" ]
+  },
+  "ex_div_v2": {
+    "parent": "event_expr",
+    "discriminator": 66,
+    "types": [ "Byte" ]
+  },
+  "ex_add_v2": {
+    "parent": "event_expr",
+    "discriminator": 67,
+    "types": [ "Byte" ]
+  },
+  "ex_sub_v2": {
+    "parent": "event_expr",
+    "discriminator": 68,
+    "types": [ "Byte" ]
+  },
+  "ex_and_v2": {
+    "parent": "event_expr",
+    "discriminator": 69,
+    "types": [ "Byte" ]
+  },
+  "ex_or_v2": {
+    "parent": "event_expr",
+    "discriminator": 70,
+    "types": [ "Byte" ]
+  },
+  "ex_andnot_v2": {
+    "parent": "event_expr",
+    "discriminator": 71,
+    "types": [ "Byte" ]
+  },
+  "ex_xor_v2": {
+    "parent": "event_expr",
+    "discriminator": 72,
+    "types": [ "Byte" ]
+  },
+  "ex_not_v2": {
+    "parent": "event_expr",
+    "discriminator": 73,
+    "types": [ "Byte" ]
+  },
+  "ex_shr_v2": {
+    "parent": "event_expr",
+    "discriminator": 74,
+    "types": [ "Byte" ]
+  },
+  "ex_shl_v2": {
+    "parent": "event_expr",
+    "discriminator": 75,
+    "types": [ "Byte" ]
+  },
+  "ex_var0c_v2": {
+    "parent": "event_expr",
+    "discriminator": 76,
+    "types": [ "Byte" ]
+  },
+  "ex_var0d_v2": {
+    "parent": "event_expr",
+    "discriminator": 77,
+    "types": [ "Byte" ]
+  },
+  "ex_var0e_v2": {
+    "parent": "event_expr",
+    "discriminator": 78,
+    "types": [ "Byte" ]
+  },
+  "ex_var0f_v2": {
+    "parent": "event_expr",
+    "discriminator": 79,
+    "types": [ "Byte" ]
+  },
+  "ex_var10_v2": {
+    "parent": "event_expr",
+    "discriminator": 80,
+    "types": [ "Byte" ]
+  },
+  "ex_subz_v2": {
+    "parent": "event_expr",
+    "discriminator": 81,
+    "types": [ "Byte" ]
+  },
+  "ex_randvar_v2": {
+    "parent": "event_expr",
+    "discriminator": 82,
+    "types": [ "Byte" ]
+  },
+  "ex_varabs_v2": {
+    "parent": "event_expr",
+    "discriminator": 83,
+    "types": [ "Word" ]
+  },
+  "ex_var7f_v2": {
+    "parent": "event_expr",
+    "discriminator": 84,
+    "types": [ "Byte" ]
+  },
+  "ex_push15_v2": {
+    "parent": "event_expr",
+    "discriminator": 85,
+    "types": [ "Byte" ]
+  },
+  "ex_push16_v2": {
+    "parent": "event_expr",
+    "discriminator": 86,
+    "types": [ "Byte" ]
+  },
+  "ex_push17_v2": {
+    "parent": "event_expr",
+    "discriminator": 87,
+    "types": [ "Byte" ]
+  },
+  "ex_push18_v2": {
+    "parent": "event_expr",
+    "discriminator": 88,
+    "types": [ "Byte" ]
+  },
+  "ex_push19_v2": {
+    "parent": "event_expr",
+    "discriminator": 89,
+    "types": [ "Byte" ]
+  },
+  "ex_push1a_v2": {
+    "parent": "event_expr",
+    "discriminator": 90,
+    "types": [ "Byte" ]
+  },
+  "ex_push1b_v2": {
+    "parent": "event_expr",
+    "discriminator": 91,
+    "types": [ "Byte" ]
+  },
+  "ex_push1c_v2": {
+    "parent": "event_expr",
+    "discriminator": 92,
+    "types": [ "Byte" ]
+  },
+  "ex_push1d_v2": {
+    "parent": "event_expr",
+    "discriminator": 93,
+    "types": [ "Byte" ]
+  },
+  "ex_push1e_v2": {
+    "parent": "event_expr",
+    "discriminator": 94,
+    "types": [ "Byte" ]
+  },
+  "ex_undefined_v2": {
+    "parent": "event_expr",
+    "discriminator": 95,
+    "types": [ "Byte" ]
+  },
+  "ex_push_p3": {
+    "parent": "event_expr",
+    "discriminator": 96,
+    "types": [ "Byte" ]
+  },
+  "ex_mul_p3": {
+    "parent": "event_expr",
+    "discriminator": 97,
+    "types": [ "Byte" ]
+  },
+  "ex_div_p3": {
+    "parent": "event_expr",
+    "discriminator": 98,
+    "types": [ "Byte" ]
+  },
+  "ex_add_p3": {
+    "parent": "event_expr",
+    "discriminator": 99,
+    "types": [ "Byte" ]
+  },
+  "ex_sub_p3": {
+    "parent": "event_expr",
+    "discriminator": 100,
+    "types": [ "Byte" ]
+  },
+  "ex_and_p3": {
+    "parent": "event_expr",
+    "discriminator": 101,
+    "types": [ "Byte" ]
+  },
+  "ex_or_p3": {
+    "parent": "event_expr",
+    "discriminator": 102,
+    "types": [ "Byte" ]
+  },
+  "ex_andnot_p3": {
+    "parent": "event_expr",
+    "discriminator": 103,
+    "types": [ "Byte" ]
+  },
+  "ex_xor_p3": {
+    "parent": "event_expr",
+    "discriminator": 104,
+    "types": [ "Byte" ]
+  },
+  "ex_not_p3": {
+    "parent": "event_expr",
+    "discriminator": 105,
+    "types": [ "Byte" ]
+  },
+  "ex_shr_p3": {
+    "parent": "event_expr",
+    "discriminator": 106,
+    "types": [ "Byte" ]
+  },
+  "ex_shl_p3": {
+    "parent": "event_expr",
+    "discriminator": 107,
+    "types": [ "Byte" ]
+  },
+  "ex_var0c_p3": {
+    "parent": "event_expr",
+    "discriminator": 108,
+    "types": [ "Byte" ]
+  },
+  "ex_var0d_p3": {
+    "parent": "event_expr",
+    "discriminator": 109,
+    "types": [ "Byte" ]
+  },
+  "ex_var0e_p3": {
+    "parent": "event_expr",
+    "discriminator": 110,
+    "types": [ "Byte" ]
+  },
+  "ex_var0f_p3": {
+    "parent": "event_expr",
+    "discriminator": 111,
+    "types": [ "Byte" ]
+  },
+  "ex_var10_p3": {
+    "parent": "event_expr",
+    "discriminator": 112,
+    "types": [ "Byte" ]
+  },
+  "ex_subz_p3": {
+    "parent": "event_expr",
+    "discriminator": 113,
+    "types": [ "Byte" ]
+  },
+  "ex_randvar_p3": {
+    "parent": "event_expr",
+    "discriminator": 114,
+    "types": [ "Byte" ]
+  },
+  "ex_varabs_p3": {
+    "parent": "event_expr",
+    "discriminator": 115,
+    "types": [ "Word" ]
+  },
+  "ex_var7f_p3": {
+    "parent": "event_expr",
+    "discriminator": 116,
+    "types": [ "Byte" ]
+  },
+  "ex_push15_p3": {
+    "parent": "event_expr",
+    "discriminator": 117,
+    "types": [ "Byte" ]
+  },
+  "ex_push16_p3": {
+    "parent": "event_expr",
+    "discriminator": 118,
+    "types": [ "Byte" ]
+  },
+  "ex_push17_p3": {
+    "parent": "event_expr",
+    "discriminator": 119,
+    "types": [ "Byte" ]
+  },
+  "ex_push18_p3": {
+    "parent": "event_expr",
+    "discriminator": 120,
+    "types": [ "Byte" ]
+  },
+  "ex_push19_p3": {
+    "parent": "event_expr",
+    "discriminator": 121,
+    "types": [ "Byte" ]
+  },
+  "ex_push1a_p3": {
+    "parent": "event_expr",
+    "discriminator": 122,
+    "types": [ "Byte" ]
+  },
+  "ex_push1b_p3": {
+    "parent": "event_expr",
+    "discriminator": 123,
+    "types": [ "Byte" ]
+  },
+  "ex_push1c_p3": {
+    "parent": "event_expr",
+    "discriminator": 124,
+    "types": [ "Byte" ]
+  },
+  "ex_push1d_p3": {
+    "parent": "event_expr",
+    "discriminator": 125,
+    "types": [ "Byte" ]
+  },
+  "ex_push1e_p3": {
+    "parent": "event_expr",
+    "discriminator": 126,
+    "types": [ "Byte" ]
+  },
+  "ex_undefined_p3": {
+    "parent": "event_expr",
+    "discriminator": 127,
+    "types": [ "Byte" ]
+  },
+  "ex_push_p4": {
+    "parent": "event_expr",
+    "discriminator": 128,
+    "types": [ "Byte" ]
+  },
+  "ex_mul_p4": {
+    "parent": "event_expr",
+    "discriminator": 129,
+    "types": [ "Byte" ]
+  },
+  "ex_div_p4": {
+    "parent": "event_expr",
+    "discriminator": 130,
+    "types": [ "Byte" ]
+  },
+  "ex_add_p4": {
+    "parent": "event_expr",
+    "discriminator": 131,
+    "types": [ "Byte" ]
+  },
+  "ex_sub_p4": {
+    "parent": "event_expr",
+    "discriminator": 132,
+    "types": [ "Byte" ]
+  },
+  "ex_and_p4": {
+    "parent": "event_expr",
+    "discriminator": 133,
+    "types": [ "Byte" ]
+  },
+  "ex_or_p4": {
+    "parent": "event_expr",
+    "discriminator": 134,
+    "types": [ "Byte" ]
+  },
+  "ex_andnot_p4": {
+    "parent": "event_expr",
+    "discriminator": 135,
+    "types": [ "Byte" ]
+  },
+  "ex_xor_p4": {
+    "parent": "event_expr",
+    "discriminator": 136,
+    "types": [ "Byte" ]
+  },
+  "ex_not_p4": {
+    "parent": "event_expr",
+    "discriminator": 137,
+    "types": [ "Byte" ]
+  },
+  "ex_shr_p4": {
+    "parent": "event_expr",
+    "discriminator": 138,
+    "types": [ "Byte" ]
+  },
+  "ex_shl_p4": {
+    "parent": "event_expr",
+    "discriminator": 139,
+    "types": [ "Byte" ]
+  },
+  "ex_var0c_p4": {
+    "parent": "event_expr",
+    "discriminator": 140,
+    "types": [ "Byte" ]
+  },
+  "ex_var0d_p4": {
+    "parent": "event_expr",
+    "discriminator": 141,
+    "types": [ "Byte" ]
+  },
+  "ex_var0e_p4": {
+    "parent": "event_expr",
+    "discriminator": 142,
+    "types": [ "Byte" ]
+  },
+  "ex_var0f_p4": {
+    "parent": "event_expr",
+    "discriminator": 143,
+    "types": [ "Byte" ]
+  },
+  "ex_var10_p4": {
+    "parent": "event_expr",
+    "discriminator": 144,
+    "types": [ "Byte" ]
+  },
+  "ex_subz_p4": {
+    "parent": "event_expr",
+    "discriminator": 145,
+    "types": [ "Byte" ]
+  },
+  "ex_randvar_p4": {
+    "parent": "event_expr",
+    "discriminator": 146,
+    "types": [ "Byte" ]
+  },
+  "ex_varabs_p4": {
+    "parent": "event_expr",
+    "discriminator": 147,
+    "types": [ "Word" ]
+  },
+  "ex_var7f_p4": {
+    "parent": "event_expr",
+    "discriminator": 148,
+    "types": [ "Byte" ]
+  },
+  "ex_push15_p4": {
+    "parent": "event_expr",
+    "discriminator": 149,
+    "types": [ "Byte" ]
+  },
+  "ex_push16_p4": {
+    "parent": "event_expr",
+    "discriminator": 150,
+    "types": [ "Byte" ]
+  },
+  "ex_push17_p4": {
+    "parent": "event_expr",
+    "discriminator": 151,
+    "types": [ "Byte" ]
+  },
+  "ex_push18_p4": {
+    "parent": "event_expr",
+    "discriminator": 152,
+    "types": [ "Byte" ]
+  },
+  "ex_push19_p4": {
+    "parent": "event_expr",
+    "discriminator": 153,
+    "types": [ "Byte" ]
+  },
+  "ex_push1a_p4": {
+    "parent": "event_expr",
+    "discriminator": 154,
+    "types": [ "Byte" ]
+  },
+  "ex_push1b_p4": {
+    "parent": "event_expr",
+    "discriminator": 155,
+    "types": [ "Byte" ]
+  },
+  "ex_push1c_p4": {
+    "parent": "event_expr",
+    "discriminator": 156,
+    "types": [ "Byte" ]
+  },
+  "ex_push1d_p4": {
+    "parent": "event_expr",
+    "discriminator": 157,
+    "types": [ "Byte" ]
+  },
+  "ex_push1e_p4": {
+    "parent": "event_expr",
+    "discriminator": 158,
+    "types": [ "Byte" ]
+  },
+  "ex_undefined_p4": {
+    "parent": "event_expr",
+    "discriminator": 159,
+    "types": [ "Byte" ]
+  },
+  "ex_push_rnd": {
+    "parent": "event_expr",
+    "discriminator": 160,
+    "types": [ "Byte" ]
+  },
+  "ex_mul_rnd": {
+    "parent": "event_expr",
+    "discriminator": 161,
+    "types": [ "Byte" ]
+  },
+  "ex_div_rnd": {
+    "parent": "event_expr",
+    "discriminator": 162,
+    "types": [ "Byte" ]
+  },
+  "ex_add_rnd": {
+    "parent": "event_expr",
+    "discriminator": 163,
+    "types": [ "Byte" ]
+  },
+  "ex_sub_rnd": {
+    "parent": "event_expr",
+    "discriminator": 164,
+    "types": [ "Byte" ]
+  },
+  "ex_and_rnd": {
+    "parent": "event_expr",
+    "discriminator": 165,
+    "types": [ "Byte" ]
+  },
+  "ex_or_rnd": {
+    "parent": "event_expr",
+    "discriminator": 166,
+    "types": [ "Byte" ]
+  },
+  "ex_andnot_rnd": {
+    "parent": "event_expr",
+    "discriminator": 167,
+    "types": [ "Byte" ]
+  },
+  "ex_xor_rnd": {
+    "parent": "event_expr",
+    "discriminator": 168,
+    "types": [ "Byte" ]
+  },
+  "ex_not_rnd": {
+    "parent": "event_expr",
+    "discriminator": 169,
+    "types": [ "Byte" ]
+  },
+  "ex_shr_rnd": {
+    "parent": "event_expr",
+    "discriminator": 170,
+    "types": [ "Byte" ]
+  },
+  "ex_shl_rnd": {
+    "parent": "event_expr",
+    "discriminator": 171,
+    "types": [ "Byte" ]
+  },
+  "ex_var0c_rnd": {
+    "parent": "event_expr",
+    "discriminator": 172,
+    "types": [ "Byte" ]
+  },
+  "ex_var0d_rnd": {
+    "parent": "event_expr",
+    "discriminator": 173,
+    "types": [ "Byte" ]
+  },
+  "ex_var0e_rnd": {
+    "parent": "event_expr",
+    "discriminator": 174,
+    "types": [ "Byte" ]
+  },
+  "ex_var0f_rnd": {
+    "parent": "event_expr",
+    "discriminator": 175,
+    "types": [ "Byte" ]
+  },
+  "ex_var10_rnd": {
+    "parent": "event_expr",
+    "discriminator": 176,
+    "types": [ "Byte" ]
+  },
+  "ex_subz_rnd": {
+    "parent": "event_expr",
+    "discriminator": 177,
+    "types": [ "Byte" ]
+  },
+  "ex_randvar_rnd": {
+    "parent": "event_expr",
+    "discriminator": 178,
+    "types": [ "Byte" ]
+  },
+  "ex_varabs_rnd": {
+    "parent": "event_expr",
+    "discriminator": 179,
+    "types": [ "Word" ]
+  },
+  "ex_var7f_rnd": {
+    "parent": "event_expr",
+    "discriminator": 180,
+    "types": [ "Byte" ]
+  },
+  "ex_push15_rnd": {
+    "parent": "event_expr",
+    "discriminator": 181,
+    "types": [ "Byte" ]
+  },
+  "ex_push16_rnd": {
+    "parent": "event_expr",
+    "discriminator": 182,
+    "types": [ "Byte" ]
+  },
+  "ex_push17_rnd": {
+    "parent": "event_expr",
+    "discriminator": 183,
+    "types": [ "Byte" ]
+  },
+  "ex_push18_rnd": {
+    "parent": "event_expr",
+    "discriminator": 184,
+    "types": [ "Byte" ]
+  },
+  "ex_push19_rnd": {
+    "parent": "event_expr",
+    "discriminator": 185,
+    "types": [ "Byte" ]
+  },
+  "ex_push1a_rnd": {
+    "parent": "event_expr",
+    "discriminator": 186,
+    "types": [ "Byte" ]
+  },
+  "ex_push1b_rnd": {
+    "parent": "event_expr",
+    "discriminator": 187,
+    "types": [ "Byte" ]
+  },
+  "ex_push1c_rnd": {
+    "parent": "event_expr",
+    "discriminator": 188,
+    "types": [ "Byte" ]
+  },
+  "ex_push1d_rnd": {
+    "parent": "event_expr",
+    "discriminator": 189,
+    "types": [ "Byte" ]
+  },
+  "ex_push1e_rnd": {
+    "parent": "event_expr",
+    "discriminator": 190,
+    "types": [ "Byte" ]
+  },
+  "ex_undefined_rnd": {
+    "parent": "event_expr",
+    "discriminator": 191,
+    "types": [ "Byte" ]
+  },
+  "ex_push_imm": {
+    "parent": "event_expr",
+    "discriminator": 192,
+    "types": [ "Byte" ]
+  },
+  "ex_mul_imm": {
+    "parent": "event_expr",
+    "discriminator": 193,
+    "types": [ "Byte" ]
+  },
+  "ex_div_imm": {
+    "parent": "event_expr",
+    "discriminator": 194,
+    "types": [ "Byte" ]
+  },
+  "ex_add_imm": {
+    "parent": "event_expr",
+    "discriminator": 195,
+    "types": [ "Byte" ]
+  },
+  "ex_sub_imm": {
+    "parent": "event_expr",
+    "discriminator": 196,
+    "types": [ "Byte" ]
+  },
+  "ex_and_imm": {
+    "parent": "event_expr",
+    "discriminator": 197,
+    "types": [ "Byte" ]
+  },
+  "ex_or_imm": {
+    "parent": "event_expr",
+    "discriminator": 198,
+    "types": [ "Byte" ]
+  },
+  "ex_andnot_imm": {
+    "parent": "event_expr",
+    "discriminator": 199,
+    "types": [ "Byte" ]
+  },
+  "ex_xor_imm": {
+    "parent": "event_expr",
+    "discriminator": 200,
+    "types": [ "Byte" ]
+  },
+  "ex_not_imm": {
+    "parent": "event_expr",
+    "discriminator": 201,
+    "types": [ "Byte" ]
+  },
+  "ex_shr_imm": {
+    "parent": "event_expr",
+    "discriminator": 202,
+    "types": [ "Byte" ]
+  },
+  "ex_shl_imm": {
+    "parent": "event_expr",
+    "discriminator": 203,
+    "types": [ "Byte" ]
+  },
+  "ex_var0c_imm": {
+    "parent": "event_expr",
+    "discriminator": 204,
+    "types": [ "Byte" ]
+  },
+  "ex_var0d_imm": {
+    "parent": "event_expr",
+    "discriminator": 205,
+    "types": [ "Byte" ]
+  },
+  "ex_var0e_imm": {
+    "parent": "event_expr",
+    "discriminator": 206,
+    "types": [ "Byte" ]
+  },
+  "ex_var0f_imm": {
+    "parent": "event_expr",
+    "discriminator": 207,
+    "types": [ "Byte" ]
+  },
+  "ex_var10_imm": {
+    "parent": "event_expr",
+    "discriminator": 208,
+    "types": [ "Byte" ]
+  },
+  "ex_subz_imm": {
+    "parent": "event_expr",
+    "discriminator": 209,
+    "types": [ "Byte" ]
+  },
+  "ex_randvar_imm": {
+    "parent": "event_expr",
+    "discriminator": 210,
+    "types": [ "Byte" ]
+  },
+  "ex_varabs_imm": {
+    "parent": "event_expr",
+    "discriminator": 211,
+    "types": [ "Word" ]
+  },
+  "ex_var7f_imm": {
+    "parent": "event_expr",
+    "discriminator": 212,
+    "types": [ "Byte" ]
+  },
+  "ex_push15_imm": {
+    "parent": "event_expr",
+    "discriminator": 213,
+    "types": [ "Byte" ]
+  },
+  "ex_push16_imm": {
+    "parent": "event_expr",
+    "discriminator": 214,
+    "types": [ "Byte" ]
+  },
+  "ex_push17_imm": {
+    "parent": "event_expr",
+    "discriminator": 215,
+    "types": [ "Byte" ]
+  },
+  "ex_push18_imm": {
+    "parent": "event_expr",
+    "discriminator": 216,
+    "types": [ "Byte" ]
+  },
+  "ex_push19_imm": {
+    "parent": "event_expr",
+    "discriminator": 217,
+    "types": [ "Byte" ]
+  },
+  "ex_push1a_imm": {
+    "parent": "event_expr",
+    "discriminator": 218,
+    "types": [ "Byte" ]
+  },
+  "ex_push1b_imm": {
+    "parent": "event_expr",
+    "discriminator": 219,
+    "types": [ "Byte" ]
+  },
+  "ex_push1c_imm": {
+    "parent": "event_expr",
+    "discriminator": 220,
+    "types": [ "Byte" ]
+  },
+  "ex_push1d_imm": {
+    "parent": "event_expr",
+    "discriminator": 221,
+    "types": [ "Byte" ]
+  },
+  "ex_push1e_imm": {
+    "parent": "event_expr",
+    "discriminator": 222,
+    "types": [ "Byte" ]
+  },
+  "ex_undefined_imm": {
+    "parent": "event_expr",
+    "discriminator": 223,
+    "types": [ "Byte" ]
+  },
+  "ex_push_imm16": {
+    "parent": "event_expr",
+    "discriminator": 224,
+    "types": [ "Word" ]
+  },
+  "ex_mul_imm16": {
+    "parent": "event_expr",
+    "discriminator": 225,
+    "types": [ "Word" ]
+  },
+  "ex_div_imm16": {
+    "parent": "event_expr",
+    "discriminator": 226,
+    "types": [ "Word" ]
+  },
+  "ex_add_imm16": {
+    "parent": "event_expr",
+    "discriminator": 227,
+    "types": [ "Word" ]
+  },
+  "ex_sub_imm16": {
+    "parent": "event_expr",
+    "discriminator": 228,
+    "types": [ "Word" ]
+  },
+  "ex_and_imm16": {
+    "parent": "event_expr",
+    "discriminator": 229,
+    "types": [ "Word" ]
+  },
+  "ex_or_imm16": {
+    "parent": "event_expr",
+    "discriminator": 230,
+    "types": [ "Word" ]
+  },
+  "ex_andnot_imm16": {
+    "parent": "event_expr",
+    "discriminator": 231,
+    "types": [ "Word" ]
+  },
+  "ex_xor_imm16": {
+    "parent": "event_expr",
+    "discriminator": 232,
+    "types": [ "Word" ]
+  },
+  "ex_not_imm16": {
+    "parent": "event_expr",
+    "discriminator": 233,
+    "types": [ "Word" ]
+  },
+  "ex_shr_imm16": {
+    "parent": "event_expr",
+    "discriminator": 234,
+    "types": [ "Word" ]
+  },
+  "ex_shl_imm16": {
+    "parent": "event_expr",
+    "discriminator": 235,
+    "types": [ "Word" ]
+  },
+  "ex_var0c_imm16": {
+    "parent": "event_expr",
+    "discriminator": 236,
+    "types": [ "Word" ]
+  },
+  "ex_var0d_imm16": {
+    "parent": "event_expr",
+    "discriminator": 237,
+    "types": [ "Word" ]
+  },
+  "ex_var0e_imm16": {
+    "parent": "event_expr",
+    "discriminator": 238,
+    "types": [ "Word" ]
+  },
+  "ex_var0f_imm16": {
+    "parent": "event_expr",
+    "discriminator": 239,
+    "types": [ "Word" ]
+  },
+  "ex_var10_imm16": {
+    "parent": "event_expr",
+    "discriminator": 240,
+    "types": [ "Word" ]
+  },
+  "ex_subz_imm16": {
+    "parent": "event_expr",
+    "discriminator": 241,
+    "types": [ "Word" ]
+  },
+  "ex_randvar_imm16": {
+    "parent": "event_expr",
+    "discriminator": 242,
+    "types": [ "Byte" ]
+  },
+  "ex_varabs_imm16": {
+    "parent": "event_expr",
+    "discriminator": 243,
+    "types": [ "Word" ]
+  },
+  "ex_var7f_imm16": {
+    "parent": "event_expr",
+    "discriminator": 244,
+    "types": [ "Byte" ]
+  },
+  "ex_push15_imm16": {
+    "parent": "event_expr",
+    "discriminator": 245,
+    "types": [ "Word" ]
+  },
+  "ex_push16_imm16": {
+    "parent": "event_expr",
+    "discriminator": 246,
+    "types": [ "Word" ]
+  },
+  "ex_push17_imm16": {
+    "parent": "event_expr",
+    "discriminator": 247,
+    "types": [ "Word" ]
+  },
+  "ex_push18_imm16": {
+    "parent": "event_expr",
+    "discriminator": 248,
+    "types": [ "Word" ]
+  },
+  "ex_push19_imm16": {
+    "parent": "event_expr",
+    "discriminator": 249,
+    "types": [ "Word" ]
+  },
+  "ex_push1a_imm16": {
+    "parent": "event_expr",
+    "discriminator": 250,
+    "types": [ "Word" ]
+  },
+  "ex_push1b_imm16": {
+    "parent": "event_expr",
+    "discriminator": 251,
+    "types": [ "Word" ]
+  },
+  "ex_push1c_imm16": {
+    "parent": "event_expr",
+    "discriminator": 252,
+    "types": [ "Word" ]
+  },
+  "ex_push1d_imm16": {
+    "parent": "event_expr",
+    "discriminator": 253,
+    "types": [ "Word" ]
+  },
+  "ex_push1e_imm16": {
+    "parent": "event_expr",
+    "discriminator": 254,
+    "types": [ "Word" ]
+  },
+  "ex_undefined_imm16": {
+    "parent": "event_expr",
+    "discriminator": 255,
+    "types": [ "Word" ]
+  },
+  "do_script": {
+    "discriminator": 0,
+    "types": [ "Byte" ]
+  },
+  "do_palette_a": {
+    "parent": "do_script",
+    "discriminator": 0,
+    "types": [ "Byte" ]
+  },
+  "do_palette_b": {
+    "parent": "do_script",
+    "discriminator": 1,
+    "types": [ "Byte" ]
+  },
+  "do_animation_tick": {
+    "parent": "do_script",
+    "discriminator": 2,
+    "types": [ "Byte" ]
+  },
+  "do_multiply_counter": {
+    "parent": "do_script",
+    "discriminator": 3,
+    "types": [ "Byte" ]
+  },
+  "do_move_up": {
+    "parent": "do_script",
+    "discriminator": 4,
+    "types": [ "Byte" ]
+  },
+  "do_move_down": {
+    "parent": "do_script",
+    "discriminator": 5,
+    "types": [ "Byte" ]
+  },
+  "do_move_right": {
+    "parent": "do_script",
+    "discriminator": 6,
+    "types": [ "Byte" ]
+  },
+  "do_move_left": {
+    "parent": "do_script",
+    "discriminator": 7,
+    "types": [ "Byte" ]
+  },
+  "do_set_frame": {
+    "parent": "do_script",
+    "discriminator": 8,
+    "types": [ "Byte" ]
+  },
+  "do_wait": {
+    "parent": "do_script",
+    "discriminator": 9,
+    "types": [ "Byte" ]
+  },
+  "do_draw_sprite": {
+    "parent": "do_script",
+    "discriminator": 10,
+    "types": [ "Byte" ]
+  },
+  "do_queue_animation": {
+    "parent": "do_script",
+    "discriminator": 11,
+    "types": [ "Byte" ]
+  },
+  "do_blit_sprite": {
+    "parent": "do_script",
+    "discriminator": 12,
+    "types": [ "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "do_detach_children": {
+    "parent": "do_script",
+    "discriminator": 13,
+    "types": []
+  },
+  "do_link_sprite": {
+    "parent": "do_script",
+    "discriminator": 14,
+    "types": []
+  },
+  "do_nop_1_0f": {
+    "parent": "do_script",
+    "discriminator": 15,
+    "types": []
+  },
+  "do_descriptor_clear_and_load": {
+    "parent": "do_script",
+    "discriminator": 16,
+    "types": [ "Byte", "Byte" ]
+  },
+  "do_descriptor_load_a": {
+    "parent": "do_script",
+    "discriminator": 17,
+    "types": [ "Byte", "Byte" ]
+  },
+  "do_descriptor_load_b": {
+    "parent": "do_script",
+    "discriminator": 18,
+    "types": [ "Byte", "Byte" ]
+  },
+  "do_descriptor_copy": {
+    "parent": "do_script",
+    "discriminator": 19,
+    "types": [ "Byte", "Byte" ]
+  },
+  "do_blit_a": {
+    "parent": "do_script",
+    "discriminator": 20,
+    "types": [ "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "do_blit_b": {
+    "parent": "do_script",
+    "discriminator": 21,
+    "types": [ "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "do_blit_c": {
+    "parent": "do_script",
+    "discriminator": 22,
+    "types": [ "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "do_blit_d": {
+    "parent": "do_script",
+    "discriminator": 23,
+    "types": [ "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "do_blit_a_centered": {
+    "parent": "do_script",
+    "discriminator": 24,
+    "types": [ "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "do_blit_b_centered": {
+    "parent": "do_script",
+    "discriminator": 25,
+    "types": [ "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "do_blit_a_mirrored": {
+    "parent": "do_script",
+    "discriminator": 26,
+    "types": [ "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "do_blit_b_mirrored": {
+    "parent": "do_script",
+    "discriminator": 27,
+    "types": [ "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "do_descriptor_hide": {
+    "parent": "do_script",
+    "discriminator": 28,
+    "types": []
+  },
+  "do_descriptor_release": {
+    "parent": "do_script",
+    "discriminator": 29,
+    "types": []
+  },
+  "do_descriptor_refresh": {
+    "parent": "do_script",
+    "discriminator": 30,
+    "types": [ "Byte" ]
+  },
+  "do_vram_tilemap_upload": {
+    "parent": "do_script",
+    "discriminator": 31,
+    "types": [ "Byte", "Byte" ]
+  },
+  "do_actor_palette_a": {
+    "parent": "do_script",
+    "discriminator": 32,
+    "types": [ "Byte" ]
+  },
+  "do_nop_1_21": {
+    "parent": "do_script",
+    "discriminator": 33,
+    "types": []
+  },
+  "do_bank_4_command": {
+    "parent": "do_script",
+    "discriminator": 34,
+    "types": [ "Byte" ]
+  },
+  "do_actor_palette_clear": {
+    "parent": "do_script",
+    "discriminator": 35,
+    "types": []
+  },
+  "do_actor_anim_a": {
+    "parent": "do_script",
+    "discriminator": 36,
+    "types": [ "Byte" ]
+  },
+  "do_actor_anim_b": {
+    "parent": "do_script",
+    "discriminator": 37,
+    "types": [ "Byte" ]
+  },
+  "do_actor_anim_c": {
+    "parent": "do_script",
+    "discriminator": 38,
+    "types": [ "Byte" ]
+  },
+  "do_actor_palette_loop": {
+    "parent": "do_script",
+    "discriminator": 39,
+    "types": []
+  },
+  "do_nop_1_28": {
+    "parent": "do_script",
+    "discriminator": 40,
+    "types": []
+  },
+  "do_nop_2_29": {
+    "parent": "do_script",
+    "discriminator": 41,
+    "types": [ "Byte" ]
+  },
+  "do_actor_draw": {
+    "parent": "do_script",
+    "discriminator": 42,
+    "types": []
+  },
+  "do_actor_hide": {
+    "parent": "do_script",
+    "discriminator": 43,
+    "types": []
+  },
+  "do_nop_1_2c": {
+    "parent": "do_script",
+    "discriminator": 44,
+    "types": []
+  },
+  "do_nop_2_2d": {
+    "parent": "do_script",
+    "discriminator": 45,
+    "types": [ "Byte" ]
+  },
+  "do_nop_1_2e": {
+    "parent": "do_script",
+    "discriminator": 46,
+    "types": []
+  },
+  "do_nop_2_2f": {
+    "parent": "do_script",
+    "discriminator": 47,
+    "types": [ "Byte" ]
+  },
+  "do_nop_1_30": {
+    "parent": "do_script",
+    "discriminator": 48,
+    "types": []
+  },
+  "do_nop_1_31": {
+    "parent": "do_script",
+    "discriminator": 49,
+    "types": []
+  },
+  "do_nop_1_32": {
+    "parent": "do_script",
+    "discriminator": 50,
+    "types": []
+  },
+  "do_nop_1_33": {
+    "parent": "do_script",
+    "discriminator": 51,
+    "types": []
+  },
+  "do_nop_1_34": {
+    "parent": "do_script",
+    "discriminator": 52,
+    "types": []
+  },
+  "do_nop_1_35": {
+    "parent": "do_script",
+    "discriminator": 53,
+    "types": []
+  },
+  "do_nop_1_36": {
+    "parent": "do_script",
+    "discriminator": 54,
+    "types": []
+  },
+  "do_nop_1_37": {
+    "parent": "do_script",
+    "discriminator": 55,
+    "types": []
+  },
+  "do_nop_1_38": {
+    "parent": "do_script",
+    "discriminator": 56,
+    "types": []
+  },
+  "do_nop_1_39": {
+    "parent": "do_script",
+    "discriminator": 57,
+    "types": []
+  },
+  "do_nop_1_3a": {
+    "parent": "do_script",
+    "discriminator": 58,
+    "types": []
+  },
+  "do_spawn_child": {
+    "parent": "do_script",
+    "discriminator": 59,
+    "types": [ "&do_script", "Byte", "Byte" ]
+  },
+  "do_show_all_nodes": {
+    "parent": "do_script",
+    "discriminator": 60,
+    "types": []
+  },
+  "do_scroll_compare": {
+    "parent": "do_script",
+    "discriminator": 61,
+    "types": [ "Byte" ]
+  },
+  "do_hide_unless_sole_node": {
+    "parent": "do_script",
+    "discriminator": 62,
+    "types": []
+  },
+  "do_flush_spawn_requests": {
+    "parent": "do_script",
+    "discriminator": 63,
+    "types": [ "&do_script" ]
+  },
+  "do_spawn_child_alias_fe_40": {
+    "parent": "do_script",
+    "discriminator": 64,
+    "types": [ "&do_script" ]
+  },
+  "do_spawn_centered_child": {
+    "parent": "do_script",
+    "discriminator": 65,
+    "types": [ "&do_script" ]
+  },
+  "do_spawn_fixed_offset_child": {
+    "parent": "do_script",
+    "discriminator": 66,
+    "types": [ "&do_script" ]
+  },
+  "do_spawn_rectangle_children": {
+    "parent": "do_script",
+    "discriminator": 67,
+    "types": [ "&do_script", "Byte", "Byte", "Byte", "Byte" ]
+  },
+  "do_class_gate": {
+    "parent": "do_script",
+    "discriminator": 68,
+    "types": [ "&do_script" ]
+  },
+  "do_nop_1_45": {
+    "parent": "do_script",
+    "discriminator": 69,
+    "types": []
+  },
+  "do_nop_1_46": {
+    "parent": "do_script",
+    "discriminator": 70,
+    "types": []
+  },
+  "do_nop_1_47": {
+    "parent": "do_script",
+    "discriminator": 71,
+    "types": []
+  },
+  "do_nop_1_48": {
+    "parent": "do_script",
+    "discriminator": 72,
+    "types": []
+  },
+  "do_nop_1_49": {
+    "parent": "do_script",
+    "discriminator": 73,
+    "types": []
+  },
+  "do_nop_1_4a": {
+    "parent": "do_script",
+    "discriminator": 74,
+    "types": []
+  },
+  "do_nop_1_4b": {
+    "parent": "do_script",
+    "discriminator": 75,
+    "types": []
+  },
+  "do_nop_1_4c": {
+    "parent": "do_script",
+    "discriminator": 76,
+    "types": []
+  },
+  "do_nop_1_4d": {
+    "parent": "do_script",
+    "discriminator": 77,
+    "types": []
+  },
+  "do_nop_1_4e": {
+    "parent": "do_script",
+    "discriminator": 78,
+    "types": []
+  },
+  "do_nop_1_4f": {
+    "parent": "do_script",
+    "discriminator": 79,
+    "types": []
+  },
+  "do_call_sub_script_9c7d": {
+    "parent": "do_script",
+    "discriminator": 80,
+    "types": []
+  },
+  "do_nop_1_51": {
+    "parent": "do_script",
+    "discriminator": 81,
+    "types": []
+  },
+  "do_nop_1_52": {
+    "parent": "do_script",
+    "discriminator": 82,
+    "types": []
+  },
+  "do_nop_1_53": {
+    "parent": "do_script",
+    "discriminator": 83,
+    "types": []
+  },
+  "do_nop_1_54": {
+    "parent": "do_script",
+    "discriminator": 84,
+    "types": []
+  },
+  "do_nop_1_55": {
+    "parent": "do_script",
+    "discriminator": 85,
+    "types": []
+  },
+  "do_nop_1_56": {
+    "parent": "do_script",
+    "discriminator": 86,
+    "types": []
+  },
+  "do_nop_1_57": {
+    "parent": "do_script",
+    "discriminator": 87,
+    "types": []
+  },
+  "do_nop_1_58": {
+    "parent": "do_script",
+    "discriminator": 88,
+    "types": []
+  },
+  "do_nop_1_59": {
+    "parent": "do_script",
+    "discriminator": 89,
+    "types": []
+  },
+  "do_nop_1_5a": {
+    "parent": "do_script",
+    "discriminator": 90,
+    "types": []
+  },
+  "do_nop_1_5b": {
+    "parent": "do_script",
+    "discriminator": 91,
+    "types": []
+  },
+  "do_nop_1_5c": {
+    "parent": "do_script",
+    "discriminator": 92,
+    "types": []
+  },
+  "do_nop_1_5d": {
+    "parent": "do_script",
+    "discriminator": 93,
+    "types": []
+  },
+  "do_nop_1_5e": {
+    "parent": "do_script",
+    "discriminator": 94,
+    "types": []
+  },
+  "do_call_sub_script_9cb3": {
+    "parent": "do_script",
+    "discriminator": 95,
+    "types": []
+  },
+  "do_nop_1_60": {
+    "parent": "do_script",
+    "discriminator": 96,
+    "types": []
+  },
+  "do_nop_1_61": {
+    "parent": "do_script",
+    "discriminator": 97,
+    "types": []
+  },
+  "do_nop_1_62": {
+    "parent": "do_script",
+    "discriminator": 98,
+    "types": []
+  },
+  "do_nop_1_63": {
+    "parent": "do_script",
+    "discriminator": 99,
+    "types": []
+  },
+  "do_nop_1_64": {
+    "parent": "do_script",
+    "discriminator": 100,
+    "types": []
+  },
+  "do_nop_1_65": {
+    "parent": "do_script",
+    "discriminator": 101,
+    "types": []
+  },
+  "do_nop_1_66": {
+    "parent": "do_script",
+    "discriminator": 102,
+    "types": []
+  },
+  "do_nop_1_67": {
+    "parent": "do_script",
+    "discriminator": 103,
+    "types": []
+  },
+  "do_nop_1_68": {
+    "parent": "do_script",
+    "discriminator": 104,
+    "types": []
+  },
+  "do_nop_1_69": {
+    "parent": "do_script",
+    "discriminator": 105,
+    "types": []
+  },
+  "do_nop_1_6a": {
+    "parent": "do_script",
+    "discriminator": 106,
+    "types": []
+  },
+  "do_nop_1_6b": {
+    "parent": "do_script",
+    "discriminator": 107,
+    "types": []
+  },
+  "do_nop_1_6c": {
+    "parent": "do_script",
+    "discriminator": 108,
+    "types": []
+  },
+  "do_nop_1_6d": {
+    "parent": "do_script",
+    "discriminator": 109,
+    "types": []
+  },
+  "do_nop_1_6e": {
+    "parent": "do_script",
+    "discriminator": 110,
+    "types": []
+  },
+  "do_nop_1_6f": {
+    "parent": "do_script",
+    "discriminator": 111,
+    "types": []
+  },
+  "do_scaled_busy_counter": {
+    "parent": "do_script",
+    "discriminator": 112,
+    "types": [ "Byte" ]
+  },
+  "do_class_2_call_c579_a_11": {
+    "parent": "do_script",
+    "discriminator": 113,
+    "types": []
+  },
+  "do_class_2_call_c579_a_12": {
+    "parent": "do_script",
+    "discriminator": 114,
+    "types": []
+  },
+  "do_class_2_call_c579_a_00": {
+    "parent": "do_script",
+    "discriminator": 115,
+    "types": []
+  },
+  "do_two_phase_palette_op": {
+    "parent": "do_script",
+    "discriminator": 116,
+    "types": [ "Byte", "Byte" ]
+  },
+  "do_two_phase_palette_op_b": {
+    "parent": "do_script",
+    "discriminator": 117,
+    "types": [ "Byte" ]
+  },
+  "do_set_fixed_color": {
+    "parent": "do_script",
+    "discriminator": 118,
+    "types": [ "Byte" ]
+  },
+  "do_adjust_brightness": {
+    "parent": "do_script",
+    "discriminator": 119,
+    "types": [ "Byte" ]
+  },
+  "do_reset_fixed_color": {
+    "parent": "do_script",
+    "discriminator": 120,
+    "types": []
+  },
+  "do_nop_2_79": {
+    "parent": "do_script",
+    "discriminator": 121,
+    "types": [ "Byte" ]
+  },
+  "do_timed_effect_a_6": {
+    "parent": "do_script",
+    "discriminator": 122,
+    "types": [ "Byte" ]
+  },
+  "do_timed_effect_a_7": {
+    "parent": "do_script",
+    "discriminator": 123,
+    "types": [ "Byte" ]
+  },
+  "do_timed_spawn_loop": {
+    "parent": "do_script",
+    "discriminator": 124,
+    "types": [ "Byte" ]
+  },
+  "do_busy_1": {
+    "parent": "do_script",
+    "discriminator": 125,
+    "types": []
+  },
+  "do_busy_arg": {
+    "parent": "do_script",
+    "discriminator": 126,
+    "types": [ "Byte" ]
+  },
+  "do_busy_2": {
+    "parent": "do_script",
+    "discriminator": 127,
+    "types": []
+  },
+  "do_display_data_call": {
+    "parent": "do_script",
+    "discriminator": 128,
+    "types": []
+  },
+  "do_class_2_call_c55b": {
+    "parent": "do_script",
+    "discriminator": 129,
+    "types": []
+  },
+  "do_class_2_call_c560": {
+    "parent": "do_script",
+    "discriminator": 130,
+    "types": []
+  },
+  "do_toggle_class_2_flag": {
+    "parent": "do_script",
+    "discriminator": 131,
+    "types": []
+  },
+  "do_nop_1_84": {
+    "parent": "do_script",
+    "discriminator": 132,
+    "types": []
+  },
+  "do_nop_1_85": {
+    "parent": "do_script",
+    "discriminator": 133,
+    "types": []
+  },
+  "do_nop_1_86": {
+    "parent": "do_script",
+    "discriminator": 134,
+    "types": []
+  },
+  "do_nop_1_87": {
+    "parent": "do_script",
+    "discriminator": 135,
+    "types": []
+  },
+  "do_nop_1_88": {
+    "parent": "do_script",
+    "discriminator": 136,
+    "types": []
+  },
+  "do_nop_1_89": {
+    "parent": "do_script",
+    "discriminator": 137,
+    "types": []
+  },
+  "do_nop_1_8a": {
+    "parent": "do_script",
+    "discriminator": 138,
+    "types": []
+  },
+  "do_nop_1_8b": {
+    "parent": "do_script",
+    "discriminator": 139,
+    "types": []
+  },
+  "do_nop_1_8c": {
+    "parent": "do_script",
+    "discriminator": 140,
+    "types": []
+  },
+  "do_nop_1_8d": {
+    "parent": "do_script",
+    "discriminator": 141,
+    "types": []
+  },
+  "do_nop_1_8e": {
+    "parent": "do_script",
+    "discriminator": 142,
+    "types": []
+  },
+  "do_timed_toggle_a_4": {
+    "parent": "do_script",
+    "discriminator": 143,
+    "types": []
+  },
+  "do_open_sprite_window": {
+    "parent": "do_script",
+    "discriminator": 144,
+    "types": []
+  },
+  "do_close_sprite_window": {
+    "parent": "do_script",
+    "discriminator": 145,
+    "types": []
+  },
+  "do_window_layout_params": {
+    "parent": "do_script",
+    "discriminator": 146,
+    "types": [ "Byte", "Byte" ]
+  },
+  "do_nop_1_93": {
+    "parent": "do_script",
+    "discriminator": 147,
+    "types": []
+  },
+  "do_nop_1_94": {
+    "parent": "do_script",
+    "discriminator": 148,
+    "types": []
+  },
+  "do_nop_1_95": {
+    "parent": "do_script",
+    "discriminator": 149,
+    "types": []
+  },
+  "do_nop_1_96": {
+    "parent": "do_script",
+    "discriminator": 150,
+    "types": []
+  },
+  "do_nop_1_97": {
+    "parent": "do_script",
+    "discriminator": 151,
+    "types": []
+  },
+  "do_nop_1_98": {
+    "parent": "do_script",
+    "discriminator": 152,
+    "types": []
+  },
+  "do_nop_1_99": {
+    "parent": "do_script",
+    "discriminator": 153,
+    "types": []
+  },
+  "do_nop_1_9a": {
+    "parent": "do_script",
+    "discriminator": 154,
+    "types": []
+  },
+  "do_nop_1_9b": {
+    "parent": "do_script",
+    "discriminator": 155,
+    "types": []
+  },
+  "do_nop_1_9c": {
+    "parent": "do_script",
+    "discriminator": 156,
+    "types": []
+  },
+  "do_nop_1_9d": {
+    "parent": "do_script",
+    "discriminator": 157,
+    "types": []
+  },
+  "do_nop_1_9e": {
+    "parent": "do_script",
+    "discriminator": 158,
+    "types": []
+  },
+  "do_nop_1_9f": {
+    "parent": "do_script",
+    "discriminator": 159,
+    "types": []
+  },
+  "do_actor_call_f510": {
+    "parent": "do_script",
+    "discriminator": 160,
+    "types": [ "Byte" ]
+  },
+  "do_nop_1_a1": {
+    "parent": "do_script",
+    "discriminator": 161,
+    "types": []
+  },
+  "do_nop_1_a2": {
+    "parent": "do_script",
+    "discriminator": 162,
+    "types": []
+  },
+  "do_nop_1_a3": {
+    "parent": "do_script",
+    "discriminator": 163,
+    "types": []
+  },
+  "do_nop_1_a4": {
+    "parent": "do_script",
+    "discriminator": 164,
+    "types": []
+  },
+  "do_nop_1_a5": {
+    "parent": "do_script",
+    "discriminator": 165,
+    "types": []
+  },
+  "do_nop_1_a6": {
+    "parent": "do_script",
+    "discriminator": 166,
+    "types": []
+  },
+  "do_nop_1_a7": {
+    "parent": "do_script",
+    "discriminator": 167,
+    "types": []
+  },
+  "do_nop_1_a8": {
+    "parent": "do_script",
+    "discriminator": 168,
+    "types": []
+  },
+  "do_nop_1_a9": {
+    "parent": "do_script",
+    "discriminator": 169,
+    "types": []
+  },
+  "do_nop_1_aa": {
+    "parent": "do_script",
+    "discriminator": 170,
+    "types": []
+  },
+  "do_nop_1_ab": {
+    "parent": "do_script",
+    "discriminator": 171,
+    "types": []
+  },
+  "do_nop_1_ac": {
+    "parent": "do_script",
+    "discriminator": 172,
+    "types": []
+  },
+  "do_nop_1_ad": {
+    "parent": "do_script",
+    "discriminator": 173,
+    "types": []
+  },
+  "do_nop_1_ae": {
+    "parent": "do_script",
+    "discriminator": 174,
+    "types": []
+  },
+  "do_nop_1_af": {
+    "parent": "do_script",
+    "discriminator": 175,
+    "types": []
+  },
+  "do_nop_1_b0": {
+    "parent": "do_script",
+    "discriminator": 176,
+    "types": []
+  },
+  "do_nop_1_b1": {
+    "parent": "do_script",
+    "discriminator": 177,
+    "types": []
+  },
+  "do_nop_1_b2": {
+    "parent": "do_script",
+    "discriminator": 178,
+    "types": []
+  },
+  "do_nop_1_b3": {
+    "parent": "do_script",
+    "discriminator": 179,
+    "types": []
+  },
+  "do_nop_1_b4": {
+    "parent": "do_script",
+    "discriminator": 180,
+    "types": []
+  },
+  "do_nop_1_b5": {
+    "parent": "do_script",
+    "discriminator": 181,
+    "types": []
+  },
+  "do_nop_1_b6": {
+    "parent": "do_script",
+    "discriminator": 182,
+    "types": []
+  },
+  "do_nop_1_b7": {
+    "parent": "do_script",
+    "discriminator": 183,
+    "types": []
+  },
+  "do_actor_call_d7af": {
+    "parent": "do_script",
+    "discriminator": 184,
+    "types": []
+  },
+  "do_timed_actor_call_d832": {
+    "parent": "do_script",
+    "discriminator": 185,
+    "types": [ "Byte" ]
+  },
+  "do_actor_call_d8f2": {
+    "parent": "do_script",
+    "discriminator": 186,
+    "types": []
+  },
+  "do_actor_call_dc04": {
+    "parent": "do_script",
+    "discriminator": 187,
+    "types": [ "Byte" ]
+  },
+  "do_nop_1_bc": {
+    "parent": "do_script",
+    "discriminator": 188,
+    "types": []
+  },
+  "do_nop_1_bd": {
+    "parent": "do_script",
+    "discriminator": 189,
+    "types": []
+  },
+  "do_nop_1_be": {
+    "parent": "do_script",
+    "discriminator": 190,
+    "types": []
+  },
+  "do_nop_1_bf": {
+    "parent": "do_script",
+    "discriminator": 191,
+    "types": []
+  },
+  "do_nop_1_c0": {
+    "parent": "do_script",
+    "discriminator": 192,
+    "types": []
+  },
+  "do_nop_1_c1": {
+    "parent": "do_script",
+    "discriminator": 193,
+    "types": []
+  },
+  "do_nop_1_c2": {
+    "parent": "do_script",
+    "discriminator": 194,
+    "types": []
+  },
+  "do_nop_1_c3": {
+    "parent": "do_script",
+    "discriminator": 195,
+    "types": []
+  },
+  "do_bank_9_y_scroll_plus_arg": {
+    "parent": "do_script",
+    "discriminator": 196,
+    "types": [ "Byte" ]
+  },
+  "do_bank_9_x_scroll_minus_arg": {
+    "parent": "do_script",
+    "discriminator": 197,
+    "types": [ "Byte" ]
+  },
+  "do_bank_9_y_scroll_minus_arg": {
+    "parent": "do_script",
+    "discriminator": 198,
+    "types": [ "Byte" ]
+  },
+  "do_bank_9_x_scroll_plus_arg": {
+    "parent": "do_script",
+    "discriminator": 199,
+    "types": [ "Byte" ]
+  },
+  "do_nop_1_c8": {
+    "parent": "do_script",
+    "discriminator": 200,
+    "types": []
+  },
+  "do_nop_1_c9": {
+    "parent": "do_script",
+    "discriminator": 201,
+    "types": []
+  },
+  "do_nop_1_ca": {
+    "parent": "do_script",
+    "discriminator": 202,
+    "types": []
+  },
+  "do_nop_1_cb": {
+    "parent": "do_script",
+    "discriminator": 203,
+    "types": []
+  },
+  "do_nop_1_cc": {
+    "parent": "do_script",
+    "discriminator": 204,
+    "types": []
+  },
+  "do_nop_1_cd": {
+    "parent": "do_script",
+    "discriminator": 205,
+    "types": []
+  },
+  "do_nop_1_ce": {
+    "parent": "do_script",
+    "discriminator": 206,
+    "types": []
+  },
+  "do_nop_1_cf": {
+    "parent": "do_script",
+    "discriminator": 207,
+    "types": []
+  },
+  "do_spawn_6_children": {
+    "parent": "do_script",
+    "discriminator": 208,
+    "types": [ "&do_script" ]
+  },
+  "do_spawn_32_children": {
+    "parent": "do_script",
+    "discriminator": 209,
+    "types": [ "&do_script" ]
+  },
+  "do_spawn_6_or_1_child": {
+    "parent": "do_script",
+    "discriminator": 210,
+    "types": [ "&do_script" ]
+  },
+  "do_spawn_16_children": {
+    "parent": "do_script",
+    "discriminator": 211,
+    "types": [ "&do_script" ]
+  },
+  "do_gated_y_scroll_plus_arg": {
+    "parent": "do_script",
+    "discriminator": 212,
+    "types": [ "Byte" ]
+  },
+  "do_gated_x_scroll_minus_arg": {
+    "parent": "do_script",
+    "discriminator": 213,
+    "types": [ "Byte" ]
+  },
+  "do_gated_y_scroll_minus_arg": {
+    "parent": "do_script",
+    "discriminator": 214,
+    "types": [ "Byte" ]
+  },
+  "do_gated_x_scroll_plus_arg": {
+    "parent": "do_script",
+    "discriminator": 215,
+    "types": [ "Byte" ]
+  },
+  "do_tile_record_dispatch_plus_upload": {
+    "parent": "do_script",
+    "discriminator": 216,
+    "types": [ "Byte", "Byte", "Byte" ]
+  },
+  "do_fade_out": {
+    "parent": "do_script",
+    "discriminator": 217,
+    "types": []
+  },
+  "do_fade_in": {
+    "parent": "do_script",
+    "discriminator": 218,
+    "types": []
+  },
+  "do_tile_row_upload_on_819a": {
+    "parent": "do_script",
+    "discriminator": 219,
+    "types": [ "Byte" ]
+  },
+  "do_tile_row_upload_on_819c": {
+    "parent": "do_script",
+    "discriminator": 220,
+    "types": [ "Byte" ]
+  },
+  "do_nop_1_dd": {
+    "parent": "do_script",
+    "discriminator": 221,
+    "types": []
+  },
+  "do_timed_alternation_aa63_aa68": {
+    "parent": "do_script",
+    "discriminator": 222,
+    "types": []
+  },
+  "do_timed_alternation_aa4f_aa54": {
+    "parent": "do_script",
+    "discriminator": 223,
+    "types": []
+  },
+  "do_class_4_timed_actor_sequence": {
+    "parent": "do_script",
+    "discriminator": 224,
+    "types": [ "Byte" ]
+  },
+  "do_nop_1_e1": {
+    "parent": "do_script",
+    "discriminator": 225,
+    "types": []
+  },
+  "do_commit_buffer": {
+    "parent": "do_script",
+    "discriminator": 226,
+    "types": []
+  },
+  "do_commit_buffer_plus_helper": {
+    "parent": "do_script",
+    "discriminator": 227,
+    "types": []
+  },
+  "do_buffer_call_e44e": {
+    "parent": "do_script",
+    "discriminator": 228,
+    "types": [ "Byte" ]
+  },
+  "do_buffer_call_e4b1": {
+    "parent": "do_script",
+    "discriminator": 229,
+    "types": [ "Byte" ]
+  },
+  "do_buffer_call_e46f": {
+    "parent": "do_script",
+    "discriminator": 230,
+    "types": [ "Byte" ]
+  },
+  "do_buffer_call_e490": {
+    "parent": "do_script",
+    "discriminator": 231,
+    "types": [ "Byte" ]
+  },
+  "do_buffer_call_e4d2": {
+    "parent": "do_script",
+    "discriminator": 232,
+    "types": [ "Byte" ]
+  },
+  "do_buffer_call_e506": {
+    "parent": "do_script",
+    "discriminator": 233,
+    "types": [ "Byte" ]
+  },
+  "do_buffer_call_e53a": {
+    "parent": "do_script",
+    "discriminator": 234,
+    "types": [ "Byte" ]
+  },
+  "do_buffer_call_e56e": {
+    "parent": "do_script",
+    "discriminator": 235,
+    "types": [ "Byte" ]
+  },
+  "do_nop_1_ec": {
+    "parent": "do_script",
+    "discriminator": 236,
+    "types": []
+  },
+  "do_nop_1_ed": {
+    "parent": "do_script",
+    "discriminator": 237,
+    "types": []
+  },
+  "do_finalize_buffer": {
+    "parent": "do_script",
+    "discriminator": 238,
+    "types": []
+  },
+  "do_timed_plus_4_adjustment": {
+    "parent": "do_script",
+    "discriminator": 239,
+    "types": []
+  },
+  "do_call_selector": {
+    "parent": "do_script",
+    "discriminator": 240,
+    "types": [ "&do_script" ]
+  },
+  "do_return_from_selector": {
+    "parent": "do_script",
+    "discriminator": 241,
+    "types": []
+  },
+  "do_push_node_position": {
+    "parent": "do_script",
+    "discriminator": 242,
+    "types": []
+  },
+  "do_pop_node_position": {
+    "parent": "do_script",
+    "discriminator": 243,
+    "types": []
+  },
+  "do_repeat_start": {
+    "parent": "do_script",
+    "discriminator": 244,
+    "types": [ "Byte", "Byte" ]
+  },
+  "do_repeat_end": {
+    "parent": "do_script",
+    "discriminator": 245,
+    "types": []
+  },
+  "do_push_return_and_continue": {
+    "parent": "do_script",
+    "discriminator": 246,
+    "types": []
+  },
+  "do_loop_to_frame_plus_1c": {
+    "parent": "do_script",
+    "discriminator": 247,
+    "types": []
+  },
+  "do_wait_for_children": {
+    "parent": "do_script",
+    "discriminator": 248,
+    "types": []
+  },
+  "do_tail_jump": {
+    "parent": "do_script",
+    "discriminator": 249,
+    "types": [ "&do_script" ]
+  },
+  "do_call_sub_script": {
+    "parent": "do_script",
+    "discriminator": 250,
+    "types": [ "&do_script", "Byte" ]
+  },
+  "do_pop_call_frame": {
+    "parent": "do_script",
+    "discriminator": 251,
+    "types": [ "Byte" ]
+  },
+  "do_wait_on_ab02": {
+    "parent": "do_script",
+    "discriminator": 252,
+    "types": []
+  },
+  "do_nop_1_fd": {
+    "parent": "do_script",
+    "discriminator": 253,
+    "types": []
+  },
+  "do_spawn_child_alias_fe_fe": {
+    "parent": "do_script",
+    "discriminator": 254,
+    "types": [ "&do_script" ]
+  },
+  "do_end_free_node": {
+    "parent": "do_script",
+    "discriminator": 255,
+    "types": []
+  }
+}

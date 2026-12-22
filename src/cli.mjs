@@ -20,6 +20,7 @@ import { runProgress } from './commands/progress.mjs';
 import { runSite } from './commands/site.mjs';
 import { runGate } from './commands/gate.mjs';
 import { runCheck } from './commands/check.mjs';
+import { runGaiaExtract, runGaiaRebuild, runGaiaVerify } from './commands/gaia.mjs';
 import { fail, heading } from './lib/report.mjs';
 
 const HELP = `
@@ -56,12 +57,15 @@ Targets:
   --target=jp|en|all   Default: all (jp and en are independent targets)
 
 Options:
+  --engine=native|gaia Engine for extract/rebuild/verify (default: native); Gaia is JP-only
   --rom=<path>         Override the ROM path for any ROM-reading command
   --out=<path>         Output path for extract/rebuild/build/verify/site
   --in=<path>          Extraction directory for rebuild/verify
   --preset=<name>      vanilla, fixes, qol, restoration, fated-parity, expansion, mastered
   --dry-run            Plan a build without reading or writing a ROM
   --with-copier-header Re-add a recorded 512-byte copier header on rebuild
+  --linetracking       Emit line-tracking comments when extracting with --engine=gaia
+  --allow-modified     Permit a Gaia rebuild whose hash differs from the pinned source
   --offset=<hex>       Manual character-table offset
   --stride=<n>         Manual character-record stride
   --hp-offset=<n>      Manual HP field offset within a record
@@ -74,6 +78,11 @@ ROM placement:
   roms/romancing-saga-jp.sfc   Japanese v1.1, 1 MiB LoROM
   roms/romancing-saga-en.sfc   English-patched expanded Rev 1
   Or set RS1_ROM_JP / RS1_ROM_EN. ROMs are gitignored and never downloaded.
+
+Gaia engine (optional, JP only):
+  extract, rebuild and verify accept --engine=gaia
+  Reads gaia/jp and gaia/notes; lazily loads @gaialabs/core
+  Defaults: extracted/gaia/jp and rebuilt/gaia/jp/jp-vanilla.sfc
 `;
 
 function targetsFrom(flags) {
@@ -81,6 +90,12 @@ function targetsFrom(flags) {
   if (value === 'all') return ['jp', 'en'];
   if (!['jp', 'en'].includes(value)) throw new Error(`Invalid --target="${value}". Use jp, en or all.`);
   return [value];
+}
+
+function engineFrom(flags) {
+  const value = flags.engine === undefined ? 'native' : String(flags.engine).trim().toLowerCase();
+  if (!['native', 'gaia'].includes(value)) throw new Error(`Invalid --engine="${flags.engine}". Use native or gaia.`);
+  return value;
 }
 
 function finish(result) {
@@ -95,6 +110,20 @@ async function main() {
 
   if (!command || command === 'help' || flags.help) {
     console.log(HELP.trim());
+    return;
+  }
+
+  const engine = engineFrom(flags);
+  if (engine === 'gaia') {
+    if (!['extract', 'rebuild', 'verify'].includes(command)) {
+      fail('--engine=gaia is supported only by extract, rebuild and verify.');
+      process.exitCode = 1;
+      return;
+    }
+    const targets = targetsFrom(flags);
+    if (command === 'extract') finish(await runGaiaExtract(targets, flags));
+    else if (command === 'rebuild') finish(await runGaiaRebuild(targets, flags));
+    else finish(runGaiaVerify(targets, flags));
     return;
   }
 

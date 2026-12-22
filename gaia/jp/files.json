@@ -1,0 +1,4566 @@
+{
+  "system": {
+    "graphics": {
+      "bank15_tiles_efc0": {
+        "start": 716736,
+        "end": 718784,
+        "type": "Bitmap"
+      },
+      "bank15_tiles_d7c0": {
+        "start": 710592,
+        "end": 716736,
+        "type": "Bitmap"
+      },
+      "bank15_tiles_cfc0": {
+        "start": 708544,
+        "end": 710592,
+        "type": "Bitmap"
+      },
+      "bank0c_tiles_c000": {
+        "start": 409600,
+        "end": 425984,
+        "type": "Bitmap"
+      },
+      "bank0e_tile_b400": {
+        "start": 472064,
+        "end": 472576,
+        "type": "Bitmap"
+      },
+      "bank1f_tiles_8000": {
+        "start": 1015808,
+        "end": 1032192,
+        "type": "Bitmap"
+      },
+      "bank1f_tiles_c000": {
+        "start": 1032192,
+        "end": 1046784,
+        "type": "Bitmap"
+      },
+      "bank1f_tiles_f900": {
+        "start": 1046784,
+        "end": 1047680,
+        "type": "Bitmap"
+      },
+      "bank1f_tiles_fc80": {
+        "start": 1047680,
+        "end": 1048512,
+        "type": "Bitmap"
+      },
+      "bank15_palette_b840": {
+        "start": 702528,
+        "end": 703040,
+        "type": "Palette"
+      },
+      "bank15_palette_b160": {
+        "start": 700768,
+        "end": 700800,
+        "type": "Palette"
+      },
+      "bank15_palette_c840": {
+        "start": 706624,
+        "end": 706880,
+        "type": "Palette"
+      },
+      "bank15_palette_c940": {
+        "start": 706880,
+        "end": 707136,
+        "type": "Palette"
+      },
+      "bank15_palette_cbe0": {
+        "start": 707552,
+        "end": 707776,
+        "type": "Palette"
+      },
+      "bank0c_tiles_8000": {
+        "start": 393216,
+        "end": 395264,
+        "type": "Bitmap"
+      },
+      "bank0c_tiles_8800": {
+        "start": 395264,
+        "end": 397312,
+        "type": "Bitmap"
+      },
+      "bank0c_tiles_9000": {
+        "start": 397312,
+        "end": 399360,
+        "type": "Bitmap"
+      },
+      "bank0c_tiles_9800": {
+        "start": 399360,
+        "end": 401408,
+        "type": "Bitmap"
+      },
+      "bank0c_tiles_a000": {
+        "start": 401408,
+        "end": 403456,
+        "type": "Bitmap"
+      },
+      "bank0c_tiles_a800": {
+        "start": 403456,
+        "end": 405504,
+        "type": "Bitmap"
+      },
+      "bank0c_tiles_b000": {
+        "start": 405504,
+        "end": 407552,
+        "type": "Bitmap"
+      },
+      "bank0c_tiles_b800": {
+        "start": 407552,
+        "end": 409600,
+        "type": "Bitmap"
+      },
+      "bank15_palette_b180": {
+        "start": 700800,
+        "end": 702528,
+        "type": "Palette"
+      },
+      "bank15_palette_ba40": {
+        "start": 703040,
+        "end": 706624,
+        "type": "Palette"
+      },
+      "bank15_tiles_ca40": {
+        "start": 707136,
+        "end": 707552,
+        "type": "Bitmap"
+      },
+      "bank15_palette_ccc0": {
+        "start": 707776,
+        "end": 708032,
+        "type": "Palette"
+      },
+      "bank15_tiles_cdc0": {
+        "start": 708032,
+        "end": 708544,
+        "type": "Bitmap"
+      },
+      "bank15_tiles_f7c0": {
+        "start": 718784,
+        "end": 720896,
+        "type": "Bitmap"
+      },
+      "command_pool_graphics_1c": {
+        "start": 929314,
+        "end": 936480,
+        "type": "Bitmap"
+      }
+    },
+    "battle_sprites": {
+      "battle_sprite_a1": {
+        "start": 491520,
+        "end": 492448,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a2": {
+        "start": 492448,
+        "end": 493152,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a3": {
+        "start": 493152,
+        "end": 493920,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a4": {
+        "start": 493920,
+        "end": 494272,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a5": {
+        "start": 494272,
+        "end": 495424,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a6": {
+        "start": 495424,
+        "end": 495552,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a8": {
+        "start": 495552,
+        "end": 496928,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a9": {
+        "start": 496928,
+        "end": 497344,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a10": {
+        "start": 497344,
+        "end": 498048,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a11": {
+        "start": 498048,
+        "end": 499296,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a13": {
+        "start": 499296,
+        "end": 499424,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a14": {
+        "start": 499424,
+        "end": 499552,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a15": {
+        "start": 499552,
+        "end": 499904,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a16": {
+        "start": 499904,
+        "end": 500384,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a18": {
+        "start": 500384,
+        "end": 501888,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a19": {
+        "start": 501888,
+        "end": 502496,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a20": {
+        "start": 502496,
+        "end": 503168,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a30": {
+        "start": 503168,
+        "end": 503872,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a28": {
+        "start": 503872,
+        "end": 504448,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a29": {
+        "start": 504448,
+        "end": 505312,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a35": {
+        "start": 505312,
+        "end": 505952,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a38": {
+        "start": 505952,
+        "end": 506944,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a40": {
+        "start": 506944,
+        "end": 507968,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a41": {
+        "start": 507968,
+        "end": 508384,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a42": {
+        "start": 508384,
+        "end": 509088,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a43": {
+        "start": 509088,
+        "end": 509792,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b15": {
+        "start": 509792,
+        "end": 510976,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a46": {
+        "start": 510976,
+        "end": 511744,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a48": {
+        "start": 511744,
+        "end": 512480,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a50": {
+        "start": 512480,
+        "end": 513664,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a51": {
+        "start": 513664,
+        "end": 514304,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a52": {
+        "start": 514304,
+        "end": 515680,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a53": {
+        "start": 515680,
+        "end": 516608,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b8": {
+        "start": 516608,
+        "end": 519840,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b10": {
+        "start": 519840,
+        "end": 523936,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c83": {
+        "start": 523936,
+        "end": 524288,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a12": {
+        "start": 524288,
+        "end": 525664,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a34": {
+        "start": 525664,
+        "end": 527072,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a21": {
+        "start": 527072,
+        "end": 528192,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a22": {
+        "start": 528192,
+        "end": 529088,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a47": {
+        "start": 529088,
+        "end": 530144,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a45": {
+        "start": 530144,
+        "end": 530624,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a27": {
+        "start": 530624,
+        "end": 530752,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b2": {
+        "start": 530752,
+        "end": 532224,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a24": {
+        "start": 532224,
+        "end": 533248,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a54": {
+        "start": 533248,
+        "end": 533824,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a55": {
+        "start": 533824,
+        "end": 534400,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a23": {
+        "start": 534400,
+        "end": 534848,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a37": {
+        "start": 534848,
+        "end": 535264,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a0": {
+        "start": 535264,
+        "end": 535840,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a17": {
+        "start": 535840,
+        "end": 536480,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a39": {
+        "start": 536480,
+        "end": 537408,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a33": {
+        "start": 537408,
+        "end": 538272,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a7": {
+        "start": 538272,
+        "end": 538784,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a56": {
+        "start": 538784,
+        "end": 539168,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a36": {
+        "start": 539168,
+        "end": 539968,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a32": {
+        "start": 539968,
+        "end": 540448,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a31": {
+        "start": 540448,
+        "end": 541600,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a49": {
+        "start": 541600,
+        "end": 542208,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a25": {
+        "start": 542208,
+        "end": 543328,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a26": {
+        "start": 543328,
+        "end": 544608,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b11": {
+        "start": 544608,
+        "end": 547008,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b4": {
+        "start": 547008,
+        "end": 549792,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b5": {
+        "start": 549792,
+        "end": 552672,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b7": {
+        "start": 552672,
+        "end": 555296,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b0": {
+        "start": 555296,
+        "end": 556672,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a44": {
+        "start": 556672,
+        "end": 557056,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b9": {
+        "start": 557056,
+        "end": 559456,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b6": {
+        "start": 559456,
+        "end": 565600,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b3": {
+        "start": 565600,
+        "end": 567712,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b1": {
+        "start": 567712,
+        "end": 569376,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b12": {
+        "start": 569376,
+        "end": 571904,
+        "type": "Bitmap"
+      },
+      "battle_sprite_a57": {
+        "start": 571904,
+        "end": 572992,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b13": {
+        "start": 572992,
+        "end": 574368,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c84": {
+        "start": 574368,
+        "end": 575552,
+        "type": "Bitmap"
+      },
+      "battle_sprite_special": {
+        "start": 575552,
+        "end": 583520,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c0": {
+        "start": 589824,
+        "end": 590208,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c1": {
+        "start": 590208,
+        "end": 590720,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c2": {
+        "start": 590720,
+        "end": 591104,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c3": {
+        "start": 591104,
+        "end": 591648,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c4": {
+        "start": 591648,
+        "end": 592096,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c5": {
+        "start": 592096,
+        "end": 592352,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c6": {
+        "start": 592352,
+        "end": 592576,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c7": {
+        "start": 592576,
+        "end": 593184,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c8": {
+        "start": 593184,
+        "end": 593600,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c9": {
+        "start": 593600,
+        "end": 593856,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c10": {
+        "start": 593856,
+        "end": 594368,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c12": {
+        "start": 594368,
+        "end": 594560,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c11": {
+        "start": 594560,
+        "end": 594752,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c13": {
+        "start": 594752,
+        "end": 594816,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c14": {
+        "start": 594816,
+        "end": 595008,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c15": {
+        "start": 595008,
+        "end": 595136,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c16": {
+        "start": 595136,
+        "end": 595520,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c17": {
+        "start": 595520,
+        "end": 595936,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c18": {
+        "start": 595936,
+        "end": 596096,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c19": {
+        "start": 596096,
+        "end": 596736,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c20": {
+        "start": 596736,
+        "end": 597312,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c21": {
+        "start": 597312,
+        "end": 597760,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c22": {
+        "start": 597760,
+        "end": 598112,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c23": {
+        "start": 598112,
+        "end": 598848,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c24": {
+        "start": 598848,
+        "end": 599104,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c25": {
+        "start": 599104,
+        "end": 599328,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c26": {
+        "start": 599328,
+        "end": 599520,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c27": {
+        "start": 599520,
+        "end": 599712,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c28": {
+        "start": 599712,
+        "end": 599936,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c29": {
+        "start": 599936,
+        "end": 600640,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c30": {
+        "start": 600640,
+        "end": 600704,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c31": {
+        "start": 600704,
+        "end": 601088,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c32": {
+        "start": 601088,
+        "end": 601120,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c33": {
+        "start": 601120,
+        "end": 601920,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c34": {
+        "start": 601920,
+        "end": 602528,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c35": {
+        "start": 602528,
+        "end": 603584,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c77": {
+        "start": 603584,
+        "end": 603648,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c36": {
+        "start": 603648,
+        "end": 604032,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c37": {
+        "start": 604032,
+        "end": 604608,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c38": {
+        "start": 604608,
+        "end": 605024,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c39": {
+        "start": 605024,
+        "end": 605760,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c40": {
+        "start": 605760,
+        "end": 606336,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c41": {
+        "start": 606336,
+        "end": 606560,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c42": {
+        "start": 606560,
+        "end": 606784,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c43": {
+        "start": 606784,
+        "end": 607136,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c44": {
+        "start": 607136,
+        "end": 607456,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c45": {
+        "start": 607456,
+        "end": 607936,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c46": {
+        "start": 607936,
+        "end": 608128,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c47": {
+        "start": 608128,
+        "end": 608576,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c48": {
+        "start": 608576,
+        "end": 609024,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c49": {
+        "start": 609024,
+        "end": 609472,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c50": {
+        "start": 609472,
+        "end": 609632,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c51": {
+        "start": 609632,
+        "end": 610208,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c52": {
+        "start": 610208,
+        "end": 610688,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c53": {
+        "start": 610688,
+        "end": 611168,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c54": {
+        "start": 611168,
+        "end": 611904,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c55": {
+        "start": 611904,
+        "end": 612768,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c56": {
+        "start": 612768,
+        "end": 613056,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c57": {
+        "start": 613056,
+        "end": 613152,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c58": {
+        "start": 613152,
+        "end": 613472,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c59": {
+        "start": 613472,
+        "end": 613696,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c60": {
+        "start": 613696,
+        "end": 614112,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c61": {
+        "start": 614112,
+        "end": 614336,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c62": {
+        "start": 614336,
+        "end": 614976,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c63": {
+        "start": 614976,
+        "end": 615200,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c64": {
+        "start": 615200,
+        "end": 615680,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c70": {
+        "start": 615680,
+        "end": 616160,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c71": {
+        "start": 616160,
+        "end": 616544,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c72": {
+        "start": 616544,
+        "end": 616800,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c73": {
+        "start": 616800,
+        "end": 617184,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c74": {
+        "start": 617184,
+        "end": 617632,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c75": {
+        "start": 617632,
+        "end": 618720,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c65": {
+        "start": 618720,
+        "end": 619072,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c66": {
+        "start": 619072,
+        "end": 619392,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c67": {
+        "start": 619392,
+        "end": 619584,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c68": {
+        "start": 619584,
+        "end": 620032,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c69": {
+        "start": 620032,
+        "end": 620256,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c81": {
+        "start": 620256,
+        "end": 620448,
+        "type": "Bitmap"
+      },
+      "battle_sprite_c79": {
+        "start": 620448,
+        "end": 620576,
+        "type": "Bitmap"
+      },
+      "battle_sprite_b14": {
+        "start": 620576,
+        "end": 622592,
+        "type": "Bitmap"
+      },
+      "battle_obj_tiles_c000": {
+        "start": 671744,
+        "end": 673024,
+        "type": "Bitmap"
+      },
+      "bank14_tiles_c500": {
+        "start": 673024,
+        "end": 688128,
+        "type": "Bitmap"
+      }
+    },
+    "field_sprites": {
+      "field_sprite_sheet_00": {
+        "start": 622592,
+        "end": 624640,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_01": {
+        "start": 624640,
+        "end": 626688,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_02": {
+        "start": 626688,
+        "end": 628736,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_03": {
+        "start": 628736,
+        "end": 630784,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_04": {
+        "start": 630784,
+        "end": 632832,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_05": {
+        "start": 632832,
+        "end": 634880,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_06": {
+        "start": 634880,
+        "end": 636928,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_07": {
+        "start": 636928,
+        "end": 638976,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_08": {
+        "start": 638976,
+        "end": 641024,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_09": {
+        "start": 641024,
+        "end": 643072,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_0a": {
+        "start": 643072,
+        "end": 645120,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_0b": {
+        "start": 645120,
+        "end": 647168,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_0c": {
+        "start": 647168,
+        "end": 649216,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_0d": {
+        "start": 649216,
+        "end": 651264,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_0e": {
+        "start": 651264,
+        "end": 653312,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_0f": {
+        "start": 653312,
+        "end": 655360,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_10": {
+        "start": 655360,
+        "end": 657408,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_11": {
+        "start": 657408,
+        "end": 659456,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_12": {
+        "start": 659456,
+        "end": 661504,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_13": {
+        "start": 661504,
+        "end": 663552,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_14": {
+        "start": 663552,
+        "end": 665600,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_15": {
+        "start": 665600,
+        "end": 667648,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_16": {
+        "start": 667648,
+        "end": 669696,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_17": {
+        "start": 669696,
+        "end": 671744,
+        "type": "Bitmap"
+      },
+      "field_sprite_sheet_special": {
+        "start": 583936,
+        "end": 585984,
+        "type": "Bitmap"
+      },
+      "bank11_tiles_e760": {
+        "start": 583520,
+        "end": 583936,
+        "type": "Bitmap"
+      },
+      "bank11_tiles_f100": {
+        "start": 585984,
+        "end": 589824,
+        "type": "Bitmap"
+      }
+    },
+    "map_tiles": {
+      "tile_block_00": {
+        "start": 425984,
+        "end": 426496,
+        "type": "Bitmap"
+      },
+      "tile_block_01": {
+        "start": 426496,
+        "end": 427008,
+        "type": "Bitmap"
+      },
+      "tile_block_02": {
+        "start": 427008,
+        "end": 427520,
+        "type": "Bitmap"
+      },
+      "tile_block_03": {
+        "start": 427520,
+        "end": 428032,
+        "type": "Bitmap"
+      },
+      "tile_block_04": {
+        "start": 428032,
+        "end": 428544,
+        "type": "Bitmap"
+      },
+      "tile_block_05": {
+        "start": 428544,
+        "end": 429056,
+        "type": "Bitmap"
+      },
+      "tile_block_06": {
+        "start": 429056,
+        "end": 429568,
+        "type": "Bitmap"
+      },
+      "tile_block_07": {
+        "start": 429568,
+        "end": 430080,
+        "type": "Bitmap"
+      },
+      "tile_block_08": {
+        "start": 430080,
+        "end": 430592,
+        "type": "Bitmap"
+      },
+      "tile_block_09": {
+        "start": 430592,
+        "end": 431104,
+        "type": "Bitmap"
+      },
+      "tile_block_0a": {
+        "start": 431104,
+        "end": 431616,
+        "type": "Bitmap"
+      },
+      "tile_block_0b": {
+        "start": 431616,
+        "end": 432128,
+        "type": "Bitmap"
+      },
+      "tile_block_0c": {
+        "start": 432128,
+        "end": 432640,
+        "type": "Bitmap"
+      },
+      "tile_block_0d": {
+        "start": 432640,
+        "end": 433152,
+        "type": "Bitmap"
+      },
+      "tile_block_0e": {
+        "start": 433152,
+        "end": 433664,
+        "type": "Bitmap"
+      },
+      "tile_block_0f": {
+        "start": 433664,
+        "end": 434176,
+        "type": "Bitmap"
+      },
+      "tile_block_10": {
+        "start": 434176,
+        "end": 434688,
+        "type": "Bitmap"
+      },
+      "tile_block_11": {
+        "start": 434688,
+        "end": 435200,
+        "type": "Bitmap"
+      },
+      "tile_block_12": {
+        "start": 435200,
+        "end": 435712,
+        "type": "Bitmap"
+      },
+      "tile_block_13": {
+        "start": 435712,
+        "end": 436224,
+        "type": "Bitmap"
+      },
+      "tile_block_14": {
+        "start": 436224,
+        "end": 436736,
+        "type": "Bitmap"
+      },
+      "tile_block_15": {
+        "start": 436736,
+        "end": 437248,
+        "type": "Bitmap"
+      },
+      "tile_block_16": {
+        "start": 437248,
+        "end": 437760,
+        "type": "Bitmap"
+      },
+      "tile_block_17": {
+        "start": 437760,
+        "end": 438272,
+        "type": "Bitmap"
+      },
+      "tile_block_18": {
+        "start": 438272,
+        "end": 438784,
+        "type": "Bitmap"
+      },
+      "tile_block_19": {
+        "start": 438784,
+        "end": 439296,
+        "type": "Bitmap"
+      },
+      "tile_block_1a": {
+        "start": 439296,
+        "end": 439808,
+        "type": "Bitmap"
+      },
+      "tile_block_1b": {
+        "start": 439808,
+        "end": 440320,
+        "type": "Bitmap"
+      },
+      "tile_block_1c": {
+        "start": 440320,
+        "end": 440832,
+        "type": "Bitmap"
+      },
+      "tile_block_1d": {
+        "start": 440832,
+        "end": 441344,
+        "type": "Bitmap"
+      },
+      "tile_block_1e": {
+        "start": 441344,
+        "end": 441856,
+        "type": "Bitmap"
+      },
+      "tile_block_1f": {
+        "start": 441856,
+        "end": 442368,
+        "type": "Bitmap"
+      },
+      "tile_block_20": {
+        "start": 442368,
+        "end": 442880,
+        "type": "Bitmap"
+      },
+      "tile_block_21": {
+        "start": 442880,
+        "end": 443392,
+        "type": "Bitmap"
+      },
+      "tile_block_22": {
+        "start": 443392,
+        "end": 443904,
+        "type": "Bitmap"
+      },
+      "tile_block_23": {
+        "start": 443904,
+        "end": 444416,
+        "type": "Bitmap"
+      },
+      "tile_block_24": {
+        "start": 444416,
+        "end": 444928,
+        "type": "Bitmap"
+      },
+      "tile_block_25": {
+        "start": 444928,
+        "end": 445440,
+        "type": "Bitmap"
+      },
+      "tile_block_26": {
+        "start": 445440,
+        "end": 445952,
+        "type": "Bitmap"
+      },
+      "tile_block_27": {
+        "start": 445952,
+        "end": 446464,
+        "type": "Bitmap"
+      },
+      "tile_block_28": {
+        "start": 446464,
+        "end": 446976,
+        "type": "Bitmap"
+      },
+      "tile_block_29": {
+        "start": 446976,
+        "end": 447488,
+        "type": "Bitmap"
+      },
+      "tile_block_2a": {
+        "start": 447488,
+        "end": 448000,
+        "type": "Bitmap"
+      },
+      "tile_block_2b": {
+        "start": 448000,
+        "end": 448512,
+        "type": "Bitmap"
+      },
+      "tile_block_2c": {
+        "start": 448512,
+        "end": 449024,
+        "type": "Bitmap"
+      },
+      "tile_block_2d": {
+        "start": 449024,
+        "end": 449536,
+        "type": "Bitmap"
+      },
+      "tile_block_2e": {
+        "start": 449536,
+        "end": 450048,
+        "type": "Bitmap"
+      },
+      "tile_block_2f": {
+        "start": 450048,
+        "end": 450560,
+        "type": "Bitmap"
+      },
+      "tile_block_30": {
+        "start": 450560,
+        "end": 451072,
+        "type": "Bitmap"
+      },
+      "tile_block_31": {
+        "start": 451072,
+        "end": 451584,
+        "type": "Bitmap"
+      },
+      "tile_block_32": {
+        "start": 451584,
+        "end": 452096,
+        "type": "Bitmap"
+      },
+      "tile_block_33": {
+        "start": 452096,
+        "end": 452608,
+        "type": "Bitmap"
+      },
+      "tile_block_34": {
+        "start": 452608,
+        "end": 453120,
+        "type": "Bitmap"
+      },
+      "tile_block_35": {
+        "start": 453120,
+        "end": 453632,
+        "type": "Bitmap"
+      },
+      "tile_block_36": {
+        "start": 453632,
+        "end": 454144,
+        "type": "Bitmap"
+      },
+      "tile_block_37": {
+        "start": 454144,
+        "end": 454656,
+        "type": "Bitmap"
+      },
+      "tile_block_38": {
+        "start": 454656,
+        "end": 455168,
+        "type": "Bitmap"
+      },
+      "tile_block_39": {
+        "start": 455168,
+        "end": 455680,
+        "type": "Bitmap"
+      },
+      "tile_block_3a": {
+        "start": 455680,
+        "end": 456192,
+        "type": "Bitmap"
+      },
+      "tile_block_3b": {
+        "start": 456192,
+        "end": 456704,
+        "type": "Bitmap"
+      },
+      "tile_block_3c": {
+        "start": 456704,
+        "end": 457216,
+        "type": "Bitmap"
+      },
+      "tile_block_3d": {
+        "start": 457216,
+        "end": 457728,
+        "type": "Bitmap"
+      },
+      "tile_block_3e": {
+        "start": 457728,
+        "end": 458240,
+        "type": "Bitmap"
+      },
+      "tile_block_3f": {
+        "start": 458240,
+        "end": 458752,
+        "type": "Bitmap"
+      },
+      "tile_block_40": {
+        "start": 458752,
+        "end": 459264,
+        "type": "Bitmap"
+      },
+      "tile_block_41": {
+        "start": 459264,
+        "end": 459776,
+        "type": "Bitmap"
+      },
+      "tile_block_42": {
+        "start": 459776,
+        "end": 460288,
+        "type": "Bitmap"
+      },
+      "tile_block_43": {
+        "start": 460288,
+        "end": 460800,
+        "type": "Bitmap"
+      },
+      "tile_block_44": {
+        "start": 460800,
+        "end": 461312,
+        "type": "Bitmap"
+      },
+      "tile_block_45": {
+        "start": 461312,
+        "end": 461824,
+        "type": "Bitmap"
+      },
+      "tile_block_46": {
+        "start": 461824,
+        "end": 462336,
+        "type": "Bitmap"
+      },
+      "tile_block_47": {
+        "start": 462336,
+        "end": 462848,
+        "type": "Bitmap"
+      },
+      "tile_block_48": {
+        "start": 462848,
+        "end": 463360,
+        "type": "Bitmap"
+      },
+      "tile_block_49": {
+        "start": 463360,
+        "end": 463872,
+        "type": "Bitmap"
+      },
+      "tile_block_4a": {
+        "start": 463872,
+        "end": 464384,
+        "type": "Bitmap"
+      },
+      "tile_block_4b": {
+        "start": 464384,
+        "end": 464896,
+        "type": "Bitmap"
+      },
+      "tile_block_4c": {
+        "start": 464896,
+        "end": 465408,
+        "type": "Bitmap"
+      },
+      "tile_block_4d": {
+        "start": 465408,
+        "end": 465920,
+        "type": "Bitmap"
+      },
+      "tile_block_4e": {
+        "start": 465920,
+        "end": 466432,
+        "type": "Bitmap"
+      },
+      "tile_block_4f": {
+        "start": 466432,
+        "end": 466944,
+        "type": "Bitmap"
+      },
+      "tile_block_50": {
+        "start": 466944,
+        "end": 467456,
+        "type": "Bitmap"
+      },
+      "tile_block_51": {
+        "start": 467456,
+        "end": 467968,
+        "type": "Bitmap"
+      },
+      "tile_block_52": {
+        "start": 467968,
+        "end": 468480,
+        "type": "Bitmap"
+      },
+      "tile_block_53": {
+        "start": 468480,
+        "end": 468992,
+        "type": "Bitmap"
+      },
+      "tile_block_54": {
+        "start": 468992,
+        "end": 469504,
+        "type": "Bitmap"
+      },
+      "tile_block_55": {
+        "start": 469504,
+        "end": 470016,
+        "type": "Bitmap"
+      },
+      "tile_block_56": {
+        "start": 470016,
+        "end": 470528,
+        "type": "Bitmap"
+      },
+      "tile_block_57": {
+        "start": 470528,
+        "end": 471040,
+        "type": "Bitmap"
+      },
+      "tile_block_58": {
+        "start": 471040,
+        "end": 471552,
+        "type": "Bitmap"
+      },
+      "tile_block_59": {
+        "start": 471552,
+        "end": 472064,
+        "type": "Bitmap"
+      },
+      "tile_block_5b": {
+        "start": 472576,
+        "end": 473088,
+        "type": "Bitmap"
+      },
+      "tile_block_5c": {
+        "start": 473088,
+        "end": 473600,
+        "type": "Bitmap"
+      },
+      "tile_block_5d": {
+        "start": 473600,
+        "end": 474112,
+        "type": "Bitmap"
+      },
+      "tile_block_5e": {
+        "start": 474112,
+        "end": 474624,
+        "type": "Bitmap"
+      },
+      "tile_block_5f": {
+        "start": 474624,
+        "end": 475136,
+        "type": "Bitmap"
+      },
+      "tile_block_60": {
+        "start": 475136,
+        "end": 475648,
+        "type": "Bitmap"
+      },
+      "tile_block_61": {
+        "start": 475648,
+        "end": 476160,
+        "type": "Bitmap"
+      },
+      "tile_block_62": {
+        "start": 476160,
+        "end": 476672,
+        "type": "Bitmap"
+      },
+      "tile_block_63": {
+        "start": 476672,
+        "end": 477184,
+        "type": "Bitmap"
+      },
+      "tile_block_64": {
+        "start": 477184,
+        "end": 477696,
+        "type": "Bitmap"
+      },
+      "tile_block_65": {
+        "start": 477696,
+        "end": 478208,
+        "type": "Bitmap"
+      },
+      "tile_block_66": {
+        "start": 478208,
+        "end": 478720,
+        "type": "Bitmap"
+      },
+      "tile_block_67": {
+        "start": 478720,
+        "end": 479232,
+        "type": "Bitmap"
+      },
+      "tile_block_68": {
+        "start": 479232,
+        "end": 479744,
+        "type": "Bitmap"
+      },
+      "tile_block_69": {
+        "start": 479744,
+        "end": 480256,
+        "type": "Bitmap"
+      },
+      "tile_block_6a": {
+        "start": 480256,
+        "end": 480768,
+        "type": "Bitmap"
+      },
+      "tile_block_6b": {
+        "start": 480768,
+        "end": 481280,
+        "type": "Bitmap"
+      },
+      "tile_block_6c": {
+        "start": 481280,
+        "end": 481792,
+        "type": "Bitmap"
+      },
+      "tile_block_6d": {
+        "start": 481792,
+        "end": 482304,
+        "type": "Bitmap"
+      },
+      "tile_block_6e": {
+        "start": 482304,
+        "end": 482816,
+        "type": "Bitmap"
+      },
+      "tile_block_6f": {
+        "start": 482816,
+        "end": 483328,
+        "type": "Bitmap"
+      },
+      "tile_block_70": {
+        "start": 483328,
+        "end": 483840,
+        "type": "Bitmap"
+      },
+      "tile_block_71": {
+        "start": 483840,
+        "end": 484352,
+        "type": "Bitmap"
+      },
+      "tile_block_72": {
+        "start": 484352,
+        "end": 484864,
+        "type": "Bitmap"
+      },
+      "tile_block_73": {
+        "start": 484864,
+        "end": 485376,
+        "type": "Bitmap"
+      },
+      "tile_block_74": {
+        "start": 485376,
+        "end": 485888,
+        "type": "Bitmap"
+      },
+      "tile_block_75": {
+        "start": 485888,
+        "end": 486400,
+        "type": "Bitmap"
+      },
+      "tile_block_76": {
+        "start": 486400,
+        "end": 486912,
+        "type": "Bitmap"
+      },
+      "tile_block_77": {
+        "start": 486912,
+        "end": 487424,
+        "type": "Bitmap"
+      },
+      "tile_block_78": {
+        "start": 487424,
+        "end": 487936,
+        "type": "Bitmap"
+      },
+      "tile_block_79": {
+        "start": 487936,
+        "end": 488448,
+        "type": "Bitmap"
+      },
+      "tile_block_7a": {
+        "start": 488448,
+        "end": 488960,
+        "type": "Bitmap"
+      },
+      "tile_block_7b": {
+        "start": 488960,
+        "end": 489472,
+        "type": "Bitmap"
+      },
+      "tile_block_7c": {
+        "start": 489472,
+        "end": 489984,
+        "type": "Bitmap"
+      },
+      "tile_block_7d": {
+        "start": 489984,
+        "end": 490496,
+        "type": "Bitmap"
+      },
+      "tile_block_7e": {
+        "start": 490496,
+        "end": 491008,
+        "type": "Bitmap"
+      },
+      "tile_block_7f": {
+        "start": 491008,
+        "end": 491520,
+        "type": "Bitmap"
+      },
+      "bank0a_field_tile_atlas": {
+        "start": 327680,
+        "end": 360448,
+        "type": "Tilemap"
+      },
+      "bank0b_field_tile_atlas": {
+        "start": 360448,
+        "end": 393216,
+        "type": "Tilemap"
+      },
+      "map_stream_16_8B00": {
+        "start": 723712,
+        "end": 723803,
+        "type": "MapStream"
+      },
+      "map_stream_16_9E66": {
+        "start": 728678,
+        "end": 728771,
+        "type": "MapStream"
+      },
+      "map_stream_16_DAFF": {
+        "start": 744191,
+        "end": 744540,
+        "type": "MapStream"
+      }
+    },
+    "palettes": {
+      "battle_palettes_8000": {
+        "start": 688128,
+        "end": 696320,
+        "type": "Palette"
+      },
+      "object_palettes_a000": {
+        "start": 696320,
+        "end": 700768,
+        "type": "Palette"
+      }
+    },
+    "audio": {
+      "spc_driver": {
+        "start": 132610,
+        "end": 149327,
+        "type": "SpcProgram"
+      },
+      "audio_seq_00": {
+        "start": 152256,
+        "end": 153934,
+        "type": "AudioSequence"
+      },
+      "audio_seq_01": {
+        "start": 153934,
+        "end": 155411,
+        "type": "AudioSequence"
+      },
+      "audio_seq_02": {
+        "start": 155411,
+        "end": 157138,
+        "type": "AudioSequence"
+      },
+      "audio_seq_03": {
+        "start": 157138,
+        "end": 158184,
+        "type": "AudioSequence"
+      },
+      "audio_seq_04": {
+        "start": 158184,
+        "end": 158899,
+        "type": "AudioSequence"
+      },
+      "audio_seq_05": {
+        "start": 158899,
+        "end": 161071,
+        "type": "AudioSequence"
+      },
+      "audio_seq_06": {
+        "start": 161071,
+        "end": 161948,
+        "type": "AudioSequence"
+      },
+      "audio_seq_07": {
+        "start": 161948,
+        "end": 162547,
+        "type": "AudioSequence"
+      },
+      "audio_seq_08": {
+        "start": 162547,
+        "end": 163292,
+        "type": "AudioSequence"
+      },
+      "audio_seq_0a": {
+        "start": 164285,
+        "end": 165084,
+        "type": "AudioSequence"
+      },
+      "audio_seq_0b": {
+        "start": 165084,
+        "end": 166234,
+        "type": "AudioSequence"
+      },
+      "audio_seq_0c": {
+        "start": 166234,
+        "end": 166751,
+        "type": "AudioSequence"
+      },
+      "audio_seq_0d": {
+        "start": 166751,
+        "end": 166883,
+        "type": "AudioSequence"
+      },
+      "audio_seq_0e": {
+        "start": 166883,
+        "end": 168126,
+        "type": "AudioSequence"
+      },
+      "audio_seq_0f": {
+        "start": 168126,
+        "end": 168449,
+        "type": "AudioSequence"
+      },
+      "audio_seq_10": {
+        "start": 168449,
+        "end": 169362,
+        "type": "AudioSequence"
+      },
+      "audio_seq_11": {
+        "start": 169362,
+        "end": 169924,
+        "type": "AudioSequence"
+      },
+      "audio_seq_12": {
+        "start": 169924,
+        "end": 170252,
+        "type": "AudioSequence"
+      },
+      "audio_seq_13": {
+        "start": 170252,
+        "end": 171557,
+        "type": "AudioSequence"
+      },
+      "audio_seq_14": {
+        "start": 171557,
+        "end": 173264,
+        "type": "AudioSequence"
+      },
+      "audio_seq_15": {
+        "start": 173264,
+        "end": 176126,
+        "type": "AudioSequence"
+      },
+      "audio_seq_16": {
+        "start": 176126,
+        "end": 177249,
+        "type": "AudioSequence"
+      },
+      "audio_seq_17": {
+        "start": 177249,
+        "end": 179207,
+        "type": "AudioSequence"
+      },
+      "audio_seq_18": {
+        "start": 179207,
+        "end": 180829,
+        "type": "AudioSequence"
+      },
+      "audio_seq_19": {
+        "start": 180829,
+        "end": 181243,
+        "type": "AudioSequence"
+      },
+      "audio_seq_1a": {
+        "start": 181243,
+        "end": 182950,
+        "type": "AudioSequence"
+      },
+      "audio_seq_1b": {
+        "start": 182950,
+        "end": 183719,
+        "type": "AudioSequence"
+      },
+      "audio_seq_1c": {
+        "start": 183719,
+        "end": 184330,
+        "type": "AudioSequence"
+      },
+      "audio_seq_1d": {
+        "start": 184330,
+        "end": 185139,
+        "type": "AudioSequence"
+      },
+      "audio_seq_1e": {
+        "start": 185139,
+        "end": 186529,
+        "type": "AudioSequence"
+      },
+      "audio_seq_1f": {
+        "start": 186529,
+        "end": 187631,
+        "type": "AudioSequence"
+      },
+      "audio_seq_20": {
+        "start": 187631,
+        "end": 190101,
+        "type": "AudioSequence"
+      },
+      "audio_seq_21": {
+        "start": 190101,
+        "end": 191768,
+        "type": "AudioSequence"
+      },
+      "audio_seq_22": {
+        "start": 191768,
+        "end": 192460,
+        "type": "AudioSequence"
+      },
+      "audio_seq_23": {
+        "start": 192460,
+        "end": 194017,
+        "type": "AudioSequence"
+      },
+      "audio_seq_24": {
+        "start": 194017,
+        "end": 194167,
+        "type": "AudioSequence"
+      },
+      "audio_seq_25": {
+        "start": 194167,
+        "end": 196504,
+        "type": "AudioSequence"
+      },
+      "audio_seq_27": {
+        "start": 197085,
+        "end": 200239,
+        "type": "AudioSequence"
+      },
+      "audio_seq_28": {
+        "start": 200239,
+        "end": 200809,
+        "type": "AudioSequence"
+      },
+      "audio_seq_29": {
+        "start": 200809,
+        "end": 201715,
+        "type": "AudioSequence"
+      },
+      "audio_seq_2a": {
+        "start": 201715,
+        "end": 203078,
+        "type": "AudioSequence"
+      },
+      "audio_seq_2b": {
+        "start": 203078,
+        "end": 203469,
+        "type": "AudioSequence"
+      },
+      "audio_seq_2c": {
+        "start": 203469,
+        "end": 203945,
+        "type": "AudioSequence"
+      },
+      "audio_samples_00": {
+        "start": 203945,
+        "end": 208168,
+        "type": "AudioSamples"
+      },
+      "audio_samples_01": {
+        "start": 208168,
+        "end": 209412,
+        "type": "AudioSamples"
+      },
+      "audio_samples_02": {
+        "start": 209412,
+        "end": 225803,
+        "type": "AudioSamples"
+      },
+      "audio_samples_03": {
+        "start": 225803,
+        "end": 226408,
+        "type": "AudioSamples"
+      },
+      "audio_samples_04": {
+        "start": 226408,
+        "end": 227184,
+        "type": "AudioSamples"
+      },
+      "audio_samples_05": {
+        "start": 227184,
+        "end": 228050,
+        "type": "AudioSamples"
+      },
+      "audio_samples_06": {
+        "start": 228050,
+        "end": 229240,
+        "type": "AudioSamples"
+      },
+      "audio_samples_08": {
+        "start": 232599,
+        "end": 233699,
+        "type": "AudioSamples"
+      },
+      "audio_samples_09": {
+        "start": 233699,
+        "end": 234970,
+        "type": "AudioSamples"
+      },
+      "audio_samples_0a": {
+        "start": 234970,
+        "end": 236385,
+        "type": "AudioSamples"
+      },
+      "audio_samples_0b": {
+        "start": 236385,
+        "end": 238646,
+        "type": "AudioSamples"
+      },
+      "audio_samples_0c": {
+        "start": 238646,
+        "end": 242032,
+        "type": "AudioSamples"
+      },
+      "audio_samples_0d": {
+        "start": 242032,
+        "end": 251043,
+        "type": "AudioSamples"
+      },
+      "audio_samples_0e": {
+        "start": 251043,
+        "end": 252737,
+        "type": "AudioSamples"
+      },
+      "audio_samples_0f": {
+        "start": 252737,
+        "end": 258211,
+        "type": "AudioSamples"
+      },
+      "audio_samples_10": {
+        "start": 258211,
+        "end": 259122,
+        "type": "AudioSamples"
+      },
+      "audio_samples_11": {
+        "start": 259122,
+        "end": 260537,
+        "type": "AudioSamples"
+      },
+      "audio_samples_13": {
+        "start": 263077,
+        "end": 266463,
+        "type": "AudioSamples"
+      },
+      "audio_samples_14": {
+        "start": 266463,
+        "end": 268157,
+        "type": "AudioSamples"
+      },
+      "audio_samples_15": {
+        "start": 268157,
+        "end": 270418,
+        "type": "AudioSamples"
+      },
+      "audio_samples_16": {
+        "start": 270418,
+        "end": 276054,
+        "type": "AudioSamples"
+      },
+      "audio_samples_17": {
+        "start": 276054,
+        "end": 279152,
+        "type": "AudioSamples"
+      },
+      "audio_samples_18": {
+        "start": 279152,
+        "end": 284500,
+        "type": "AudioSamples"
+      },
+      "audio_samples_19": {
+        "start": 284500,
+        "end": 285798,
+        "type": "AudioSamples"
+      },
+      "audio_samples_1b": {
+        "start": 304232,
+        "end": 305269,
+        "type": "AudioSamples"
+      },
+      "audio_seq_09": {
+        "start": 163292,
+        "end": 164285,
+        "type": "AudioSequence",
+        "crossPage": true
+      },
+      "audio_seq_26": {
+        "start": 196504,
+        "end": 197085,
+        "type": "AudioSequence",
+        "crossPage": true
+      },
+      "audio_samples_07": {
+        "start": 229240,
+        "end": 232599,
+        "type": "AudioSamples",
+        "crossPage": true
+      },
+      "audio_samples_12": {
+        "start": 260537,
+        "end": 263077,
+        "type": "AudioSamples",
+        "crossPage": true
+      },
+      "audio_samples_1a": {
+        "start": 285798,
+        "end": 304232,
+        "type": "AudioSamples",
+        "crossPage": true
+      }
+    }
+  },
+  "crystal_city": {
+    "crystal_city_01": {
+      "map_stream_16_8000": {
+        "start": 720896,
+        "end": 721275,
+        "type": "MapStream"
+      },
+      "map_stream_16_817B": {
+        "start": 721275,
+        "end": 721839,
+        "type": "MapStream"
+      }
+    },
+    "crystal_city_02": {
+      "map_stream_16_83AF": {
+        "start": 721839,
+        "end": 722381,
+        "type": "MapStream"
+      },
+      "map_stream_16_85CD": {
+        "start": 722381,
+        "end": 722569,
+        "type": "MapStream"
+      }
+    },
+    "crystal_city_04": {
+      "map_stream_16_8689": {
+        "start": 722569,
+        "end": 722914,
+        "type": "MapStream"
+      },
+      "map_stream_16_87E2": {
+        "start": 722914,
+        "end": 723097,
+        "type": "MapStream"
+      }
+    },
+    "crystal_city_05": {
+      "map_stream_16_8899": {
+        "start": 723097,
+        "end": 723308,
+        "type": "MapStream"
+      },
+      "map_stream_16_896C": {
+        "start": 723308,
+        "end": 723571,
+        "type": "MapStream"
+      }
+    },
+    "crystal_city_06": {
+      "map_stream_16_8A73": {
+        "start": 723571,
+        "end": 723712,
+        "type": "MapStream"
+      },
+      "map_stream_16_8B5B": {
+        "start": 723803,
+        "end": 723920,
+        "type": "MapStream"
+      }
+    },
+    "crystal_city_07": {
+      "map_stream_16_8C7E": {
+        "start": 724094,
+        "end": 724443,
+        "type": "MapStream"
+      },
+      "map_stream_16_8DDB": {
+        "start": 724443,
+        "end": 724885,
+        "type": "MapStream"
+      }
+    }
+  },
+  "isthmus": {
+    "isthmus_01": {
+      "map_stream_16_8BD0": {
+        "start": 723920,
+        "end": 724094,
+        "type": "MapStream"
+      }
+    },
+    "isthmus_02": {
+      "map_stream_16_8F95": {
+        "start": 724885,
+        "end": 725160,
+        "type": "MapStream"
+      },
+      "map_stream_16_90A8": {
+        "start": 725160,
+        "end": 725719,
+        "type": "MapStream"
+      }
+    },
+    "isthmus_03": {
+      "map_stream_16_92D7": {
+        "start": 725719,
+        "end": 726117,
+        "type": "MapStream"
+      }
+    },
+    "isthmus_04": {
+      "map_stream_16_9465": {
+        "start": 726117,
+        "end": 726336,
+        "type": "MapStream"
+      },
+      "map_stream_16_9540": {
+        "start": 726336,
+        "end": 726650,
+        "type": "MapStream"
+      }
+    },
+    "isthmus_05": {
+      "map_stream_16_967A": {
+        "start": 726650,
+        "end": 726871,
+        "type": "MapStream"
+      }
+    }
+  },
+  "east_cave": {
+    "east_cave_01": {
+      "map_stream_16_9757": {
+        "start": 726871,
+        "end": 726877,
+        "type": "MapStream"
+      },
+      "map_stream_16_975D": {
+        "start": 726877,
+        "end": 726994,
+        "type": "MapStream"
+      }
+    }
+  },
+  "last_dungeon": {
+    "last_dungeon_01": {
+      "map_stream_16_97D2": {
+        "start": 726994,
+        "end": 727528,
+        "type": "MapStream"
+      },
+      "map_stream_16_99E8": {
+        "start": 727528,
+        "end": 727731,
+        "type": "MapStream"
+      }
+    },
+    "last_dungeon_02": {
+      "map_stream_16_9AB3": {
+        "start": 727731,
+        "end": 728151,
+        "type": "MapStream"
+      },
+      "map_stream_16_9C57": {
+        "start": 728151,
+        "end": 728282,
+        "type": "MapStream"
+      }
+    },
+    "last_dungeon_03": {
+      "map_stream_16_9CDA": {
+        "start": 728282,
+        "end": 728678,
+        "type": "MapStream"
+      },
+      "map_stream_16_9EC3": {
+        "start": 728771,
+        "end": 728912,
+        "type": "MapStream"
+      }
+    },
+    "last_dungeon_04": {
+      "map_stream_16_9F50": {
+        "start": 728912,
+        "end": 729409,
+        "type": "MapStream"
+      },
+      "map_stream_16_A141": {
+        "start": 729409,
+        "end": 729484,
+        "type": "MapStream"
+      }
+    }
+  },
+  "crystal_lake": {
+    "crystal_lake_01": {
+      "map_stream_16_A18C": {
+        "start": 729484,
+        "end": 729816,
+        "type": "MapStream"
+      },
+      "map_stream_16_A2D8": {
+        "start": 729816,
+        "end": 730017,
+        "type": "MapStream"
+      }
+    },
+    "crystal_lake_02": {
+      "map_stream_16_A3A1": {
+        "start": 730017,
+        "end": 730178,
+        "type": "MapStream"
+      },
+      "map_stream_16_A442": {
+        "start": 730178,
+        "end": 730345,
+        "type": "MapStream"
+      }
+    }
+  },
+  "altours": {
+    "altours_01": {
+      "map_stream_16_A4E9": {
+        "start": 730345,
+        "end": 730543,
+        "type": "MapStream"
+      },
+      "map_stream_16_A5AF": {
+        "start": 730543,
+        "end": 730731,
+        "type": "MapStream"
+      }
+    }
+  },
+  "yeoville": {
+    "yeoville_01": {
+      "map_stream_16_A66B": {
+        "start": 730731,
+        "end": 730906,
+        "type": "MapStream"
+      },
+      "map_stream_16_A71A": {
+        "start": 730906,
+        "end": 731112,
+        "type": "MapStream"
+      }
+    }
+  },
+  "mt_scurve": {
+    "mt_scurve_01": {
+      "map_stream_16_A7E8": {
+        "start": 731112,
+        "end": 731448,
+        "type": "MapStream"
+      },
+      "map_stream_16_A938": {
+        "start": 731448,
+        "end": 731880,
+        "type": "MapStream"
+      }
+    },
+    "mt_scurve_02": {
+      "map_stream_16_AAE8": {
+        "start": 731880,
+        "end": 731945,
+        "type": "MapStream"
+      },
+      "map_stream_16_AB29": {
+        "start": 731945,
+        "end": 732443,
+        "type": "MapStream"
+      }
+    }
+  },
+  "melvir": {
+    "melvir_01": {
+      "map_stream_16_AD1B": {
+        "start": 732443,
+        "end": 733044,
+        "type": "MapStream"
+      },
+      "map_stream_16_AF74": {
+        "start": 733044,
+        "end": 733686,
+        "type": "MapStream"
+      }
+    },
+    "melvir_02": {
+      "map_stream_16_B1F6": {
+        "start": 733686,
+        "end": 734031,
+        "type": "MapStream"
+      },
+      "map_stream_16_B34F": {
+        "start": 734031,
+        "end": 734155,
+        "type": "MapStream"
+      }
+    },
+    "melvir_04": {
+      "map_stream_16_B3CB": {
+        "start": 734155,
+        "end": 734445,
+        "type": "MapStream"
+      },
+      "map_stream_16_B4ED": {
+        "start": 734445,
+        "end": 734673,
+        "type": "MapStream"
+      }
+    },
+    "melvir_05": {
+      "map_stream_16_B5D1": {
+        "start": 734673,
+        "end": 734760,
+        "type": "MapStream"
+      },
+      "map_stream_16_B628": {
+        "start": 734760,
+        "end": 734845,
+        "type": "MapStream"
+      }
+    },
+    "melvir_06": {
+      "map_stream_16_B67D": {
+        "start": 734845,
+        "end": 734968,
+        "type": "MapStream"
+      },
+      "map_stream_16_B6F8": {
+        "start": 734968,
+        "end": 735070,
+        "type": "MapStream"
+      }
+    },
+    "melvir_07": {
+      "map_stream_16_BAA7": {
+        "start": 735911,
+        "end": 736139,
+        "type": "MapStream"
+      },
+      "map_stream_16_BB8B": {
+        "start": 736139,
+        "end": 736465,
+        "type": "MapStream"
+      }
+    },
+    "melvir_10": {
+      "map_stream_17_FB11": {
+        "start": 785169,
+        "end": 785171,
+        "type": "MapStream"
+      }
+    },
+    "melvir_11": {
+      "map_stream_17_FEE4": {
+        "start": 786148,
+        "end": 786150,
+        "type": "MapStream"
+      },
+      "map_stream_17_FEE6": {
+        "start": 786150,
+        "end": 786432,
+        "type": "MapStream"
+      }
+    }
+  },
+  "melvir_sewer": {
+    "melvir_sewer_01": {
+      "map_stream_16_B75E": {
+        "start": 735070,
+        "end": 735267,
+        "type": "MapStream"
+      },
+      "map_stream_16_B823": {
+        "start": 735267,
+        "end": 735546,
+        "type": "MapStream"
+      }
+    },
+    "melvir_sewer_02": {
+      "map_stream_16_B93A": {
+        "start": 735546,
+        "end": 735666,
+        "type": "MapStream"
+      },
+      "map_stream_16_B9B2": {
+        "start": 735666,
+        "end": 735911,
+        "type": "MapStream"
+      }
+    }
+  },
+  "loban": {
+    "loban_01": {
+      "map_stream_16_BCD1": {
+        "start": 736465,
+        "end": 736790,
+        "type": "MapStream"
+      },
+      "map_stream_16_BE16": {
+        "start": 736790,
+        "end": 737377,
+        "type": "MapStream"
+      }
+    },
+    "loban_03": {
+      "map_stream_16_C061": {
+        "start": 737377,
+        "end": 737433,
+        "type": "MapStream"
+      },
+      "map_stream_16_C099": {
+        "start": 737433,
+        "end": 737539,
+        "type": "MapStream"
+      }
+    },
+    "loban_04": {
+      "map_stream_16_C103": {
+        "start": 737539,
+        "end": 737636,
+        "type": "MapStream"
+      },
+      "map_stream_16_C164": {
+        "start": 737636,
+        "end": 737849,
+        "type": "MapStream"
+      }
+    },
+    "loban_05": {
+      "map_stream_16_C239": {
+        "start": 737849,
+        "end": 737914,
+        "type": "MapStream"
+      },
+      "map_stream_16_C27A": {
+        "start": 737914,
+        "end": 737954,
+        "type": "MapStream"
+      }
+    }
+  },
+  "bruelle": {
+    "bruelle_01": {
+      "map_stream_16_C2A2": {
+        "start": 737954,
+        "end": 738221,
+        "type": "MapStream"
+      },
+      "map_stream_16_C3AD": {
+        "start": 738221,
+        "end": 738687,
+        "type": "MapStream"
+      }
+    }
+  },
+  "mazewood": {
+    "mazewood_01": {
+      "map_stream_16_C57F": {
+        "start": 738687,
+        "end": 739289,
+        "type": "MapStream"
+      },
+      "map_stream_16_C7D9": {
+        "start": 739289,
+        "end": 740019,
+        "type": "MapStream"
+      }
+    }
+  },
+  "aurefont": {
+    "aurefont_01": {
+      "map_stream_16_CAB3": {
+        "start": 740019,
+        "end": 740166,
+        "type": "MapStream"
+      },
+      "map_stream_16_CB46": {
+        "start": 740166,
+        "end": 740425,
+        "type": "MapStream"
+      }
+    },
+    "aurefont_03": {
+      "map_stream_16_CC49": {
+        "start": 740425,
+        "end": 740486,
+        "type": "MapStream"
+      },
+      "map_stream_16_CC86": {
+        "start": 740486,
+        "end": 740514,
+        "type": "MapStream"
+      }
+    },
+    "aurefont_04": {
+      "map_stream_16_CCA2": {
+        "start": 740514,
+        "end": 740565,
+        "type": "MapStream"
+      },
+      "map_stream_16_CCD5": {
+        "start": 740565,
+        "end": 740653,
+        "type": "MapStream"
+      }
+    },
+    "aurefont_05": {
+      "map_stream_16_CD2D": {
+        "start": 740653,
+        "end": 740682,
+        "type": "MapStream"
+      },
+      "map_stream_16_CD4A": {
+        "start": 740682,
+        "end": 740955,
+        "type": "MapStream"
+      }
+    },
+    "aurefont_06": {
+      "map_stream_16_CE5B": {
+        "start": 740955,
+        "end": 740993,
+        "type": "MapStream"
+      },
+      "map_stream_16_CE81": {
+        "start": 740993,
+        "end": 741126,
+        "type": "MapStream"
+      }
+    },
+    "aurefont_07": {
+      "map_stream_16_CF06": {
+        "start": 741126,
+        "end": 741163,
+        "type": "MapStream"
+      },
+      "map_stream_16_CF2B": {
+        "start": 741163,
+        "end": 741297,
+        "type": "MapStream"
+      }
+    }
+  },
+  "bayre_plateau": {
+    "bayre_plateau_01": {
+      "map_stream_16_CFB1": {
+        "start": 741297,
+        "end": 741643,
+        "type": "MapStream"
+      },
+      "map_stream_16_D10B": {
+        "start": 741643,
+        "end": 741984,
+        "type": "MapStream"
+      }
+    }
+  },
+  "great_pit": {
+    "great_pit_01": {
+      "map_stream_16_D260": {
+        "start": 741984,
+        "end": 742204,
+        "type": "MapStream"
+      },
+      "map_stream_16_D33C": {
+        "start": 742204,
+        "end": 742466,
+        "type": "MapStream"
+      }
+    },
+    "great_pit_02": {
+      "map_stream_16_D442": {
+        "start": 742466,
+        "end": 742497,
+        "type": "MapStream"
+      },
+      "map_stream_16_D461": {
+        "start": 742497,
+        "end": 742609,
+        "type": "MapStream"
+      }
+    },
+    "great_pit_03": {
+      "map_stream_16_D4D1": {
+        "start": 742609,
+        "end": 742743,
+        "type": "MapStream"
+      },
+      "map_stream_16_D557": {
+        "start": 742743,
+        "end": 743019,
+        "type": "MapStream"
+      }
+    }
+  },
+  "north_estamir": {
+    "north_estamir_01": {
+      "map_stream_16_D66B": {
+        "start": 743019,
+        "end": 743372,
+        "type": "MapStream"
+      },
+      "map_stream_16_D7CC": {
+        "start": 743372,
+        "end": 744001,
+        "type": "MapStream"
+      }
+    },
+    "north_estamir_04": {
+      "map_stream_16_DA41": {
+        "start": 744001,
+        "end": 744050,
+        "type": "MapStream"
+      },
+      "map_stream_16_DA72": {
+        "start": 744050,
+        "end": 744142,
+        "type": "MapStream"
+      }
+    }
+  },
+  "south_estamir": {
+    "south_estamir_01": {
+      "map_stream_16_DACE": {
+        "start": 744142,
+        "end": 744191,
+        "type": "MapStream"
+      },
+      "map_stream_16_DC5C": {
+        "start": 744540,
+        "end": 745106,
+        "type": "MapStream"
+      }
+    },
+    "south_estamir_02": {
+      "map_stream_16_DE92": {
+        "start": 745106,
+        "end": 745440,
+        "type": "MapStream"
+      },
+      "map_stream_16_DFE0": {
+        "start": 745440,
+        "end": 745563,
+        "type": "MapStream"
+      }
+    },
+    "south_estamir_03": {
+      "map_stream_16_E05B": {
+        "start": 745563,
+        "end": 745879,
+        "type": "MapStream"
+      },
+      "map_stream_16_E197": {
+        "start": 745879,
+        "end": 746103,
+        "type": "MapStream"
+      }
+    }
+  },
+  "estamir_sewer": {
+    "estamir_sewer_01": {
+      "map_stream_16_E277": {
+        "start": 746103,
+        "end": 746504,
+        "type": "MapStream"
+      },
+      "map_stream_16_E408": {
+        "start": 746504,
+        "end": 747098,
+        "type": "MapStream"
+      }
+    },
+    "estamir_sewer_02": {
+      "map_stream_16_E65A": {
+        "start": 747098,
+        "end": 747294,
+        "type": "MapStream"
+      },
+      "map_stream_16_E71E": {
+        "start": 747294,
+        "end": 747475,
+        "type": "MapStream"
+      }
+    }
+  },
+  "assassins_guild": {
+    "assassins_guild_02": {
+      "map_stream_16_E7D3": {
+        "start": 747475,
+        "end": 747605,
+        "type": "MapStream"
+      },
+      "map_stream_16_E855": {
+        "start": 747605,
+        "end": 747778,
+        "type": "MapStream"
+      }
+    },
+    "assassins_guild_03": {
+      "map_stream_16_E902": {
+        "start": 747778,
+        "end": 747905,
+        "type": "MapStream"
+      },
+      "map_stream_16_E981": {
+        "start": 747905,
+        "end": 748111,
+        "type": "MapStream"
+      }
+    }
+  },
+  "tarmitta": {
+    "tarmitta_01": {
+      "map_stream_16_EA4F": {
+        "start": 748111,
+        "end": 748433,
+        "type": "MapStream"
+      },
+      "map_stream_16_EB91": {
+        "start": 748433,
+        "end": 748761,
+        "type": "MapStream"
+      }
+    }
+  },
+  "sekhet_palace": {
+    "sekhet_palace_01": {
+      "map_stream_16_ECD9": {
+        "start": 748761,
+        "end": 748852,
+        "type": "MapStream"
+      },
+      "map_stream_16_ED34": {
+        "start": 748852,
+        "end": 749536,
+        "type": "MapStream"
+      }
+    }
+  },
+  "water_d_temple": {
+    "water_d_temple_01": {
+      "map_stream_16_EFE0": {
+        "start": 749536,
+        "end": 749664,
+        "type": "MapStream"
+      },
+      "map_stream_16_F060": {
+        "start": 749664,
+        "end": 750128,
+        "type": "MapStream"
+      }
+    }
+  },
+  "lake_malar": {
+    "lake_malar_01": {
+      "map_stream_16_F230": {
+        "start": 750128,
+        "end": 750396,
+        "type": "MapStream"
+      },
+      "map_stream_16_F33C": {
+        "start": 750396,
+        "end": 750574,
+        "type": "MapStream"
+      }
+    }
+  },
+  "weston": {
+    "weston_01": {
+      "map_stream_16_F3EE": {
+        "start": 750574,
+        "end": 750737,
+        "type": "MapStream"
+      },
+      "map_stream_16_F491": {
+        "start": 750737,
+        "end": 750905,
+        "type": "MapStream"
+      }
+    },
+    "weston_02": {
+      "map_stream_16_F539": {
+        "start": 750905,
+        "end": 751140,
+        "type": "MapStream"
+      },
+      "map_stream_16_F624": {
+        "start": 751140,
+        "end": 751199,
+        "type": "MapStream"
+      }
+    }
+  },
+  "north_village": {
+    "north_village_01": {
+      "map_stream_16_F65F": {
+        "start": 751199,
+        "end": 751310,
+        "type": "MapStream"
+      },
+      "map_stream_16_F6CE": {
+        "start": 751310,
+        "end": 751438,
+        "type": "MapStream"
+      }
+    }
+  },
+  "ne_village": {
+    "ne_village_01": {
+      "map_stream_16_F74E": {
+        "start": 751438,
+        "end": 751636,
+        "type": "MapStream"
+      },
+      "map_stream_16_F814": {
+        "start": 751636,
+        "end": 751825,
+        "type": "MapStream"
+      }
+    }
+  },
+  "new_road": {
+    "new_road_01": {
+      "map_stream_16_F8D1": {
+        "start": 751825,
+        "end": 751970,
+        "type": "MapStream"
+      },
+      "map_stream_16_F962": {
+        "start": 751970,
+        "end": 752301,
+        "type": "MapStream"
+      }
+    }
+  },
+  "cave": {
+    "cave_01": {
+      "map_stream_16_FAAD": {
+        "start": 752301,
+        "end": 752339,
+        "type": "MapStream"
+      },
+      "map_stream_16_FAD3": {
+        "start": 752339,
+        "end": 752416,
+        "type": "MapStream"
+      }
+    },
+    "cave_02": {
+      "map_stream_16_FB20": {
+        "start": 752416,
+        "end": 752422,
+        "type": "MapStream"
+      },
+      "map_stream_16_FB26": {
+        "start": 752422,
+        "end": 752518,
+        "type": "MapStream"
+      }
+    }
+  },
+  "dungeon": {
+    "dungeon_01": {
+      "map_stream_16_FB86": {
+        "start": 752518,
+        "end": 752623,
+        "type": "MapStream"
+      },
+      "map_stream_16_FBEF": {
+        "start": 752623,
+        "end": 752946,
+        "type": "MapStream"
+      }
+    },
+    "dungeon_02": {
+      "map_stream_16_FD32": {
+        "start": 752946,
+        "end": 753189,
+        "type": "MapStream"
+      },
+      "map_stream_16_FE25": {
+        "start": 753189,
+        "end": 753421,
+        "type": "MapStream"
+      }
+    },
+    "dungeon_03": {
+      "map_stream_16_FF0D": {
+        "start": 753421,
+        "end": 753438,
+        "type": "MapStream"
+      },
+      "map_stream_16_FF1E": {
+        "start": 753438,
+        "end": 753664,
+        "type": "MapStream"
+      }
+    }
+  },
+  "vampire": {
+    "vampire_01": {
+      "map_stream_17_8000": {
+        "start": 753664,
+        "end": 753784,
+        "type": "MapStream"
+      },
+      "map_stream_17_8078": {
+        "start": 753784,
+        "end": 753843,
+        "type": "MapStream"
+      }
+    },
+    "vampire_02": {
+      "map_stream_17_80B3": {
+        "start": 753843,
+        "end": 753937,
+        "type": "MapStream"
+      },
+      "map_stream_17_8111": {
+        "start": 753937,
+        "end": 754034,
+        "type": "MapStream"
+      }
+    },
+    "vampire_03": {
+      "map_stream_17_8172": {
+        "start": 754034,
+        "end": 754089,
+        "type": "MapStream"
+      },
+      "map_stream_17_81A9": {
+        "start": 754089,
+        "end": 754213,
+        "type": "MapStream"
+      }
+    },
+    "vampire_04": {
+      "map_stream_17_8225": {
+        "start": 754213,
+        "end": 754312,
+        "type": "MapStream"
+      },
+      "map_stream_17_8288": {
+        "start": 754312,
+        "end": 754455,
+        "type": "MapStream"
+      }
+    }
+  },
+  "jewel_beast": {
+    "jewel_beast_01": {
+      "map_stream_17_8317": {
+        "start": 754455,
+        "end": 754530,
+        "type": "MapStream"
+      },
+      "map_stream_17_8362": {
+        "start": 754530,
+        "end": 754697,
+        "type": "MapStream"
+      }
+    },
+    "jewel_beast_02": {
+      "map_stream_17_8409": {
+        "start": 754697,
+        "end": 754758,
+        "type": "MapStream"
+      },
+      "map_stream_17_8446": {
+        "start": 754758,
+        "end": 754833,
+        "type": "MapStream"
+      }
+    },
+    "jewel_beast_03": {
+      "map_stream_17_8491": {
+        "start": 754833,
+        "end": 754931,
+        "type": "MapStream"
+      },
+      "map_stream_17_84F3": {
+        "start": 754931,
+        "end": 755175,
+        "type": "MapStream"
+      }
+    },
+    "jewel_beast_04": {
+      "map_stream_17_85E7": {
+        "start": 755175,
+        "end": 755240,
+        "type": "MapStream"
+      },
+      "map_stream_17_8628": {
+        "start": 755240,
+        "end": 755326,
+        "type": "MapStream"
+      }
+    },
+    "jewel_beast_05": {
+      "map_stream_17_867E": {
+        "start": 755326,
+        "end": 755361,
+        "type": "MapStream"
+      },
+      "map_stream_17_86A1": {
+        "start": 755361,
+        "end": 755467,
+        "type": "MapStream"
+      }
+    }
+  },
+  "valhalland": {
+    "valhalland_01": {
+      "map_stream_17_870B": {
+        "start": 755467,
+        "end": 755664,
+        "type": "MapStream"
+      },
+      "map_stream_17_87D0": {
+        "start": 755664,
+        "end": 755961,
+        "type": "MapStream"
+      }
+    },
+    "valhalland_02": {
+      "map_stream_17_93E7": {
+        "start": 758759,
+        "end": 758995,
+        "type": "MapStream"
+      },
+      "map_stream_17_94D3": {
+        "start": 758995,
+        "end": 759194,
+        "type": "MapStream"
+      }
+    }
+  },
+  "gatos_village": {
+    "gatos_village_01": {
+      "map_stream_17_88F9": {
+        "start": 755961,
+        "end": 756248,
+        "type": "MapStream"
+      },
+      "map_stream_17_8A18": {
+        "start": 756248,
+        "end": 756434,
+        "type": "MapStream"
+      }
+    },
+    "gatos_village_02": {
+      "map_stream_17_8AD2": {
+        "start": 756434,
+        "end": 756700,
+        "type": "MapStream"
+      },
+      "map_stream_17_8BDC": {
+        "start": 756700,
+        "end": 756846,
+        "type": "MapStream"
+      }
+    }
+  },
+  "frozen_lake": {
+    "frozen_lake_01": {
+      "map_stream_17_8C6E": {
+        "start": 756846,
+        "end": 757016,
+        "type": "MapStream"
+      },
+      "map_stream_17_8D18": {
+        "start": 757016,
+        "end": 757323,
+        "type": "MapStream"
+      }
+    },
+    "frozen_lake_02": {
+      "map_stream_17_8E4B": {
+        "start": 757323,
+        "end": 757348,
+        "type": "MapStream"
+      },
+      "map_stream_17_8E64": {
+        "start": 757348,
+        "end": 757571,
+        "type": "MapStream"
+      }
+    },
+    "frozen_lake_04": {
+      "map_stream_17_8F43": {
+        "start": 757571,
+        "end": 757596,
+        "type": "MapStream"
+      },
+      "map_stream_17_8F5C": {
+        "start": 757596,
+        "end": 757702,
+        "type": "MapStream"
+      }
+    },
+    "frozen_lake_05": {
+      "map_stream_17_8FC6": {
+        "start": 757702,
+        "end": 757775,
+        "type": "MapStream"
+      },
+      "map_stream_17_900F": {
+        "start": 757775,
+        "end": 757919,
+        "type": "MapStream"
+      }
+    },
+    "frozen_lake_06": {
+      "map_stream_17_909F": {
+        "start": 757919,
+        "end": 757985,
+        "type": "MapStream"
+      },
+      "map_stream_17_90E1": {
+        "start": 757985,
+        "end": 758179,
+        "type": "MapStream"
+      }
+    }
+  },
+  "south_cave": {
+    "south_cave_01": {
+      "map_stream_17_91A3": {
+        "start": 758179,
+        "end": 758201,
+        "type": "MapStream"
+      },
+      "map_stream_17_91B9": {
+        "start": 758201,
+        "end": 758253,
+        "type": "MapStream"
+      }
+    },
+    "south_cave_02": {
+      "map_stream_17_91ED": {
+        "start": 758253,
+        "end": 758259,
+        "type": "MapStream"
+      },
+      "map_stream_17_91F3": {
+        "start": 758259,
+        "end": 758317,
+        "type": "MapStream"
+      }
+    }
+  },
+  "west_cave": {
+    "west_cave_01": {
+      "map_stream_17_922D": {
+        "start": 758317,
+        "end": 758327,
+        "type": "MapStream"
+      },
+      "map_stream_17_9237": {
+        "start": 758327,
+        "end": 758429,
+        "type": "MapStream"
+      }
+    },
+    "west_cave_02": {
+      "map_stream_17_929D": {
+        "start": 758429,
+        "end": 758439,
+        "type": "MapStream"
+      },
+      "map_stream_17_92A7": {
+        "start": 758439,
+        "end": 758530,
+        "type": "MapStream"
+      }
+    },
+    "west_cave_03": {
+      "map_stream_17_9302": {
+        "start": 758530,
+        "end": 758592,
+        "type": "MapStream"
+      },
+      "map_stream_17_9340": {
+        "start": 758592,
+        "end": 758759,
+        "type": "MapStream"
+      }
+    }
+  },
+  "copper_pass": {
+    "copper_pass_01": {
+      "map_stream_17_959A": {
+        "start": 759194,
+        "end": 759251,
+        "type": "MapStream"
+      },
+      "map_stream_17_95D3": {
+        "start": 759251,
+        "end": 759503,
+        "type": "MapStream"
+      }
+    }
+  },
+  "mirsaburg": {
+    "mirsaburg_01": {
+      "map_stream_17_96CF": {
+        "start": 759503,
+        "end": 759862,
+        "type": "MapStream"
+      },
+      "map_stream_17_9836": {
+        "start": 759862,
+        "end": 760290,
+        "type": "MapStream"
+      }
+    },
+    "mirsaburg_02": {
+      "map_stream_17_99E2": {
+        "start": 760290,
+        "end": 760658,
+        "type": "MapStream"
+      },
+      "map_stream_17_9B52": {
+        "start": 760658,
+        "end": 760797,
+        "type": "MapStream"
+      }
+    },
+    "mirsaburg_03": {
+      "map_stream_17_9BDD": {
+        "start": 760797,
+        "end": 761051,
+        "type": "MapStream"
+      },
+      "map_stream_17_9CDB": {
+        "start": 761051,
+        "end": 761490,
+        "type": "MapStream"
+      }
+    },
+    "mirsaburg_06": {
+      "map_stream_17_9E92": {
+        "start": 761490,
+        "end": 761572,
+        "type": "MapStream"
+      },
+      "map_stream_17_9EE4": {
+        "start": 761572,
+        "end": 761632,
+        "type": "MapStream"
+      }
+    }
+  },
+  "eugenstadt": {
+    "eugenstadt_01": {
+      "map_stream_17_9F20": {
+        "start": 761632,
+        "end": 761865,
+        "type": "MapStream"
+      },
+      "map_stream_17_A009": {
+        "start": 761865,
+        "end": 762275,
+        "type": "MapStream"
+      }
+    },
+    "eugenstadt_03": {
+      "map_stream_17_A1A3": {
+        "start": 762275,
+        "end": 762350,
+        "type": "MapStream"
+      },
+      "map_stream_17_A1EE": {
+        "start": 762350,
+        "end": 762514,
+        "type": "MapStream"
+      }
+    }
+  },
+  "weiserheim": {
+    "weiserheim_01": {
+      "map_stream_17_A292": {
+        "start": 762514,
+        "end": 762795,
+        "type": "MapStream"
+      },
+      "map_stream_17_A3AB": {
+        "start": 762795,
+        "end": 763170,
+        "type": "MapStream"
+      }
+    },
+    "weiserheim_03": {
+      "map_stream_17_A522": {
+        "start": 763170,
+        "end": 763305,
+        "type": "MapStream"
+      },
+      "map_stream_17_A5A9": {
+        "start": 763305,
+        "end": 763497,
+        "type": "MapStream"
+      }
+    }
+  },
+  "monsters": {
+    "monsters_01": {
+      "map_stream_17_A669": {
+        "start": 763497,
+        "end": 763584,
+        "type": "MapStream"
+      },
+      "map_stream_17_A6C0": {
+        "start": 763584,
+        "end": 763741,
+        "type": "MapStream"
+      }
+    },
+    "monsters_02": {
+      "map_stream_17_A75D": {
+        "start": 763741,
+        "end": 763821,
+        "type": "MapStream"
+      },
+      "map_stream_17_A7AD": {
+        "start": 763821,
+        "end": 763888,
+        "type": "MapStream"
+      }
+    },
+    "monsters_03": {
+      "map_stream_17_A7F0": {
+        "start": 763888,
+        "end": 763978,
+        "type": "MapStream"
+      },
+      "map_stream_17_A84A": {
+        "start": 763978,
+        "end": 764248,
+        "type": "MapStream"
+      }
+    }
+  },
+  "constance": {
+    "constance_01": {
+      "map_stream_17_A958": {
+        "start": 764248,
+        "end": 764268,
+        "type": "MapStream"
+      },
+      "map_stream_17_A96C": {
+        "start": 764268,
+        "end": 764428,
+        "type": "MapStream"
+      }
+    },
+    "constance_02": {
+      "map_stream_17_AA0C": {
+        "start": 764428,
+        "end": 764447,
+        "type": "MapStream"
+      },
+      "map_stream_17_AA1F": {
+        "start": 764447,
+        "end": 764692,
+        "type": "MapStream"
+      }
+    },
+    "constance_03": {
+      "map_stream_17_AB14": {
+        "start": 764692,
+        "end": 764705,
+        "type": "MapStream"
+      },
+      "map_stream_17_AB21": {
+        "start": 764705,
+        "end": 764782,
+        "type": "MapStream"
+      }
+    },
+    "constance_04": {
+      "map_stream_17_AB6E": {
+        "start": 764782,
+        "end": 764834,
+        "type": "MapStream"
+      },
+      "map_stream_17_ABA2": {
+        "start": 764834,
+        "end": 765014,
+        "type": "MapStream"
+      }
+    }
+  },
+  "theodore": {
+    "theodore_01": {
+      "map_stream_17_AC56": {
+        "start": 765014,
+        "end": 765252,
+        "type": "MapStream"
+      },
+      "map_stream_17_AD44": {
+        "start": 765252,
+        "end": 765576,
+        "type": "MapStream"
+      }
+    },
+    "theodore_02": {
+      "map_stream_17_AE88": {
+        "start": 765576,
+        "end": 765629,
+        "type": "MapStream"
+      },
+      "map_stream_17_AEBD": {
+        "start": 765629,
+        "end": 765696,
+        "type": "MapStream"
+      }
+    },
+    "theodore_03": {
+      "map_stream_17_AF00": {
+        "start": 765696,
+        "end": 765812,
+        "type": "MapStream"
+      },
+      "map_stream_17_AF74": {
+        "start": 765812,
+        "end": 765894,
+        "type": "MapStream"
+      }
+    },
+    "theodore_04": {
+      "map_stream_17_AFC6": {
+        "start": 765894,
+        "end": 766043,
+        "type": "MapStream"
+      },
+      "map_stream_17_B05B": {
+        "start": 766043,
+        "end": 766191,
+        "type": "MapStream"
+      }
+    },
+    "theodore_05": {
+      "map_stream_17_B0EF": {
+        "start": 766191,
+        "end": 766246,
+        "type": "MapStream"
+      },
+      "map_stream_17_B126": {
+        "start": 766246,
+        "end": 766434,
+        "type": "MapStream"
+      }
+    }
+  },
+  "northpoint": {
+    "northpoint_01": {
+      "map_stream_17_B1E2": {
+        "start": 766434,
+        "end": 766530,
+        "type": "MapStream"
+      },
+      "map_stream_17_B242": {
+        "start": 766530,
+        "end": 766754,
+        "type": "MapStream"
+      }
+    },
+    "northpoint_02": {
+      "map_stream_17_B322": {
+        "start": 766754,
+        "end": 767091,
+        "type": "MapStream"
+      },
+      "map_stream_17_B473": {
+        "start": 767091,
+        "end": 767205,
+        "type": "MapStream"
+      }
+    }
+  },
+  "uro": {
+    "uro_01": {
+      "map_stream_17_B4E5": {
+        "start": 767205,
+        "end": 767294,
+        "type": "MapStream"
+      },
+      "map_stream_17_B53E": {
+        "start": 767294,
+        "end": 767465,
+        "type": "MapStream"
+      }
+    }
+  },
+  "galessa_steppes": {
+    "galessa_steppes_01": {
+      "map_stream_17_B5E9": {
+        "start": 767465,
+        "end": 767903,
+        "type": "MapStream"
+      },
+      "map_stream_17_B79F": {
+        "start": 767903,
+        "end": 767968,
+        "type": "MapStream"
+      }
+    }
+  },
+  "taralian_village": {
+    "taralian_village_01": {
+      "map_stream_17_B7E0": {
+        "start": 767968,
+        "end": 768118,
+        "type": "MapStream"
+      },
+      "map_stream_17_B876": {
+        "start": 768118,
+        "end": 768218,
+        "type": "MapStream"
+      }
+    },
+    "taralian_village_02": {
+      "map_stream_17_B8DA": {
+        "start": 768218,
+        "end": 768379,
+        "type": "MapStream"
+      },
+      "map_stream_17_B97B": {
+        "start": 768379,
+        "end": 768429,
+        "type": "MapStream"
+      }
+    }
+  },
+  "old_castle": {
+    "old_castle_01": {
+      "map_stream_17_B9AD": {
+        "start": 768429,
+        "end": 768714,
+        "type": "MapStream"
+      },
+      "map_stream_17_BACA": {
+        "start": 768714,
+        "end": 768879,
+        "type": "MapStream"
+      }
+    },
+    "old_castle_02": {
+      "map_stream_17_BB6F": {
+        "start": 768879,
+        "end": 768918,
+        "type": "MapStream"
+      },
+      "map_stream_17_BB96": {
+        "start": 768918,
+        "end": 769349,
+        "type": "MapStream"
+      }
+    }
+  },
+  "kaklim_desert": {
+    "kaklim_desert_01": {
+      "map_stream_17_BD45": {
+        "start": 769349,
+        "end": 769598,
+        "type": "MapStream"
+      },
+      "map_stream_17_BE3E": {
+        "start": 769598,
+        "end": 769827,
+        "type": "MapStream"
+      }
+    }
+  },
+  "under_desert": {
+    "under_desert_01": {
+      "map_stream_17_BF23": {
+        "start": 769827,
+        "end": 769913,
+        "type": "MapStream"
+      },
+      "map_stream_17_BF79": {
+        "start": 769913,
+        "end": 770367,
+        "type": "MapStream"
+      }
+    },
+    "under_desert_05": {
+      "map_stream_17_C13F": {
+        "start": 770367,
+        "end": 770512,
+        "type": "MapStream"
+      },
+      "map_stream_17_C1D0": {
+        "start": 770512,
+        "end": 770644,
+        "type": "MapStream"
+      }
+    },
+    "under_desert_06": {
+      "map_stream_17_C254": {
+        "start": 770644,
+        "end": 770668,
+        "type": "MapStream"
+      },
+      "map_stream_17_C26C": {
+        "start": 770668,
+        "end": 771006,
+        "type": "MapStream"
+      }
+    }
+  },
+  "final_trial": {
+    "final_trial_01": {
+      "map_stream_17_C3BE": {
+        "start": 771006,
+        "end": 771146,
+        "type": "MapStream"
+      },
+      "map_stream_17_C44A": {
+        "start": 771146,
+        "end": 771672,
+        "type": "MapStream"
+      }
+    }
+  },
+  "oapu": {
+    "oapu_01": {
+      "map_stream_17_C658": {
+        "start": 771672,
+        "end": 771987,
+        "type": "MapStream"
+      },
+      "map_stream_17_C793": {
+        "start": 771987,
+        "end": 772260,
+        "type": "MapStream"
+      }
+    },
+    "oapu_02": {
+      "map_stream_17_C8A4": {
+        "start": 772260,
+        "end": 772552,
+        "type": "MapStream"
+      },
+      "map_stream_17_C9C8": {
+        "start": 772552,
+        "end": 772672,
+        "type": "MapStream"
+      }
+    }
+  },
+  "godongo": {
+    "godongo_01": {
+      "map_stream_17_CA40": {
+        "start": 772672,
+        "end": 773008,
+        "type": "MapStream"
+      },
+      "map_stream_17_CB90": {
+        "start": 773008,
+        "end": 773219,
+        "type": "MapStream"
+      }
+    }
+  },
+  "jungle": {
+    "jungle_01": {
+      "map_stream_17_CC63": {
+        "start": 773219,
+        "end": 773708,
+        "type": "MapStream"
+      },
+      "map_stream_17_CE4C": {
+        "start": 773708,
+        "end": 774279,
+        "type": "MapStream"
+      }
+    },
+    "jungle_02": {
+      "map_stream_17_D214": {
+        "start": 774676,
+        "end": 774878,
+        "type": "MapStream"
+      },
+      "map_stream_17_D2DE": {
+        "start": 774878,
+        "end": 775094,
+        "type": "MapStream"
+      }
+    },
+    "jungle_03": {
+      "map_stream_17_D3B6": {
+        "start": 775094,
+        "end": 775149,
+        "type": "MapStream"
+      },
+      "map_stream_17_D3ED": {
+        "start": 775149,
+        "end": 775213,
+        "type": "MapStream"
+      }
+    }
+  },
+  "geckling_village": {
+    "geckling_village_01": {
+      "map_stream_17_D087": {
+        "start": 774279,
+        "end": 774401,
+        "type": "MapStream"
+      },
+      "map_stream_17_D101": {
+        "start": 774401,
+        "end": 774676,
+        "type": "MapStream"
+      }
+    }
+  },
+  "silvers_cave": {
+    "silvers_cave_01": {
+      "map_stream_17_D42D": {
+        "start": 775213,
+        "end": 775223,
+        "type": "MapStream"
+      },
+      "map_stream_17_D437": {
+        "start": 775223,
+        "end": 775343,
+        "type": "MapStream"
+      }
+    },
+    "silvers_cave_02": {
+      "map_stream_17_D4AF": {
+        "start": 775343,
+        "end": 775467,
+        "type": "MapStream"
+      },
+      "map_stream_17_D52B": {
+        "start": 775467,
+        "end": 775665,
+        "type": "MapStream"
+      }
+    },
+    "silvers_cave_03": {
+      "map_stream_17_D5F1": {
+        "start": 775665,
+        "end": 775850,
+        "type": "MapStream"
+      },
+      "map_stream_17_D6AA": {
+        "start": 775850,
+        "end": 776017,
+        "type": "MapStream"
+      }
+    }
+  },
+  "twinmoon_temple": {
+    "twinmoon_temple_01": {
+      "map_stream_17_D751": {
+        "start": 776017,
+        "end": 776059,
+        "type": "MapStream"
+      },
+      "map_stream_17_D77B": {
+        "start": 776059,
+        "end": 776161,
+        "type": "MapStream"
+      }
+    },
+    "twinmoon_temple_02": {
+      "map_stream_17_D7E1": {
+        "start": 776161,
+        "end": 776218,
+        "type": "MapStream"
+      },
+      "map_stream_17_D81A": {
+        "start": 776218,
+        "end": 776365,
+        "type": "MapStream"
+      }
+    },
+    "twinmoon_temple_03": {
+      "map_stream_17_D8AD": {
+        "start": 776365,
+        "end": 776427,
+        "type": "MapStream"
+      },
+      "map_stream_17_D8EB": {
+        "start": 776427,
+        "end": 776554,
+        "type": "MapStream"
+      }
+    },
+    "twinmoon_temple_04": {
+      "map_stream_17_D96A": {
+        "start": 776554,
+        "end": 776636,
+        "type": "MapStream"
+      },
+      "map_stream_17_D9BC": {
+        "start": 776636,
+        "end": 776825,
+        "type": "MapStream"
+      }
+    },
+    "twinmoon_temple_05": {
+      "map_stream_17_DA79": {
+        "start": 776825,
+        "end": 776967,
+        "type": "MapStream"
+      },
+      "map_stream_17_DB07": {
+        "start": 776967,
+        "end": 777160,
+        "type": "MapStream"
+      }
+    }
+  },
+  "jelton": {
+    "jelton_01": {
+      "map_stream_17_DBC8": {
+        "start": 777160,
+        "end": 777319,
+        "type": "MapStream"
+      },
+      "map_stream_17_DC67": {
+        "start": 777319,
+        "end": 777613,
+        "type": "MapStream"
+      }
+    },
+    "jelton_02": {
+      "map_stream_17_DD8D": {
+        "start": 777613,
+        "end": 777897,
+        "type": "MapStream"
+      },
+      "map_stream_17_DEA9": {
+        "start": 777897,
+        "end": 777950,
+        "type": "MapStream"
+      }
+    }
+  },
+  "mt_tomae": {
+    "mt_tomae_01": {
+      "map_stream_17_DEDE": {
+        "start": 777950,
+        "end": 777971,
+        "type": "MapStream"
+      },
+      "map_stream_17_DEF3": {
+        "start": 777971,
+        "end": 778137,
+        "type": "MapStream"
+      }
+    },
+    "mt_tomae_02": {
+      "map_stream_17_DF99": {
+        "start": 778137,
+        "end": 778171,
+        "type": "MapStream"
+      },
+      "map_stream_17_DFBB": {
+        "start": 778171,
+        "end": 778307,
+        "type": "MapStream"
+      }
+    },
+    "mt_tomae_03": {
+      "map_stream_17_E043": {
+        "start": 778307,
+        "end": 778359,
+        "type": "MapStream"
+      },
+      "map_stream_17_E077": {
+        "start": 778359,
+        "end": 778369,
+        "type": "MapStream"
+      }
+    },
+    "mt_tomae_04": {
+      "map_stream_17_E081": {
+        "start": 778369,
+        "end": 778379,
+        "type": "MapStream"
+      },
+      "map_stream_17_E08B": {
+        "start": 778379,
+        "end": 778567,
+        "type": "MapStream"
+      }
+    },
+    "mt_tomae_05": {
+      "map_stream_17_E147": {
+        "start": 778567,
+        "end": 778633,
+        "type": "MapStream"
+      },
+      "map_stream_17_E189": {
+        "start": 778633,
+        "end": 778782,
+        "type": "MapStream"
+      }
+    }
+  },
+  "underworld": {
+    "underworld_01": {
+      "map_stream_17_E21E": {
+        "start": 778782,
+        "end": 778852,
+        "type": "MapStream"
+      },
+      "map_stream_17_E264": {
+        "start": 778852,
+        "end": 778988,
+        "type": "MapStream"
+      }
+    },
+    "underworld_02": {
+      "map_stream_17_E2EC": {
+        "start": 778988,
+        "end": 779034,
+        "type": "MapStream"
+      },
+      "map_stream_17_E31A": {
+        "start": 779034,
+        "end": 779116,
+        "type": "MapStream"
+      }
+    },
+    "underworld_03": {
+      "map_stream_17_E36C": {
+        "start": 779116,
+        "end": 779136,
+        "type": "MapStream"
+      },
+      "map_stream_17_E380": {
+        "start": 779136,
+        "end": 779318,
+        "type": "MapStream"
+      }
+    },
+    "underworld_04": {
+      "map_stream_17_E436": {
+        "start": 779318,
+        "end": 779341,
+        "type": "MapStream"
+      },
+      "map_stream_17_E44D": {
+        "start": 779341,
+        "end": 779555,
+        "type": "MapStream"
+      }
+    },
+    "underworld_05": {
+      "map_stream_17_E523": {
+        "start": 779555,
+        "end": 779588,
+        "type": "MapStream"
+      },
+      "map_stream_17_E544": {
+        "start": 779588,
+        "end": 779655,
+        "type": "MapStream"
+      }
+    },
+    "underworld_06": {
+      "map_stream_17_E587": {
+        "start": 779655,
+        "end": 779681,
+        "type": "MapStream"
+      },
+      "map_stream_17_E5A1": {
+        "start": 779681,
+        "end": 779844,
+        "type": "MapStream"
+      }
+    }
+  },
+  "plains": {
+    "plains_01": {
+      "map_stream_17_E644": {
+        "start": 779844,
+        "end": 780016,
+        "type": "MapStream"
+      },
+      "map_stream_17_E6F0": {
+        "start": 780016,
+        "end": 780132,
+        "type": "MapStream"
+      }
+    }
+  },
+  "treasure_hole": {
+    "treasure_hole_01": {
+      "map_stream_17_E764": {
+        "start": 780132,
+        "end": 780158,
+        "type": "MapStream"
+      },
+      "map_stream_17_E77E": {
+        "start": 780158,
+        "end": 780276,
+        "type": "MapStream"
+      }
+    },
+    "treasure_hole_02": {
+      "map_stream_17_E7F4": {
+        "start": 780276,
+        "end": 780317,
+        "type": "MapStream"
+      },
+      "map_stream_17_E81D": {
+        "start": 780317,
+        "end": 780423,
+        "type": "MapStream"
+      }
+    },
+    "treasure_hole_03": {
+      "map_stream_17_E887": {
+        "start": 780423,
+        "end": 780464,
+        "type": "MapStream"
+      },
+      "map_stream_17_E8B0": {
+        "start": 780464,
+        "end": 780555,
+        "type": "MapStream"
+      }
+    }
+  },
+  "dinosaur_nest": {
+    "dinosaur_nest_01": {
+      "map_stream_17_E90B": {
+        "start": 780555,
+        "end": 780561,
+        "type": "MapStream"
+      },
+      "map_stream_17_E911": {
+        "start": 780561,
+        "end": 780622,
+        "type": "MapStream"
+      }
+    },
+    "dinosaur_nest_02": {
+      "map_stream_17_E94E": {
+        "start": 780622,
+        "end": 780628,
+        "type": "MapStream"
+      },
+      "map_stream_17_E954": {
+        "start": 780628,
+        "end": 780700,
+        "type": "MapStream"
+      }
+    },
+    "dinosaur_nest_03": {
+      "map_stream_17_E99C": {
+        "start": 780700,
+        "end": 780736,
+        "type": "MapStream"
+      },
+      "map_stream_17_E9C0": {
+        "start": 780736,
+        "end": 780810,
+        "type": "MapStream"
+      }
+    },
+    "dinosaur_nest_04": {
+      "map_stream_17_EA0A": {
+        "start": 780810,
+        "end": 780816,
+        "type": "MapStream"
+      },
+      "map_stream_17_EA10": {
+        "start": 780816,
+        "end": 780896,
+        "type": "MapStream"
+      }
+    },
+    "dinosaur_nest_05": {
+      "map_stream_17_EA60": {
+        "start": 780896,
+        "end": 780902,
+        "type": "MapStream"
+      },
+      "map_stream_17_EA66": {
+        "start": 780902,
+        "end": 780939,
+        "type": "MapStream"
+      }
+    },
+    "dinosaur_nest_06": {
+      "map_stream_17_EA8B": {
+        "start": 780939,
+        "end": 780945,
+        "type": "MapStream"
+      },
+      "map_stream_17_EA91": {
+        "start": 780945,
+        "end": 781027,
+        "type": "MapStream"
+      }
+    },
+    "dinosaur_nest_07": {
+      "map_stream_17_EAE3": {
+        "start": 781027,
+        "end": 781117,
+        "type": "MapStream"
+      },
+      "map_stream_17_EB3D": {
+        "start": 781117,
+        "end": 781263,
+        "type": "MapStream"
+      }
+    },
+    "dinosaur_nest_08": {
+      "map_stream_17_EBCF": {
+        "start": 781263,
+        "end": 781269,
+        "type": "MapStream"
+      },
+      "map_stream_17_EBD5": {
+        "start": 781269,
+        "end": 781306,
+        "type": "MapStream"
+      }
+    },
+    "dinosaur_nest_09": {
+      "map_stream_17_EBFA": {
+        "start": 781306,
+        "end": 781312,
+        "type": "MapStream"
+      },
+      "map_stream_17_EC00": {
+        "start": 781312,
+        "end": 781393,
+        "type": "MapStream"
+      }
+    }
+  },
+  "isle_of_evil": {
+    "isle_of_evil_01": {
+      "map_stream_17_EC51": {
+        "start": 781393,
+        "end": 781584,
+        "type": "MapStream"
+      },
+      "map_stream_17_ED10": {
+        "start": 781584,
+        "end": 781810,
+        "type": "MapStream"
+      }
+    },
+    "isle_of_evil_02": {
+      "map_stream_17_EDF2": {
+        "start": 781810,
+        "end": 782131,
+        "type": "MapStream"
+      },
+      "map_stream_17_EF33": {
+        "start": 782131,
+        "end": 782679,
+        "type": "MapStream"
+      }
+    }
+  },
+  "giants_village": {
+    "giants_village_01": {
+      "map_stream_17_F157": {
+        "start": 782679,
+        "end": 782908,
+        "type": "MapStream"
+      },
+      "map_stream_17_F23C": {
+        "start": 782908,
+        "end": 783293,
+        "type": "MapStream"
+      }
+    },
+    "giants_village_02": {
+      "map_stream_17_F3BD": {
+        "start": 783293,
+        "end": 783479,
+        "type": "MapStream"
+      },
+      "map_stream_17_F477": {
+        "start": 783479,
+        "end": 783641,
+        "type": "MapStream"
+      }
+    }
+  },
+  "pirates_coast": {
+    "pirates_coast_01": {
+      "map_stream_17_F519": {
+        "start": 783641,
+        "end": 783744,
+        "type": "MapStream"
+      },
+      "map_stream_17_F580": {
+        "start": 783744,
+        "end": 783977,
+        "type": "MapStream"
+      }
+    }
+  },
+  "mask_isle": {
+    "mask_isle_01": {
+      "map_stream_17_F669": {
+        "start": 783977,
+        "end": 784083,
+        "type": "MapStream"
+      },
+      "map_stream_17_F6D3": {
+        "start": 784083,
+        "end": 784274,
+        "type": "MapStream"
+      }
+    }
+  },
+  "merchant_ship": {
+    "merchant_ship_01": {
+      "map_stream_17_F792": {
+        "start": 784274,
+        "end": 784473,
+        "type": "MapStream"
+      },
+      "map_stream_17_F859": {
+        "start": 784473,
+        "end": 784680,
+        "type": "MapStream"
+      }
+    },
+    "merchant_ship_02": {
+      "map_stream_17_F928": {
+        "start": 784680,
+        "end": 784902,
+        "type": "MapStream"
+      }
+    },
+    "merchant_ship_03": {
+      "map_stream_17_FA06": {
+        "start": 784902,
+        "end": 785169,
+        "type": "MapStream"
+      }
+    },
+    "merchant_ship_04": {
+      "map_stream_17_FB13": {
+        "start": 785171,
+        "end": 785175,
+        "type": "MapStream"
+      }
+    }
+  },
+  "coral_sea": {
+    "coral_sea_01": {
+      "map_stream_17_FB17": {
+        "start": 785175,
+        "end": 785496,
+        "type": "MapStream"
+      },
+      "map_stream_17_FC58": {
+        "start": 785496,
+        "end": 786148,
+        "type": "MapStream"
+      }
+    }
+  },
+  "world_map": {
+    "world_weston": {
+      "world_map_weston": {
+        "start": 820690,
+        "end": 821336,
+        "type": "WorldMap"
+      }
+    },
+    "world_estamir": {
+      "world_map_estamir": {
+        "start": 821336,
+        "end": 822054,
+        "type": "WorldMap"
+      }
+    },
+    "world_mirsaburg": {
+      "world_map_mirsaburg": {
+        "start": 822054,
+        "end": 822827,
+        "type": "WorldMap"
+      }
+    },
+    "world_region_0c": {
+      "world_map_region_0c": {
+        "start": 822827,
+        "end": 823408,
+        "type": "WorldMap"
+      }
+    },
+    "world_northpoint": {
+      "world_map_northpoint": {
+        "start": 823408,
+        "end": 823817,
+        "type": "WorldMap"
+      }
+    },
+    "world_old_castle": {
+      "world_map_old_castle": {
+        "start": 823817,
+        "end": 824305,
+        "type": "WorldMap"
+      }
+    },
+    "world_crystal_city": {
+      "world_map_crystal_city": {
+        "start": 824305,
+        "end": 824994,
+        "type": "WorldMap"
+      }
+    },
+    "world_melvir": {
+      "world_map_melvir": {
+        "start": 824994,
+        "end": 825657,
+        "type": "WorldMap"
+      }
+    },
+    "world_loban": {
+      "world_map_loban": {
+        "start": 825657,
+        "end": 826252,
+        "type": "WorldMap"
+      }
+    },
+    "world_coral_sea": {
+      "world_map_coral_sea": {
+        "start": 826252,
+        "end": 826913,
+        "type": "WorldMap"
+      }
+    },
+    "world_godongo": {
+      "world_map_godongo": {
+        "start": 826913,
+        "end": 827575,
+        "type": "WorldMap"
+      }
+    },
+    "world_jelton": {
+      "world_map_jelton": {
+        "start": 827575,
+        "end": 828176,
+        "type": "WorldMap"
+      }
+    }
+  },
+  "title": {
+    "title_screen": {
+      "title_palette_bc77": {
+        "start": 113783,
+        "end": 113847,
+        "type": "Palette"
+      },
+      "title_tiles_c000": {
+        "start": 114688,
+        "end": 119808,
+        "type": "Bitmap"
+      },
+      "title_map_d400": {
+        "start": 119808,
+        "end": 121216,
+        "type": "Tilemap"
+      },
+      "title_map_d980": {
+        "start": 121216,
+        "end": 121984,
+        "type": "Tilemap"
+      },
+      "title_palette_dd00": {
+        "start": 122112,
+        "end": 122240,
+        "type": "Palette"
+      },
+      "title_map_dd80": {
+        "start": 122240,
+        "end": 122752,
+        "type": "Tilemap"
+      },
+      "title_map_df80": {
+        "start": 122752,
+        "end": 122880,
+        "type": "Tilemap"
+      },
+      "title_map_e000": {
+        "start": 122880,
+        "end": 123584,
+        "type": "Tilemap"
+      },
+      "title_map_e2c0": {
+        "start": 123584,
+        "end": 124288,
+        "type": "Tilemap"
+      },
+      "title_map_e580": {
+        "start": 124288,
+        "end": 125312,
+        "type": "Tilemap"
+      },
+      "title_map_e980": {
+        "start": 125312,
+        "end": 126144,
+        "type": "Tilemap"
+      },
+      "title_map_ecc0": {
+        "start": 126144,
+        "end": 126656,
+        "type": "Tilemap"
+      },
+      "title_map_eec0": {
+        "start": 126656,
+        "end": 127168,
+        "type": "Tilemap"
+      },
+      "title_palette_f8c0": {
+        "start": 129216,
+        "end": 129472,
+        "type": "Palette"
+      },
+      "title_map_f9c0": {
+        "start": 129472,
+        "end": 130048,
+        "type": "Tilemap"
+      },
+      "title_map_fc00": {
+        "start": 130048,
+        "end": 130528,
+        "type": "Tilemap"
+      }
+    }
+  }
+}

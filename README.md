@@ -9,7 +9,7 @@
 Romancing SaGa (Super Famicom) base-ROM workspace: a five-tier extraction, rebuild, restoration and expansion toolchain.
 
 - Canonical targets: clean Japanese v1.1 and the English-patched expanded Rev 1. Both are equal build targets; neither is a byte source for the other.
-- No runtime dependencies. Node 20 or newer.
+- The native pipeline has no runtime dependencies. The optional Gaia engine uses `@gaialabs/core` 1.0.11. Node 20 or newer.
 - ROM images are never committed, downloaded or redistributed.
 
 The full procedure is in [RUNBOOK.md](RUNBOOK.md). A human-readable overview, generated from the same maps, lives in [`docs/`](docs/); enable GitHub Pages from `/docs` on `main` to publish it at [viewtifulslayer.github.io/rs1-baserom](https://viewtifulslayer.github.io/rs1-baserom/).
@@ -325,6 +325,10 @@ node src/cli.mjs characters discover
 node src/cli.mjs text verify
 node src/cli.mjs gate tier1
 
+# Optional GaiaLabs engine for JP (requires npm install)
+node src/cli.mjs extract --engine=gaia --target=jp
+node src/cli.mjs rebuild --engine=gaia --target=jp
+
 # Plan any preset without a ROM
 node src/cli.mjs build --preset=expansion --dry-run
 
@@ -369,6 +373,8 @@ npm test
 
 Add `--json` for machine-readable output where supported. `npm run ghidra:bank|index|transfer` drive the Ghidra harvest; `ghidra:index` writes `db-<target>/code/index.json`.
 
+**Gaia engine (optional).** `extract`, `rebuild` and `verify` accept `--engine=gaia` for the JP target. It lazily loads `@gaialabs/core` and reads the GaiaLabs JP mapping in `gaia/`; native remains the default. Its outputs stay separate under `extracted/gaia/jp/` and `rebuilt/gaia/jp/jp-vanilla.sfc`. Use `--linetracking` on extract to emit line-tracking comments. Rebuild refuses a hash mismatch by default; pass `--allow-modified` to write an edited ROM.
+
 ## Layout
 
 ```
@@ -378,7 +384,9 @@ db-en/          EN config, region map, RAM map, tables, code index, character lo
 modules/        one contract per module; no module is implemented yet
 references/     Tiger manifest, patch inventory, Fated behavior log, offset leads, JP site tables, map tables, character blocks
 docs/           static GitHub Pages landing page with a generated metrics block
+gaia/           GaiaLabs JP mapping data (blocks, names, notes) for the optional Gaia engine
 src/lib/        ROM, region, module, pipeline, character, Tiger logic
+src/engines/    optional GaiaLabs engine adapter
 src/commands/   CLI command handlers
 src/tests/      synthetic-ROM tests
 tools/ghidra/   bank slicing, entry-point harvest and JP-to-EN transfer

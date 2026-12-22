@@ -1,0 +1,6 @@
+{
+    "bank09_head": "Module (Phase 9, scripts/import/code-modules.mjs): data after the last audio block, and Bank09_InitTileRowBuffer.",
+    "sprite_windows": "Module (Phase 9, scripts/import/code-modules.mjs): sprite windows, node chains and the bank-$09 display-object bodies.",
+    "tile_rows": "Module (Phase 9, scripts/import/code-modules.mjs): tile-row upload and tile pattern drawing (bank $09).",
+    "tilemap_transfer": "Module (Phase 9, scripts/import/code-modules.mjs): tile slots, tilemap blocks and the VRAM transfer queue (bank $09)."
+}

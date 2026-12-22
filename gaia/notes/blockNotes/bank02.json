@@ -1,0 +1,4 @@
+{
+    "audio_service": "Module (Phase 9, scripts/import/code-modules.mjs): sound service and SPC700 upload (code_020008).",
+    "spc_driver": "SPC700 sound driver, $04:8602-$04:C74E, as IPL upload blocks (size word, APU address word, data; a size of 0 ends with the jump address $0800). code_020008 waits for $BBAA on APUIO0 and sends every block through APUIO0-3. Blocks: $1303 bytes to $0800, $30 to $1F00, $F80 to $EF00, $200 to $ED00, $1800 to $3000, $40 to $1E00, $400 to $E900, $20 to $1E40, $12 to $1E80."
+}
