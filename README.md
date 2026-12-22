@@ -409,3 +409,7 @@ Third-party Japanese reference and modification-code pages used to cross-check t
 - EN: English-patched expanded Rev 1 (DDSTranslation v1.2); size is recorded by preflight, not assumed.
 - A 512-byte copier header is stripped for analysis and recorded for exact rebuilds.
 - The JP and EN targets are extracted independently. JP offsets are never assumed valid for EN.
+
+## License
+
+The project is licensed under the [MIT License](LICENSE); third-party notices and rights are in [NOTICE.md](NOTICE.md).
