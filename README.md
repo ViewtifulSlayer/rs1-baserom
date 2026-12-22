@@ -358,7 +358,7 @@ npm test
 | `gate tier1` | Run the Tier 1 acceptance gate |
 | `check` | Validate schemas, modules, presets, regions, seed data and inventory |
 
-**Decoder details.**
+**Command details.**
 
 - `dump` writes to `artifacts/dump/`.
 - `text verify`: proves fixed-width name tables and 16-byte town blocks byte-identically; `--write` records the proofs.
