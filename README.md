@@ -23,29 +23,67 @@ Two standalone editors for Romancing SaGa (SFC) `.srm` save files ship with each
 | `Rs1SaveEditor-<version>-win-x64.exe` | Native Windows desktop editor (.NET 10 WinForms, self-contained single exe, no .NET install required) |
 | `rs1-save-editor-<version>-win-x64.exe` | Portable Node editor: loopback web UI plus the batch `inspect`, `patch` and `copy` CLI commands |
 
-Download them from the [latest release](https://github.com/ViewtifulSlayer/rs1-baserom/releases/latest); each release also includes `SHA256SUMS.txt`. Both are Windows x64 and unsigned, so SmartScreen may warn on first launch. They open and write `.srm` files only: no ROM is read or required, and `.mss` savestates are not edited.
+Download them from the [latest release](https://github.com/ViewtifulSlayer/rs1-baserom/releases/latest); each release also includes `SHA256SUMS.txt`. Both are Windows x64 and unsigned, so SmartScreen may warn on first launch.
 
-**Japanese and English saves.** Both editors work with Japanese (original v1.1) and English-patched (DDSTranslation v1.2 expanded Rev 1) `.srm` saves. JP and EN saves share the same packed three-slot format and checksum, and the test suites parse and round-trip real JP and EN saves byte-for-byte with both editors. Labels use the bilingual tables where available: the 72-entry save-screen area table shows English and Japanese names in both editors, item/weapon/armor pickers search by English name, Japanese name or item ID, spell names carry their Japanese name as a tooltip in the Node editor, and the eight party name code bytes get a decoded Japanese glyph preview. Slot editing itself is region-agnostic.
+They open and write `.srm` files only: no ROM is read or required, and `.mss` savestates are not edited.
+
+**Japanese and English saves.** Both editors work with Japanese (original v1.1) and English-patched (DDSTranslation v1.2 expanded Rev 1) `.srm` saves. JP and EN saves share the same packed three-slot format and checksum, and the test suites parse and round-trip real JP and EN saves byte-for-byte with both editors.
+
+Labels use the bilingual tables where available: the 72-entry save-screen area table shows English and Japanese names in both editors, item/weapon/armor pickers search by English name, Japanese name or item ID, spell names carry their Japanese name as a tooltip in the Node editor, and the eight party name code bytes get a decoded Japanese glyph preview.
+
+Slot editing itself is region-agnostic.
 
 ### What the editors can do
 
-**Save slots.** Each `.srm` holds three `0xA00`-byte save slots. A slot is active when it has the `CD CD` marker at `+0x9FE`; inactive slots can be selected but not edited. On open, each active slot is checked against its stored checksum (`+0x9FC`, 16-bit LE word sum of `+0x000..+0x9FB`), and both editors show stored vs computed values.
+**Save slots.** Each `.srm` holds three `0xA00`-byte save slots.
 
-**World.** Gold, jewels, active party member count (0-6), the field-map word (location) and the save-screen area label (display-only label id chosen from the 72-entry English/Japanese table). The 16 unlocked-region bits have checkboxes synchronized with the raw word, `None` / `Safe maps` / `All maps` presets, and labels for the Ligau aliases and the fake Ligau bit. The ten location/area condition bytes have per-bit checkboxes, a safe preset and warnings for bits that dispatch to broken or hidden behavior. The Node web editor also edits the six formation cells, map coordinates X/Y, event rank, message speed, facing, speed, the previous field-map word and coordinates, and the vehicle/travel block (current vehicle, vehicle companion, and four stored vehicle records).
+- A slot is active when it has the `CD CD` marker at `+0x9FE`; inactive slots can be selected but not edited.
+- On open, each active slot is checked against its stored checksum (`+0x9FC`, 16-bit LE word sum of `+0x000..+0x9FB`), and both editors show stored vs computed values.
 
-**Party.** Six packed party records. For each member: character ID (0-59 from the 60-slot character table with class/role labels), eight name codes with a decoded Japanese glyph preview, HP / Max HP, WP / Max WP, eight attributes, seven armor slots and eight weapon slots with uses. Armor, weapon and inventory pickers search by English name, Japanese name or item ID, with a coarse category filter and a live match count. The Node web editor also reorders the party (member records and formation cells move together), copies a full packed member record onto another member, and edits the active member count in its Party tab (WinForms exposes the count in World basics). The WinForms Party tab shows the remaining packed record words (sex/hand, status, reserved, state gate, armor lead, armor aux) in a collapsible advanced section.
+**World.** Gold, jewels, active party member count (0-6), the field-map word (location) and the save-screen area label (display-only label id chosen from the 72-entry English/Japanese table).
 
-**Magic.** Five packed columns per member covering the ten elements in pairs: (Fire, Water), (Earth, Wind), (Light, Dark), (Evil, Spirit), (Sorcery, Mirage). Each column edits the active element, current level, max level and the spell mask; the eight verified spells of the active element are checkboxes (with `All` / `None`) kept synchronized with the numeric mask.
+- The 16 unlocked-region bits have checkboxes synchronized with the raw word, `None` / `Safe maps` / `All maps` presets, and labels for the Ligau aliases and the fake Ligau bit.
+- The ten location/area condition bytes have per-bit checkboxes, a safe preset and warnings for bits that dispatch to broken or hidden behavior.
+- The Node web editor also edits the six formation cells, map coordinates X/Y, event rank, message speed, facing, speed, the previous field-map word and coordinates, and the vehicle/travel block (current vehicle, vehicle companion, and four stored vehicle records).
+
+**Party.** Six packed party records.
+
+- For each member: character ID (0-59 from the 60-slot character table with class/role labels), eight name codes with a decoded Japanese glyph preview, HP / Max HP, WP / Max WP, eight attributes, seven armor slots and eight weapon slots with uses.
+- Armor, weapon and inventory pickers search by English name, Japanese name or item ID, with a coarse category filter and a live match count.
+- The Node web editor also reorders the party (member records and formation cells move together), copies a full packed member record onto another member, and edits the active member count in its Party tab (WinForms exposes the count in World basics).
+- The WinForms Party tab shows the remaining packed record words (sex/hand, status, reserved, state gate, armor lead, armor aux) in a collapsible advanced section.
+
+**Magic.** Five packed columns per member covering the ten elements in pairs: (Fire, Water), (Earth, Wind), (Light, Dark), (Evil, Spirit), (Sorcery, Mirage).
+
+- Each column edits the active element, current level, max level and the spell mask.
+- The eight verified spells of the active element are checkboxes (with `All` / `None`) kept synchronized with the numeric mask.
 
 **Inventory.** 62 two-byte slots (item ID + quantity) with the searchable item picker; item ID `0xFF` (255) is the empty marker.
 
-**Template Roster.** The 23 saved `0x44`-byte character template bodies at `slot+0x1C8..+0x7E3`, one per template id 0-22, hold each character's out-of-party state. Edit a template body (character ID, vitals, attributes, magic columns, armor, weapons and the packed record words) or copy a template body into a party member; the target keeps its name codes, formation cell and active count.
+**Template Roster.** The 23 saved `0x44`-byte character template bodies at `slot+0x1C8..+0x7E3`, one per template id 0-22, hold each character's out-of-party state.
 
-**Raw Bytes.** A read-only annotated hex view of the whole `0xA00`-byte slot: slot offset, length, hex bytes and a decoded annotation for each modeled and unmodeled field. The WinForms grid can copy cells to the clipboard. Unsaved edits are noted and appear after saving.
+- Edit a template body (character ID, vitals, attributes, magic columns, armor, weapons and the packed record words).
+- Copy a template body into a party member; the target keeps its name codes, formation cell and active count.
 
-**Saving and safety.** Edits stay in memory until **Save changes**. Every write recalculates the slot checksum, rejects the save if the file changed on disk since it was opened, writes a numbered backup next to the file (`save.srm.bak`, then `.bak.1`, `.bak.2`, ...) before writing, and atomically replaces the `.srm`; bytes outside the modeled fields are preserved exactly. **Reload from disk** / **Reload** and **Revert** discard in-memory edits.
+**Raw Bytes.** A read-only annotated hex view of the whole `0xA00`-byte slot: slot offset, length, hex bytes and a decoded annotation for each modeled and unmodeled field.
 
-**Desktop and browser UI.** WinForms: a left rail with the file card, save slots and section navigation, card clusters with collapsible advanced/location sections, persisted light and dark themes, Open dialog, drag-and-drop, Reload, Revert and Save changes. Node web editor: loopback-only UI (`127.0.0.1`), path entry with quick-pick of local saves, **Browse...** file input, drag-and-drop, an in-page destination prompt with a remembered folder when saving a picked or dropped file for the first time, Reload from disk, Revert, Copy slot (source to target), Save changes and a light/dark mode toggle.
+- The WinForms grid can copy cells to the clipboard.
+- Unsaved edits are noted and appear after saving.
+
+**Saving and safety.** Edits stay in memory until **Save changes**.
+
+Every write:
+
+- Recalculates the slot checksum.
+- Rejects the save if the file changed on disk since it was opened.
+- Writes a numbered backup next to the file (`save.srm.bak`, then `.bak.1`, `.bak.2`, ...) before writing.
+- Atomically replaces the `.srm`; bytes outside the modeled fields are preserved exactly.
+
+**Reload from disk** / **Reload** and **Revert** discard in-memory edits.
+
+**Desktop and browser UI.** WinForms: a left rail with the file card, save slots and section navigation, card clusters with collapsible advanced/location sections, persisted light and dark themes, Open dialog, drag-and-drop, Reload, Revert and Save changes.
+
+Node web editor: loopback-only UI (`127.0.0.1`), path entry with quick-pick of local saves, **Browse...** file input, drag-and-drop, an in-page destination prompt with a remembered folder when saving a picked or dropped file for the first time, Reload from disk, Revert, Copy slot (source to target), Save changes and a light/dark mode toggle.
 
 ### Batch CLI
 
@@ -60,10 +98,24 @@ rs1-save-editor.exe copy save.srm --from 1 --to 2 --overwrite
 ```
 
 - `inspect <save.srm> [--slot 1-3] [--json]` validates slots and prints a readable summary or machine-readable JSON, with decoded area-name and field-map labels for active slots.
-- `patch <save.srm> --slot 1-3 (--set <path>=<value> ... | --model <file|->)` edits numeric leaf fields such as `world.gold`, `world.regionUnlocked`, `world.areaConditions[0]`, `party[0].hp`, `party[0].magic[0].mask`, `party[0].weapons[2].id` or `inventory[0].id`, or replaces the slot model from JSON (`--model -` reads stdin and accepts `inspect --slot N --json` output). `--dry-run` validates and reports without writing, `--expect-sha256 <hash>` rejects a changed file and `--json` prints the result. Writes use the same checksum, backup and atomic replace path as the UI.
+- `patch <save.srm> --slot 1-3 (--set <path>=<value> ... | --model <file|->)`
+  - `--set` edits numeric leaf fields such as `world.gold`, `world.regionUnlocked`, `world.areaConditions[0]`, `party[0].hp`, `party[0].magic[0].mask`, `party[0].weapons[2].id` or `inventory[0].id`.
+  - `--model` replaces the slot model from JSON (`--model -` reads stdin and accepts `inspect --slot N --json` output).
+  - `--dry-run` validates and reports without writing.
+  - `--expect-sha256 <hash>` rejects a changed file.
+  - `--json` prints the result.
+  - Writes use the same checksum, backup and atomic replace path as the UI.
 - `copy <save.srm> --from 1-3 --to 1-3 [--overwrite]` copies one active slot onto another, preserving unmodeled bytes and recalculating the destination checksum; overwriting an active target needs `--overwrite`.
 
-From a source checkout, `npm run save-editor` starts the web editor, `npm run save-editor:winforms:publish` builds `build/winforms/Rs1SaveEditor.exe`, and `npm run save-editor:build-exe` builds `build/rs1-save-editor.exe` (needs the devDependencies). The save-editor tests are `npm run test:save-editor`, `npm run save-editor:winforms:test` and `npm run test:save-editor-exe`; `npm run pre-release` runs them with the pipeline checks. Full format and field notes are in [RUNBOOK.md](RUNBOOK.md) section 5.25.
+From a source checkout:
+
+- `npm run save-editor` starts the web editor.
+- `npm run save-editor:winforms:publish` builds `build/winforms/Rs1SaveEditor.exe`.
+- `npm run save-editor:build-exe` builds `build/rs1-save-editor.exe` (needs the devDependencies).
+
+The save-editor tests are `npm run test:save-editor`, `npm run save-editor:winforms:test` and `npm run test:save-editor-exe`; `npm run pre-release` runs them with the pipeline checks.
+
+Full format and field notes are in [RUNBOOK.md](RUNBOOK.md) section 5.25.
 
 ## Status
 
@@ -75,17 +127,97 @@ From a source checkout, `npm run save-editor` starts the web editor, `npm run sa
 | 4 SFC Restoration | Contract only | Core, world and magic module contracts |
 | 5 Expansion | Contract only | Systems, protagonists, Minstrel, economy contracts |
 
-Tier 1 passes with both ROMs present. The gate checks preflight, extraction, byte-identical rebuild and verify, the character table at `0x0F2208` (stride 64, confidence 1), six JP / three EN text families that round-trip byte-identically, the 98-page Tiger manifest, the 41-entry patch inventory and a clean project check.
+**Tier 1 gate.** Tier 1 passes with both ROMs present. The gate checks preflight, extraction, byte-identical rebuild and verify, the character table at `0x0F2208` (stride 64, confidence 1), six JP / three EN text families that round-trip byte-identically, the 98-page Tiger manifest, the 41-entry patch inventory and a clean project check.
 
-Five tables per ROM are registered in `db-<target>/tables/index.json`, all confirmed: the character table, monster names, the 504-slot item/technique/location table, the 65 town blocks and the country/town symbols. JP adds twenty-three more: the 80-slot technique-name family, the 23-slot template-name family, the 108-slot area-name text block (first 108 slots of a 256-slot table), the command-pool boundary table at `$1C:A61E-$AE22`, eleven bank-`$1E` display-object tables (four lookup tables, three auxiliary byte views, the 256-word pointer table, the extra pointer word, the script stream pool and the 32 x 4-byte tile-record table), and eight bank-`$1D` event-script tables (the 13-pointer script table, the 26-word secondary table, the 22,704-byte script pool and the five record tables from `$1D:D900` to `$1D:F33F`). The command pool decodes as 1024 entries (2578 blocks, 58806 commands) with 4862 decoded text runs, and its `pool --asm` export appends the 171 bank-`$00` command handlers (3309 instructions, 25 with 28 branch exits); the 544 bank-`$1E` display-object streams cover 98.09% of the 11,261-byte pool; the bank-`$1D` event-script decoder covers the 13 scripts (1,432 entry commands) and locates the dialogue pool inline in the bank-`$1A-$1C` command streams (4862 text runs: 2207/2038/617 in banks `$1A`/`$1B`/`$1C`, 4887 with the wrap spans). The bank-`$1D` script pool is now fully classified: an embedded 86-word pointer table at `$1D:97F5-$1D:98A0` supplies 84 new script roots and raises the untracked linear walk from 15,460 to 22,322 bytes, leaving 382 bytes (168 table-tail, 47 padding, 119 unrooted script and 48 terminator bytes); the `$1D:F340-$1D:FFFF` tail is mapped with verified script readers under active bank `$1D` (including live `$8B3A`/`$FD5D`/`$13:DD` hits), while the `$877A` block, `$B525` and the record layouts remain open. The general code-index exporter renders all 1,608 JP entries (48,394 instructions) to `db-jp/code/code-asm.json` and `artifacts/dump/jp-code.asm`. The bank-1 `$87ED-$8929` unowned gap is mapped: it holds four complete MF=1 routines (130 instructions / 316 bytes) reached from four unindexed 17-byte stubs in `$8680-$86C4` through the `$809F` dispatch table, while `$88E0` is a reachable `JSR $89FE` inside the `$8897-$88EC` routine rather than an entry point; the gap is mapped but not yet indexed. The code and RAM maps are the partial surface: the JP code index covers 8 of 32 banks (6 with routine inventories, 2 classified as non-code), the EN index covers 6 of 48 and is transferred from JP rather than independently decoded, and each 120-entry RAM map still carries three mapping-debt questions (`gold_reader`, `event_rank_consumer`, `doradol_page_entry`). The learned-spell mask readers are identified: `$00:D7E3` builds each Magic page from the element byte, `$00:BFB8` gates the list on any mask byte being nonzero, and `$00:D5BE` skips an element page whose `+$30` max level or `+$3A` mask is zero (`$00:D7A3` tests the max byte first, so the mask is never read on a zero max). All ten elemental magic levels are display-confirmed: the eight that open in a normal save match `party_record0_levels_fire_wind` and its max twin, and writing the mask plus the pair forced the Dark and Evil pages, which read `Dark 11/11`, `Dark 42/11`, `Evil 22/22` and `Evil 11/22`; that closes `element_level_layout`. The party-record word at `+$14..+$15` and the battle status copy at `$7F:600C` are now recorded in both maps: `+$14..+$15` is an observed state word with no identified consumer (the `$00:D7A3` scan gates Magic pages on the `+$30` max level and `+$3A` mask, not `+$14`), and the battle HUD consumer at `$03:B87E` is observed, while the individual ailment-bit icons remain reported. The 62-slot party inventory at `$7E:101D-$7E:1098` is recorded with its saved copy at slot+0x081D, and the six formation bytes at `$7E:1687-$7E:168C` are recorded as pending 3x3 placements (80-88), not current positions. This closes `item_slot_durability` and `weapon_slot_persistence`: the `+$53` block is the weapon-slot array, saved at slot+0x3A..0x49 and restored on load. The global block now also records jewels at `$7E:1008`, a map id at `$7E:1009`, and the coordinate pair at `$7E:100B-$7E:100C`; the two unassigned bytes at `$7E:100A` and `$7E:100D` stay explicitly open. The `$7E:10FA` scenario byte is recorded as a saved cave-overlay mirror, not a live selector. The `$7E:109D-$10A8` region and area bitfields are recorded as one 16-bit region word and ten area bytes, and all ten bytes are confirmed by an eighty-case single-bit sweep: every named bit drew its record's tile pair and `+$0E` word, while the fifteen bits that drew nothing are exactly the bits whose country id and mask have no record, which is why the reference file calls them empty. Doradol's page is inert rather than missing: page `$80` is the engine's sentinel page at `$00:AEF4`, and the `$13:0E/$13:10` table bases it copies between are never published, so script 6 writes a byte onto itself.
+**Registered tables.** Five tables per ROM are registered in `db-<target>/tables/index.json`, all confirmed:
 
-The map-screen layer is now recorded as well. The 16 four-byte records at `$19:8000` make maps 5-7 three more fake Ligaus alongside map 10: maps 5, 6, 7 and 10 all reuse Ligau's layout pointer `$A0B7`, carry `$198002` word zero and point to empty `$FF` label chains. `$198002` is the map-screen compass placement word, read once at `$00:EBD1`; map 15's `$0A05` places the 12-sprite cluster at X=72, Y=104, matching the live OAM shadow. `$7E:1681` is the active map id and Select-map page byte (`$00:E7CE` leaves the last viewed page in place), and `$7E:100B`/`$7E:100C` are the global map X/Y coordinates, confirmed by rightward and downward walks. The `$7E:109F = $0A` seen in early Frontier saves is a Weston + New Road state, not a safe mask. Doradol's map-9 block-2 record at `$19:819A` is resolved (`$80` parameter, kind `$06`), leaving how a kind-`$06` settlement is entered in normal play as the open `doradol_page_entry` question. On the script side, entry 876 is the one confirmed map-record launch among the fifteen high-bank switch sources; the other fourteen have no proven launcher. The field event layer is also mapped: 31 rolling slots use 16-byte command blocks based at `$7E:A400`, slot cursors in the 31-byte `$7E:1165` table, and the 16-entry `$01:C404` command table. Live JP testing confirmed the natural `$F4` handler through `$01:C797`; an injected `$F3` byte reached the `$01:C7B1` branch, while the remaining handlers stay static-only.
+- The character table
+- Monster names
+- The 504-slot item/technique/location table
+- The 65 town blocks
+- The country/town symbols
 
-No B-side protagonist ID has been assigned. The confirmed 60-slot table has no free populated record for one.
+JP adds twenty-three more:
+
+- The 80-slot technique-name family
+- The 23-slot template-name family
+- The 108-slot area-name text block (first 108 slots of a 256-slot table)
+- The command-pool boundary table at `$1C:A61E-$AE22`
+- Eleven bank-`$1E` display-object tables (four lookup tables, three auxiliary byte views, the 256-word pointer table, the extra pointer word, the script stream pool and the 32 x 4-byte tile-record table)
+- Eight bank-`$1D` event-script tables (the 13-pointer script table, the 26-word secondary table, the 22,704-byte script pool and the five record tables from `$1D:D900` to `$1D:F33F`)
+
+**Script decoders.**
+
+- The command pool decodes as 1024 entries (2578 blocks, 58806 commands) with 4862 decoded text runs, and its `pool --asm` export appends the 171 bank-`$00` command handlers (3309 instructions, 25 with 28 branch exits).
+- The 544 bank-`$1E` display-object streams cover 98.09% of the 11,261-byte pool.
+- The bank-`$1D` event-script decoder covers the 13 scripts (1,432 entry commands) and locates the dialogue pool inline in the bank-`$1A-$1C` command streams (4862 text runs: 2207/2038/617 in banks `$1A`/`$1B`/`$1C`, 4887 with the wrap spans).
+
+**Bank-`$1D` script pool.** The bank-`$1D` script pool is now fully classified:
+
+- An embedded 86-word pointer table at `$1D:97F5-$1D:98A0` supplies 84 new script roots and raises the untracked linear walk from 15,460 to 22,322 bytes, leaving 382 bytes (168 table-tail, 47 padding, 119 unrooted script and 48 terminator bytes).
+- The `$1D:F340-$1D:FFFF` tail is mapped with verified script readers under active bank `$1D` (including live `$8B3A`/`$FD5D`/`$13:DD` hits).
+- The `$877A` block, `$B525` and the record layouts remain open.
+
+**Code index.**
+
+- The general code-index exporter renders all 1,608 JP entries (48,394 instructions) to `db-jp/code/code-asm.json` and `artifacts/dump/jp-code.asm`.
+- The bank-1 `$87ED-$8929` unowned gap is mapped: it holds four complete MF=1 routines (130 instructions / 316 bytes) reached from four unindexed 17-byte stubs in `$8680-$86C4` through the `$809F` dispatch table, while `$88E0` is a reachable `JSR $89FE` inside the `$8897-$88EC` routine rather than an entry point.
+- The gap is mapped but not yet indexed.
+
+**Code and RAM limits.** The code and RAM maps are the partial surface:
+
+- the JP code index covers 8 of 32 banks (6 with routine inventories, 2 classified as non-code),
+- the EN index covers 6 of 48 and is transferred from JP rather than independently decoded,
+- each 120-entry RAM map still carries three mapping-debt questions (`gold_reader`, `event_rank_consumer`, `doradol_page_entry`).
+
+**Magic layout.**
+
+- The learned-spell mask readers are identified: `$00:D7E3` builds each Magic page from the element byte, `$00:BFB8` gates the list on any mask byte being nonzero, and `$00:D5BE` skips an element page whose `+$30` max level or `+$3A` mask is zero (`$00:D7A3` tests the max byte first, so the mask is never read on a zero max).
+- All ten elemental magic levels are display-confirmed: the eight that open in a normal save match `party_record0_levels_fire_wind` and its max twin, and writing the mask plus the pair forced the Dark and Evil pages, which read `Dark 11/11`, `Dark 42/11`, `Evil 22/22` and `Evil 11/22`; that closes `element_level_layout`.
+
+**Party record.** The party-record word at `+$14..+$15` and the battle status copy at `$7F:600C` are now recorded in both maps:
+
+- `+$14..+$15` is an observed state word with no identified consumer (the `$00:D7A3` scan gates Magic pages on the `+$30` max level and `+$3A` mask, not `+$14`).
+- The battle HUD consumer at `$03:B87E` is observed, while the individual ailment-bit icons remain reported.
+
+**Inventory and slots.**
+
+- The 62-slot party inventory at `$7E:101D-$7E:1098` is recorded with its saved copy at slot+0x081D.
+- The six formation bytes at `$7E:1687-$7E:168C` are recorded as pending 3x3 placements (80-88), not current positions.
+- This closes `item_slot_durability` and `weapon_slot_persistence`: the `+$53` block is the weapon-slot array, saved at slot+0x3A..0x49 and restored on load.
+
+**Global state.** The global block now also records:
+
+- Jewels at `$7E:1008`, a map id at `$7E:1009`, and the coordinate pair at `$7E:100B-$7E:100C`.
+- The two unassigned bytes at `$7E:100A` and `$7E:100D` stay explicitly open.
+- The `$7E:10FA` scenario byte is recorded as a saved cave-overlay mirror, not a live selector.
+- The `$7E:109D-$10A8` region and area bitfields are recorded as one 16-bit region word and ten area bytes.
+- All ten bytes are confirmed by an eighty-case single-bit sweep: every named bit drew its record's tile pair and `+$0E` word, while the fifteen bits that drew nothing are exactly the bits whose country id and mask have no record, which is why the reference file calls them empty.
+
+**Doradol page.** Doradol's page is inert rather than missing: page `$80` is the engine's sentinel page at `$00:AEF4`, and the `$13:0E/$13:10` table bases it copies between are never published, so script 6 writes a byte onto itself.
+
+**Map screen.** The map-screen layer is now recorded as well.
+
+- The 16 four-byte records at `$19:8000` make maps 5-7 three more fake Ligaus alongside map 10: maps 5, 6, 7 and 10 all reuse Ligau's layout pointer `$A0B7`, carry `$198002` word zero and point to empty `$FF` label chains.
+- `$198002` is the map-screen compass placement word, read once at `$00:EBD1`; map 15's `$0A05` places the 12-sprite cluster at X=72, Y=104, matching the live OAM shadow.
+- `$7E:1681` is the active map id and Select-map page byte (`$00:E7CE` leaves the last viewed page in place), and `$7E:100B`/`$7E:100C` are the global map X/Y coordinates, confirmed by rightward and downward walks.
+- The `$7E:109F = $0A` seen in early Frontier saves is a Weston + New Road state, not a safe mask.
+
+**Map records.**
+
+- Doradol's map-9 block-2 record at `$19:819A` is resolved (`$80` parameter, kind `$06`), leaving how a kind-`$06` settlement is entered in normal play as the open `doradol_page_entry` question.
+- On the script side, entry 876 is the one confirmed map-record launch among the fifteen high-bank switch sources; the other fourteen have no proven launcher.
+
+**Field events.** The field event layer is also mapped:
+
+- 31 rolling slots use 16-byte command blocks based at `$7E:A400`, slot cursors in the 31-byte `$7E:1165` table, and the 16-entry `$01:C404` command table.
+- Live JP testing confirmed the natural `$F4` handler through `$01:C797`; an injected `$F3` byte reached the `$01:C7B1` branch, while the remaining handlers stay static-only.
+
+**Protagonist.** No B-side protagonist ID has been assigned. The confirmed 60-slot table has no free populated record for one.
 
 ## Progress
 
-Tiers 2-5 have contracts but no implementation, so there is no honest single completion percentage. The Tier 1 research surface is tracked as separate axes; each denominator is the full set that axis is drawn from, and a newly discovered bank or address can move a percentage down. The table is generated from the map files by `npm run progress`; `npm run progress:check` fails when it is stale. The landing page metrics use the same data (`npm run site`); `npm run site:check` fails when its block is stale.
+Tiers 2-5 have contracts but no implementation, so there is no honest single completion percentage. The Tier 1 research surface is tracked as separate axes; each denominator is the full set that axis is drawn from, and a newly discovered bank or address can move a percentage down.
 
 <!-- progress:start -->
 | Axis | JP | EN | Measured against |
@@ -111,7 +243,20 @@ Per-bank routine-body coverage (denominator: one 32 KiB bank; a dash means no ro
 | 0x09 | 291 | 13,611 | 41.5% ████▏░░░░░ | 144 | 8,149 | 24.9% ██▌░░░░░░░ |
 <!-- progress:end -->
 
-The Tier 1 gate passes with both ROMs present; re-check with `node src/cli.mjs gate tier1`. Read the table as map depth, not progress through the five tiers. The tables are the finished axis; code and RAM remain partial, and ROM byte naming is the laggard because only six banks per ROM carry a code span and most banks are still unmapped. The routine-body rows show how much of each inventoried bank is covered by indexed routine bodies, not just how many banks have a row; the EN code index is a transfer from JP and does not represent independent EN analysis. In the per-bank table, each coverage cell also carries a ten-cell bar; a sliver marks nonzero coverage below one bar cell (about 1.3%).
+**How to read this table.**
+
+- Read the table as map depth, not progress through the five tiers.
+- The tables are the finished axis; code and RAM remain partial.
+- ROM byte naming is the laggard: only six banks per ROM carry a code span and most banks are still unmapped.
+- Routine-body rows show how much of each inventoried bank is covered by indexed routine bodies, not just how many banks have a row.
+- The EN code index is a transfer from JP and does not represent independent EN analysis.
+- In the per-bank table, each coverage cell also carries a ten-cell bar; a sliver marks nonzero coverage below one bar cell (about 1.3%).
+
+**Regenerating and checking.**
+
+- The Tier 1 gate passes with both ROMs present; re-check with `node src/cli.mjs gate tier1`.
+- The table is generated from the map files by `npm run progress`; `npm run progress:check` fails when it is stale.
+- The landing page metrics use the same data (`npm run site`); `npm run site:check` fails when its block is stale.
 
 ## Source rights
 
@@ -119,7 +264,40 @@ The Tiger's Nest manifest records only page identity, provenance, hashes and der
 
 ## Continuous integration
 
-`.github/workflows/check.yml` runs the test suite, the data check, the README progress-table check, the landing-page metrics check and the Tiger manifest check on pushes to `main` and on pull requests. `.github/workflows/en-dump-guard.yml` runs the EN content dump guard on every push against a synthetic EN ROM fixture, so CI needs no copyrighted ROM; when the guard fails, it uploads the generated dump as the `en-dump-guard-failure` artifact. The same guard also runs against the real EN ROM in `npm test` when `roms/romancing-saga-en.sfc` is present. `.github/workflows/en-dump-guard-self-hosted.yml` is the optional real-ROM counterpart. It runs only on manual dispatch (`workflow_dispatch`), on a runner labeled `rs1-rom`, and reads the ROM from `RS1_ROM_EN_PATH`; on failure it uploads `artifacts/dump` as `en-dump-guard-failure-self-hosted`. Keep that path outside the checkout so `actions/checkout` cannot delete it. Dispatch it only while that runner is online; a missing runner leaves the job queued. It is not triggered by pushes, so an offline runner cannot add a skipped check to ordinary builds. The former `ENABLE_SELF_HOSTED_ROM_GUARD` variable is no longer read. `.github/workflows/release.yml` runs on `v*` tag pushes (or manual dispatch with an optional `tag` input) on `windows-latest`: it runs `npm test` and `npm run check`, builds and smoke-tests the WinForms save editor and the portable Node save editor, and creates or updates a GitHub Release with `Rs1SaveEditor-<version>-win-x64.exe`, `rs1-save-editor-<version>-win-x64.exe`, and `SHA256SUMS.txt`. The fixture-based save-editor test suites are not run in that workflow because their `.srm` fixtures live under the gitignored `artifacts/` directory. Before tagging, run the local pre-release check with `npm run pre-release`, which checks the local fixtures and runs the pipeline tests, data check, save-editor suites, WinForms tests, publishes and launch-smoke-tests the WinForms exe, and runs the portable-exe smoke test.
+**Push/PR checks.** `.github/workflows/check.yml` runs on pushes to `main` and on pull requests:
+
+- The test suite
+- The data check
+- The README progress-table check
+- The landing-page metrics check
+- The Tiger manifest check
+
+**EN dump guard.** `.github/workflows/en-dump-guard.yml` runs the EN content dump guard on every push against a synthetic EN ROM fixture, so CI needs no copyrighted ROM.
+
+- When the guard fails, it uploads the generated dump as the `en-dump-guard-failure` artifact.
+- The same guard also runs against the real EN ROM in `npm test` when `roms/romancing-saga-en.sfc` is present.
+
+**Self-hosted guard.** `.github/workflows/en-dump-guard-self-hosted.yml` is the optional real-ROM counterpart.
+
+- It runs only on manual dispatch (`workflow_dispatch`), on a runner labeled `rs1-rom`, and reads the ROM from `RS1_ROM_EN_PATH`; on failure it uploads `artifacts/dump` as `en-dump-guard-failure-self-hosted`.
+- Keep that path outside the checkout so `actions/checkout` cannot delete it.
+- Dispatch it only while that runner is online; a missing runner leaves the job queued.
+- It is not triggered by pushes, so an offline runner cannot add a skipped check to ordinary builds.
+- The former `ENABLE_SELF_HOSTED_ROM_GUARD` variable is no longer read.
+
+**Release workflow.** `.github/workflows/release.yml` runs on `v*` tag pushes (or manual dispatch with an optional `tag` input) on `windows-latest`:
+
+- It runs `npm test` and `npm run check`.
+- It builds and smoke-tests the WinForms save editor and the portable Node save editor.
+- It creates or updates a GitHub Release with `Rs1SaveEditor-<version>-win-x64.exe`, `rs1-save-editor-<version>-win-x64.exe`, and `SHA256SUMS.txt`.
+- The fixture-based save-editor test suites are not run in that workflow because their `.srm` fixtures live under the gitignored `artifacts/` directory.
+
+**Local pre-release.** Before tagging, run the local pre-release check with `npm run pre-release`, which:
+
+- Checks the local fixtures
+- Runs the pipeline tests, data check, save-editor suites and WinForms tests
+- Publishes and launch-smoke-tests the WinForms exe
+- Runs the portable-exe smoke test
 
 ## Quick start
 
@@ -167,18 +345,27 @@ npm test
 | `modules` | List contracts; `--preset=<name>` resolves dependencies and conflicts |
 | `characters discover` | Fingerprint the character table with the 25 known HP values |
 | `characters dump` | Dump records from a candidate or confirmed locator |
-| `dump` | Write the confirmed text, symbol and character tables for JP and EN to `artifacts/dump/` |
-| `text verify` | Decode, re-encode and prove fixed-width name tables and 16-byte town blocks byte-identically; `--write` records the proofs |
-| `pool` | Decode the JP bank-`$1A-$1C` command pool; `--write` writes `db-jp/code/pool.json`, `--asm` renders `artifacts/dump/jp-command-pool.asm` (pool entries plus the 171 bank-`$00` command handlers), `--check` validates, `--entry=N` prints one entry |
-| `objects` | Decode the JP bank-`$1E` display-object scripts; `--write` writes `db-jp/code/display-objects.json`, `--asm` renders `artifacts/dump/jp-display-objects.asm`, `--check` validates, `--id=XX` prints one object |
-| `events` | Decode the JP bank-`$1D` event scripts; `--write` writes `db-jp/code/event-scripts.json`, `--asm` renders `artifacts/dump/jp-event-scripts.asm`, `--check` validates, `--entry=N` prints one script |
-| `code` | Decode the JP code index to 65816 rows; `--write` writes `db-jp/code/code-asm.json`, `--asm` renders `artifacts/dump/jp-code.asm`, `--check` validates, `--entry=ID` prints one entry |
+| `dump` | Write the confirmed text, symbol and character tables for JP and EN |
+| `text verify` | Decode, re-encode and prove name tables and town blocks |
+| `pool` | Decode the JP bank-`$1A-$1C` command pool |
+| `objects` | Decode the JP bank-`$1E` display-object scripts |
+| `events` | Decode the JP bank-`$1D` event scripts |
+| `code` | Decode the JP code index to 65816 rows |
 | `index:tigers` | Build the 98-page factual manifest (no article text, headings or local paths) |
 | `inventory` | Summarize the patch and claim inventory |
 | `progress` | Regenerate the progress table in `README.md`; `--check` verifies it is current |
 | `site` | Regenerate the landing page metrics in `docs/index.html`; `--check` verifies it is current |
 | `gate tier1` | Run the Tier 1 acceptance gate |
 | `check` | Validate schemas, modules, presets, regions, seed data and inventory |
+
+**Decoder details.**
+
+- `dump` writes to `artifacts/dump/`.
+- `text verify`: proves fixed-width name tables and 16-byte town blocks byte-identically; `--write` records the proofs.
+- `pool`: `--write` writes `db-jp/code/pool.json`; `--asm` renders `artifacts/dump/jp-command-pool.asm` (pool entries plus the 171 bank-`$00` command handlers); `--check` validates; `--entry=N` prints one entry.
+- `objects`: `--write` writes `db-jp/code/display-objects.json`; `--asm` renders `artifacts/dump/jp-display-objects.asm`; `--check` validates; `--id=XX` prints one object.
+- `events`: `--write` writes `db-jp/code/event-scripts.json`; `--asm` renders `artifacts/dump/jp-event-scripts.asm`; `--check` validates; `--entry=N` prints one script.
+- `code`: `--write` writes `db-jp/code/code-asm.json`; `--asm` renders `artifacts/dump/jp-code.asm`; `--check` validates; `--entry=ID` prints one entry.
 
 Add `--json` for machine-readable output where supported. `npm run ghidra:bank|index|transfer` drive the Ghidra harvest; `ghidra:index` writes `db-<target>/code/index.json`.
 
