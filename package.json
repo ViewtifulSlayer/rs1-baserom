@@ -21,6 +21,7 @@
     "rebuild:gaia": "node src/cli.mjs rebuild --engine=gaia --target=jp",
     "verify": "node src/cli.mjs verify --target=all",
     "verify:gaia": "node src/cli.mjs verify --engine=gaia --target=jp",
+    "gaia": "npm run extract:gaia && npm run rebuild:gaia && npm run verify:gaia",
     "build": "node src/cli.mjs build",
     "parity": "node src/cli.mjs parity",
     "modules": "node src/cli.mjs modules",

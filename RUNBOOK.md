@@ -471,6 +471,8 @@ The Tiger's Nest manifest is metadata only. Do not publish its source HTML, text
 
 Local reference captures, third-party patches and third-party tools stay in `data/references/local/`; that directory is ignored through `.git/info/exclude` and is never published. Temporary scratch scripts and experiments belong under `work/artifacts/scratch/`, which is already gitignored.
 
+Local clones under `data/references/local/` keep their own `node_modules`. The upstream `gaia-rs1-baserom` clone declares `@gaialabs/analysis` as the `file:../gaia-analysis` devDependency, which npm installs as a junction to the sibling clone. After moving either directory, run `npm install` in `gaia-rs1-baserom` (or retarget the junction) so `gaia-analysis` resolves to the sibling clone again.
+
 ### 5.9 Tier 1 gate
 
 `gate tier1` runs, in order:
