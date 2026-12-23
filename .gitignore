@@ -6,10 +6,7 @@ roms/
 *.fig
 
 # Generated build output
-extracted/
-rebuilt/
-build/
-artifacts/
+work/
 index.local.json
 bin/
 obj/

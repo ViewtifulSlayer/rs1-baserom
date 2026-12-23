@@ -31,8 +31,8 @@ function usage() {
   --target=jp|en    ROM target (default jp)
   --rom=<path>      ROM override, same rules as the rest of the toolchain
   --entries=<path>  Entry-point table (default tools/ghidra/entry-points.json)
-  --cdl=<paths>     ';'-separated code/data logs (default every artifacts/cdl-*.cdl)
-  --work=<dir>      Slice and project output (default artifacts/ghidra)
+  --cdl=<paths>     ';'-separated code/data logs (default every work/artifacts/cdl-*.cdl)
+  --work=<dir>      Slice and project output (default work/artifacts/ghidra)
   --project=<dir>   Ghidra project directory (default <work>/project)
   --ghidra=<dir>    Ghidra install (default GHIDRA_INSTALL_DIR, then the newest
                     version under library/tools/ghidra)

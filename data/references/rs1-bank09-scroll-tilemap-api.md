@@ -6,7 +6,7 @@ Static table map of the banking API gap in bank `$09` of the JP SNES ROM (`Roman
 
 - ROM: `roms/romancing-saga-jp.sfc`, 1,048,576 bytes, unheadered LoROM.
 - Bank/file mapping: CPU `$09:8000-$09:FFFF` maps to file offset `0x48000 + (address - 0x8000)`. All addresses below are CPU bank-9 addresses unless written `$02:xxxx` or `$1E:xxxx`.
-- Evidence: static disassembly from `artifacts/ghidra/bank9-hidden-trace.json` (18 endpoint bodies, four modes each), `artifacts/ghidra/bank9-helpers-trace.json` (helper `$C846` plus `$DFB9`, `$E020`, `$E04A`), raw JP bytes, and the indexed context bodies in `artifacts/ghidra/jp-bank09-listing.txt`.
+- Evidence: static disassembly from `work/artifacts/ghidra/bank9-hidden-trace.json` (18 endpoint bodies, four modes each), `work/artifacts/ghidra/bank9-helpers-trace.json` (helper `$C846` plus `$DFB9`, `$E020`, `$E04A`), raw JP bytes, and the indexed context bodies in `work/artifacts/ghidra/jp-bank09-listing.txt`.
 - Confidence: all 18 endpoint bodies decode cleanly at MF=0 XF=0 and all four-mode traces agree on the body extent. `$C9BF` is the only body that requires XF=0; XF=1 reads a `BRK` after 20 instructions and stops at `$C9DA`.
 - Coverage boundary: this map tiles `$C7E2-$CB13` exactly. `$C9BB` and `$C7E2` have no in-gap callers; their endpoint behavior is static-only. The tile-row helpers `$DFB9` (`Bank09_TileRowShiftBuffer`), `$E020` (`Bank09_TileRowSaveBackup`), and `$E04A` (`Bank09_TileRowRestoreBackup`) are declared entries; `$DEAF` (`Bank09_QueueSlotUpload`), `$C037` (`Bank09_TileRowUpload_819C`), and `$C086` (`Bank09_TileRowUpload_819A`) are indexed as named routines. Live smoke test on 2026-12-18: calling `$09:C85F` with A=5 increased `$7F:818E` from `$1234` to `$1239` and staged `$7F:819E=$ABCD`/`$7F:81A0=$1239`; calling `$09:CA1F` with `$7F:819A=$D000` copied 32 bytes from `$7F:D000` to `$7F:D200`. See Verification notes.
 - Companion map: the 32 bank-2 far-call endpoints outside `$C7E2-$CB13`, their 32 thunks, 32 bodies and 9 nested helpers are mapped in `data/references/rs1-bank09-display-object-farcalls.md`.
@@ -171,11 +171,11 @@ Both `$C037` and `$C086` are already indexed. They compute a 32-byte source row 
 ## Sources
 
 - `rs1-baserom/roms/romancing-saga-jp.sfc` - JP ROM; bank-9 bytes for `$C7E2-$CB13` and the `$1E:BDE8` record table.
-- `rs1-baserom/artifacts/ghidra/bank9-hidden-job.json` and `bank9-hidden-trace.json` - four-mode traces for 18 bank-9 endpoint bodies.
-- `rs1-baserom/artifacts/ghidra/bank9-helpers-job.json` and `bank9-helpers-trace.json` - four-mode traces for `$C846` and tile-row helpers `$DFB9`, `$E020`, `$E04A`.
-- `rs1-baserom/artifacts/ghidra/jp-bank09-listing.txt` - indexed bank-9 context disassembly, including `$C037` (`Bank09_TileRowUpload_819C`), `$C086` (`Bank09_TileRowUpload_819A`), `$C6CA` (`Bank09_RecordDispatch`), and `$C73A` (`Bank09_QueueVramUpload_4000`).
+- `rs1-baserom/work/artifacts/ghidra/bank9-hidden-job.json` and `bank9-hidden-trace.json` - four-mode traces for 18 bank-9 endpoint bodies.
+- `rs1-baserom/work/artifacts/ghidra/bank9-helpers-job.json` and `bank9-helpers-trace.json` - four-mode traces for `$C846` and tile-row helpers `$DFB9`, `$E020`, `$E04A`.
+- `rs1-baserom/work/artifacts/ghidra/jp-bank09-listing.txt` - indexed bank-9 context disassembly, including `$C037` (`Bank09_TileRowUpload_819C`), `$C086` (`Bank09_TileRowUpload_819A`), `$C6CA` (`Bank09_RecordDispatch`), and `$C73A` (`Bank09_QueueVramUpload_4000`).
 - `rs1-baserom/data/references/rs1-bank02-display-object-opcodes.md` - bank-2 wrapper handlers, hidden stub table, and caller opcodes.
 - `rs1-baserom/data/jp/code/index.json` - indexed bank-9 entries and gap bounds (`$C7E2` to `$CB14`).
-- `rs1-baserom/artifacts/ghidra/bank9-smoke-before.mss` and `bank9-smoke-before.mss.json` - pre-test live snapshot for the 2026-12-18 Mesen2 smoke test; the emulator was restored from it afterwards.
+- `rs1-baserom/work/artifacts/ghidra/bank9-smoke-before.mss` and `bank9-smoke-before.mss.json` - pre-test live snapshot for the 2026-12-18 Mesen2 smoke test; the emulator was restored from it afterwards.
 - `rs1-baserom/tools/ghidra/entry-points.json` - indexed entries `$C037` (`Bank09_TileRowUpload_819C`), `$C086` (`Bank09_TileRowUpload_819A`), `$C6CA` (`Bank09_RecordDispatch`), `$C73A` (`Bank09_QueueVramUpload_4000`), the three declared tile-row helpers `$DFB9`, `$E020`, `$E04A`, and the bank-2 far-call stubs `$AA4A-$AA9F` targeting the 18 gap thunks.
 - `rs1-baserom/data/references/rs1-bank09-display-object-farcalls.md` - companion map for the 32 bank-2 far-call endpoints outside this range.

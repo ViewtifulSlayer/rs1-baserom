@@ -16,7 +16,7 @@ const LATIN_PUNCTUATION = new Map([
 // The item-menu font page at VRAM 0x4000 has two digit rows; the name-table
 // encoder uses 0xBE-0xC7 for 0-9. 0xD7, 0xD8 and 0xDC are 8x8 ligature tiles
 // that expand to "le", "ll" and "in". The page is captured in
-// artifacts/rs1-en-itemmenu-vram-20261211.bin from the EN Item screen.
+// work/artifacts/rs1-en-itemmenu-vram-20261211.bin from the EN Item screen.
 const LATIN_LIGATURES = new Map([
   [0xD7, 'le'],
   [0xD8, 'll'],

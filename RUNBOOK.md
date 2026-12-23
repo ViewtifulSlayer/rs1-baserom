@@ -96,7 +96,7 @@ Tiers are cumulative only through explicit presets. A Tier 5 build does not sile
 | `data/references/local/` | Local-only downloads, third-party captures and third-party tools; ignored through `.git/info/exclude` and never published |
 | `src/` | Zero-dependency ESM toolchain |
 | `tools/ghidra/` | Ghidra bank slicer, entry-point mode table, Jython postscript |
-| `extracted/`, `rebuilt/`, `build/`, `artifacts/` | Generated, gitignored |
+| `work/` | Generated output root: `work/extracted/`, `work/rebuilt/`, `work/build/` and `work/artifacts/`; gitignored |
 
 ### 4.2 Region partition
 
@@ -234,7 +234,7 @@ The JP target pins CRC32 `9684526D` and its SHA-256 in `data/jp/config.json`. A 
 
 A checksum mismatch is a warning, not an automatic failure: patched and expanded ROMs may carry a stale checksum. A wrong title or a size outside the declared range is an error.
 
-Output: `artifacts/preflight-<target>.json`.
+Output: `work/artifacts/preflight-<target>.json`.
 
 ### 5.2 Header, vectors and bank map
 
@@ -312,7 +312,7 @@ Before writing a locator as confirmed:
 
 Bytes `+4`-`+6` and `+15`-`+57` remain unmapped. The dump enumerates all 60 slots, including blank records, and records `slotStatus`, raw hex, decoded fields, offsets, confidence and unresolved items. A blank slot is either all zeroes or the observed 36-zero / 14-`0xFF` / 14-zero template.
 
-Output: `artifacts/characters-<target>.json`.
+Output: `work/artifacts/characters-<target>.json`.
 
 #### Free-slot audit
 
@@ -348,7 +348,7 @@ The two monster tables align slot for slot. Both have 192 non-empty slots. The J
 
 The JP item family is the counterpart of the EN 504-slot table at `0x108000`. It is a shared name table, not item-only: slots `0xCA` and above are locations. The shared name-page map decodes 471 non-empty slots and leaves 33 empty; the decoded table is in `data/jp/item-technique-names.json`, aligned slot for slot with the EN names. Cribs cover slots 0-2 (レイピア, エストック, ヴェルニーレイピア), `0x80`-`0x89` (リングメイル through 死の鎧), `0xB0`-`0xC9` (デステニィストーン through フロンティア) and `0xDB` (アイテム219). Where the ROM stores a kana reading (きのたて, きずぐすり, せきかをとく, 死のよろい), the crib keeps the ROM text and records the guide spelling in `guideText`.
 
-The EN table decodes all 471 non-empty slots. Twenty-one slots carry codes outside the letter rows: `0xBE`-`0xC7` are the digits 0-9, and `0xD7`/`0xD8`/`0xDC` are the `le`/`ll`/`in` ligatures, so the dump reads `Item 42`, `Intelligence Book`, `Special Gauntlet1` and `Illusory Lightning`. The evidence is the live item-menu font page at VRAM `0x4000`; the saved state is `artifacts/rs1-en-itemmenu-20261211.mss` (frame 53191, VRAM SHA-1 `f0342d08ddee2e077b21b4d6df5e6422e532fa55`), the page render is `artifacts/rs1-en-item-font-page-20261211.png` and the ligature crop is `artifacts/rs1-en-item-ligatures-20261211.png`.
+The EN table decodes all 471 non-empty slots. Twenty-one slots carry codes outside the letter rows: `0xBE`-`0xC7` are the digits 0-9, and `0xD7`/`0xD8`/`0xDC` are the `le`/`ll`/`in` ligatures, so the dump reads `Item 42`, `Intelligence Book`, `Special Gauntlet1` and `Illusory Lightning`. The evidence is the live item-menu font page at VRAM `0x4000`; the saved state is `work/artifacts/rs1-en-itemmenu-20261211.mss` (frame 53191, VRAM SHA-1 `f0342d08ddee2e077b21b4d6df5e6422e532fa55`), the page render is `work/artifacts/rs1-en-item-font-page-20261211.png` and the ligature crop is `work/artifacts/rs1-en-item-ligatures-20261211.png`.
 
 The JP town family is the 16-byte map overlay structure from the `rs1re.txt` reference (the local scratch copy is not retained):
 
@@ -376,7 +376,7 @@ Codec rules:
 
 - JP (`rs1-kana-kanji`): `0x00` is EOT; `0xFF` is terminator and padding. `0x3F` plus one byte is a kanji. The JP `rs1-kana-kanji` families share one 160-kana, 10-digit and 105-kanji name-page map: `0x8A`-`0xBB` hiragana, `0xBC`-`0xF6` katakana (with `0x4D` as ヴ), `0x4E`-`0x61` and `0x62`-`0x75` voiced kana, `0x76`-`0x7A` and `0x7B`-`0x7F` semi-voiced kana, and `0x80`-`0x89` digits. The monster table uses 115 kana and 7 kanji; the item table uses 140 kana, 97 kanji and 8 digit codes; the 80-slot technique table adds kanji `0x20`, and the area-name block adds kanji `0x16`, `0x17` and `0x37` plus the terminal marker `0xF7` (`…`). The base offsets were taken from the `rs1re.txt` reference (WriteTownString at `0x00ED5A`-`0x00EDEC`); the local scratch copy is not retained. The canonical result is `data/jp/charset/rs1-kana-kanji.json`. The identity map is recorded once as canonical data in `data/jp/charset/rs1-kana-kanji.json` (160 kana, 10 digits, 105 kanji); the family maps in `data/jp/text.json` carry per-family usage evidence, and a test requires them to stay equal to that file. The page is OBJ tiles `0x180`-`0x1FF`: OAM attribute `0x25` sets name bit 8, so the tile read is `code + 0x100`. Codes `0x80`-`0xDB` were rendered from a live VRAM dump and agree with the table-derived map, including `0x80`-`0x89` as the digits and `0x8A` as あ.
 - JP town (`rs1-town`): `0x00` and `0xFF` end the string. A byte `>= 0x80` is used directly as the OBJ tile number. A byte `< 0x40` draws mark tile `0xBF` eight pixels above the glyph and then the base tile for `code + 0x80`; a byte in `0x40`-`0x7F` draws mark tile `0xBE` and the base tile for `code + 0x40`. `0x3F` is a marker here, not a kanji escape. The base page is not the name-table page: applying the `rs1-kana-kanji` identities to the blocks produces nonsense, so the codec records raw tile tokens and the identities stay unassigned.
-- EN (`ddst-latin`): `0x8A`-`0xA3` are A-Z, `0xA4`-`0xBD` are a-z, `0xBE`-`0xC7` are 0-9, `0xD1` is space, and `0xFF` is terminator and padding. `0xC8`, `0xCC` and `0xCF` render `.`, `'` and `-`. `0xD7`, `0xD8` and `0xDC` are 8x8 ligature tiles that expand to `le`, `ll` and `in`; the item-menu font page at VRAM `0x4000` confirms them (`artifacts/rs1-en-item-font-page-20261211.png`). The monster family uses no punctuation.
+- EN (`ddst-latin`): `0x8A`-`0xA3` are A-Z, `0xA4`-`0xBD` are a-z, `0xBE`-`0xC7` are 0-9, `0xD1` is space, and `0xFF` is terminator and padding. `0xC8`, `0xCC` and `0xCF` render `.`, `'` and `-`. `0xD7`, `0xD8` and `0xDC` are 8x8 ligature tiles that expand to `le`, `ll` and `in`; the item-menu font page at VRAM `0x4000` confirms them (`work/artifacts/rs1-en-item-font-page-20261211.png`). The monster family uses no punctuation.
 - EN town (`rs1-town-en`): `0x00` and `0xFF` end the string. A byte `>= 0x80` is one 8x8 tile
   `0x100+code` on the bottom line. A byte `< 0x40` selects a word in the `$20:F000` table: the
   high byte is drawn at `y-8` (top line) and the low byte at `y` (bottom line), so one code carries
@@ -391,7 +391,7 @@ node src/cli.mjs text verify --target=all --write
 node src/cli.mjs text verify --target=all   # read-only recheck
 ```
 
-`text verify` decodes every slot to glyph tokens, re-encodes it, pads with `0xFF`, and compares the whole family byte for byte. For `jp-town-blocks` it parses the 16 screen pointers, every 16-byte block and every `0xFF` end-of-block, rebuilds the records and compares the pointer table and record stream. It writes `artifacts/text-<target>.json`. With `--write` it records `roundTrip`, `proof.sourceSha256`, `proof.encodedSha256` and `proof.match` in `data/<target>/text.json`.
+`text verify` decodes every slot to glyph tokens, re-encodes it, pads with `0xFF`, and compares the whole family byte for byte. For `jp-town-blocks` it parses the 16 screen pointers, every 16-byte block and every `0xFF` end-of-block, rebuilds the records and compares the pointer table and record stream. It writes `work/artifacts/text-<target>.json`. With `--write` it records `roundTrip`, `proof.sourceSha256`, `proof.encodedSha256` and `proof.match` in `data/<target>/text.json`.
 
 Current proof hashes:
 
@@ -415,7 +415,7 @@ Completed text targets:
 - 23-slot JP template-name family: `0x0E6140-0x0E61F8`, 22 non-empty, 88 tokens, zero unresolved; these are the names `$C412` reads at `$1C:E140 + id*8`. See 5.31.
 - 108-slot JP area-name text block: `0x0E6D40-0x0E70A0` (`$1C:ED40-$1C:F09F`), 100 non-empty, 18 full, 542 tokens, zero unresolved; adds kanji `0x16` = `男`, `0x17` = `女`, `0x37` = `湖` and the truncation marker `0xF7` = `…`. See 5.29 and 5.31.
 - 16-byte town-block family: located at `0xC8040` / `0xC80D0` and structurally proven by the pointer walk and the `jp-town-blocks` proof (65 data blocks + 16 EOB).
-- EN town-block family: registered as a table at the identical JP addresses, with its own proof (`en-town-blocks`, 65 data blocks + 16 EOB, 1328 bytes round-tripping byte-identically). All 65 labels decode through `rs1-town-en` and the 57-pair page at `$20:F000`; the proof sheet is `artifacts/rs1-en-town-label-proof-20261211.png`.
+- EN town-block family: registered as a table at the identical JP addresses, with its own proof (`en-town-blocks`, 65 data blocks + 16 EOB, 1328 bytes round-tripping byte-identically). All 65 labels decode through `rs1-town-en` and the 57-pair page at `$20:F000`; the proof sheet is `work/artifacts/rs1-en-town-label-proof-20261211.png`.
 - EN item table: all 471 non-empty slots decode with zero unresolved glyphs. The 21 digit and ligature slots are resolved from the live item-menu font page at VRAM `0x4000`, and the dump carries `Item 42`, `Intelligence Book`, `Special Gauntlet1` and `Illusory Lightning` as text.
 - Canonical glyph map: recorded in `data/jp/charset/rs1-kana-kanji.json`, cross-checked against a live VRAM rendering of the page, and pinned by a test that compares it with every JP `rs1-kana-kanji` family map.
 
@@ -469,7 +469,7 @@ Publish offsets, schemas, derived tables and extraction scripts on GitHub, not R
 
 The Tiger's Nest manifest is metadata only. Do not publish its source HTML, text caches, images, headings or copied tables. Game data is captured from the ROM; the source pages are leads and cross-checks. See `NOTICE.md`.
 
-Local reference captures, third-party patches and third-party tools stay in `data/references/local/`; that directory is ignored through `.git/info/exclude` and is never published. Temporary scratch scripts and experiments belong under `artifacts/scratch/`, which is already gitignored.
+Local reference captures, third-party patches and third-party tools stay in `data/references/local/`; that directory is ignored through `.git/info/exclude` and is never published. Temporary scratch scripts and experiments belong under `work/artifacts/scratch/`, which is already gitignored.
 
 ### 5.9 Tier 1 gate
 
@@ -561,10 +561,10 @@ the region names, not translations of the JP kingdom labels: map 0 is `Bafal`, n
 matches the 504-slot location names (`Valhalland`, `Rosalia`, `Frontier`, `Kjaraht`,
 `Knights Dominion`, `Bafal Empire`).
 
-The source is `artifacts/rs1-en-bafal-vram-20261211.bin` (SHA-256
+The source is `work/artifacts/rs1-en-bafal-vram-20261211.bin` (SHA-256
 `a6528ae8d107cf908d87e966563e3a955d6309bc3349d049c60fd64bfe3cc5fc`) from state
-`artifacts/rs1-en-map-bafal-20261208.mss` (frame 74778); the proof render is
-`artifacts/rs1-en-country-label-proof-20261211.png` (SHA-256
+`work/artifacts/rs1-en-map-bafal-20261208.mss` (frame 74778); the proof render is
+`work/artifacts/rs1-en-country-label-proof-20261211.png` (SHA-256
 `5e329af97db9d8cd22f15a93a69a9c9cc9d1a85a95487313c98ac48a031044c3`).
 `countryLabelDecode.status` is `decoded`, and each of the seven EN country records
 carries its `text`.
@@ -600,17 +600,17 @@ Map 8 symbol 3 was recorded as `ゴドンゴ` with a `ゴドンコ` glyph varian
 font page was decoded in full; those four tiles are と, う, く and つ, so the record is
 now `どうくつ` with no variant (below).
 
-The rendered proof sheet is `artifacts/town-symbol-proof.png` (SHA-256
+The rendered proof sheet is `work/artifacts/town-symbol-proof.png` (SHA-256
 `46560873d5ea0548e720cd32c3b11807141382abad1291e651e451fe003a557f`), generated by
-`artifacts/render-town-symbol-proof.py`. It shows each row's `+4` icon tile, condition
+`work/artifacts/render-town-symbol-proof.py`. It shows each row's `+4` icon tile, condition
 and tile position, assigned identity, paired `0xC8040` block and both raw byte strings;
 the three map-15 rows visible on the fresh world map are marked. The label text is a
 readable Japanese-font transcription, not a game-font render, so use the proof sheet
 for the pair audit and the raw block bytes for glyph work.
 
-The game-font proof is `artifacts/town-symbol-proof-gamefont.png` (SHA-256
+The game-font proof is `work/artifacts/town-symbol-proof-gamefont.png` (SHA-256
 `0fe8fb740aed0a3ee464988fb4edf31afd9780b9c821c334d5e3c4809764c4e9`), generated by
-`artifacts/render-town-symbol-proof-gamefont.py`. It draws each `pairedRawHex` byte as
+`work/artifacts/render-town-symbol-proof-gamefont.py`. It draws each `pairedRawHex` byte as
 tile `0x100 + byte`. A byte below `0x40` uses base tile `0x100 + byte + 0x80` plus
 dakuten tile `0x1BF`; a byte in `0x40`-`0x7F` uses base tile `0x100 + byte + 0x40`
 plus handakuten tile `0x1BE`. The glyph strips are the actual 8x8 VRAM map font. The
@@ -626,26 +626,26 @@ sprites: dakuten `0x1BF` at (56,104), then `0x190`, `0x18F`, `0x18E` and `0x184`
 reads `どうくつ` under the dakuten: the same word as the Frontier slot-5 block at
 `0xC80E0`. The earlier `ゴドンコ` reading came from two katakana misreads (`0x190` as コ
 and `0x184` as コ) that the full page decode replaced with と and つ. The forced screen is
-`artifacts/map8-forced-screen.png`; the annotated proof is
-`artifacts/map8-forced-8-3.png`. The background is the shared world-map BG with OBJ
+`work/artifacts/map8-forced-screen.png`; the annotated proof is
+`work/artifacts/map8-forced-8-3.png`. The background is the shared world-map BG with OBJ
 labels suppressed; the label sprites are the baserom's own OAM output.
 
-The fresh state `artifacts/rs1-worldmap-fresh-20261208.mss` is a correctly labeled full
+The fresh state `work/artifacts/rs1-worldmap-fresh-20261208.mss` is a correctly labeled full
 world map at frame 9769 from the new-game route. Its VRAM dump
-`artifacts/rs1-worldmap-vram-fresh-20261208.bin` (SHA-256
+`work/artifacts/rs1-worldmap-vram-fresh-20261208.bin` (SHA-256
 `6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838`) is byte-identical
 to the earlier live dump; the fresh screenshot matches the full-map reference. The
-older `artifacts/rs1-worldmap.mss` remains mislabeled: its frame 2007 is the castle
+older `work/artifacts/rs1-worldmap.mss` remains mislabeled: its frame 2007 is the castle
 prologue, so keep it out of label provenance.
 
-The clean Rosalia reference is `artifacts/rs1-map15-clean-20261208.mss` (frame 23938,
+The clean Rosalia reference is `work/artifacts/rs1-map15-clean-20261208.mss` (frame 23938,
 `$1681 = 15`, SHA-256
 `15577243e7967fcd63db9aac0719006536339780c756b5d4a85d1c2d7b05cc4f`), saved during
 Albert's scenario. It was originally named `rs1-map8-clean-20261208.mss`; the map
 check showed it is map 15, not map 8, so it was renamed. Its OAM carries the map-15
 country label `ローザリア。` at tiles `0x20`-`0x2B` and the 15:3 town label `イスマス`
 at tiles `0x96`, `0xA1`, `0xAE`, `0xA1` with icon `0x7D`; both match the inventory. The
-clean screenshot is `artifacts/map15-clean-state.png`. The state is a playthrough
+clean screenshot is `work/artifacts/map15-clean-state.png`. The state is a playthrough
 reference for the Rosalia map, not the 8:3 capture. The 8:3 screen evidence remains the
 forced render above; the new normal-play Frontier pair is map 8, but its `$109F` high
 nibble is 0, so it does not show 8:3 (see the region atlas below).
@@ -653,9 +653,9 @@ nibble is 0, so it does not show 8:3 (see the region atlas below).
 **World-map region atlas (EN/JP).** Six normal-play pairs were captured from both
 targets. The EN and JP states in each pair read the same map ID at `$1681` and show
 the same region layer. The screenshots are
-`artifacts/rs1-en-map-<region>-20261208.png` and
-`artifacts/rs1-jp-map-<region>-20261208.png`, except the Rosalia pair, whose files
-are `artifacts/rs1-{en,jp}-rosalia-20261208.png`.
+`work/artifacts/rs1-en-map-<region>-20261208.png` and
+`work/artifacts/rs1-jp-map-<region>-20261208.png`, except the Rosalia pair, whose files
+are `work/artifacts/rs1-{en,jp}-rosalia-20261208.png`.
 
 | Region | `$1681` | EN labels | JP labels |
 |---|---:|---|---|
@@ -671,8 +671,8 @@ particular, the Frontier labels `Frontier`, `WESTON` and `NEW ROAD` are not the 
 town identities (`ウエストエンド`, `ムラ`, `ムラ`, `ゴドンゴ`, ...); do not add them
 to `countryTownSymbols` without a separate table proof.
 
-The Frontier pair (`artifacts/rs1-en-map-frontier-20261208.mss` and
-`artifacts/rs1-jp-map-frontier-20261208.mss`) is the first clean normal-play state
+The Frontier pair (`work/artifacts/rs1-en-map-frontier-20261208.mss` and
+`work/artifacts/rs1-jp-map-frontier-20261208.mss`) is the first clean normal-play state
 with `$1681 = 8`. It is not the clean 8:3 capture: both states read
 `$109F = 0x0A`, so the 8:3 condition high nibble is 0 and the 8:3 OAM strip
 (`0x1BF`, `0x190`, `0x18F`, `0x18E`, `0x184`) is absent. The forced render above
@@ -685,7 +685,7 @@ the clean reference remains the screen-visible proof. The region screen is not a
 second display block.
 
 The special Valhalland states
-(`artifacts/rs1-{en,jp}-map-valhalland-select-20261208.mss`) are map 12
+(`work/artifacts/rs1-{en,jp}-map-valhalland-select-20261208.mss`) are map 12
 (`$1681 = 0x0C`), with `Valhalland` / `ヴァルハラント`. They were captured with Select
 inside Valhalland because the region is not normally reachable on the map. The
 Knights Dominion sign uses `ヴァルハランド` (`ド`), while the Valhalland map itself uses
@@ -735,22 +735,22 @@ preserve the other.
 
 **Map capture.** A paused Mode 1 inn frame renders from raw Mesen2 PPU dumps at
 56,889 / 57,344 pixels identical (99.21 percent) with
-`artifacts/render-ppu-frame.py`; two small sprite regions remain.
+`work/artifacts/render-ppu-frame.py`; two small sprite regions remain.
 The full town atlas is deferred until there is one save state per map, the renderer is
-moved out of gitignored `artifacts/`, and the 64x64 BG3 layout and window overlay are
+moved out of gitignored `work/artifacts/`, and the 64x64 BG3 layout and window overlay are
 implemented.
 
 **Menu-test field states.** JP menu and WRAM tests on record 2 start from
-`artifacts/rs1-jp-field-quiet-20261212.mss` (frame 25306, `$1681 = 0x0F`, party Albert
+`work/artifacts/rs1-jp-field-quiet-20261212.mss` (frame 25306, `$1681 = 0x0F`, party Albert
 60/60, Diana 70/70, Soldier 1 40/40, Soldier 2 40/40, Gold 200). It saves the map-15
 field with the menu closed and no enemy on screen; loading it and pressing Y opens the
 menu, checked on two consecutive reloads, one of them after 120 idle frames with no
 battle. Record 2 inside the state reads `$7E:010A = 0x1D`, `+$0B = 0x00`, saved stats
 `$7E:0116..$011D` all 04, mirror `$7E:011E..$0125` all 04 and HP 40/40, the baseline the
-2026-12-12 gate and saved-copy tests used. Screenshots: `artifacts/jp-quiet-field-01-menu.png`
-through `-04-reload-menu.png`. Do not use `artifacts/rs1-jp-field-20261212.mss` as a menu
+2026-12-12 gate and saved-copy tests used. Screenshots: `work/artifacts/jp-quiet-field-01-menu.png`
+through `-04-reload-menu.png`. Do not use `work/artifacts/rs1-jp-field-20261212.mss` as a menu
 base: it resumes onto a pending encounter and the Y press is consumed by a battle command
-window. The EN field state the same tests used is `artifacts/rs1-en-field-20261212.mss`.
+window. The EN field state the same tests used is `work/artifacts/rs1-en-field-20261212.mss`.
 
 ### 5.11 Runtime memory: the record-1 stat block (formerly the battle counter)
 
@@ -849,7 +849,7 @@ path, so the copier cannot settle it. Whether `$0096` is written depends on whic
 stream runs at battle end. This replaces the earlier assumption that `$00:E0E4` sat in a
 battle-end handler.
 
-**Measured on a real battle end.** JP v1.1, state `artifacts/rs1-battle-live-20261208.mss`
+**Measured on a real battle end.** JP v1.1, state `work/artifacts/rs1-battle-live-20261208.mss`
 (map 15 battle, mode 8, counter `$0706`), input override held on A. A halting write
 breakpoint on `$7E:0096` stopped before the store at frame 32160, pc `$00:E0E2`:
 
@@ -979,8 +979,8 @@ assisted, and the HP write is the only non-game input.
 `$7F:C79E` is dead: it reads 0 on the field, 1 at battle start and 0 again later in the
 same battle, and no absolute or long instruction reads or writes it.
 
-**Probe artifacts.** `artifacts/rs1-field-f0-20261208.mss` (pre-battle field) and
-`artifacts/rs1-battle-live-20261208.mss`, with analysis in the workspace-level
+**Probe artifacts.** `work/artifacts/rs1-field-f0-20261208.mss` (pre-battle field) and
+`work/artifacts/rs1-battle-live-20261208.mss`, with analysis in the workspace-level
 `tests/rs1_baserom_scratch/diff_battle_wram.py`. Both trees are gitignored, so this
 section is the durable record.
 
@@ -1159,7 +1159,7 @@ copier header stripped), imports it as a Raw Binary at base `$8000` with `Binary
 and runs `tools/ghidra/LoRomBank.py`. The script names the block, applies
 `tools/ghidra/entry-points.json`, and for each entry clears the window, sets
 `ctx_MF`/`ctx_XF`, disassembles, creates a function and writes a plate comment. Output
-goes to `artifacts/ghidra/`: the slice, a filtered entry table, a sidecar with the ROM
+goes to `work/artifacts/ghidra/`: the slice, a filtered entry table, a sidecar with the ROM
 hashes and range, and the Ghidra project.
 
 Rules:
@@ -1182,7 +1182,7 @@ Verified 2026-12-10 on JP v1.1: all twelve bank-0 entries disassemble as recorde
 
 `node tools/ghidra/inventory.mjs` (`npm run ghidra:index`) merges the per-bank reports
 into `data/<target>/code/index.json`. Each bank run already writes
-`artifacts/ghidra/<target>-bankNN-calls.json`; the merge adds cross-bank resolution, stable
+`work/artifacts/ghidra/<target>-bankNN-calls.json`; the merge adds cross-bank resolution, stable
 ids (`jp-b00-8220`), callers and callees per routine, and a top-level `calls` array that
 keeps every site, including the ones that leave the indexed banks.
 
@@ -1766,7 +1766,7 @@ The rest were named from live evidence, not shapes. The Bafal world-map screen d
 `92 8A 8B 89 91 B4`, the same six codes in the same order, so sprite order is string order
 and the six tiles are ま よ い の も り. The captured frame is 239 lines against a 224-line
 OAM space, so the label's pixels land 7 rows below the OAM y (x 121-166, y 167-174);
-`artifacts/dump/jp-map-label-proof.png` prints the rebuilt strip beside that crop and the
+`work/artifacts/dump/jp-map-label-proof.png` prints the rebuilt strip beside that crop and the
 two agree glyph for glyph. The last three came from the duplicated label pairs, whose
 published per-map lists give `コパー峠` twice (Kjarat side, Knights side) and `カクラム砂漠`
 twice (Garesa side, Northpoint side): `0xC81AA`/`0xC8207` are `コパー` + `0x180`, so `0x180`
@@ -1806,10 +1806,10 @@ The pair is not an 8x16 glyph: it is two 8x8 letters, one per line. `05` is T ov
 
 The page is the live EN map font at VRAM `0x8000`, tiles `0x180`-`0x19C`: A-Z at
 `0x180`-`0x199`, `0x19A` apostrophe, `0x19B` period and `0x19C` space. The source is
-`artifacts/rs1-en-kjaraht-vram-20261211.bin` (SHA-256
+`work/artifacts/rs1-en-kjaraht-vram-20261211.bin` (SHA-256
 `b83535313584da261240e34118ceaee554377ff9dc564e38ddc04622dde52a48`) from state
-`artifacts/rs1-en-map-kjarat-20261208.mss` frame 89337; the sprite table is
-`artifacts/rs1-en-kjaraht-oam-20261211.bin` (SHA-256
+`work/artifacts/rs1-en-map-kjarat-20261208.mss` frame 89337; the sprite table is
+`work/artifacts/rs1-en-kjaraht-oam-20261211.bin` (SHA-256
 `f38871813b0ec5c315ebb2379388902a3f7f0ae740e771ac3497734a12c434ea`). The map-15 Aisha
 state's OAM run at y=32/40 draws `1E 1F 20 21 09 03 22 38 23 24` as `STEPPES OF` over
 `GALESSA`, which pins the top/bottom order independently of the table read.
@@ -1842,9 +1842,9 @@ in the 10-byte field are padding and are trimmed in `lines`/`text`; `rawHex` kee
 The spellings cross-check against the 504-slot location table: `Bayre Plateau` (slot
 `0xD0`), `Kaklim Desert` (`0xCD`), `Galessa Steppes` (`0xCE`), `Crystal City` (`0xB1`) and
 `Northpoint` (`0xB8`); `Jewel Beast` is monster slot 190. The proof sheet is
-`artifacts/rs1-en-town-label-proof-20261211.png` (SHA-256
+`work/artifacts/rs1-en-town-label-proof-20261211.png` (SHA-256
 `41e0385b0e510669a2bbe0d0ad4c092df078de6e79950b0338dba6352184a928`); the 57-pair chart is
-`artifacts/rs1-en-low-glyph-pairs-20261211.png` (SHA-256
+`work/artifacts/rs1-en-low-glyph-pairs-20261211.png` (SHA-256
 `729d3830778ebf7e7e45bb0adf794613aaff8d9c1027e8ef8ea15decb8242b1c`). The family round trip
 is unchanged at `41dbb9336226656596175b69bcb845e9f0a88ebb9b25c1a3e2b1c69482067d86`;
 `proof.samples` now carry the joined text and `lines`, and `check` requires all 65 `labels`
@@ -1852,7 +1852,7 @@ to match the pointer walk and their samples.
 
 #### Content dump and the script command map
 
-`npm run dump` writes the confirmed extraction surface of both targets to `artifacts/dump/`
+`npm run dump` writes the confirmed extraction surface of both targets to `work/artifacts/dump/`
 as plain text. Each target gets an index (`jp-index.txt`, `en-index.txt`); `npm run dump:jp`
 and `npm run dump:en` narrow the run.
 
@@ -1897,7 +1897,7 @@ only while the runner is online; otherwise the job stays queued. Pushes no longe
 an offline runner cannot add a skipped check to ordinary builds. The former
 `ENABLE_SELF_HOSTED_ROM_GUARD` variable is no longer read. The job runs
 `node src/cli.mjs dump --target=en --rom="$RS1_ROM_EN_PATH"` and fails on placeholders; it
-does not delete the ROM. On failure it uploads `artifacts/dump` as the
+does not delete the ROM. On failure it uploads `work/artifacts/dump` as the
 `en-dump-guard-failure-self-hosted` artifact.
 
 The dump is generated output; the registry of what is confirmed stays in
@@ -1930,7 +1930,7 @@ length field for every command desyncs after one or two commands.
 
 `data/jp/code/opcodes.json` `scriptTable.entries` names all 13 entries, and `npm run dump`
 writes the map-record mapping plus the decoded segment prefixes to
-`artifacts/dump/jp-scripts.txt`. A name here comes from the overlays that dispatch to the
+`work/artifacts/dump/jp-scripts.txt`. A name here comes from the overlays that dispatch to the
 entry, not from what the body does; `idBasis` records which records those are.
 
 | id | entry | bytes | records | first command |
@@ -2086,7 +2086,7 @@ model: the Kjarat state's `$7F:5800` holds `$BE42`, which is only reachable thro
 `data/jp/text.json` family `jp-town-blocks` now carries this as `dispatch`, and
 `text verify --write` re-derives the per-map `events` arrays, so the mapping is checked
 against the ROM rather than annotated by hand. `npm run dump` writes each block with its
-kind, parameter and resolved target in `artifacts/dump/jp-town-blocks.txt`. The 10-byte
+kind, parameter and resolved target in `work/artifacts/dump/jp-town-blocks.txt`. The 10-byte
 string is a map-font tile string whose glyphs live in the VRAM page, not the ROM; the
 `fontPage` table above decodes it to text, so every block reads as its label.
 
@@ -2123,7 +2123,7 @@ mapping uses, seen from the drawing side. `$13:73` and `$13:74` are one little-e
 the engine writes the two bytes separately, and the streams read the result with `*$13:73`.
 
 `data/jp/code/script-variables.json` holds the field table and `npm run dump` writes
-`artifacts/dump/jp-script-variables.txt`. Eleven fields are named, which covers 1,290 of the
+`work/artifacts/dump/jp-script-variables.txt`. Eleven fields are named, which covers 1,290 of the
 2,941 operands (44%):
 
 | Offset | Name | Kind | Basis |
@@ -2187,7 +2187,7 @@ with `0xFF` as the empty marker. The slots are static: consuming or selling an i
 slot without shifting the rest, and the next item fills the first `0xFF` slot; the menu only
 looks compacted because it skips empty slots when drawing. The final `MVN` at `$00:8654`
 copies `$1000-$11FB` whole, so the block is saved at slot+0x081D. The EN state
-`artifacts/rs1-en-saved-slot2-20261208.mss` read `40 03` (Balm x3) at slot 1 and `FF` through
+`work/artifacts/rs1-en-saved-slot2-20261208.mss` read `40 03` (Balm x3) at slot 1 and `FF` through
 slot 62, and SRAM slots 0 and 1 hold `40 03` at slot+0x081D. The `+$53` pairs are weapon slots,
 not the inventory: the same state read `04 00` (Iron Sword) and `08 00` (Axe) there. The
 2026-12-13 save/reload differential packs them at slot+0x3A..0x49 inside the 33-byte tail
@@ -2242,7 +2242,7 @@ unknown and the menu simply does not draw it. The mask block is observed live at
 `+$3A..+$43` (record 0 `$7E:003A-$7E:0043`, record 1 `$7E:00BA-$7E:00C3`), one byte per
 element in the order Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage.
 `0x00` is none and `0xFF` is all; intermediate bytes are subsets. In the EN state
-`artifacts/rs1-en-spell-masks-20261213.mss`, record 0 read `00 07 00 FF 01 00 00 0F 00 00`
+`work/artifacts/rs1-en-spell-masks-20261213.mss`, record 0 read `00 07 00 FF 01 00 00 0F 00 00`
 and record 1 read `00 07 00 01 01 00 00 0F 00 00`; Lexyk's Magic pages showed Water 3,
 Wind 8 and Light 1, and Guella Ha's showed Water 3 and Wind 1. Those page counts match the
 `0x07`, `0xFF` and `0x01` bytes. The bit-to-spell order is mapped: bit i (`0x01` = bit 0)
@@ -2272,7 +2272,7 @@ produced only two `$00:D7A8` mask loads, because Fire and Water returned at the 
 Forced-PC runs at `$00:D7A3` with `X = $0226` (`+$30 = 0`, mask `FF`) executed
 `$D7A3 -> $D7A6 -> $D7C2` with carry clear and no `$D7A8`, and with `X = $0228`
 (`+$30 = $63`) executed `$D7A3 -> $D7A6 -> $D7A8 -> $D7AB -> $D7C4` with `A = FF` and carry
-set. The state `artifacts/element-levels-00-roster-20261213.mss` was reloaded afterwards
+set. The state `work/artifacts/element-levels-00-roster-20261213.mss` was reloaded afterwards
 and the temporary write discarded. On Aisha's `FF` Earth page the counts were one `$D7E3` entry, eight `$D804`
 passes and eight `$D854` draws; the save screen's record copy reads the same ten bytes from
 `$00:A71D`. The save path treats the five odd mask bytes as secondary and preserves
@@ -2449,9 +2449,9 @@ the menu rewrote only the cached derived bytes at `+$66/+$67` (`06 26 -> 04 21 -
 byte was restored to `0x00` after every run, and the 128-byte record dump was byte-identical to
 the pre-test dump when no equipment changed.
 
-**States and screenshots.** Use `artifacts/rs1-jp-field-quiet-20261212.mss` (frame 25306, map 15,
+**States and screenshots.** Use `work/artifacts/rs1-jp-field-quiet-20261212.mss` (frame 25306, map 15,
 record 2 baseline: `+$0B` `0x00`, head `8E 01`, body `80 01`, Defense 6, eight stats `04`) and
-`artifacts/rs1-en-field-20261212.mss`. Do not use `artifacts/rs1-jp-field-20261212.mss`: that
+`work/artifacts/rs1-en-field-20261212.mss`. Do not use `work/artifacts/rs1-jp-field-20261212.mss`: that
 state resumes onto a pending encounter and the Y press is consumed by a battle command window.
 Decisive frames: `jp-rerun-08-weapon-20-refused` / `-09-weapon-00-list`,
 `-11-armor-10-refused` / `-12-armor-00-panel`, `-13-armor-20-allowed`;
@@ -2588,7 +2588,7 @@ menu looks compacted only because the draw skips empty slots. The ids use the sa
 name table as the weapon slots, and `$40` is Balm.
 
 **Durability.** The final `MVN` in the save path at `$00:8654` copies `$7E:1000-$7E:11FB`
-whole to slot+0x0800, so slot 1 lands at slot+0x081D. In `artifacts/rs1-en-saved-slot2-20261208.mss`
+whole to slot+0x0800, so slot 1 lands at slot+0x081D. In `work/artifacts/rs1-en-saved-slot2-20261208.mss`
 the live block read `40 03` at slot 1 and `FF` through slot 62; SRAM slots 0 and 1 both held
 `40 03` at slot+0x081D, and slot 0 held `FF FF` at slot+0x0897 (slot 62). Read breakpoints on
 `$7E:101D` and `$7E:101E` fired once when the item menu opened. The block is therefore
@@ -3030,7 +3030,7 @@ Reverse bank-2 targets in `data/references/rs1-bank09-display-object-farcalls.md
 Mesen2 smoke test called `$09:C85F` with A=5 (Y shadow `$7F:818E` `$1234` -> `$1239`, staging
 `$7F:819E=$ABCD`/`$7F:81A0=$1239`) and `$09:CA1F` with `$7F:819A=$D000` (copied 32 bytes
 `$7F:D000` -> `$7F:D200`), confirming the scroll-add and tile-row save paths. The pre-test
-snapshot is `artifacts/ghidra/bank9-smoke-before.mss`; the emulator was restored from it
+snapshot is `work/artifacts/ghidra/bank9-smoke-before.mss`; the emulator was restored from it
 afterwards.
 
 **Six still-unhit bank-9 routines (Phase 3B, 2026-12-20).** Natural-scene probes left all six
@@ -3041,9 +3041,9 @@ store, not `CALL $02:8050`), `$09:E81C`/`$09:E842` sit behind unreferenced bank-
 `$02:C551`/`$02:C556`, `$09:E867`/`$09:E8C8` need class-2 opcodes `$81`/`$82` (zero tokens in
 the 544-stream display-object corpus), and `$09:D152` needs `$7E:1980 != 8` at `$09:D211`
 entry. Controlled one-shot probes from a restored WRAM stub executed each indexed body to its
-final `RTS`; the results are in `artifacts/ghidra/bank9-six-routine-evidence-20261220.json`
+final `RTS`; the results are in `work/artifacts/ghidra/bank9-six-routine-evidence-20261220.json`
 (JP ROM SHA-1 `6ab826e716869d4065307186a09925dde7cd488d`), and the snapshot
-`artifacts/ghidra/bank9-controlled-before-20261220.mss` (frame 26807) was restored with
+`work/artifacts/ghidra/bank9-controlled-before-20261220.mss` (frame 26807) was restored with
 breakpoints cleared afterwards:
 
 | Routine | Entry / thunk | Stop | Key observed delta |
@@ -3190,7 +3190,7 @@ so nine names were narrowed back to tilemap terms: `$CB18` `Bank09_InitTilemapBu
 `Bank09_AllocTilemapBlock`, `$CDA2` `Bank09_ResolveTilemapAddress`, `$CE24`
 `Bank09_ComputeTilemapPointer`, `$CE92` `Bank09_FreeTilemapBlock`, `$CEC5`
 `Bank09_UpdateTilemapRegion`, and `$CFC5` `Bank09_TileIndexToOffset`. The pre-test snapshot is
-`artifacts/ghidra/bank9-name-verify-before.mss`; the emulator was restored from it afterwards.
+`work/artifacts/ghidra/bank9-name-verify-before.mss`; the emulator was restored from it afterwards.
 
 | Address | Name | 120-frame hits |
 |---|---|---:|
@@ -3898,7 +3898,7 @@ So `$00-$03 nn` replaces the current job with stream `(opcode << 8) | nn`; the f
 cover the four 256-entry pages of the `$1C:A620` table. That table is two bytes per index and
 entry *i* ends where entry *i+1* starts, so 5.24.9 is the corrected census of all 1024 entries.
 
-A live JP field state (`artifacts/rs1-jp-field-quiet-20261212.mss`) gives the table at
+A live JP field state (`work/artifacts/rs1-jp-field-quiet-20261212.mss`) gives the table at
 `$7E:1290`. `$129B` is the current job, and the four slots run from `$129C`:
 
 ```text
@@ -3945,7 +3945,7 @@ the map-cell path, which is still the open mapping-debt item.
 #### 5.24.8 `$45`-`$48` measured in a live scene
 
 None of these four runs while a field is idle. Over 180 frames in
-`artifacts/rs1-jp-field-quiet-20261212.mss` they produced zero executions and zero writes to
+`work/artifacts/rs1-jp-field-quiet-20261212.mss` they produced zero executions and zero writes to
 `$0300-$0E7F`. There is also no `JSR` or `JSL` to any of the four anywhere in the ROM, so the
 `$A238` dispatch is the only route: they are script-issued, not engine-issued. A script search
 turned up `$40 47` in two candidate streams and no `$40 45`, `$40 46` or `$40 48` at all, but
@@ -4268,7 +4268,7 @@ that skips it would desynchronise the two.
 ##### Why the byte scan was wrong
 
 `src/lib/command-pool.mjs` (5.24.10) reproduces all of the above; the earlier scratch
-`artifacts/pool-census.mjs` was the stop-at-`$3F` walk. Inside the 1020 spans there are 142 raw
+`work/artifacts/pool-census.mjs` was the stop-at-`$3F` walk. Inside the 1020 spans there are 142 raw
 `40 45`-`40 48` pairs, but only 67 sit at a block-command position. The other 75 are values: the
 scripts store `$40` into page `$11` with `47 11 xx 40`, so every such store puts a literal `$40`
 immediately before the next `$47`. That is the whole reason the earlier scan counted 250 pairs
@@ -4359,7 +4359,7 @@ handler `$C0C4`. That handler loads `$15F0` as a 16-bit `X = $036C = 876` and ca
 the only map-record match among the fifteen; the other fourteen still have no proven
 launcher.
 
-**Live map-screen confirmation (JP).** Loading `artifacts/rs1-map15-clean-20261208.mss`
+**Live map-screen confirmation (JP).** Loading `work/artifacts/rs1-map15-clean-20261208.mss`
 (map 15, `$1681 = 0F`, `$7F:5410 = 6C 03`) with no memory writes and pressing A on the map
 screen hit `$01:C0C4` at frame 23971 with `$15F0 = $036C` (bytes `6C 03`, parameter `$6C`
 and kind `$03`), `$15F1 = 03` and `$15F2 = 01`. Resuming from that stop hit `$00:9F2A`
@@ -4619,7 +4619,7 @@ The table words and all sixteen handler targets were checked against the JP ROM
 bytes at `$C404-$C7FF`.
 
 The table is confirmed live in the JP field state
-`artifacts/rs1-jp-field-quiet-20261212.mss` (map 15, `$1681 = 0F`, frame 25306).
+`work/artifacts/rs1-jp-field-quiet-20261212.mss` (map 15, `$1681 = 0F`, frame 25306).
 With log breakpoints on `$01:C3EF` (after the command load), `$01:C3FC` (the
 indirect dispatch), `$01:C797` (the `$F0-$F4` group) and `$01:C7B1` (the `$F3`
 branch), frames 25453-25461 logged 12 natural dispatches: every command byte at
@@ -4638,7 +4638,7 @@ synthetically; the remaining handler entries are still static-only.
 
 #### 5.24.10 The command pool as tracked code
 
-5.24.9's census now lives in tracked code instead of the scratch `artifacts/pool-census.mjs`:
+5.24.9's census now lives in tracked code instead of the scratch `work/artifacts/pool-census.mjs`:
 
 | Path | Role |
 |---|---|
@@ -4647,7 +4647,7 @@ synthetically; the remaining handler entries are still static-only.
 | `src/commands/pool.mjs` | `npm run pool` summary, `pool --write`, `pool --asm`, `pool --check`, `pool --entry=N`. |
 | `data/jp/code/pool.json` | The tracked index (3.79 MB): 1024 entries, command-aligned blocks, switches, `$1B` pushes, roster edits, unresolved walks, wrap spans and 4887 decoded text runs. |
 | `data/jp/code/pool-handlers.json` | The tracked bank-`$00` handler index: one MF=1 XF=0 body per unique 5.24.3/5.24.5 handler address (171 handlers, 3309 instructions, 6981 bytes), normalized row tokens `ADDR:LENGTH:TEXT`. |
-| `artifacts/dump/jp-command-pool.asm` | The generated entry-by-entry `.asm` dump plus the bank-`$00` handler appendix (6.26 MB, gitignored, ASCII-only, 4887 `; text` lines). |
+| `work/artifacts/dump/jp-command-pool.asm` | The generated entry-by-entry `.asm` dump plus the bank-`$00` handler appendix (6.26 MB, gitignored, ASCII-only, 4887 `; text` lines). |
 
 The boundary reader takes the split word `$1C:A61E = $036A`, the 1025 little-endian words at
 `$1C:A620-$AE21` (file `0xE2620-0xE2E21`) and the final raw word `0x0000` that becomes the
@@ -4742,12 +4742,12 @@ stores the active element's current level, max level and mask. Bit 7 of the curr
 selects the second element of the pair `(Fire, Water)`, `(Earth, Wind)`, `(Light, Dark)`,
 `(Evil, Spirit)`, `(Sorcery, Mirage)`. For the active element, bit `i` (`0x01` = bit 0)
 selects the `i`-th spell in ascending name-table order, slot `256 + element * 8 + i`.
-This was verified against the EN single-bit screenshots `artifacts/spellbits-fire-00`
+This was verified against the EN single-bit screenshots `work/artifacts/spellbits-fire-00`
 through `spellbits-fire-07-20261213.png` (Hellfire, Fire Weapon, Self-Immolation,
 Fireball, Elemental, Fire Wall, Phoenix, Incinerate), `spellbits-evil-00/07` (Poison
 Gas/Death Hand), `spellbits-water-07` (Healing Water, Strength Water, Rain Call) and
 `spell-masks-guella-wind-20261213.png` (Ice Javelin). Real EN masks in
-`artifacts/en-saves/hawk-complete.srm` fit the same table (Water `0x07`, Fire `0xFF`,
+`work/artifacts/en-saves/hawk-complete.srm` fit the same table (Water `0x07`, Fire `0xFF`,
 Earth `0xFF`, Light `0x01`, Spirit `0x0F`/`0xFF`, Sorcery `0xFF`, Mirage `0xFF`). The
 Magic tab and the Template Roster editor's five magic columns expose the bits as the same
 checkbox controls (All/None plus eight verified spells) synchronized with the numeric
@@ -4807,12 +4807,12 @@ CommonJS SEA entry and inlines the browser UI (`index.html`, `app.js`, `style.cs
 CSV as base64 assets. It bundles with esbuild, generates a Node SEA blob, copies the
 running `node.exe`, and injects the blob with postject (both packages are devDependencies).
 The output is
-`build/rs1-save-editor.exe` (about 90 MB on Node 24.21, x64; already covered by the
-project's ignored `build/` directory). Build on Windows because the script packages the
+`work/build/rs1-save-editor.exe` (about 90 MB on Node 24.21, x64; already covered by the
+project's ignored `work/build/` directory). Build on Windows because the script packages the
 local `node.exe`; `postject` prints a signature warning after injection and the resulting
 exe is unsigned. Run it from any directory: double-clicking starts the loopback editor
 and opens the browser, relative `.srm` paths resolve from the current working directory,
-and quick-save discovery under `artifacts/` is disabled because the portable exe has no
+and quick-save discovery under `work/artifacts/` is disabled because the portable exe has no
 repository tree. CLI commands work from the same binary (`rs1-save-editor.exe inspect
 save.srm --slot 1 --json`, `patch`, `copy`); `--help` shows server options, and
 `inspect --help` or `patch --help` shows CLI usage. `npm run test:save-editor-exe` copies
@@ -4861,24 +4861,24 @@ overwrite backup), the theme toggle, and drag-and-drop handling.
 `workflow_dispatch` also accepts an optional `tag` input and otherwise uses
 `v<package.json version>`. On `windows-latest` with Node 24 and .NET 10 it runs `npm test`
 and `npm run check`, builds the WinForms solution in Release, publishes
-`build/winforms/Rs1SaveEditor.exe` via `npm run save-editor:winforms:publish`, installs
-Node dependencies and builds `build/rs1-save-editor.exe` via
+`work/build/winforms/Rs1SaveEditor.exe` via `npm run save-editor:winforms:publish`, installs
+Node dependencies and builds `work/build/rs1-save-editor.exe` via
 `npm run save-editor:build-exe`, smoke-tests both executables (the Node exe's `--help`
 and `inspect --help`, and launching and closing the WinForms exe), and creates or updates
 the GitHub Release with `Rs1SaveEditor-<version>-win-x64.exe`,
 `rs1-save-editor-<version>-win-x64.exe`, and `SHA256SUMS.txt`. The fixture-based
 save-editor suites (`npm run test:save-editor`, `npm run test:save-editor-exe`,
 `dotnet test`) are not run in this workflow because their `.srm` fixtures live under the
-gitignored `artifacts/` directory; the workflow compiles the WinForms tests without
+gitignored `work/artifacts/` directory; the workflow compiles the WinForms tests without
 running them.
 
 **Local pre-release check.** `npm run pre-release` (`tools/pre-release-check.mjs`) runs
-the local checks before tagging: it verifies the gitignored `artifacts/` fixture saves
+the local checks before tagging: it verifies the gitignored `work/artifacts/` fixture saves
 are present, then runs `npm test`, `npm run check`, `npm run test:save-editor`,
 `npm run save-editor:winforms:test`, publishes the WinForms editor to
-`build/winforms/Rs1SaveEditor.exe` via `npm run save-editor:winforms:publish`, launches and
+`work/build/winforms/Rs1SaveEditor.exe` via `npm run save-editor:winforms:publish`, launches and
 closes that exe with `tools/save-editor-winforms/smoke-exe.ps1` (checking the window title
-and clean exit 0), rebuilds `build/rs1-save-editor.exe` via
+and clean exit 0), rebuilds `work/build/rs1-save-editor.exe` via
 `npm run save-editor:build-exe`, and runs `npm run test:save-editor-exe`, stopping at the
 first failure with the step name and exit code. It needs Node, the npm devDependencies
 (`happy-dom`, `esbuild`, `postject`), the local `.srm` fixtures, and the .NET 10 SDK on
@@ -4924,7 +4924,7 @@ usage.
 This closes the read-only audit of the unmodelled global bytes and the `$7E:1009` map id. The
 saved block `slot+0x800..0x9FB` is the exact `$7E:1000-$7E:11FB` image: `saved-slot2.mss`
 `memoryManager.workRam` bytes `$1000..$11FB` equal slot 2 of
-`artifacts/rs1-en-saved-slot2-20261208.srm` byte-for-byte (only `+0x9FC..+0x9FF` checksum and
+`work/artifacts/rs1-en-saved-slot2-20261208.srm` byte-for-byte (only `+0x9FC..+0x9FF` checksum and
 marker differ). The audit parsed `memoryManager.workRam` from every `.mss` artifact as a
 TLV entry and compared 8 active `.srm` slots plus 61 live states (69 blocks total) against
 the static code below. Saved fixtures are the JP save, the two EN saves, and all three
@@ -5156,11 +5156,11 @@ Plan only as of 2026-12-16; the live pass is not yet run. It verifies that bytes
 the Template Roster editor are loaded into the live template roster and are what the game
 displays and saves again.
 
-**Fixtures and working copies.** Never edit the `artifacts/` fixtures in place. Copy
-`artifacts/rs1-en-saved-slot2-20261208.srm` to a scratch path and record its SHA-256; use
+**Fixtures and working copies.** Never edit the `work/artifacts/` fixtures in place. Copy
+`work/artifacts/rs1-en-saved-slot2-20261208.srm` to a scratch path and record its SHA-256; use
 active slot 2 (file base `0x0A00`; `partyCount = 1`, party record 0 is Aisha and records 1-5
 are empty) with template 11 (index 10, character ID `0x0A` Myriam), which is out of party.
-For the JP pass copy `artifacts/rs1-jp-save-20261208.srm` and use its active slot 1 (the same
+For the JP pass copy `work/artifacts/rs1-jp-save-20261208.srm` and use its active slot 1 (the same
 `partyCount = 1` and template index 10). Use the matching ROMs and confirm their identity:
 EN `roms/romancing-saga-en.sfc` (SHA-1 `855ff97d4a9145c8cea23b4b41e45de1fcfd998b`), JP
 `roms/romancing-saga-jp.sfc` (SHA-1 `6ab826e716869d4065307186a09925dde7cd488d`). The save-load
@@ -5265,7 +5265,7 @@ enter a wild battle to confirm the member's HP and magic page survive battle ent
 breakpoint counts (`$8797` = 1, `$874D` = 29 per load), baseline and post-load WRAM dumps
 around `$0300-$0E7F`, the `$0800` record bytes/diff, the read of `+$00..+$09` name/transient
 bytes, menu screenshots where useful, the post-save SRAM dump and `parseSlot` result, and
-the unchanged SHA-256 of every original `artifacts/` fixture. Pass requires all sentinel
+the unchanged SHA-256 of every original `work/artifacts/` fixture. Pass requires all sentinel
 bytes at the WRAM and in-game checks, exact 0x44-byte template body after re-save, and no
 unexplained WRAM differences outside the listed fields. Any failure to load the slot, a
 checksum/marker failure, missing sentinel bytes, or a re-saved body that differs is a failed
@@ -5499,8 +5499,8 @@ native light/dark theme selection.
 save-editor:winforms:test` runs the Core/session/catalog suite (30 tests). `npm run
 save-editor:winforms:publish` publishes a self-contained single-file `win-x64` Release
 build with `IncludeNativeLibrariesForSelfExtract`, single-file compression, and no PDB to
-`build/winforms/Rs1SaveEditor.exe` (about 50 MB, unsigned). `.gitignore` covers `bin/`,
-`obj/`, and `*.csproj.user`; the `build/` output stays ignored. The 30 Core/session/catalog
+`work/build/winforms/Rs1SaveEditor.exe` (about 50 MB, unsigned). `.gitignore` covers `bin/`,
+`obj/`, and `*.csproj.user`; the `work/build/` output stays ignored. The 30 Core/session/catalog
 tests pass with no warnings, the existing Node save-editor suite remains at 50/50, and
 the published exe was launched and closed cleanly with window title `RS1 Save Editor`
 (exit 0). Temporary in-process harnesses used the real form controls to verify the
@@ -5732,7 +5732,7 @@ views overlap, these three are table-index entries, not regions.
 | `src/lib/display-object.mjs` | Pointer/table reader, stream walker, index builder, coverage/hole scanner, validator and ASCII `.asm` renderer. |
 | `src/commands/objects.mjs` | `npm run objects` summary, `objects --write`, `objects --asm`, `objects --check`, `objects --id=XX`, `--json`; `--target=en` is refused. |
 | `data/jp/code/display-objects.json` | Tracked index (257 KB): table, pool, summary, 257 entries, 544 streams, 14 holes, 32 tile records, aux views and lookup tables. |
-| `artifacts/dump/jp-display-objects.asm` | Generated `.asm` (808 KB, 14,114 lines, gitignored, ASCII-only): roots `obj_00..obj_ff`/`obj_100`, targets `sub_*`/`gate_*`/`spawn_*`/`jump_*`, `pool_hole_*` bytes and `record_00..record_1f`. |
+| `work/artifacts/dump/jp-display-objects.asm` | Generated `.asm` (808 KB, 14,114 lines, gitignored, ASCII-only): roots `obj_00..obj_ff`/`obj_100`, targets `sub_*`/`gate_*`/`spawn_*`/`jump_*`, `pool_hole_*` bytes and `record_00..record_1f`. |
 | `src/tests/display-object.test.mjs` | 7 tests: spec drift, tracked census, record/aux/lookup values, decode-vs-tracked equality and ASM determinism, validator tamper cases, CLI and `--id`. |
 
 The index's `tokens` field is a space-separated `ADDR:OP:WIDTH` hex list per stream (for
@@ -5865,7 +5865,7 @@ in `$1A`, 2038 in `$1B`, 617 in `$1C`; 43440 tokens, 45227 bytes) and 4887 runs 
 wrap spans. Each run is decoded through the canonical `rs1-kana-kanji` charset and recorded
 in `data/jp/code/pool.json` `textRuns`; the `.asm` dump prints the decoded text as `; text`
 comments. `data/jp/code/event-scripts.json` `dialoguePool` points at the pool and records the
-interpreter. The earlier glyph-only probe (`artifacts/_textpool-probe.mjs`, runs of at least 6
+interpreter. The earlier glyph-only probe (`work/artifacts/_textpool-probe.mjs`, runs of at least 6
 glyphs ending at `0xFF`: 258/381/546 runs in banks `$1A`/`$1B`/`$1C`) is superseded by the
 tracked decoder counts.
 
@@ -5876,7 +5876,7 @@ tracked decoder counts.
 | `src/lib/event-scripts.mjs` | Script/secondary-table readers, script-jsr walk, record-table constants, lead scan, validator and ASCII renderer. |
 | `src/commands/events.mjs` | `npm run events`, `events --write`, `events --asm`, `events --check`, `events --entry=N`, `--json`; `--target=en` is refused. |
 | `data/jp/code/event-scripts.json` | Tracked index (100 KB): table, secondaryTable, pool, summary, 13 entries, 26 secondary entries, scriptJsr walk block, 5 record tables, lead block and dialoguePool. |
-| `artifacts/dump/jp-event-scripts.asm` | Generated `.asm` (14 MB, 195,350 lines, gitignored, ASCII-only): `event_script_XX_*`, `secondary_XX`, `jsr_XXXX` and `seg_XXXX` labels. |
+| `work/artifacts/dump/jp-event-scripts.asm` | Generated `.asm` (14 MB, 195,350 lines, gitignored, ASCII-only): `event_script_XX_*`, `secondary_XX`, `jsr_XXXX` and `seg_XXXX` labels. |
 | `src/tests/event-scripts.test.mjs` | Decode-vs-tracked equality, script-jsr walk and ASM determinism, validator tamper cases, CLI and `--entry`. |
 
 The 8 new table-index entries are `event-script-table`, `event-script-secondary-table`,
@@ -5925,9 +5925,9 @@ a static candidate only. The `$B525` owner of the `$9891` table base has no stat
 and zero live hits.
 
 **Phase 5 live probes (2026-12-20).** Evidence:
-`artifacts/ghidra/phase5-live-probe-evidence-20261220.json`. Mesen2 log breakpoints (no
+`work/artifacts/ghidra/phase5-live-probe-evidence-20261220.json`. Mesen2 log breakpoints (no
 halting) over saved JP states; the pre-probe snapshot was saved to
-`artifacts/ghidra/phase5-pre-probe-20261220.mss` and restored after the runs.
+`work/artifacts/ghidra/phase5-pre-probe-20261220.mss` and restored after the runs.
 
 - `rs1-battle-live-20261208`, 300 frames (25675 -> 25975): `$1D:8B3A-$8B4A` 25 reads, the
   `$97F5` table 2 reads, `$FAC0-$FF2F` 1 read and WRAM `$13:DD` 2 reads + 2 writes; all other
@@ -5964,7 +5964,7 @@ renders them in the repository instruction syntax used by the command-handler in
 | `src/lib/code-asm.mjs` | Full 256-opcode 65816 decoder, entry-point mode lookup with default M=0 X=0, CFG body walk over the indexed span, row-index builder, validator and ASCII renderer. |
 | `src/commands/code.mjs` | `npm run code`, `code --write`, `code --asm`, `code --check`, `code --entry=ID`, `--json`; `--target=en` is refused. |
 | `data/jp/code/code-asm.json` | Tracked index (1.9 MB): one entry per code-index entry with `id`, `bank`, `address`, `cpuAddress`, `name`, `kind`, `stub`, `evidenceStatus`, `sparse`, `body`, `mf`, `xf`, `modeSource`, `instructions`, `bytes` and `rows` as `ADDR:LENGTH:TEXT` tokens. |
-| `artifacts/dump/jp-code.asm` | Generated dump (2.01 MB, 60,673 lines, gitignored, ASCII-only): 6 bank headers, 1,608 `code_bXX_XXXX:` labels, 2,552 `loc_bXX_xxxx:` local branch labels and 1,608 entry headers. |
+| `work/artifacts/dump/jp-code.asm` | Generated dump (2.01 MB, 60,673 lines, gitignored, ASCII-only): 6 bank headers, 1,608 `code_bXX_XXXX:` labels, 2,552 `loc_bXX_xxxx:` local branch labels and 1,608 entry headers. |
 | `src/tests/code-asm.test.mjs` | Decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI check and `--entry`. |
 
 **Modes and counts.** The code index has 1,608 entries: 1,493 match records in
@@ -6023,8 +6023,8 @@ corrected the bank-1 unowned-gap range to `$87ED-$8929`.
   (`86C4`, `8722`, `8764`, `8929`, `8970`, `89B7`, `89FE`, `8C6F`) are all declared MF=1
   entries, and `$8798`/`$8AD0` only decode coherently at MF=1 (MF=0 becomes
   `BIT #$F004 / ASL $7020 / BIT #$06B0` and stops at `$8AE0`). A scratch bank-1 probe at
-  MF=1 (`artifacts/_probe-866f/`, a copy of the entry table with only `$01:866F` set to
-  `mf: 1`, run with `ghidra:bank --bank=1 --work=artifacts/_probe-866f --entries=...`)
+  MF=1 (`work/artifacts/_probe-866f/`, a copy of the entry table with only `$01:866F` set to
+  `mf: 1`, run with `ghidra:bank --bank=1 --work=work/artifacts/_probe-866f --entries=...`)
   found the function with five disjoint chunks owned exclusively by `Bank01_Routine_866F`:
 
   | Chunk | Bytes | Instructions | Flow |
@@ -6110,7 +6110,7 @@ to its 17-byte window: the `BRL $8798` at `$867C` is a real continuation.
    `[0xAE35, 0xAE6B)` / 23 instructions; `node tools/ghidra/inventory.mjs` then regenerates
    `data/jp/code/index.json`, so `ghidra:index` reproduces the reviewed count.
    `node src/cli.mjs code --write --asm` regenerates `data/jp/code/code-asm.json` and
-   `artifacts/dump/jp-code.asm`.
+   `work/artifacts/dump/jp-code.asm`.
    Current totals (after the later index passes): 1,608 entries (1,493 confirmed, 115 observed,
    31 stubs, 19 sparse), 48,394 instructions / 93,462 decoded bytes, 2,959 call sites, 289
    cross-bank edges, 0 unresolved; bank `$01` 214 entries / 9,298 instructions / 19,363 bytes;
@@ -6496,7 +6496,7 @@ Do not ship a later label while an earlier gate is open.
    CRC32 `9684526D` and SHA-256 pinned in `data/jp/config.json`.
 2. Exact EN patch version and expanded size; recorded on first preflight. **Resolved:**
    DDSTranslation v1.2, 1,574,864 B, CRC32 `BAAA8625`, SHA-256 `e70f37fe...`,
-   recorded in `artifacts/text-en.json`; not yet pinned in `data/en/config.json`.
+   recorded in `work/artifacts/text-en.json`; not yet pinned in `data/en/config.json`.
 3. Character table offset, stride and record layout; resolved by discovery plus
    confirmation. **Resolved:** `0x0F2208`, stride 64, 60 slots, `layout-v1`,
    confidence 1.
@@ -6543,30 +6543,30 @@ Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, 
 
 | Command | Reads ROM | Writes |
 |---|---|---|
-| `preflight` | Yes | `artifacts/preflight-<target>.json` |
-| `extract` | Yes | `extracted/<target>/` |
-| `rebuild` | No | `rebuilt/<target>/` |
+| `preflight` | Yes | `work/artifacts/preflight-<target>.json` |
+| `extract` | Yes | `work/extracted/<target>/` |
+| `rebuild` | No | `work/rebuilt/<target>/` |
 | `verify` | No | Nothing |
-| `build --dry-run` | No | `artifacts/plans/` |
-| `build` | Yes | `build/<target>/`, `artifacts/plans/` |
-| `parity` | Optional | `artifacts/parity.json` |
+| `build --dry-run` | No | `work/artifacts/plans/` |
+| `build` | Yes | `work/build/<target>/`, `work/artifacts/plans/` |
+| `parity` | Optional | `work/artifacts/parity.json` |
 | `modules` | No | Nothing |
-| `characters discover` | Yes | `artifacts/characters-discovery-<target>.json` |
-| `characters dump` | Yes | `artifacts/characters-<target>.json` |
-| `dump` | Yes | `artifacts/dump/` (JP and EN) |
+| `characters discover` | Yes | `work/artifacts/characters-discovery-<target>.json` |
+| `characters dump` | Yes | `work/artifacts/characters-<target>.json` |
+| `dump` | Yes | `work/artifacts/dump/` (JP and EN) |
 | `index:tigers` | No | `data/references/tigers/index.json` |
 | `inventory` | No | Nothing |
 | `progress` | No | `README.md` (with `--write`) |
 | `site` | No | `docs/index.html` (with `--write`) |
-| `gate tier1` | Yes | `artifacts/gate-tier1.json` |
-| `check` | No | `artifacts/check.json` |
-| `ghidra:bank` | Yes | `artifacts/ghidra/` |
+| `gate tier1` | Yes | `work/artifacts/gate-tier1.json` |
+| `check` | No | `work/artifacts/check.json` |
+| `ghidra:bank` | Yes | `work/artifacts/ghidra/` |
 | `ghidra:index` | No | `data/<target>/code/index.json` |
 | `ghidra:transfer` | No | `data/<target>/code/index.json` |
 | `save-editor` (`tools/save-editor/server.mjs`) | No | Browser UI; writes one `.srm` slot in place with `.bak` backup |
 | `save-editor:cli inspect` / `patch` / `copy` (`tools/save-editor/cli.mjs`) | No | Summary/JSON; `patch`/`copy` write one `.srm` slot in place with `.bak` backup |
 | `save-editor:winforms:test` (`dotnet test`) | No | Nothing (builds and runs the Core/session tests) |
-| `save-editor:winforms:publish` (`dotnet publish`) | No | `build/winforms/Rs1SaveEditor.exe` (self-contained single-file win-x64) |
+| `save-editor:winforms:publish` (`dotnet publish`) | No | `work/build/winforms/Rs1SaveEditor.exe` (self-contained single-file win-x64) |
 
 ## Appendix B: character ID summary
 

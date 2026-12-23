@@ -110,8 +110,8 @@ rs1-save-editor.exe copy save.srm --from 1 --to 2 --overwrite
 From a source checkout:
 
 - `npm run save-editor` starts the web editor.
-- `npm run save-editor:winforms:publish` builds `build/winforms/Rs1SaveEditor.exe`.
-- `npm run save-editor:build-exe` builds `build/rs1-save-editor.exe` (needs the devDependencies).
+- `npm run save-editor:winforms:publish` builds `work/build/winforms/Rs1SaveEditor.exe`.
+- `npm run save-editor:build-exe` builds `work/build/rs1-save-editor.exe` (needs the devDependencies).
 
 The save-editor tests are `npm run test:save-editor`, `npm run save-editor:winforms:test` and `npm run test:save-editor-exe`; `npm run pre-release` runs them with the pipeline checks.
 
@@ -160,7 +160,7 @@ JP adds twenty-three more:
 
 **Code index.**
 
-- The general code-index exporter renders all 1,608 JP entries (48,394 instructions) to `data/jp/code/code-asm.json` and `artifacts/dump/jp-code.asm`.
+- The general code-index exporter renders all 1,608 JP entries (48,394 instructions) to `data/jp/code/code-asm.json` and `work/artifacts/dump/jp-code.asm`.
 - The bank-1 `$87ED-$8929` unowned gap is mapped: it holds four complete MF=1 routines (130 instructions / 316 bytes) reached from four unindexed 17-byte stubs in `$8680-$86C4` through the `$809F` dispatch table, while `$88E0` is a reachable `JSR $89FE` inside the `$8897-$88EC` routine rather than an entry point.
 - The gap is mapped but not yet indexed.
 
@@ -279,7 +279,7 @@ The Tiger's Nest manifest records only page identity, provenance, hashes and der
 
 **Self-hosted guard.** `.github/workflows/en-dump-guard-self-hosted.yml` is the optional real-ROM counterpart.
 
-- It runs only on manual dispatch (`workflow_dispatch`), on a runner labeled `rs1-rom`, and reads the ROM from `RS1_ROM_EN_PATH`; on failure it uploads `artifacts/dump` as `en-dump-guard-failure-self-hosted`.
+- It runs only on manual dispatch (`workflow_dispatch`), on a runner labeled `rs1-rom`, and reads the ROM from `RS1_ROM_EN_PATH`; on failure it uploads `work/artifacts/dump` as `en-dump-guard-failure-self-hosted`.
 - Keep that path outside the checkout so `actions/checkout` cannot delete it.
 - Dispatch it only while that runner is online; a missing runner leaves the job queued.
 - It is not triggered by pushes, so an offline runner cannot add a skipped check to ordinary builds.
@@ -290,7 +290,7 @@ The Tiger's Nest manifest records only page identity, provenance, hashes and der
 - It runs `npm test` and `npm run check`.
 - It builds and smoke-tests the WinForms save editor and the portable Node save editor.
 - It creates or updates a GitHub Release with `Rs1SaveEditor-<version>-win-x64.exe`, `rs1-save-editor-<version>-win-x64.exe`, and `SHA256SUMS.txt`.
-- The fixture-based save-editor test suites are not run in that workflow because their `.srm` fixtures live under the gitignored `artifacts/` directory.
+- The fixture-based save-editor test suites are not run in that workflow because their `.srm` fixtures live under the gitignored `work/artifacts/` directory.
 
 **Local pre-release.** Before tagging, run the local pre-release check with `npm run pre-release`, which:
 
@@ -364,16 +364,16 @@ npm test
 
 **Command details.**
 
-- `dump` writes to `artifacts/dump/`.
+- `dump` writes to `work/artifacts/dump/`.
 - `text verify`: proves fixed-width name tables and 16-byte town blocks byte-identically; `--write` records the proofs.
-- `pool`: `--write` writes `data/jp/code/pool.json`; `--asm` renders `artifacts/dump/jp-command-pool.asm` (pool entries plus the 171 bank-`$00` command handlers); `--check` validates; `--entry=N` prints one entry.
-- `objects`: `--write` writes `data/jp/code/display-objects.json`; `--asm` renders `artifacts/dump/jp-display-objects.asm`; `--check` validates; `--id=XX` prints one object.
-- `events`: `--write` writes `data/jp/code/event-scripts.json`; `--asm` renders `artifacts/dump/jp-event-scripts.asm`; `--check` validates; `--entry=N` prints one script.
-- `code`: `--write` writes `data/jp/code/code-asm.json`; `--asm` renders `artifacts/dump/jp-code.asm`; `--check` validates; `--entry=ID` prints one entry.
+- `pool`: `--write` writes `data/jp/code/pool.json`; `--asm` renders `work/artifacts/dump/jp-command-pool.asm` (pool entries plus the 171 bank-`$00` command handlers); `--check` validates; `--entry=N` prints one entry.
+- `objects`: `--write` writes `data/jp/code/display-objects.json`; `--asm` renders `work/artifacts/dump/jp-display-objects.asm`; `--check` validates; `--id=XX` prints one object.
+- `events`: `--write` writes `data/jp/code/event-scripts.json`; `--asm` renders `work/artifacts/dump/jp-event-scripts.asm`; `--check` validates; `--entry=N` prints one script.
+- `code`: `--write` writes `data/jp/code/code-asm.json`; `--asm` renders `work/artifacts/dump/jp-code.asm`; `--check` validates; `--entry=ID` prints one entry.
 
 Add `--json` for machine-readable output where supported. `npm run ghidra:bank|index|transfer` drive the Ghidra harvest; `ghidra:index` writes `data/<target>/code/index.json`.
 
-**Gaia engine (optional).** `extract`, `rebuild` and `verify` accept `--engine=gaia` for the JP target. It lazily loads `@gaialabs/core` and reads the GaiaLabs JP mapping in `data/gaia/`; native remains the default. Its outputs stay separate under `extracted/gaia/jp/` and `rebuilt/gaia/jp/jp-vanilla.sfc`. Use `--linetracking` on extract to emit line-tracking comments. Rebuild refuses a hash mismatch by default; pass `--allow-modified` to write an edited ROM.
+**Gaia engine (optional).** `extract`, `rebuild` and `verify` accept `--engine=gaia` for the JP target. It lazily loads `@gaialabs/core` and reads the GaiaLabs JP mapping in `data/gaia/`; native remains the default. Its outputs stay separate under `work/extracted/gaia/jp/` and `work/rebuilt/gaia/jp/jp-vanilla.sfc`. Use `--linetracking` on extract to emit line-tracking comments. Rebuild refuses a hash mismatch by default; pass `--allow-modified` to write an edited ROM.
 
 ## Layout
 
@@ -390,9 +390,10 @@ src/engines/     optional GaiaLabs engine adapter
 src/commands/    CLI command handlers
 src/tests/       synthetic-ROM tests
 tools/ghidra/    bank slicing, entry-point harvest and JP-to-EN transfer
+work/            generated extracted, rebuilt, build and artifact output (gitignored)
 ```
 
-Generated output goes to `extracted/`, `rebuilt/`, `build/` and `artifacts/`; all are gitignored.
+Generated output goes to `work/extracted/`, `work/rebuilt/`, `work/build/` and `work/artifacts/`; all are gitignored.
 
 ## Reference tables
 

@@ -12,13 +12,13 @@
   "source": {
     "entryPoints": "tools/ghidra/entry-points.json",
     "reports": [
-      "artifacts/ghidra/jp-bank00-calls.json",
-      "artifacts/ghidra/jp-bank01-calls.json",
-      "artifacts/ghidra/jp-bank02-calls.json",
-      "artifacts/ghidra/jp-bank03-calls.json",
-      "artifacts/ghidra/jp-bank04-calls.json",
-      "artifacts/ghidra/jp-bank09-calls.json",
-      "artifacts/ghidra/jp-bank18-calls.json"
+      "work/artifacts/ghidra/jp-bank00-calls.json",
+      "work/artifacts/ghidra/jp-bank01-calls.json",
+      "work/artifacts/ghidra/jp-bank02-calls.json",
+      "work/artifacts/ghidra/jp-bank03-calls.json",
+      "work/artifacts/ghidra/jp-bank04-calls.json",
+      "work/artifacts/ghidra/jp-bank09-calls.json",
+      "work/artifacts/ghidra/jp-bank18-calls.json"
     ]
   },
   "banks": [

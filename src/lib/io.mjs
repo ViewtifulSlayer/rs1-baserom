@@ -17,10 +17,11 @@ export const PATHS = {
   modules: join(ROOT, 'modules'),
   references: join(ROOT, 'data', 'references'),
   roms: join(ROOT, 'roms'),
-  extracted: join(ROOT, 'extracted'),
-  rebuilt: join(ROOT, 'rebuilt'),
-  build: join(ROOT, 'build'),
-  artifacts: join(ROOT, 'artifacts'),
+  work: join(ROOT, 'work'),
+  extracted: join(ROOT, 'work', 'extracted'),
+  rebuilt: join(ROOT, 'work', 'rebuilt'),
+  build: join(ROOT, 'work', 'build'),
+  artifacts: join(ROOT, 'work', 'artifacts'),
   src: join(ROOT, 'src')
 };
 

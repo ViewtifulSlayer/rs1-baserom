@@ -14,7 +14,7 @@
       "note": "Bank $00 code span, $8000-$EE2F (file 0x000000-0x006E2F). 519 indexed routines (509 confirmed, 19 stubs) in disjoint body runs cover 25,243 of 28,207 bytes (89.5%); the remainder is data islands. Includes the dispatch windows at $8000 and $9800, the script interpreter and handler cluster, and the save/load path.",
       "evidence": [
         "data/jp/code/index.json bank 0: 519 routines, 1,032 call sites, 0 unresolved; body union 25,243 bytes.",
-        "CDL union marks 2,358 code bytes in bank 0, a lower bound from the field and map-screen recordings (artifacts/cdl-field-20261208.cdl, artifacts/cdl-mapscreen-20261208.cdl)."
+        "CDL union marks 2,358 code bytes in bank 0, a lower bound from the field and map-screen recordings (work/artifacts/cdl-field-20261208.cdl, work/artifacts/cdl-mapscreen-20261208.cdl)."
       ]
     },
     {
@@ -623,7 +623,7 @@
       "note": "Bank $1B command-pool spans, $8000-$FFFF. 464 primary spans cover $8042-$FFEB; $8000-$8041 is the continuation of wrap span 408 and $FFEC-$FFFF is the start of wrap span 873. 23 of the 39 dead spans are in this bank.",
       "evidence": [
         "data/jp/code/pool.json: 464 decoded entries in bank $1B, plus wrap spans 408 and 873; 1,728 switches and 438 $1B pushes in the primary census.",
-        "`node src/cli.mjs pool --asm` writes the entry-by-entry ASM dump to artifacts/dump/jp-command-pool.asm."
+        "`node src/cli.mjs pool --asm` writes the entry-by-entry ASM dump to work/artifacts/dump/jp-command-pool.asm."
       ]
     },
     {
@@ -830,7 +830,7 @@
       "note": "Bank-$1D event-script pointer table at $1D:8000-$1D:8019 (13 little-endian words) plus the $0000 sentinel word at $1D:801A (file 0x0E8000-0x0E801C). Loader $00:DD7C reads the table ($00:DD85/$00:DD8B load $1D:8000/$1D:8001 indexed). Entries tile $1D:B4C9-$1D:BE2E with pool tail $1D:BE42.",
       "evidence": [
         "data/jp/code/event-scripts.json table block lists the 13 pointers and the $0000 sentinel.",
-        "artifacts/ghidra/jp-bank00-listing.txt: $00:DD7C loader and the $00:DD85/$00:DD8B table reads."
+        "work/artifacts/ghidra/jp-bank00-listing.txt: $00:DD7C loader and the $00:DD85/$00:DD8B table reads."
       ]
     },
     {
@@ -856,7 +856,7 @@
       "note": "Bank-$1D event-script pool at $1D:8050-$1D:D8FF (file 0x0E8050-0x0ED900, 22704 bytes). The 13 entry graphs decode 82 segments / 1432 entry commands (2370 all-segment) with 0 problems; with the 25 valid secondary roots and the transitive $05 script-jsr walk (27 seed targets, 99 distinct targets, 368 segments, 191902 commands) they cover 15460 bytes (68.09%). Adding the 86 table roots at $1D:97F5 raises the walk to 22322 bytes (98.32%) in 638 segments; the remaining 382 bytes are 168 uncovered table bytes at $97F9-$98A0, 47 padding bytes ($C509-$C52F zero, $D8F8-$D8FF $FF), 119 unrooted script bytes at $BEB4-$BF2A and 48 $1F terminator bytes. The tracked walk truncates at $97F9 (opcode $16).",
       "evidence": [
         "data/jp/code/event-scripts.json summary and entries blocks.",
-        "npm run events:asm writes artifacts/dump/jp-event-scripts.asm (ASCII-only); node src/cli.mjs events --check validates the index."
+        "npm run events:asm writes work/artifacts/dump/jp-event-scripts.asm (ASCII-only); node src/cli.mjs events --check validates the index."
       ]
     },
     {
@@ -882,7 +882,7 @@
       "note": "Bank-$1D 5-byte auxiliary table at $1D:DF00-$1D:E17F (file 0x0EDF00-0x0EE180, 128 x 5 bytes). Indexed (id & $7F)*5; byte +0 is read by $00:A837/$00:A91F and tested for bit $08 and AND #$07. The table ends exactly at $1D:E180.",
       "evidence": [
         "data/jp/code/event-scripts.json tables.eventAux.",
-        "artifacts/_bank1d-refs-detail.mjs: $00:A837 and $00:A91F read $1D:DF00 indexed."
+        "work/artifacts/_bank1d-refs-detail.mjs: $00:A837 and $00:A91F read $1D:DF00 indexed."
       ]
     },
     {
@@ -908,7 +908,7 @@
       "note": "Bank-$1D 48-byte block table at $1D:E540-$1D:F13F (file 0x0EE540-0x0EF140, 64 x 48 bytes = 256 x 12-byte records). $00:D2E0 computes X = $55*48 + ($56-1)*12; byte +0 & $3F is compared with $41 ($00:D11D/$00:D307), +4 & $FF with #$0A ($00:D0F2), +7 to $D3A2 ($00:D31A).",
       "evidence": [
         "data/jp/code/event-scripts.json tables.eventBlocks.",
-        "artifacts/_bank1d-refs-detail.mjs: E540/E544/E547 readers."
+        "work/artifacts/_bank1d-refs-detail.mjs: E540/E544/E547 readers."
       ]
     },
     {
@@ -921,7 +921,7 @@
       "note": "Bank-$1D word table at $1D:F140-$1D:F33F (file 0x0EF140-0x0EF340, 256 little-endian words). $00:D028 indexes ($41 & $FF)*2, loads the word into $1666 and branches to $D0AF when it is zero. Values are dominated by $0100 (162), $FA63 (45) and $0300 (30); the role is unnamed.",
       "evidence": [
         "data/jp/code/event-scripts.json tables.eventWords.",
-        "artifacts/_bank1d-refs-detail.mjs: $00:D028 reads $1D:F140."
+        "work/artifacts/_bank1d-refs-detail.mjs: $00:D028 reads $1D:F140."
       ]
     },
     {
@@ -1075,7 +1075,7 @@
       "note": "Bank-$1E display-object lookup tables at $1E:8000-$1E:8407 (file 0x0F0000-0x0F0408, 1032 bytes): 8 class thresholds at $1E:8000 ($02:B801 binary search), 16 cumulative bucket words at $1E:8008 ($02:B7E0), 16 x 46-byte blocks at $1E:8028 ($02:B86E), 128 words at $1E:8308 ($02:B880).",
       "evidence": [
         "data/jp/code/display-objects.json lookupTables block records the bytes and words.",
-        "artifacts/ghidra/jp-bank02-listing.txt: $02:B801, $02:B7E0, $02:B86E, $02:B880."
+        "work/artifacts/ghidra/jp-bank02-listing.txt: $02:B801, $02:B7E0, $02:B86E, $02:B880."
       ]
     },
     {
@@ -1216,7 +1216,7 @@
       "note": "Display-object script pointer table at $1E:D0F8-$1E:D2F7 (256 little-endian words, ids $00-$FF; 252 distinct pointers, 5 duplicate pairs) plus the extra word at $1E:D2F8 = $FE90 (id $100, read by $02:8712 with A=0).",
       "evidence": [
         "data/jp/code/display-objects.json table block lists entries, duplicate pointers and the extra word.",
-        "artifacts/ghidra/jp-bank02-listing.txt: $02:8712 and $02:874A table users; sole $02:8712 caller $02:BA42 loads A=0."
+        "work/artifacts/ghidra/jp-bank02-listing.txt: $02:8712 and $02:874A table users; sole $02:8712 caller $02:BA42 loads A=0."
       ]
     },
     {
@@ -1229,7 +1229,7 @@
       "note": "Bank-$1E display-object script pool at $1E:D2FA-$1E:FEF6 (file 0x0F52FA-0x0F7EF7, 11261 bytes). 257 roots (256 table pointers plus extra $100) and 287 discovered call/gate/spawn/jump targets form 544 streams; 11,809 tokens decode 11,046 bytes (98.09%). 14 unreferenced holes / 215 bytes remain inside the pool; all 257 roots end at $FF.",
       "evidence": [
         "data/jp/code/display-objects.json streams, holes and summary blocks.",
-        "node src/cli.mjs objects --check reports 0 errors; npm run objects:asm writes artifacts/dump/jp-display-objects.asm."
+        "node src/cli.mjs objects --check reports 0 errors; npm run objects:asm writes work/artifacts/dump/jp-display-objects.asm."
       ]
     },
     {

@@ -14,7 +14,7 @@ const { inject } = require('postject');
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(MODULE_DIR, '../..');
-const BUILD_DIR = path.join(REPO_ROOT, 'build');
+const BUILD_DIR = path.join(REPO_ROOT, 'work', 'build');
 const EXE_PATH = path.join(BUILD_DIR, 'rs1-save-editor.exe');
 const BUNDLE_PATH = path.join(BUILD_DIR, 'rs1-save-editor-sea.cjs');
 const BLOB_PATH = path.join(BUILD_DIR, 'rs1-save-editor-sea.blob');

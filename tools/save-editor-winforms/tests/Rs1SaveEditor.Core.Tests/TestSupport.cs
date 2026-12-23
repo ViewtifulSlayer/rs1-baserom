@@ -6,7 +6,7 @@ namespace Rs1SaveEditor.Core.Tests;
 internal static class TestSupport
 {
     public static string RepoRoot { get; } = FindRepoRoot();
-    public static string ArtifactsDir => Path.Combine(RepoRoot, "artifacts");
+    public static string ArtifactsDir => Path.Combine(RepoRoot, "work", "artifacts");
     public static string HawkSrm => Path.Combine(ArtifactsDir, "en-saves", "hawk-complete.srm");
     public static string JpSrm => Path.Combine(ArtifactsDir, "rs1-jp-save-20261208.srm");
 

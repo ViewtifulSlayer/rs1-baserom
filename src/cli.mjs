@@ -82,7 +82,7 @@ ROM placement:
 Gaia engine (optional, JP only):
   extract, rebuild and verify accept --engine=gaia
   Reads data/gaia/jp and data/gaia/notes; lazily loads @gaialabs/core
-  Defaults: extracted/gaia/jp and rebuilt/gaia/jp/jp-vanilla.sfc
+  Defaults: work/extracted/gaia/jp and work/rebuilt/gaia/jp/jp-vanilla.sfc
 `;
 
 function targetsFrom(flags) {

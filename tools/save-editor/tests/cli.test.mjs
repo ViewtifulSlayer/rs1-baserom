@@ -10,8 +10,8 @@ import { parseSaveFile, SLOT_SIZE } from '../save-format.mjs';
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(TEST_DIR, '..', '..', '..');
 const CLI_PATH = path.join(REPO_ROOT, 'tools', 'save-editor', 'cli.mjs');
-const HAWK_SRM = path.join(REPO_ROOT, 'artifacts', 'en-saves', 'hawk-complete.srm');
-const JP_SRM = path.join(REPO_ROOT, 'artifacts', 'rs1-jp-save-20261208.srm');
+const HAWK_SRM = path.join(REPO_ROOT, 'work', 'artifacts', 'en-saves', 'hawk-complete.srm');
+const JP_SRM = path.join(REPO_ROOT, 'work', 'artifacts', 'rs1-jp-save-20261208.srm');
 
 function runCli(args, options = {}) {
   return spawnSync(process.execPath, [CLI_PATH, ...args], {

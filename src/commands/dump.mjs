@@ -462,7 +462,7 @@ export function runDump(targets, flags = {}) {
       target === 'jp'
         ? 'Script opcode, page-$13 and segment dumps read data/jp/code and are JP-only.'
         : 'Script dumps are not written for EN: data/en has no opcode or page-$13 spec yet.',
-      'Generated output; artifacts/ is gitignored.'
+      'Generated output; work/artifacts/ is gitignored.'
     ];
     writeText(indexPath, `${indexLines.join('\n')}\n`);
     written.push(indexPath);

@@ -9,8 +9,8 @@ import { SLOT_SIZE, parseSaveFile } from '../save-format.mjs';
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(TEST_DIR, '..', '..', '..');
-const HAWK_SRM = path.join(REPO_ROOT, 'artifacts', 'en-saves', 'hawk-complete.srm');
-const JP_SRM = path.join(REPO_ROOT, 'artifacts', 'rs1-jp-save-20261208.srm');
+const HAWK_SRM = path.join(REPO_ROOT, 'work', 'artifacts', 'en-saves', 'hawk-complete.srm');
+const JP_SRM = path.join(REPO_ROOT, 'work', 'artifacts', 'rs1-jp-save-20261208.srm');
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
@@ -128,7 +128,7 @@ test('GET /api/config serves name tables, element spell lists, glyphs, and quick
     assert.ok(Array.isArray(json.glyphs.kana));
     assert.equal(json.glyphs.kana.length, 256);
     assert.equal(json.glyphs.kanji.length, 256);
-    assert.ok(json.quickSaves.some((entry) => entry.path === 'artifacts/en-saves/hawk-complete.srm'));
+    assert.ok(json.quickSaves.some((entry) => entry.path === 'work/artifacts/en-saves/hawk-complete.srm'));
   });
 });
 
@@ -158,7 +158,7 @@ test('GET static assets and favicon are served', async () => {
 
 test('POST /api/open parses both EN and JP .srm files', async () => {
   await withServer(async (url) => {
-    const en = await postJson(url, '/api/open', { path: 'artifacts/en-saves/hawk-complete.srm' });
+    const en = await postJson(url, '/api/open', { path: 'work/artifacts/en-saves/hawk-complete.srm' });
     assert.equal(en.response.status, 200);
     assert.equal(en.json.ok, true);
     assert.equal(en.json.size, 8192);
@@ -173,7 +173,7 @@ test('POST /api/open parses both EN and JP .srm files', async () => {
     assert.equal(en.json.slots[0].model.party[0].characterId, 3);
     assert.equal(en.json.slots[0].checksum.ok, true);
 
-    const jp = await postJson(url, '/api/open', { path: 'artifacts/rs1-jp-save-20261208.srm' });
+    const jp = await postJson(url, '/api/open', { path: 'work/artifacts/rs1-jp-save-20261208.srm' });
     assert.equal(jp.response.status, 200);
     assert.deepEqual(jp.json.slots.map((slot) => slot.active), [true, false, false]);
     assert.equal(jp.json.slots[0].model.inventory[0].id, 64);

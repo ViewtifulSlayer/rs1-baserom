@@ -61,7 +61,7 @@ jobs:
 
       # The fixture-based save-editor suites (npm run test:save-editor,
       # npm run test:save-editor-exe, dotnet test) read .srm files under the
-      # gitignored artifacts/ directory, so this workflow runs only the checks
+      # gitignored work/artifacts/ directory, so this workflow runs only the checks
       # that work on a fresh checkout and compiles the WinForms solution
       # without running its tests.
       - name: Pipeline tests
@@ -85,13 +85,13 @@ jobs:
       - name: Smoke test portable Node editor
         shell: bash
         run: |
-          ./build/rs1-save-editor.exe --help > /dev/null
-          ./build/rs1-save-editor.exe inspect --help > /dev/null
+          work/build/rs1-save-editor.exe --help > /dev/null
+          work/build/rs1-save-editor.exe inspect --help > /dev/null
 
       - name: Smoke test WinForms editor
         shell: pwsh
         run: |
-          $process = Start-Process -FilePath "build\winforms\Rs1SaveEditor.exe" -PassThru
+          $process = Start-Process -FilePath "work\build\winforms\Rs1SaveEditor.exe" -PassThru
           Start-Sleep -Seconds 4
           if ($process.HasExited) {
             throw "Rs1SaveEditor.exe exited early with code $($process.ExitCode)."
@@ -109,8 +109,8 @@ jobs:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           mkdir -p dist
-          cp build/winforms/Rs1SaveEditor.exe "dist/Rs1SaveEditor-${VERSION}-win-x64.exe"
-          cp build/rs1-save-editor.exe "dist/rs1-save-editor-${VERSION}-win-x64.exe"
+          cp work/build/winforms/Rs1SaveEditor.exe "dist/Rs1SaveEditor-${VERSION}-win-x64.exe"
+          cp work/build/rs1-save-editor.exe "dist/rs1-save-editor-${VERSION}-win-x64.exe"
           for file in dist/*.exe; do
             printf '%s  %s\n' "$(sha256sum "$file" | awk '{print $1}')" "$(basename "$file")"
           done > dist/SHA256SUMS.txt

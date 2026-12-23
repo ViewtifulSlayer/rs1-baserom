@@ -6,7 +6,7 @@ Static table map of the display-object bytecode handler library in bank `$02` of
 
 - ROM: `roms/romancing-saga-jp.sfc`, 1,048,576 bytes, unheadered LoROM.
 - Bank/file mapping: CPU `$02:8000-$02:FFFF` maps to file offset `0x10000 + (address - 0x8000)`. All addresses below are CPU bank-2 addresses unless written as `$09:xxxx` or `$04:xxxx`.
-- Evidence: static disassembly from `artifacts/ghidra/gap02-bodies.json` and `artifacts/ghidra/obj-handlers.json`; dispatch table bytes read directly from `artifacts/ghidra/jp-bank02.bin`.
+- Evidence: static disassembly from `work/artifacts/ghidra/gap02-bodies.json` and `work/artifacts/ghidra/obj-handlers.json`; dispatch table bytes read directly from `work/artifacts/ghidra/jp-bank02.bin`.
 - Confidence: dispatch targets, counts, and all handler widths are static-verified against JP bytes. RUNBOOK 5.22.1 names `$00-$3F` and several control opcodes. Upper-half names and effects in this document are static-only unless they repeat a RUNBOOK name; no upper-half label has been live-tested.
 - Updated 2026-12-18: the four width conflicts (`$02`, `$78`, `$83-$86`, `$F7`) were checked against real `$1E` selector streams, and the bank-9 endpoints reached by `$C4-$C7`, `$D4-$D7`, `$DB`, `$DC`, `$D8`, `$24`, `$25`, `$DE`, and `$DF` are named in `rs1-bank09-scroll-tilemap-api.md`. The 14 wrapper handlers that call the hidden stubs and the remaining 134 routines in this map are indexed as `Bank02_DisplayObject_*` entries (all 148 routine rows in `$895C-$AA30`; the two bytecode islands remain data); two bank-9 endpoints (`$09:C85F` and `$09:CA1F`) received a live emulator smoke test on 2026-12-18. The 32 bank-2 far-call edges left unresolved by that index pass now resolve into declared bank-9 thunks and bodies; the full call-path and range tables are in `rs1-bank09-display-object-farcalls.md`.
 - Existing live/fitted coverage: RUNBOOK 5.22 documents the `$7F` display-object pool, dispatch loop, and `$02:88C4`/`$02:891B` screen setup; it also names selector scripts in `$1E` and the `$F0` call/`$F1` return convention.
@@ -445,13 +445,13 @@ Direct wrapper opcodes pass one byte argument and advance 2: `$C4-$C7`, `$D4-$D7
 ## Sources
 
 - `rs1-baserom/roms/romancing-saga-jp.sfc` - JP ROM; bank 2 bytes and dispatch table.
-- `rs1-baserom/artifacts/ghidra/jp-bank02.bin` - bank-2 raw image (`$8000-$FFFF`).
-- `rs1-baserom/artifacts/ghidra/gap02-bodies.json` - 149 decoded routines including `$81FC`, the 148 in-gap routines, and both data islands.
-- `rs1-baserom/artifacts/ghidra/obj-handlers.json` - 128 distinct dispatch targets.
-- `rs1-baserom/artifacts/ghidra/gap02-ef.json` - helper bodies `$E435-$E56E` for the `$E2-$EB` wrappers.
+- `rs1-baserom/work/artifacts/ghidra/jp-bank02.bin` - bank-2 raw image (`$8000-$FFFF`).
+- `rs1-baserom/work/artifacts/ghidra/gap02-bodies.json` - 149 decoded routines including `$81FC`, the 148 in-gap routines, and both data islands.
+- `rs1-baserom/work/artifacts/ghidra/obj-handlers.json` - 128 distinct dispatch targets.
+- `rs1-baserom/work/artifacts/ghidra/gap02-ef.json` - helper bodies `$E435-$E56E` for the `$E2-$EB` wrappers.
 - `rs1-baserom/RUNBOOK.md` - 5.22, 5.22.1, 5.22.2, 5.22.3 display-object pool, names, selectors, and width notes.
 - `rs1-baserom/data/jp/code/index.json` - indexed bank-2 routines and far-call stubs.
 - `rs1-baserom/data/references/rs1-bank09-scroll-tilemap-api.md` - bank-9 endpoint range map and caller-opcode table for the hidden stubs.
 - `rs1-baserom/data/references/rs1-bank09-display-object-farcalls.md` - bank-9 range and call-path map for the 32 newly resolved far-call endings.
-- `rs1-baserom/artifacts/ghidra/bank9-hidden-trace.json` - four-mode traces for 18 bank-9 endpoint bodies.
-- `rs1-baserom/artifacts/ghidra/bank9-helpers-trace.json` - four-mode traces for helper `$C846` and tile-row helpers `$DFB9`/`$E020`/`$E04A`.
+- `rs1-baserom/work/artifacts/ghidra/bank9-hidden-trace.json` - four-mode traces for 18 bank-9 endpoint bodies.
+- `rs1-baserom/work/artifacts/ghidra/bank9-helpers-trace.json` - four-mode traces for helper `$C846` and tile-row helpers `$DFB9`/`$E020`/`$E04A`.

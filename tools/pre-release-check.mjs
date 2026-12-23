@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Local pre-release checks for the RS1 save editors and base-ROM toolchain.
 // Run from the repo root with: npm run pre-release
-// The save-editor suites read local .srm fixtures under artifacts/, which are
+// The save-editor suites read local .srm fixtures under work/artifacts/, which are
 // gitignored and absent on a fresh checkout or CI runner.
 
 import { spawnSync } from 'node:child_process';
@@ -24,8 +24,8 @@ const STEPS = [
 ];
 
 const REQUIRED_FIXTURES = [
-  path.join('artifacts', 'en-saves', 'hawk-complete.srm'),
-  path.join('artifacts', 'rs1-jp-save-20261208.srm')
+  path.join('work', 'artifacts', 'en-saves', 'hawk-complete.srm'),
+  path.join('work', 'artifacts', 'rs1-jp-save-20261208.srm')
 ];
 
 function collectSrmFiles(directory) {
@@ -42,19 +42,19 @@ function collectSrmFiles(directory) {
 
 function checkFixtures() {
   const missing = REQUIRED_FIXTURES.filter((relative) => !existsSync(path.join(REPO_ROOT, relative)));
-  const srmFiles = collectSrmFiles(path.join(REPO_ROOT, 'artifacts'));
+  const srmFiles = collectSrmFiles(path.join(REPO_ROOT, 'work', 'artifacts'));
   if (missing.length === 0 && srmFiles.length >= 2) {
-    console.log(`Fixture check OK (${srmFiles.length} .srm files under artifacts/).`);
+    console.log(`Fixture check OK (${srmFiles.length} .srm files under work/artifacts/).`);
     return true;
   }
-  console.error('Fixture check failed: the save-editor test suites need the local .srm saves under artifacts/.');
+  console.error('Fixture check failed: the save-editor test suites need the local .srm saves under work/artifacts/.');
   for (const relative of missing) {
     console.error(`  missing: ${relative}`);
   }
   if (srmFiles.length < 2) {
-    console.error(`  expected at least 2 .srm files under artifacts/, found ${srmFiles.length}`);
+    console.error(`  expected at least 2 .srm files under work/artifacts/, found ${srmFiles.length}`);
   }
-  console.error('artifacts/ is gitignored; restore the local fixture saves before running the pre-release checks.');
+  console.error('work/artifacts/ is gitignored; restore the local fixture saves before running the pre-release checks.');
   return false;
 }
 

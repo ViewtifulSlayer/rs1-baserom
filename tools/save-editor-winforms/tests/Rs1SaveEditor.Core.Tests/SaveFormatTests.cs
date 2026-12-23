@@ -12,7 +12,7 @@ public sealed class SaveFormatTests
         var files = Directory.EnumerateFiles(TestSupport.ArtifactsDir, "*.srm", SearchOption.AllDirectories)
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
-        Assert.True(files.Length >= 2, "expected JP and EN .srm fixtures under artifacts/");
+        Assert.True(files.Length >= 2, "expected JP and EN .srm fixtures under work/artifacts/");
 
         var checkedSlots = 0;
         foreach (var file in files)

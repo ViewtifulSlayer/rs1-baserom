@@ -85,7 +85,7 @@ export function fieldMapSummary(word) {
 
 // The packed record stores one element per column; the active element's mask byte
 // uses bit i for the i-th spell in ascending name-table order (verified against the
-// EN save single-bit Magic pages, artifacts/spellbits-*-20261213.png).
+// EN save single-bit Magic pages, work/artifacts/spellbits-*-20261213.png).
 export const SPELL_SLOT_BASE = 256;
 export const SPELLS_PER_ELEMENT = 8;
 

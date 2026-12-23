@@ -347,7 +347,7 @@
       "notes": [
         "This is a shared name table, not an item-only table: slots 0xCA and above are locations.",
         "All 471 non-empty slots decode; 21 use the DDST digit row (0xBE-0xC7 = 0-9) or the D7/D8/DC le/ll/in ligatures.",
-        "The item-menu font page at VRAM 0x4000 confirms those codes; the capture is artifacts/rs1-en-itemmenu-20261211.mss (frame 53191, VRAM SHA-1 f0342d08ddee2e077b21b4d6df5e6422e532fa55).",
+        "The item-menu font page at VRAM 0x4000 confirms those codes; the capture is work/artifacts/rs1-en-itemmenu-20261211.mss (frame 53191, VRAM SHA-1 f0342d08ddee2e077b21b4d6df5e6422e532fa55).",
         "Special Gauntlet1/2 have no space before the digit because the 16-byte field is full; that is the patch's stored text.",
         "Do not merge this family with the monster-name table at 0x10A400."
       ],
@@ -918,16 +918,16 @@
           "note": "Codes 0x80-0x9C draw one 8x8 tile 0x100+code on the bottom line. Codes below 0x40 draw two 8x8 tiles: the table high byte at y-8 (top line) and low byte at y (bottom line). The table has 57 valid entries (0x00-0x38; 0x00 is unused by these labels) and 7 0xFFFF entries (0x39-0x3F)."
         },
         "source": {
-          "state": "artifacts/rs1-en-map-kjarat-20261208.mss",
+          "state": "work/artifacts/rs1-en-map-kjarat-20261208.mss",
           "frame": 89337,
-          "vram": "artifacts/rs1-en-kjaraht-vram-20261211.bin",
+          "vram": "work/artifacts/rs1-en-kjaraht-vram-20261211.bin",
           "vramSha256": "b83535313584da261240e34118ceaee554377ff9dc564e38ddc04622dde52a48",
-          "oam": "artifacts/rs1-en-kjaraht-oam-20261211.bin",
+          "oam": "work/artifacts/rs1-en-kjaraht-oam-20261211.bin",
           "oamSha256": "f38871813b0ec5c315ebb2379388902a3f7f0ae740e771ac3497734a12c434ea",
-          "table": "artifacts/rs1-en-low-glyph-table-20261211.txt",
-          "labelsRender": "artifacts/rs1-en-town-label-proof-20261211.png",
+          "table": "work/artifacts/rs1-en-low-glyph-table-20261211.txt",
+          "labelsRender": "work/artifacts/rs1-en-town-label-proof-20261211.png",
           "labelsRenderSha256": "41e0385b0e510669a2bbe0d0ad4c092df078de6e79950b0338dba6352184a928",
-          "pairChart": "artifacts/rs1-en-low-glyph-pairs-20261211.png",
+          "pairChart": "work/artifacts/rs1-en-low-glyph-pairs-20261211.png",
           "pairChartSha256": "729d3830778ebf7e7e45bb0adf794613aaff8d9c1027e8ef8ea15decb8242b1c"
         },
         "tiles": {
@@ -2958,14 +2958,14 @@
     "countryLabelDecode": {
       "status": "decoded",
       "method": "Rendered the 8x16 OAM label page for each country record from a live EN world-map VRAM dump and read the glyph strips.",
-      "source": "artifacts/rs1-en-bafal-vram-20261211.bin",
+      "source": "work/artifacts/rs1-en-bafal-vram-20261211.bin",
       "sourceSha256": "a6528ae8d107cf908d87e966563e3a955d6309bc3349d049c60fd64bfe3cc5fc",
-      "state": "artifacts/rs1-en-map-bafal-20261208.mss",
+      "state": "work/artifacts/rs1-en-map-bafal-20261208.mss",
       "stateFrame": 74778,
-      "screenshot": "artifacts/rs1-en-map-bafal-20261208.png",
+      "screenshot": "work/artifacts/rs1-en-map-bafal-20261208.png",
       "screenshotSha256": "cff336ce82459568f9529a12308a0eb64cdd3cef88a8b3e33f26fa584e0b1064",
       "layout": "8x16 OAM text: N 8x8 tiles in the top row and N in the bottom row at OBJ base 0x8000, page 0x100 + ObjName; OAM attribute bit 0 supplies tile bit 8. The Latin glyphs are proportional, so charCount counts 8x16 cells, not letters.",
-      "render": "artifacts/rs1-en-country-label-proof-20261211.png",
+      "render": "work/artifacts/rs1-en-country-label-proof-20261211.png",
       "renderSha256": "5e329af97db9d8cd22f15a93a69a9c9cc9d1a85a95487313c98ac48a031044c3",
       "recordLabels": 7,
       "uniqueLabels": 6,
@@ -2975,11 +2975,11 @@
     "townSymbolIdentities": {
       "status": "transferred",
       "method": "paired each 0xC8060 symbol with the same-map 0xC8040 town-overlay block of the same condition and nearest tile position; decoded the block text from the live map font page at VRAM 0x8000, tiles 0x180-0x1FE, with dakuten tile 0x1BF and handakuten tile 0x1BE",
-      "source": "artifacts/rs1-worldmap-vram-fresh-20261208.bin",
+      "source": "work/artifacts/rs1-worldmap-vram-fresh-20261208.bin",
       "sourceSha256": "6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838",
-      "state": "artifacts/rs1-worldmap-fresh-20261208.mss",
+      "state": "work/artifacts/rs1-worldmap-fresh-20261208.mss",
       "stateFrame": 9769,
-      "screenshot": "artifacts/rs1-worldmap-fresh-20261208.png",
+      "screenshot": "work/artifacts/rs1-worldmap-fresh-20261208.png",
       "screenshotSha256": "45dab1eabb80295fe0526cc0733cc155ec64200048103ed8795b4ba33cf3dfff",
       "fontPageBase": "0x8000",
       "dakutenTile": "0x1BF",
@@ -2998,15 +2998,15 @@
       ],
       "note": "Each entry is keyed by the 0xC8060 map and symbol index. pairedBlock is the index of the 16-byte 0xC8040 town block. ムラ and ダンジョン/モンスター are generic map labels; ムラ covers two separate village symbols. オービル is the SFC label; later sources use ヨービル. The records are the JP identities: all 35 EN symbol records are byte-identical, so the identities transfer, while pairedRawHex and glyphText describe the JP town block rather than the EN label.",
       "proofSheet": {
-        "path": "artifacts/town-symbol-proof.png",
+        "path": "work/artifacts/town-symbol-proof.png",
         "sha256": "46560873d5ea0548e720cd32c3b11807141382abad1291e651e451fe003a557f",
-        "script": "artifacts/render-town-symbol-proof.py",
+        "script": "work/artifacts/render-town-symbol-proof.py",
         "note": "35 rows: icon tile 0x100+ObjName from fresh VRAM 0x8000, condition/position, identity, pairedBlock and pairedRawHex, and the raw 0xC8060 record. Label text is a readable Japanese-font transcription, not a game-font render; map 15 symbols 0/3/5 are marked as screen-visible. The game-font sheet records the 3:1 glyphText variant."
       },
       "gameFontProofSheet": {
-        "path": "artifacts/town-symbol-proof-gamefont.png",
+        "path": "work/artifacts/town-symbol-proof-gamefont.png",
         "sha256": "0fe8fb740aed0a3ee464988fb4edf31afd9780b9c821c334d5e3c4809764c4e9",
-        "script": "artifacts/render-town-symbol-proof-gamefont.py",
+        "script": "work/artifacts/render-town-symbol-proof-gamefont.py",
         "dakutenTile": "0x1BF",
         "handakutenTile": "0x1BE",
         "note": "35 rows: each pairedRawHex byte drawn as tile 0x100+byte; bytes below 0x40 use base 0x100+byte+0x80 plus dakuten tile 0x1BF, and bytes 0x40-0x7F use base 0x100+byte+0x40 plus handakuten tile 0x1BE. GLYPH is the exact strip; IDENTITY is the standard name; glyphText differs at 3:1 (ウェィプ)."
@@ -3015,7 +3015,7 @@
         "status": "forced-render",
         "symbol": "8:3",
         "method": "ProcessMapText ($00ECC5) with $1681=8 and the 8:3 visibility nibble at $109F high nibble set to 0x2; OAM shadow captured before the per-frame refresh",
-        "state": "artifacts/rs1-worldmap-fresh-20261208.mss",
+        "state": "work/artifacts/rs1-worldmap-fresh-20261208.mss",
         "oam": [
           "0x1BF dakuten at (56,104)",
           "0x190 at (56,112)",
@@ -3025,8 +3025,8 @@
         ],
         "glyphText": "どうくつ",
         "identity": "どうくつ",
-        "screen": "artifacts/map8-forced-screen.png",
-        "proofSheet": "artifacts/map8-forced-8-3.png",
+        "screen": "work/artifacts/map8-forced-screen.png",
+        "proofSheet": "work/artifacts/map8-forced-8-3.png",
         "note": "The label strip is the baserom's own OAM output; the background is the shared world-map BG with OBJ labels suppressed. The five sprites are dakuten over 0x190, then 0x190 0x18F 0x18E 0x184, which the decoded page reads と(゛) う く つ: どうくつ, the Frontier slot-5 label. The earlier ゴドンコ reading came from the katakana misreads 0x190=コ and 0x184=コ that the full page decode replaced with と and つ."
       },
       "records": [

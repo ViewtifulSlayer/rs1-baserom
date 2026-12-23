@@ -10,7 +10,7 @@ import { openSaveFile } from '../save-io.mjs';
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(TEST_DIR, '..', '..', '..');
 const EDITOR_DIR = path.resolve(TEST_DIR, '..');
-const HAWK_SRM = path.join(REPO_ROOT, 'artifacts', 'en-saves', 'hawk-complete.srm');
+const HAWK_SRM = path.join(REPO_ROOT, 'work', 'artifacts', 'en-saves', 'hawk-complete.srm');
 const NAME_TABLE = path.join(REPO_ROOT, 'data/jp', 'item-technique-names.json');
 const GLYPH_TABLE = path.join(REPO_ROOT, 'data/jp', 'charset', 'rs1-kana-kanji.json');
 

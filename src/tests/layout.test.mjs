@@ -11,6 +11,7 @@ const SCAN_ROOTS = [
   'docs',
   'modules',
   '.github',
+  'package.json',
   'README.md',
   'RUNBOOK.md',
   'NOTICE.md'
@@ -28,6 +29,10 @@ const DATA_PATH = new RegExp(
 );
 const LEGACY_ANCHOR = new RegExp(
   String.raw`(?<![A-Za-z0-9_.\/\\-])(?:db-(?:common|jp|en)|(?:references|gaia)${SEPARATOR}[A-Za-z0-9_][A-Za-z0-9_.-]*)`,
+  'g'
+);
+const LEGACY_GENERATED_ANCHOR = new RegExp(
+  String.raw`(?<![A-Za-z0-9_.\/\\-])(?:\.${SEPARATOR})?(?:extracted|rebuilt|build|artifacts)${SEPARATOR}`,
   'g'
 );
 const PLACEHOLDER = /[<>{}*?$]/;
@@ -118,6 +123,29 @@ test('PATHS data anchors resolve under data/', () => {
   assert.ok(existsSync(GAIA_ROOT), 'Missing Gaia data root: data/gaia');
 });
 
+test('PATHS generated anchors resolve under work/', () => {
+  const expected = {
+    work: 'work',
+    extracted: 'work/extracted',
+    rebuilt: 'work/rebuilt',
+    build: 'work/build',
+    artifacts: 'work/artifacts'
+  };
+
+  for (const [key, expectedPath] of Object.entries(expected)) {
+    const actual = relative(PATHS.root, PATHS[key]).split(sep).join('/');
+    assert.equal(actual, expectedPath, `PATHS.${key} should resolve to ${expectedPath}`);
+  }
+
+  for (const legacyRoot of ['extracted', 'rebuilt', 'build', 'artifacts']) {
+    assert.equal(
+      existsSync(join(PATHS.root, legacyRoot)),
+      false,
+      `Legacy generated root should not exist: ${legacyRoot}/`
+    );
+  }
+});
+
 test('source, tests and docs do not use legacy root data anchors', () => {
   const hits = [];
 
@@ -134,6 +162,25 @@ test('source, tests and docs do not use legacy root data anchors', () => {
     hits.length,
     0,
     ['Legacy root data anchors found:', ...hits].join('\n')
+  );
+});
+
+test('source, tests and docs do not use legacy generated-root anchors', () => {
+  const hits = [];
+
+  for (const file of scannedFiles()) {
+    const lines = readFileSync(file.full, 'utf8').split(/\r?\n/);
+    lines.forEach((line, index) => {
+      for (const match of scannableLine(line).matchAll(LEGACY_GENERATED_ANCHOR)) {
+        hits.push(`${file.rel}:${index + 1}: ${match[0]}`);
+      }
+    });
+  }
+
+  assert.equal(
+    hits.length,
+    0,
+    ['Legacy generated-root anchors found:', ...hits].join('\n')
   );
 });
 

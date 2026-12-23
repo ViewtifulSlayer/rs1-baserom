@@ -699,7 +699,7 @@ test('0xC8060 country/town-symbol inventory matches the JP ROM', { skip: !exists
     assert.equal(record.glyphPage, 0x100 + record.objName, `map ${record.map} glyph page`);
   }
   assert.equal(inventory.countryLabelDecode.status, 'decoded');
-  assert.equal(inventory.countryLabelDecode.source, 'artifacts/rs1-worldmap-vram-fresh-20261208.bin');
+  assert.equal(inventory.countryLabelDecode.source, 'work/artifacts/rs1-worldmap-vram-fresh-20261208.bin');
   assert.equal(inventory.countryLabelDecode.stateFrame, 9769);
   assert.equal(inventory.countryLabelDecode.sourceSha256, '6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838');
   assert.equal(inventory.countryLabelDecode.recordLabels, 7);

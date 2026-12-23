@@ -47,7 +47,7 @@ import {
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(TEST_DIR, '..', '..', '..');
-const ARTIFACTS_DIR = path.join(REPO_ROOT, 'artifacts');
+const ARTIFACTS_DIR = path.join(REPO_ROOT, 'work', 'artifacts');
 const HAWK_SRM = path.join(ARTIFACTS_DIR, 'en-saves', 'hawk-complete.srm');
 const JP_SRM = path.join(ARTIFACTS_DIR, 'rs1-jp-save-20261208.srm');
 
@@ -80,7 +80,7 @@ function loadHawkSlot() {
 
 test('real JP and EN save artifacts parse and round-trip byte-for-byte', () => {
   const files = collectSrmFiles(ARTIFACTS_DIR);
-  assert.ok(files.length >= 2, 'expected JP and EN .srm fixtures under artifacts/');
+  assert.ok(files.length >= 2, 'expected JP and EN .srm fixtures under work/artifacts/');
   let checkedSlots = 0;
 
   for (const file of files) {

@@ -9289,13 +9289,13 @@
           ]
         },
         "source": {
-          "state": "artifacts/rs1-worldmap-fresh-20261208.mss",
+          "state": "work/artifacts/rs1-worldmap-fresh-20261208.mss",
           "frame": 9769,
-          "vram": "artifacts/rs1-worldmap-vram-fresh-20261208.bin",
+          "vram": "work/artifacts/rs1-worldmap-vram-fresh-20261208.bin",
           "vramSha256": "6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838",
-          "cgram": "artifacts/cgram-worldmap.bin",
+          "cgram": "work/artifacts/cgram-worldmap.bin",
           "cgramSha256": "7dab2674585e811f57cd5bbbbf9b499175366697fb55021d44efd72f7439decb",
-          "screen": "artifacts/rs1-worldmap-fresh-20261208.png",
+          "screen": "work/artifacts/rs1-worldmap-fresh-20261208.png",
           "note": "OAM tile 0x198 (attribute 0x25) matched the screen エ glyph exactly at VRAM 0xB300; country エスタミル = tiles 0x198, 0x1A1, 0x1A3, 0x1AF, 0x1B5."
         },
         "tiles": {
@@ -9426,12 +9426,12 @@
         },
         "labelProof": {
           "script": "tests/render-label-proof.py",
-          "sheet": "artifacts/dump/jp-map-label-proof.png",
-          "state": "artifacts/rs1-worldmap-fresh-20261208.mss",
+          "sheet": "work/artifacts/dump/jp-map-label-proof.png",
+          "state": "work/artifacts/rs1-worldmap-fresh-20261208.mss",
           "frame": 17314,
           "oamRun": "0x192 0x18A 0x18B 0x189 0x191 0x1B4 at x 120-160, y 160, palette 2, name bit set; six 8x8 sprites left to right",
           "block": "0xC840B holds 92 8A 8B 89 91 B4, the same six codes in the same order",
-          "screen": "artifacts/jp-map-bafal-live-labels.png",
+          "screen": "work/artifacts/jp-map-bafal-live-labels.png",
           "note": "The captured frame is 239 lines against a 224-line OAM space, so the label's first red pixel lands 7 rows below the OAM y; the strip sits at x 121-166, y 167-174 and matches the rebuilt glyphs."
         }
       }
@@ -15903,27 +15903,27 @@
     "confidence": 1,
     "countryLabelDecode": {
       "status": "decoded",
-      "source": "artifacts/rs1-worldmap-vram-fresh-20261208.bin",
+      "source": "work/artifacts/rs1-worldmap-vram-fresh-20261208.bin",
       "sourceSha256": "6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838",
-      "state": "artifacts/rs1-worldmap-fresh-20261208.mss",
+      "state": "work/artifacts/rs1-worldmap-fresh-20261208.mss",
       "stateFrame": 9769,
-      "screenshot": "artifacts/rs1-worldmap-fresh-20261208.png",
+      "screenshot": "work/artifacts/rs1-worldmap-fresh-20261208.png",
       "screenshotSha256": "45dab1eabb80295fe0526cc0733cc155ec64200048103ed8795b4ba33cf3dfff",
       "layout": "8x16 OAM text: 2N consecutive sprite tiles; first N top row, next N bottom row; page 0x100 + ObjName",
-      "render": "artifacts/country-pages-correct-8x.png",
+      "render": "work/artifacts/country-pages-correct-8x.png",
       "renderSha256": "9a7f08c0b5ab11c09d8d07dbfcc65c89450066efa8290b7ac2642427899a598c",
       "recordLabels": 7,
       "uniqueLabels": 6,
-      "note": "Fresh full world map at frame 9769 from the new-game route; the VRAM is byte-identical to the earlier live dump. artifacts/rs1-worldmap.mss remains mislabeled: its frame 2007 is the castle prologue."
+      "note": "Fresh full world map at frame 9769 from the new-game route; the VRAM is byte-identical to the earlier live dump. work/artifacts/rs1-worldmap.mss remains mislabeled: its frame 2007 is the castle prologue."
     },
     "townSymbolIdentities": {
       "status": "decoded",
       "method": "paired each 0xC8060 symbol with the same-map 0xC8040 town-overlay block of the same condition and nearest tile position; decoded the block text from the live map font page at VRAM 0x8000, tiles 0x180-0x1FE, with dakuten tile 0x1BF and handakuten tile 0x1BE",
-      "source": "artifacts/rs1-worldmap-vram-fresh-20261208.bin",
+      "source": "work/artifacts/rs1-worldmap-vram-fresh-20261208.bin",
       "sourceSha256": "6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838",
-      "state": "artifacts/rs1-worldmap-fresh-20261208.mss",
+      "state": "work/artifacts/rs1-worldmap-fresh-20261208.mss",
       "stateFrame": 9769,
-      "screenshot": "artifacts/rs1-worldmap-fresh-20261208.png",
+      "screenshot": "work/artifacts/rs1-worldmap-fresh-20261208.png",
       "screenshotSha256": "45dab1eabb80295fe0526cc0733cc155ec64200048103ed8795b4ba33cf3dfff",
       "fontPageBase": "0x8000",
       "dakutenTile": "0x1BF",
@@ -15942,15 +15942,15 @@
       ],
       "note": "Each entry is keyed by the 0xC8060 map and symbol index. pairedBlock is the index of the 16-byte 0xC8040 town block. ムラ and ダンジョン/モンスター are generic map labels; ムラ covers two separate village symbols. オービル is the SFC label; later sources use ヨービル.",
       "proofSheet": {
-        "path": "artifacts/town-symbol-proof.png",
+        "path": "work/artifacts/town-symbol-proof.png",
         "sha256": "46560873d5ea0548e720cd32c3b11807141382abad1291e651e451fe003a557f",
-        "script": "artifacts/render-town-symbol-proof.py",
+        "script": "work/artifacts/render-town-symbol-proof.py",
         "note": "35 rows: icon tile 0x100+ObjName from fresh VRAM 0x8000, condition/position, identity, pairedBlock and pairedRawHex, and the raw 0xC8060 record. Label text is a readable Japanese-font transcription, not a game-font render; map 15 symbols 0/3/5 are marked as screen-visible. The game-font sheet records the 3:1 glyphText variant."
       },
       "gameFontProofSheet": {
-        "path": "artifacts/town-symbol-proof-gamefont.png",
+        "path": "work/artifacts/town-symbol-proof-gamefont.png",
         "sha256": "0fe8fb740aed0a3ee464988fb4edf31afd9780b9c821c334d5e3c4809764c4e9",
-        "script": "artifacts/render-town-symbol-proof-gamefont.py",
+        "script": "work/artifacts/render-town-symbol-proof-gamefont.py",
         "dakutenTile": "0x1BF",
         "handakutenTile": "0x1BE",
         "note": "35 rows: each pairedRawHex byte drawn as tile 0x100+byte; bytes below 0x40 use base 0x100+byte+0x80 plus dakuten tile 0x1BF, and bytes 0x40-0x7F use base 0x100+byte+0x40 plus handakuten tile 0x1BE. GLYPH is the exact strip; IDENTITY is the standard name; glyphText differs at 3:1 (ウェィプ)."
@@ -15959,7 +15959,7 @@
         "status": "forced-render",
         "symbol": "8:3",
         "method": "ProcessMapText ($00ECC5) with $1681=8 and the 8:3 visibility nibble at $109F high nibble set to 0x2; OAM shadow captured before the per-frame refresh",
-        "state": "artifacts/rs1-worldmap-fresh-20261208.mss",
+        "state": "work/artifacts/rs1-worldmap-fresh-20261208.mss",
         "oam": [
           "0x1BF dakuten at (56,104)",
           "0x190 at (56,112)",
@@ -15969,8 +15969,8 @@
         ],
         "glyphText": "どうくつ",
         "identity": "どうくつ",
-        "screen": "artifacts/map8-forced-screen.png",
-        "proofSheet": "artifacts/map8-forced-8-3.png",
+        "screen": "work/artifacts/map8-forced-screen.png",
+        "proofSheet": "work/artifacts/map8-forced-8-3.png",
         "note": "The label strip is the baserom's own OAM output; the background is the shared world-map BG with OBJ labels suppressed. The five sprites are dakuten over 0x190, then 0x190 0x18F 0x18E 0x184, which the decoded page reads と(゛) う く つ: どうくつ, the Frontier slot-5 label. The earlier ゴドンコ reading came from the katakana misreads 0x190=コ and 0x184=コ that the full page decode replaced with と and つ."
       },
       "records": [
@@ -17054,9 +17054,9 @@
     ],
     "evidence": [
       "roms/romancing-saga-jp.sfc (0xC8060 pointer table; 0xC0000 + pointer records)",
-      "artifacts/rs1-worldmap-vram-fresh-20261208.bin (sha256 6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838; fresh full world map at frame 9769; country pages 0x100-0x153)",
-      "artifacts/rs1-worldmap-fresh-20261208.mss and .png (fresh map state and screenshot; state frame 9769)",
-      "artifacts/country-pages-correct-8x.png (sha256 9a7f08c0b5ab11c09d8d07dbfcc65c89450066efa8290b7ac2642427899a598c; decoded label render)"
+      "work/artifacts/rs1-worldmap-vram-fresh-20261208.bin (sha256 6326692b4457c7c8700bdf5e05de938473d9cfe5ed7868a19442df6d8d288838; fresh full world map at frame 9769; country pages 0x100-0x153)",
+      "work/artifacts/rs1-worldmap-fresh-20261208.mss and .png (fresh map state and screenshot; state frame 9769)",
+      "work/artifacts/country-pages-correct-8x.png (sha256 9a7f08c0b5ab11c09d8d07dbfcc65c89450066efa8290b7ac2642427899a598c; decoded label render)"
     ]
   },
   "notes": [

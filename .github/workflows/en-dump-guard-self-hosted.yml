@@ -44,6 +44,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: en-dump-guard-failure-self-hosted
-          path: artifacts/dump
+          path: work/artifacts/dump
           if-no-files-found: warn
           retention-days: 7

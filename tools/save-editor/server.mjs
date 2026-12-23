@@ -92,7 +92,7 @@ export function createEditorServer(options = {}) {
     glyphTablePath: options.glyphTablePath ?? defaultTables.glyphTablePath,
     characterSeedPath: options.characterSeedPath ?? defaultTables.characterSeedPath
   };
-  const artifactsDir = IS_EMBEDDED ? null : path.join(repoRoot, 'artifacts');
+  const artifactsDir = IS_EMBEDDED ? null : path.join(repoRoot, 'work', 'artifacts');
   const publicDir = options.publicDir ?? PUBLIC_DIR;
   let cachedConfig = null;
   const loadConfig = async () => {

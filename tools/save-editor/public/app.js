@@ -470,7 +470,7 @@ function populateQuickSaves(saves) {
   dom.quickSelect.innerHTML = '';
   const placeholder = document.createElement('option');
   placeholder.value = '';
-  placeholder.textContent = saves.length ? 'Choose a discovered .srm file...' : 'No .srm files found under artifacts/';
+  placeholder.textContent = saves.length ? 'Choose a discovered .srm file...' : 'No .srm files found under work/artifacts/';
   dom.quickSelect.append(placeholder);
   for (const save of saves) {
     const option = document.createElement('option');

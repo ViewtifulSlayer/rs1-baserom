@@ -23,7 +23,7 @@
     "Some JP slots store kana readings (for example きのたて) where the guide prints kanji (木の盾); the cribs in data/jp/text.json keep the guide spelling in guideText.",
     "Placeholder slots (アイテムNN, スペシャル...) put the JP slot or local index in the JP name; the EN side uses a different item index, so the number is not a shared key.",
     "All 471 non-empty EN slots decode; 21 use the DDST digit row or the le/ll/in ligatures. The JP side has zero unresolved slots.",
-    "The EN digit row 0xBE-0xC7 and the D7/D8/DC ligatures were confirmed from the item-menu font page at VRAM 0x4000 (artifacts/rs1-en-itemmenu-20261211.mss; VRAM SHA-1 f0342d08ddee2e077b21b4d6df5e6422e532fa55)."
+    "The EN digit row 0xBE-0xC7 and the D7/D8/DC ligatures were confirmed from the item-menu font page at VRAM 0x4000 (work/artifacts/rs1-en-itemmenu-20261211.mss; VRAM SHA-1 f0342d08ddee2e077b21b4d6df5e6422e532fa55)."
   ],
   "slots": [
     {

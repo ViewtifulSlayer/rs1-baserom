@@ -4407,7 +4407,7 @@
   },
   "dialoguePool": {
     "status": "located",
-    "where": "inline in the $1A/$1B/$1C command-stream pool (data/jp/code/pool.json; artifacts/dump/jp-command-pool.asm)",
+    "where": "inline in the $1A/$1B/$1C command-stream pool (data/jp/code/pool.json; work/artifacts/dump/jp-command-pool.asm)",
     "codec": "rs1-kana-kanji glyphs; 0xFF is the line break; $3F XX is a 2x2-tile kanji glyph and $4C+ are single tiles",
     "interpreter": "The bank-0 reader at $00:A0A5 reads a stream byte; with $167F clear, byte $3F or byte >= $4C goes to $00:A443 (glyph path), bytes below $10 go to $00:A172, and bytes $10-$4B otherwise dispatch through the 60-word table at $00:A1AB (index (byte-$10)*2). $00:A443 sets $167F=1 when it sees $3F with the flag clear, so the next byte is drawn through $00:A456/$00:A4B9 as a 2x2-tile kanji glyph ($00:A50F clears $167F and builds ((byte<<2)+$0100)&$03FF | $95); bytes >= $4C draw as single tiles through $00:A4B9 (byte*2 -> word at $00:9000; $FF is special-cased at $00:A4C1 to copy $98 to $96).",
     "limitation": "Resolved in the text-aware command-pool decoder (src/lib/command-pool.mjs): $3F plus its index is a two-byte kanji token and bytes >= $4C are one-byte glyph tokens, so text-bearing entries no longer split into fake blocks. data/jp/code/pool.json textRuns holds 4862 primary runs (4887 with wrap spans) decoded through the canonical rs1-kana-kanji charset, with {Kxx}/{Gxx} placeholders where a glyph has no assigned identity."

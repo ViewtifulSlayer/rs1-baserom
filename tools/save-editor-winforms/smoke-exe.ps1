@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if ([string]::IsNullOrWhiteSpace($ExePath)) {
-    $ExePath = Join-Path $repoRoot "build\winforms\Rs1SaveEditor.exe"
+    $ExePath = Join-Path $repoRoot "work\build\winforms\Rs1SaveEditor.exe"
 }
 if (-not (Test-Path -LiteralPath $ExePath)) {
     throw "Published WinForms exe not found at $ExePath. Run: npm run save-editor:winforms:publish"

@@ -99,12 +99,12 @@
         "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
       ],
       "verifiedBy": [
-        "EN write test 2026-12-12 on state rs1-en-rosalia-20261208.mss with Albert's status screen open: writing 00 -> 40 changed the screen to Male / Left-handed and 40 -> C0 changed it to Female / Left-handed, then 00 was restored. Name, HP, the eight stats, defense and portrait did not move. Screenshots: artifacts/plus0b-albert-status2.png, artifacts/plus0b-albert-40c.png, artifacts/plus0b-albert-c0.png.",
+        "EN write test 2026-12-12 on state rs1-en-rosalia-20261208.mss with Albert's status screen open: writing 00 -> 40 changed the screen to Male / Left-handed and 40 -> C0 changed it to Female / Left-handed, then 00 was restored. Name, HP, the eight stats, defense and portrait did not move. Screenshots: work/artifacts/plus0b-albert-status2.png, work/artifacts/plus0b-albert-40c.png, work/artifacts/plus0b-albert-c0.png.",
         "Halting log breakpoint on $7E:000B in the same state stopped twice per status-screen draw, at PC $00:ABC7 and $00:ABFA, on the instructions that follow those two loads."
       ],
       "notes": [
         "Confirmed as a display field: every write changed only the Sex and Handed values; HP, the stats, defense and the portrait stayed put.",
-        "Equipment-change bits 2026-12-12: 0x30 and 0xB0 refuse changes in the Armor page while 0x00 and 0x80 allow them; the differential ran on record 2 at $7E:010B (screenshots artifacts/plus0b2-85, -89, -109, -110). The combined values were re-run on record 2 from artifacts/rs1-en-field-20261212.mss on 2026-12-12, covering the Weapons page as well (see party_record2_sex_hand); record 0's own byte was never set to 0x30 or 0xB0.",
+        "Equipment-change bits 2026-12-12: 0x30 and 0xB0 refuse changes in the Armor page while 0x00 and 0x80 allow them; the differential ran on record 2 at $7E:010B (screenshots work/artifacts/plus0b2-85, -89, -109, -110). The combined values were re-run on record 2 from work/artifacts/rs1-en-field-20261212.mss on 2026-12-12, covering the Weapons page as well (see party_record2_sex_hand); record 0's own byte was never set to 0x30 or 0xB0.",
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
       ]
     },
@@ -314,7 +314,7 @@
       "meaning": "Live copy the status screen reads for the first four base stats: +$1E Strength, +$1F Vitality, +$20 Dexterity, +$21 Agility. The saved copy at +$16..+$19 is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The second half is at 0x7E0022.",
       "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Albert (record 0) displayed Strength 5, Vitality 6, Dexterity 4 and Agility 4 and every other stat, matching $7E:001E-$25; writing $7E:001E 05 -> 09 changed Strength only, and writing $7E:0016 05 -> 09 changed nothing. Screenshots: artifacts/status-test-43-albert-baseline.png, -44-albert-saved9.png, -45-albert-live9.png, -47-albert-restored.png.",
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Albert (record 0) displayed Strength 5, Vitality 6, Dexterity 4 and Agility 4 and every other stat, matching $7E:001E-$25; writing $7E:001E 05 -> 09 changed Strength only, and writing $7E:0016 05 -> 09 changed nothing. Screenshots: work/artifacts/status-test-43-albert-baseline.png, -44-albert-saved9.png, -45-albert-live9.png, -47-albert-restored.png.",
         "The baseline matched all four values of this half; only Strength was written directly."
       ],
       "notes": [
@@ -331,7 +331,7 @@
       "meaning": "Live copy the status screen reads for the last four base stats: +$22 Intelligence, +$23 Willpower, +$24 Compassion, +$25 Charisma. The saved copy at +$1A..+$1D is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The first half is at 0x7E001E.",
       "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Albert (record 0) displayed Intelligence 4, Willpower 5, Compassion 5 and Charisma 4 and every other stat, matching $7E:001E-$25; writing $7E:0025 04 -> 09 changed Charisma only, and writing $7E:0016 05 -> 09 changed nothing. Screenshots: artifacts/status-test-43-albert-baseline.png, -44-albert-saved9.png, -45-albert-live9.png, -47-albert-restored.png.",
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Albert (record 0) displayed Intelligence 4, Willpower 5, Compassion 5 and Charisma 4 and every other stat, matching $7E:001E-$25; writing $7E:0025 04 -> 09 changed Charisma only, and writing $7E:0016 05 -> 09 changed nothing. Screenshots: work/artifacts/status-test-43-albert-baseline.png, -44-albert-saved9.png, -45-albert-live9.png, -47-albert-restored.png.",
         "The same display match covered the whole eight-value row; only the last byte of this half was written directly."
       ],
       "notes": [
@@ -358,14 +358,14 @@
         "0x00D5BE (element pager: walks $41 one element at a time and calls $00D7A3; X is record +$26 + element, so $000A,X is the +$30 max level and $0014,X is the +$3A mask)"
       ],
       "verifiedBy": [
-        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png.",
+        "Live EN state work/artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: work/artifacts/spell-masks-guella-wind-20261213.png.",
         "2026-12-13 EN save/reload audit: +$3A/+$3C/+$3E/+$40/+$42 (Fire, Earth, Light, Evil, Sorcery) are primary bytes and are restored in every column. +$3B/+$3D/+$3F/+$41/+$43 (Water, Wind, Dark, Spirit, Mirage) are secondary bytes and are restored only when that column's +$26/+$30/+$3A triple is all zero. The pattern pass on record 0 lost 43/45/47/49/4B in active columns; the late-game pass preserved 07/FF/0F in empty columns. The audit covered all six 0x80-stride records; none of the late-game records has a nonzero odd mask in an active column."
       ],
       "notes": [
         "The mask location, the bit-to-spell order and the menu readers are observed on this image. $00D7E3 builds the page, $00BFB8 gates the list on any of the ten bytes being nonzero, and $00D5BE scans forward with $00D7A3 to skip an element page; the JP map carries the same rows with the addresses marked EN-only.",
-        "The page gate order is observed. $00D7A3 loads $000A,X (record +$30 max level) first and returns clear on BEQ, so a zero max level skips the element without the mask being read. A nonzero max then loads $0014,X (record +$3A mask); a zero mask walks its eight zero bits and also returns clear, so a page needs both bytes. Live on record 4 (Aisha, base $7E:0200) six $00:D7A3 entries with X = $0226/$0227/$0228 produced only two $00:D7A8 mask loads. Forced-PC runs at $00:D7A3: X = $0226 (+$30 = 0, mask FF) executed $D7A3 -> $D7A6 -> $D7C2 with carry clear and no $D7A8; X = $0228 (+$30 = $63) executed $D7A3 -> $D7A6 -> $D7A8 -> $D7AB -> $D7C4 with A = FF and carry set. State artifacts/element-levels-00-roster-20261213.mss was reloaded afterwards.",
+        "The page gate order is observed. $00D7A3 loads $000A,X (record +$30 max level) first and returns clear on BEQ, so a zero max level skips the element without the mask being read. A nonzero max then loads $0014,X (record +$3A mask); a zero mask walks its eight zero bits and also returns clear, so a page needs both bytes. Live on record 4 (Aisha, base $7E:0200) six $00:D7A3 entries with X = $0226/$0227/$0228 produced only two $00:D7A8 mask loads. Forced-PC runs at $00:D7A3: X = $0226 (+$30 = 0, mask FF) executed $D7A3 -> $D7A6 -> $D7C2 with carry clear and no $D7A8; X = $0228 (+$30 = $63) executed $D7A3 -> $D7A6 -> $D7A8 -> $D7AB -> $D7C4 with A = FF and carry set. State work/artifacts/element-levels-00-roster-20261213.mss was reloaded afterwards.",
         "Conditional persistence: +$3B (Water), +$3D (Wind), +$3F (Dark), +$41 (Spirit) and +$43 (Mirage) survive only when their column's +$26/+$30/+$3A triple is all 00. +$3A (Fire), +$3C (Earth), +$3E (Light), +$40 (Evil) and +$42 (Sorcery) are restored in every column. The full five-column formula is in party_level_water. The observed party satisfies the pairing invariant, but the packer does not enforce it.",
-        "2026-12-13 EN single-bit test on record 5 (Barbara; artifacts/spellbits-fire-00-20261213.png through -07-): with +$3A set to one bit at a time the Fire page listed exactly one spell per value: 01 Hellfire, 02 Fire Weapon, 04 Self-Immolation, 08 Fireball, 10 Elemental, 20 Fire Wall, 40 Phoenix, 80 Incinerate. A +$3B mask of 07 listed Healing Water, Strength Water and Rain Call, the same three Lexyk's 0x07 mask showed."
+        "2026-12-13 EN single-bit test on record 5 (Barbara; work/artifacts/spellbits-fire-00-20261213.png through -07-): with +$3A set to one bit at a time the Fire page listed exactly one spell per value: 01 Hellfire, 02 Fire Weapon, 04 Self-Immolation, 08 Fireball, 10 Elemental, 20 Fire Wall, 40 Phoenix, 80 Incinerate. A +$3B mask of 07 listed Healing Water, Strength Water and Rain Call, the same three Lexyk's 0x07 mask showed."
       ]
     },
     {
@@ -380,12 +380,12 @@
       "transferOf": "data/jp/ram-map.json#party_record0_spell_masks_light_spirit",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
-        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+        "Live EN state work/artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: work/artifacts/spell-masks-guella-wind-20261213.png."
       ],
       "notes": [
         "Continuation of party_record0_spell_masks_fire_wind.",
         "Save persistence: +$3E (Light) and +$40 (Evil) are primary bytes and are restored in every column; +$3F (Dark) and +$41 (Spirit) are secondary bytes and are restored only when the column's +$26/+$30/+$3A triple is all 00.",
-        "2026-12-13 EN single-bit test on record 5: with the +$40 mask at 01 the Evil page listed only Poison Gas; at 80 only Death Hand, matching the ascending order of the full eight-spell page. A mask-only page with +$36 = 0 was skipped and appeared once +$36 was set, so the page also needs a nonzero max level: $00:D7A3 tests that byte at $000A,X first and never reads the mask when it is zero. Screenshots: artifacts/spellbits-evil-00-20261213.png and spellbits-evil-07-20261213.png."
+        "2026-12-13 EN single-bit test on record 5: with the +$40 mask at 01 the Evil page listed only Poison Gas; at 80 only Death Hand, matching the ascending order of the full eight-spell page. A mask-only page with +$36 = 0 was skipped and appeared once +$36 was set, so the page also needs a nonzero max level: $00:D7A3 tests that byte at $000A,X first and never reads the mask when it is zero. Screenshots: work/artifacts/spellbits-evil-00-20261213.png and spellbits-evil-07-20261213.png."
       ]
     },
     {
@@ -400,7 +400,7 @@
       "transferOf": "data/jp/ram-map.json#party_record0_spell_masks_sorcery_mirage",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
-        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+        "Live EN state work/artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: work/artifacts/spell-masks-guella-wind-20261213.png."
       ],
       "notes": [
         "Continuation of party_record0_spell_masks_fire_wind.",
@@ -526,11 +526,11 @@
         "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
       ],
       "verifiedBy": [
-        "Reads 0xC0 in state rs1-en-rosalia-20261208.mss; Diana's status screen shows Female / Left-handed and every other field matched the record. Screenshot: artifacts/status-test-31-status.png.",
+        "Reads 0xC0 in state rs1-en-rosalia-20261208.mss; Diana's status screen shows Female / Left-handed and every other field matched the record. Screenshot: work/artifacts/status-test-31-status.png.",
         "No byte was written on this record; the reader and record layout are the same as record 0 (base + $0B, masks at $00:ABCC / $00:ABFF), whose 00 / 40 / C0 differentials confirmed the encoding."
       ],
       "notes": [
-        "Display field confirmed through the shared reader. The equipment-change bits were exercised on record 2: 0x10 refuses armor changes, 0x20 refuses weapon changes, and 0x00 or 0x80 allow both. The combined 0x30 and 0xB0 values were then run on record 2 from artifacts/rs1-en-field-20261212.mss on 2026-12-12 and refused both changes; this record's own byte was never set to those values.",
+        "Display field confirmed through the shared reader. The equipment-change bits were exercised on record 2: 0x10 refuses armor changes, 0x20 refuses weapon changes, and 0x00 or 0x80 allow both. The combined 0x30 and 0xB0 values were then run on record 2 from work/artifacts/rs1-en-field-20261212.mss on 2026-12-12 and refused both changes; this record's own byte was never set to those values.",
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
       ]
     },
@@ -713,7 +713,7 @@
       "transferOf": "data/jp/ram-map.json#party_record1_stats_mirror_lo",
       "jpEvidenceStatus": "confirmed",
       "verifiedBy": [
-        "EN status-screen test 2026-12-12: Diana (record 1) displayed 6/7/5/4/6/7/7/5, matching this block; writing $7E:009E 06 -> 09 changed Strength to 9 while the other seven stayed. Writing $7E:0096 06 -> 09 did not change the display. Screenshots: artifacts/status-test-31-status.png, artifacts/status-test-33-strength9-refresh.png, artifacts/status-test-34-mirror9.png, artifacts/status-test-35-restored.png."
+        "EN status-screen test 2026-12-12: Diana (record 1) displayed 6/7/5/4/6/7/7/5, matching this block; writing $7E:009E 06 -> 09 changed Strength to 9 while the other seven stayed. Writing $7E:0096 06 -> 09 did not change the display. Screenshots: work/artifacts/status-test-31-status.png, work/artifacts/status-test-33-strength9-refresh.png, work/artifacts/status-test-34-mirror9.png, work/artifacts/status-test-35-restored.png."
       ],
       "notes": [
         "Confirmed on EN; the JP status screen was not re-run, but the party-record layout is shared.",
@@ -732,7 +732,7 @@
       "transferOf": "data/jp/ram-map.json#party_record1_stats_mirror_hi",
       "jpEvidenceStatus": "confirmed",
       "verifiedBy": [
-        "EN status-screen test 2026-12-12, second pass: each byte of this half was written in isolation with Diana's status screen open, then the screen was closed and reopened. $7E:00A2 06 -> 09 changed Intelligence only, $7E:00A3 07 -> 09 changed Willpower only, $7E:00A4 07 -> 09 changed Compassion only and $7E:00A5 05 -> 09 changed Charisma only; the other seven displayed values stayed put. All four bytes were restored. Screenshots: artifacts/status-test-36-pre-a2.png (before), -37-int9, -38-wil9, -39-comp9, -40-cha9, -41-restored.",
+        "EN status-screen test 2026-12-12, second pass: each byte of this half was written in isolation with Diana's status screen open, then the screen was closed and reopened. $7E:00A2 06 -> 09 changed Intelligence only, $7E:00A3 07 -> 09 changed Willpower only, $7E:00A4 07 -> 09 changed Compassion only and $7E:00A5 05 -> 09 changed Charisma only; the other seven displayed values stayed put. All four bytes were restored. Screenshots: work/artifacts/status-test-36-pre-a2.png (before), -37-int9, -38-wil9, -39-comp9, -40-cha9, -41-restored.",
         "First pass: the displayed row matched the full eight-byte block, including this half: Intelligence 6, Willpower 7, Compassion 7 and Charisma 5."
       ],
       "notes": [
@@ -757,7 +757,7 @@
       ],
       "verifiedBy": [
         "Transferred from the JP map for the level meaning.",
-        "2026-12-13 EN display match: Guella Ha's Magic page printed Water 51/51 and Claudia's printed 99/99, matching +$27/+$31 = 33/33 and 63/63. A write test with +$26/+$30 = 2A/07 printed 'Fire 42/ 7', so the +$26 row is current and the +$30 row is max. Screenshots: artifacts/element-levels-guella-water-20261213.png, -claudia-water-, -barbara-fire42-7-.",
+        "2026-12-13 EN display match: Guella Ha's Magic page printed Water 51/51 and Claudia's printed 99/99, matching +$27/+$31 = 33/33 and 63/63. A write test with +$26/+$30 = 2A/07 printed 'Fire 42/ 7', so the +$26 row is current and the +$30 row is max. Screenshots: work/artifacts/element-levels-guella-water-20261213.png, -claudia-water-, -barbara-fire42-7-.",
         "2026-12-13 EN save/reload audit on record 0 ($7E:0031) in Crystal City (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): +$31 = 54 survived a save and cold reload when +$26/+$30/+$3A = 00/00/00; +$31 = 39 was dropped and reloaded 00 when the triple was 2E/38/42. The per-record rule applies to $7E:00B1, which was not read before and after the save. Artifacts: oddbyte-audit-00-current-20261213.mss through oddbyte-audit-02-after-load-20261213.mss; oddbyte-audit-03-spellstate-live-20261213.mss."
       ],
       "notes": [
@@ -782,8 +782,8 @@
         "0x00874D (party-record unpacker: reverses the column branch on load)"
       ],
       "verifiedBy": [
-        "2026-12-13 EN late-game state (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b; artifacts/element-levels-00-roster-20261213.mss): each party member's Magic page was opened and the header value matched the record bytes. Fire: Barbara (record 5) +$26/+$30 = 64/64 printed 99/99 because the display caps at 99. Water: Guella Ha (record 1) 33/33 printed 51/51; Claudia (record 3) 63/63 printed 99/99. Earth: Aisha (record 4) 63/63 printed 99/99. Wind: Guella Ha 32/32 printed 50/50. Screenshots: artifacts/element-levels-barbara-fire99-20261213.png, -guella-water-, -claudia-water-, -aisha-earth-, -guella-wind-.",
-        "2026-12-13 EN write test on the same state (artifacts/element-levels-01-barbara-fire-20261213.mss): setting record 5 +$26/+$30 to 2A/2A and reopening the Magic page printed Fire 42/42; setting +$30 to 07 printed Fire 42/ 7. The +$26 row is the left number and the +$30 row is the right number. The state was restored from the save afterwards. Screenshots: artifacts/element-levels-barbara-fire42-20261213.png and -fire42-7-."
+        "2026-12-13 EN late-game state (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b; work/artifacts/element-levels-00-roster-20261213.mss): each party member's Magic page was opened and the header value matched the record bytes. Fire: Barbara (record 5) +$26/+$30 = 64/64 printed 99/99 because the display caps at 99. Water: Guella Ha (record 1) 33/33 printed 51/51; Claudia (record 3) 63/63 printed 99/99. Earth: Aisha (record 4) 63/63 printed 99/99. Wind: Guella Ha 32/32 printed 50/50. Screenshots: work/artifacts/element-levels-barbara-fire99-20261213.png, -guella-water-, -claudia-water-, -aisha-earth-, -guella-wind-.",
+        "2026-12-13 EN write test on the same state (work/artifacts/element-levels-01-barbara-fire-20261213.mss): setting record 5 +$26/+$30 to 2A/2A and reopening the Magic page printed Fire 42/42; setting +$30 to 07 printed Fire 42/ 7. The +$26 row is the left number and the +$30 row is the right number. The state was restored from the save afterwards. Screenshots: work/artifacts/element-levels-barbara-fire42-20261213.png and -fire42-7-."
       ],
       "notes": [
         "The element order is Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage, the same order established for the +$3A..+$43 spell masks.",
@@ -803,8 +803,8 @@
       "transferOf": "data/jp/ram-map.json#party_record0_levels_light_spirit",
       "jpEvidenceStatus": "confirmed",
       "verifiedBy": [
-        "2026-12-13 EN late-game state: Light printed 15/15 (Guella Ha, 0F/0F), 10/10 (Sif, 0A/0A), 25/25 (Claudia, 19/19) and 66/66 (Aisha, 42/42); Spirit printed 30/30 (Guella Ha and Claudia, 1E/1E), 15/15 (Sif, 0F/0F) and 37/37 (Aisha, 25/25). Screenshots: artifacts/element-levels-guella-light-20261213.png, -sif-light-, -claudia-light-, -aisha-light-, -guella-spirit-, -sif-spirit-, -claudia-spirit-, -aisha-spirit-.",
-        "2026-12-13 EN write test on record 5 (Barbara; artifacts/element-levels-02-dark-evil-written-20261213.mss and element-levels-03-dark-evil-split-20261213.mss): with the +$3F mask at FF and +$2B/+$35 = 0B/0B the Magic page read 'Dark 11/11'; setting +$2B to 2A printed 'Dark 42/11'. With the +$40 mask at FF and +$2C/+$36 = 16/16 the page read 'Evil 22/22'; setting +$2C to 0B printed 'Evil 11/22'. Screenshots: artifacts/element-levels-dark-written-20261213.png, -dark-42-11-, -evil-written-, -evil-11-22-. The state was reloaded from element-levels-01 afterwards and record 5 read 00 in both rows and both masks."
+        "2026-12-13 EN late-game state: Light printed 15/15 (Guella Ha, 0F/0F), 10/10 (Sif, 0A/0A), 25/25 (Claudia, 19/19) and 66/66 (Aisha, 42/42); Spirit printed 30/30 (Guella Ha and Claudia, 1E/1E), 15/15 (Sif, 0F/0F) and 37/37 (Aisha, 25/25). Screenshots: work/artifacts/element-levels-guella-light-20261213.png, -sif-light-, -claudia-light-, -aisha-light-, -guella-spirit-, -sif-spirit-, -claudia-spirit-, -aisha-spirit-.",
+        "2026-12-13 EN write test on record 5 (Barbara; work/artifacts/element-levels-02-dark-evil-written-20261213.mss and element-levels-03-dark-evil-split-20261213.mss): with the +$3F mask at FF and +$2B/+$35 = 0B/0B the Magic page read 'Dark 11/11'; setting +$2B to 2A printed 'Dark 42/11'. With the +$40 mask at FF and +$2C/+$36 = 16/16 the page read 'Evil 22/22'; setting +$2C to 0B printed 'Evil 11/22'. Screenshots: work/artifacts/element-levels-dark-written-20261213.png, -dark-42-11-, -evil-written-, -evil-11-22-. The state was reloaded from element-levels-01 afterwards and record 5 read 00 in both rows and both masks."
       ],
       "notes": [
         "All four positions are display-confirmed. Dark (+$2B/+$35) and Evil (+$2C/+$36) never open in a normal save because every record reads 00 in both rows and in the +$3F/+$40 masks; writing the mask and the pair forced both pages on record 5, which read Dark 11/11, Dark 42/11, Evil 22/22 and Evil 11/22 across two writes. The spell list under each page scaled with the current level, so that column is computed by the page rather than stored in the record."
@@ -822,8 +822,8 @@
       "transferOf": "data/jp/ram-map.json#party_record0_levels_sorcery_mirage",
       "jpEvidenceStatus": "confirmed",
       "verifiedBy": [
-        "2026-12-13 EN late-game state: Sif's Magic page printed Sorcery 99/99 and Claudia's printed Mirage 99/99, matching +$2E/+$38 = 63/63 and +$2F/+$39 = 63/63. Screenshots: artifacts/element-levels-sif-sorcery-20261213.png and -claudia-mirage-.",
-        "2026-12-13 EN write test on record 5 (artifacts/element-levels-04-sorcery-mirage-split-20261213.mss): with the +$42/+$43 masks at FF, +$2E = 2A against +$38 = 0A printed 'Sorcery 42/10', and +$2F = 11 against +$39 = 0B printed 'Mirage 17/11'. Screenshots: artifacts/element-levels-sorcery-42-10-20261213.png and -mirage-17-11-."
+        "2026-12-13 EN late-game state: Sif's Magic page printed Sorcery 99/99 and Claudia's printed Mirage 99/99, matching +$2E/+$38 = 63/63 and +$2F/+$39 = 63/63. Screenshots: work/artifacts/element-levels-sif-sorcery-20261213.png and -claudia-mirage-.",
+        "2026-12-13 EN write test on record 5 (work/artifacts/element-levels-04-sorcery-mirage-split-20261213.mss): with the +$42/+$43 masks at FF, +$2E = 2A against +$38 = 0A printed 'Sorcery 42/10', and +$2F = 11 against +$39 = 0B printed 'Mirage 17/11'. Screenshots: work/artifacts/element-levels-sorcery-42-10-20261213.png and -mirage-17-11-."
       ]
     },
     {
@@ -838,7 +838,7 @@
       "transferOf": "data/jp/ram-map.json#party_record0_levels_max_fire_wind",
       "jpEvidenceStatus": "confirmed",
       "verifiedBy": [
-        "2026-12-13 EN write test (artifacts/element-levels-01-barbara-fire-20261213.mss): with +$26 = 2A and +$30 = 07 the Magic page printed Fire 42/ 7; with +$30 back at 2A it printed 42/42. Screenshots: artifacts/element-levels-barbara-fire42-7-20261213.png and -fire42-."
+        "2026-12-13 EN write test (work/artifacts/element-levels-01-barbara-fire-20261213.mss): with +$26 = 2A and +$30 = 07 the Magic page printed Fire 42/ 7; with +$30 back at 2A it printed 42/42. Screenshots: work/artifacts/element-levels-barbara-fire42-7-20261213.png and -fire42-."
       ],
       "notes": [
         "Every party record reads the same value in the current and max rows, so the pair only separates under a write; the Magic page is what exposes the two roles.",
@@ -857,7 +857,7 @@
       "transferOf": "data/jp/ram-map.json#party_record0_levels_max_light_spirit",
       "jpEvidenceStatus": "confirmed",
       "verifiedBy": [
-        "2026-12-13 EN forced pages on record 5 (artifacts/element-levels-03-dark-evil-split-20261213.mss): with +$2B = 2A against +$35 = 0B the Dark page read 'Dark 42/11', and with +$2C = 0B against +$36 = 16 the Evil page read 'Evil 11/22'. Screenshots: artifacts/element-levels-dark-42-11-20261213.png and -evil-11-22-."
+        "2026-12-13 EN forced pages on record 5 (work/artifacts/element-levels-03-dark-evil-split-20261213.mss): with +$2B = 2A against +$35 = 0B the Dark page read 'Dark 42/11', and with +$2C = 0B against +$36 = 16 the Evil page read 'Evil 11/22'. Screenshots: work/artifacts/element-levels-dark-42-11-20261213.png and -evil-11-22-."
       ],
       "notes": [
         "Dark (+$35) and Evil (+$36) are display-confirmed by the 2026-12-13 forced pages: with +$2B/+$35 = 2A/0B the Dark page read 42/11, and with +$2C/+$36 = 0B/16 the Evil page read 11/22. See party_record0_levels_light_spirit."
@@ -875,7 +875,7 @@
       "transferOf": "data/jp/ram-map.json#party_record0_levels_max_sorcery_mirage",
       "jpEvidenceStatus": "confirmed",
       "verifiedBy": [
-        "2026-12-13 EN write test on record 5 (artifacts/element-levels-04-sorcery-mirage-split-20261213.mss): +$38 = 0A printed the right number of 'Sorcery 42/10' against +$2E = 2A, and +$39 = 0B printed 'Mirage 17/11' against +$2F = 11. Screenshots: artifacts/element-levels-sorcery-42-10-20261213.png and -mirage-17-11-."
+        "2026-12-13 EN write test on record 5 (work/artifacts/element-levels-04-sorcery-mirage-split-20261213.mss): +$38 = 0A printed the right number of 'Sorcery 42/10' against +$2E = 2A, and +$39 = 0B printed 'Mirage 17/11' against +$2F = 11. Screenshots: work/artifacts/element-levels-sorcery-42-10-20261213.png and -mirage-17-11-."
       ]
     },
     {
@@ -898,12 +898,12 @@
         "0x00D5BE (element pager: walks $41 one element at a time and calls $00D7A3; X is record +$26 + element, so $000A,X is the +$30 max level and $0014,X is the +$3A mask)"
       ],
       "verifiedBy": [
-        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png.",
+        "Live EN state work/artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: work/artifacts/spell-masks-guella-wind-20261213.png.",
         "2026-12-13 EN save/reload audit: +$3A/+$3C/+$3E/+$40/+$42 (Fire, Earth, Light, Evil, Sorcery) are primary bytes and are restored in every column. +$3B/+$3D/+$3F/+$41/+$43 (Water, Wind, Dark, Spirit, Mirage) are secondary bytes and are restored only when that column's +$26/+$30/+$3A triple is all zero. The pattern pass on record 0 lost 43/45/47/49/4B in active columns; the late-game pass preserved 07/FF/0F in empty columns. The audit covered all six 0x80-stride records; none of the late-game records has a nonzero odd mask in an active column."
       ],
       "notes": [
         "The mask location, the bit-to-spell order and the menu readers are observed on this image. $00D7E3 builds the page, $00BFB8 gates the list on any of the ten bytes being nonzero, and $00D5BE scans forward with $00D7A3 to skip an element page; the JP map carries the same rows with the addresses marked EN-only.",
-        "The page gate order is observed. $00D7A3 loads $000A,X (record +$30 max level) first and returns clear on BEQ, so a zero max level skips the element without the mask being read. A nonzero max then loads $0014,X (record +$3A mask); a zero mask walks its eight zero bits and also returns clear, so a page needs both bytes. Live on record 4 (Aisha, base $7E:0200) six $00:D7A3 entries with X = $0226/$0227/$0228 produced only two $00:D7A8 mask loads. Forced-PC runs at $00:D7A3: X = $0226 (+$30 = 0, mask FF) executed $D7A3 -> $D7A6 -> $D7C2 with carry clear and no $D7A8; X = $0228 (+$30 = $63) executed $D7A3 -> $D7A6 -> $D7A8 -> $D7AB -> $D7C4 with A = FF and carry set. State artifacts/element-levels-00-roster-20261213.mss was reloaded afterwards.",
+        "The page gate order is observed. $00D7A3 loads $000A,X (record +$30 max level) first and returns clear on BEQ, so a zero max level skips the element without the mask being read. A nonzero max then loads $0014,X (record +$3A mask); a zero mask walks its eight zero bits and also returns clear, so a page needs both bytes. Live on record 4 (Aisha, base $7E:0200) six $00:D7A3 entries with X = $0226/$0227/$0228 produced only two $00:D7A8 mask loads. Forced-PC runs at $00:D7A3: X = $0226 (+$30 = 0, mask FF) executed $D7A3 -> $D7A6 -> $D7C2 with carry clear and no $D7A8; X = $0228 (+$30 = $63) executed $D7A3 -> $D7A6 -> $D7A8 -> $D7AB -> $D7C4 with A = FF and carry set. State work/artifacts/element-levels-00-roster-20261213.mss was reloaded afterwards.",
         "Conditional persistence: +$3B (Water), +$3D (Wind), +$3F (Dark), +$41 (Spirit) and +$43 (Mirage) survive only when their column's +$26/+$30/+$3A triple is all 00. +$3A (Fire), +$3C (Earth), +$3E (Light), +$40 (Evil) and +$42 (Sorcery) are restored in every column. The full five-column formula is in party_level_water. The observed party satisfies the pairing invariant, but the packer does not enforce it."
       ]
     },
@@ -919,7 +919,7 @@
       "transferOf": "data/jp/ram-map.json#party_record1_spell_masks_light_spirit",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
-        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+        "Live EN state work/artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: work/artifacts/spell-masks-guella-wind-20261213.png."
       ],
       "notes": [
         "Continuation of party_record1_spell_masks_fire_wind.",
@@ -938,7 +938,7 @@
       "transferOf": "data/jp/ram-map.json#party_record1_spell_masks_sorcery_mirage",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
-        "Live EN state artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: artifacts/spell-masks-guella-wind-20261213.png."
+        "Live EN state work/artifacts/rs1-en-spell-masks-20261213.mss (ROM SHA-1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b): record 0 read 00 07 00 FF 01 00 00 0F 00 00 and record 1 read 00 07 00 01 01 00 00 0F 00 00. Lexyk's Magic pages showed Water 3 (Healing Water, Strength Water, Rain Call), Wind 8 (all eight, including Ice Javelin and Simulacrum) and Light 1 (Starfire); Guella Ha's showed Water 3 and Wind 1 (Ice Javelin). Screenshot: work/artifacts/spell-masks-guella-wind-20261213.png."
       ],
       "notes": [
         "Continuation of party_record1_spell_masks_fire_wind.",
@@ -1039,11 +1039,11 @@
         "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
       ],
       "verifiedBy": [
-        "Reads 0x00 in state rs1-en-rosalia-20261208.mss; Soldier 1's status screen shows Male / Right-handed and every other field matched the record. Screenshot: artifacts/status-test-48-soldier1.png.",
+        "Reads 0x00 in state rs1-en-rosalia-20261208.mss; Soldier 1's status screen shows Male / Right-handed and every other field matched the record. Screenshot: work/artifacts/status-test-48-soldier1.png.",
         "No byte was written on this record; the reader and record layout are the same as record 0 (base + $0B, masks at $00:ABCC / $00:ABFF), whose 00 / 40 / C0 differentials confirmed the encoding.",
-        "EN equipment write test 2026-12-12 on the live state (Albert, Diana, Soldier 1, Soldier 2; Gold 200): at 0x30, A on the equipped Head slot opened no change panel and showed no Unequip prompt, and $7E:0145 stayed 8E with Defense 6; with the Head slot empty, selecting Chain Helm in the item list and pressing A also did nothing. At 0xB0 the status screen read Female / Right-handed and A on Head still did nothing. At 0x00 the Unequip prompt appeared and A removed the helm ($7E:0145 8E -> FF, $7E:0146 01 -> 00, Defense 6 -> 4); picking Chain Helm in the item list re-equipped it ($7E:0145 FF -> 8E, $7E:0146 00 -> 01, Defense 4 -> 6). At 0x80 the Unequip prompt appeared again. The byte was restored to 0x00. Screenshots: artifacts/plus0b2-84, -85, -86, -87, -89, -102, -105, -109, -110.",
+        "EN equipment write test 2026-12-12 on the live state (Albert, Diana, Soldier 1, Soldier 2; Gold 200): at 0x30, A on the equipped Head slot opened no change panel and showed no Unequip prompt, and $7E:0145 stayed 8E with Defense 6; with the Head slot empty, selecting Chain Helm in the item list and pressing A also did nothing. At 0xB0 the status screen read Female / Right-handed and A on Head still did nothing. At 0x00 the Unequip prompt appeared and A removed the helm ($7E:0145 8E -> FF, $7E:0146 01 -> 00, Defense 6 -> 4); picking Chain Helm in the item list re-equipped it ($7E:0145 FF -> 8E, $7E:0146 00 -> 01, Defense 4 -> 6). At 0x80 the Unequip prompt appeared again. The byte was restored to 0x00. Screenshots: work/artifacts/plus0b2-84, -85, -86, -87, -89, -102, -105, -109, -110.",
         "Menu-gate trace 2026-12-12: a read breakpoint on $7E:010B logged 0x00B40B for the armor slot press and 0x00B3F5 for the weapons press (the PC after the LDA ($1C)); with 0x20 the armor page still opened its Unequip panel while the weapons page refused, and with 0x10 the armor page refused. The byte was restored to 0x00.",
-        "EN combined-gate test 2026-12-12 from artifacts/rs1-en-field-20261212.mss, with +$0B written while the status screen held the field paused (record 2 at $7E:0100, id $7E:010A 1D, head $7E:0145..$7E:0146 8E 01, body $7E:0147..$7E:0148 80 01, Defense 6, eight stats 04): at 0x30 the Armor page opened with Chain Helm selected but two A presses on Head gave no Unequip panel, and the Weapons page opened with Equip selected but two A presses gave no item list; at 0xB0 the re-entered status screen read Sex Female / Handed Right-handed with Defense 6 and the stats unchanged, and both change presses were refused the same way. +$0B was restored to 0x00, the menu closed to the field, and the 128-byte record dump is byte-identical to the pre-test dump (cache $7E:0166..$7E:0167 06 26). The JP ROM gives the same result for both values (jp party_record2_sex_hand). Screenshots: artifacts/en-combo-01-menu.png through -13-field.png; the decisive frames are -05-armor-30-refused, -07-weapon-30-refused, -08-status-b0, -10-armor-b0-refused and -12-weapon-b0-refused."
+        "EN combined-gate test 2026-12-12 from work/artifacts/rs1-en-field-20261212.mss, with +$0B written while the status screen held the field paused (record 2 at $7E:0100, id $7E:010A 1D, head $7E:0145..$7E:0146 8E 01, body $7E:0147..$7E:0148 80 01, Defense 6, eight stats 04): at 0x30 the Armor page opened with Chain Helm selected but two A presses on Head gave no Unequip panel, and the Weapons page opened with Equip selected but two A presses gave no item list; at 0xB0 the re-entered status screen read Sex Female / Handed Right-handed with Defense 6 and the stats unchanged, and both change presses were refused the same way. +$0B was restored to 0x00, the menu closed to the field, and the 128-byte record dump is byte-identical to the pre-test dump (cache $7E:0166..$7E:0167 06 26). The JP ROM gives the same result for both values (jp party_record2_sex_hand). Screenshots: work/artifacts/en-combo-01-menu.png through -13-field.png; the decisive frames are -05-armor-30-refused, -07-weapon-30-refused, -08-status-b0, -10-armor-b0-refused and -12-weapon-b0-refused."
       ],
       "notes": [
         "Display field confirmed through the shared reader. The equipment-change bits were exercised on record 2: 0x10 refuses armor changes, 0x20 refuses weapon changes, and 0x00 or 0x80 allow both.",
@@ -1086,7 +1086,7 @@
       ],
       "notes": [
         "The screen reads the mirror at 0x7E011E (record 0/1 differentials); this saved byte lands at slot+0xAC and is not the display source.",
-        "EN status-screen negative test 2026-12-12: writing this saved byte 04 -> 09 left the displayed Strength at 4, both on the first open and after closing and reopening the status screen, while the mirror at 0x7E011E stayed 04. The saved byte read 09 throughout and was restored to 04; the record dump is identical to the pre-test dump. Screenshots: artifacts/en-saved16-01-status.png, artifacts/en-saved16-02-reopen.png."
+        "EN status-screen negative test 2026-12-12: writing this saved byte 04 -> 09 left the displayed Strength at 4, both on the first open and after closing and reopening the status screen, while the mirror at 0x7E011E stayed 04. The saved byte read 09 throughout and was restored to 04; the record dump is identical to the pre-test dump. Screenshots: work/artifacts/en-saved16-01-status.png, work/artifacts/en-saved16-02-reopen.png."
       ]
     },
     {
@@ -1218,8 +1218,8 @@
       "meaning": "Live copy the status screen reads for the first four base stats: +$1E Strength, +$1F Vitality, +$20 Dexterity, +$21 Agility. The saved copy at +$16..+$19 is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The second half is at 0x7E0122.",
       "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 1 (record 2) displayed Strength, Vitality, Dexterity, Agility and every other stat, matching 0x7E011E-0x7E0125; screenshot artifacts/status-test-48-soldier1.png.",
-        "EN status-screen differential 2026-12-12: with the status screen open, writing $7E:0121 04 -> 09 changed nothing on the frame (the screen renders once on entry); after closing and reopening, Agility read 9 while the other seven stats stayed 4, and restoring 04 brought it back to 4. The saved copy at $7E:0116..$7E:011D stayed 04 throughout. Screenshots: artifacts/en-stat21-01-before.png, artifacts/en-stat21-02-agility9.png, artifacts/en-stat21-03-restored.png."
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 1 (record 2) displayed Strength, Vitality, Dexterity, Agility and every other stat, matching 0x7E011E-0x7E0125; screenshot work/artifacts/status-test-48-soldier1.png.",
+        "EN status-screen differential 2026-12-12: with the status screen open, writing $7E:0121 04 -> 09 changed nothing on the frame (the screen renders once on entry); after closing and reopening, Agility read 9 while the other seven stats stayed 4, and restoring 04 brought it back to 4. The saved copy at $7E:0116..$7E:011D stayed 04 throughout. Screenshots: work/artifacts/en-stat21-01-before.png, work/artifacts/en-stat21-02-agility9.png, work/artifacts/en-stat21-03-restored.png."
       ],
       "notes": [
         "Confirmed by the EN differential on 2026-12-12; the display renders on screen entry, so a changed byte shows after closing and reopening the status screen, not as a live redraw."
@@ -1235,7 +1235,7 @@
       "meaning": "Live copy the status screen reads for the last four base stats: +$22 Intelligence, +$23 Willpower, +$24 Compassion, +$25 Charisma. The saved copy at +$1A..+$1D is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The first half is at 0x7E011E.",
       "evidenceStatus": "confirmed",
       "verifiedBy": [
-        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 1 (record 2) displayed Intelligence, Willpower, Compassion, Charisma and every other stat, matching 0x7E011E-0x7E0125; screenshot artifacts/status-test-48-soldier1.png.",
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 1 (record 2) displayed Intelligence, Willpower, Compassion, Charisma and every other stat, matching 0x7E011E-0x7E0125; screenshot work/artifacts/status-test-48-soldier1.png.",
         "Confirmed on the same EN status-screen run 2026-12-12: the screen matched all eight bytes of $7E:011E..$7E:0125 (all 04), and the isolated $7E:0121 write changed only the lo-half Agility label while these four hi-half labels stayed 4. No isolated write was made to this row itself."
       ],
       "notes": [
@@ -1336,12 +1336,12 @@
         "0x00B409 (the same +$0B load; AND #$10 at 0x00B40B jumps to the shared 0x00A0D2 path when set, which refuses the armor action; handler entry 0x00B3FC)"
       ],
       "verifiedBy": [
-        "Reads 0x00 in state rs1-en-rosalia-20261208.mss; Soldier 2's status screen shows Male / Right-handed and every other field matched the record. Screenshot: artifacts/status-test-49-soldier2.png.",
+        "Reads 0x00 in state rs1-en-rosalia-20261208.mss; Soldier 2's status screen shows Male / Right-handed and every other field matched the record. Screenshot: work/artifacts/status-test-49-soldier2.png.",
         "No byte was written on this record; the reader and record layout are the same as record 0 (base + $0B, masks at $00:ABCC / $00:ABFF), whose 00 / 40 / C0 differentials confirmed the encoding.",
         "EN control for the equipment-change differential 2026-12-12: this record stayed at 0x00 while the same Armor-page sequence removed its Chain Helm ($7E:01C5 8E -> FF, Defense 6 -> 4) and re-equipped it from the item list, which record 2 refused while its byte was 0x30. This byte was never written."
       ],
       "notes": [
-        "Display field confirmed through the shared reader. The equipment-change bits were exercised on record 2: 0x10 refuses armor changes, 0x20 refuses weapon changes, and 0x00 or 0x80 allow both. The combined 0x30 and 0xB0 values were then run on record 2 from artifacts/rs1-en-field-20261212.mss on 2026-12-12 and refused both changes; this record's own byte was never set to those values.",
+        "Display field confirmed through the shared reader. The equipment-change bits were exercised on record 2: 0x10 refuses armor changes, 0x20 refuses weapon changes, and 0x00 or 0x80 allow both. The combined 0x30 and 0xB0 values were then run on record 2 from work/artifacts/rs1-en-field-20261212.mss on 2026-12-12 and refused both changes; this record's own byte was never set to those values.",
         "The byte sits in save span 2 (+$0A..+$1D -> slot+0x08..+0x1B), so the packed slot keeps it at slot+0x09."
       ]
     },
@@ -1505,7 +1505,7 @@
       "meaning": "Live copy the status screen reads for the first four base stats: +$1E Strength, +$1F Vitality, +$20 Dexterity, +$21 Agility. The saved copy at +$16..+$19 is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The second half is at 0x7E01A2.",
       "evidenceStatus": "observed",
       "verifiedBy": [
-        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 2 (record 3) displayed Strength, Vitality, Dexterity, Agility and every other stat, matching 0x7E019E-0x7E01A5; screenshot artifacts/status-test-49-soldier2.png.",
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 2 (record 3) displayed Strength, Vitality, Dexterity, Agility and every other stat, matching 0x7E019E-0x7E01A5; screenshot work/artifacts/status-test-49-soldier2.png.",
         "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 3's mirror was written."
       ],
       "notes": [
@@ -1522,7 +1522,7 @@
       "meaning": "Live copy the status screen reads for the last four base stats: +$22 Intelligence, +$23 Willpower, +$24 Compassion, +$25 Charisma. The saved copy at +$1A..+$1D is separately packed to SRAM; the +$1E..+$25 gap is zero-filled by the save routine, so no live byte is in the per-record save. The first half is at 0x7E019E.",
       "evidenceStatus": "observed",
       "verifiedBy": [
-        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 2 (record 3) displayed Intelligence, Willpower, Compassion, Charisma and every other stat, matching 0x7E019E-0x7E01A5; screenshot artifacts/status-test-49-soldier2.png.",
+        "EN ROM sha1 855ff97d4a9145c8cea23b4b41e45de1fcfd998b, state rs1-en-rosalia-20261208.mss: Soldier 2 (record 3) displayed Intelligence, Willpower, Compassion, Charisma and every other stat, matching 0x7E019E-0x7E01A5; screenshot work/artifacts/status-test-49-soldier2.png.",
         "Read-only mapping: the display match is a live read, not a differential. The record-0 and record-1 write tests establish that the screen reads this mirror, but no byte of record 3's mirror was written."
       ],
       "notes": [
@@ -1545,7 +1545,7 @@
         "0x008654 (save path: the final MVN copies $7E:1000-$11FB to slot+0x0800, so this word is saved at slot+0x0806)"
       ],
       "verifiedBy": [
-        "EN endgame save artifacts/en-saves/hawk-complete.srm holds 14 AE (5,294) at slot+0x0806, the offset the save routine writes $7E:1006 to.",
+        "EN endgame save work/artifacts/en-saves/hawk-complete.srm holds 14 AE (5,294) at slot+0x0806, the offset the save routine writes $7E:1006 to.",
         "The save routine (file 0x00654-0x00860) is byte-identical between JP and EN, so the EN save was packed by the same code.",
         "JP console data training wrote $7E:1006/$1007 and changed the displayed gold."
       ],
@@ -1915,9 +1915,9 @@
       "meaning": "EN transfer of the JP cave-overlay scenario mirror at $7E:10FA. The written value matches the protagonist slot in the EN saves checked (0x03 Hawke, 0x04 Aisha) and packs to slot+0x08FA, but no EN reader has been observed; the JP trace found no exact-byte reader in the field, menu or map-entry paths.",
       "evidenceStatus": "observed",
       "verifiedBy": [
-        "EN endgame save artifacts/en-saves/hawk-complete.srm: slot+0x08FA reads 0x03 while record 0 +$0A reads 0x03 and the name is Hawke.",
-        "EN saves artifacts/rs1-en-save-restored-20261208.srm and rs1-en-saved-slot2-20261208.srm: slot+0x08FA reads 0x04 while record 0 +$0A reads 0x04 and the name is Aisha.",
-        "JP save artifacts/rs1-jp-save-20261208.srm slot 0 reads 0x04 at the same packed offset, and the JP Aisha field state reads 0x04 live at $7E:10FA."
+        "EN endgame save work/artifacts/en-saves/hawk-complete.srm: slot+0x08FA reads 0x03 while record 0 +$0A reads 0x03 and the name is Hawke.",
+        "EN saves work/artifacts/rs1-en-save-restored-20261208.srm and rs1-en-saved-slot2-20261208.srm: slot+0x08FA reads 0x04 while record 0 +$0A reads 0x04 and the name is Aisha.",
+        "JP save work/artifacts/rs1-jp-save-20261208.srm slot 0 reads 0x04 at the same packed offset, and the JP Aisha field state reads 0x04 live at $7E:10FA."
       ],
       "notes": [
         "EN values are static save correlations; no EN read of $7E:10FA has been observed.",
@@ -1937,7 +1937,7 @@
       "transferOf": "data/jp/ram-map.json#event_rank",
       "jpEvidenceStatus": "observed",
       "verifiedBy": [
-        "EN endgame save artifacts/en-saves/hawk-complete.srm holds 1C 0D (3,356) at slot+0x0925, the offset the byte-identical save routine writes $7E:1125 to.",
+        "EN endgame save work/artifacts/en-saves/hawk-complete.srm holds 1C 0D (3,356) at slot+0x0925, the offset the byte-identical save routine writes $7E:1125 to.",
         "Not read live on EN, so the meaning stays observed here."
       ],
       "notes": [

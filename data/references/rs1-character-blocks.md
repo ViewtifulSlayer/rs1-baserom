@@ -186,5 +186,5 @@ The weapon item ID indexes the 504-slot shared name table directly (JP ROM file 
 - `data/jp/ram-map.json` and `data/en/ram-map.json` (120 entries per target) are the canonical live-observed RAM map and hold the full evidence notes for the confirmed rows.
 - [rs1-map-tables.md](rs1-map-tables.md) holds the map and area unlock bit tables.
 - [RS1 Character Blocks.md](RS1%20Character%20Blocks.md) is the human-facing per-address guide that this reference complements.
-- The raw appended scratch block from the legacy note was moved to `artifacts/character-blocks-raw-scratch.txt` (local, gitignored).
+- The raw appended scratch block from the legacy note was moved to `work/artifacts/character-blocks-raw-scratch.txt` (local, gitignored).
 - Legacy external source for the `$7E:1000-$7E:1005` formation rows: [CodeFrontier Romancing SaGa codes](http://www.codefrontier.com/kaizou_code/sfc_romancing_saga/code.htm).

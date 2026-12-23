@@ -22,7 +22,7 @@
     "namedOperands": 1290
   },
   "observation": {
-    "state": "artifacts/rs1-castle-prologue-20261208.mss",
+    "state": "work/artifacts/rs1-castle-prologue-20261208.mss",
     "rom": "JP v1.1 sha1 6ab826e716869d4065307186a09925dde7cd488d",
     "method": "read_memory snesWorkRam 0x1300, 256 bytes",
     "read": {

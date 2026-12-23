@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Merge the per-bank Ghidra call reports into one routine inventory.
 //
-// bank.mjs writes artifacts/ghidra/<target>-bankNN-calls.json. This script
+// bank.mjs writes work/artifacts/ghidra/<target>-bankNN-calls.json. This script
 // turns those into data/<target>/code/index.json: one entry per routine that a
 // JSR, a JSL or a CDL run start reached inside the indexed banks, plus every
 // call site and the cross-bank edges between them.
@@ -30,7 +30,7 @@ function usage() {
   --banks=0,1       Banks to merge (default: every bank with a report
                     in --work)
   --target=jp|en    ROM target (default jp)
-  --work=<dir>      Per-bank report directory (default artifacts/ghidra)
+  --work=<dir>      Per-bank report directory (default work/artifacts/ghidra)
   --out=<path>      Output path (default data/<target>/code/index.json)
   --help            Show this text
 

@@ -11,8 +11,8 @@ const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(TEST_DIR, '..', '..', '..');
 const EXE_PATH = process.env.RS1_SAVE_EDITOR_EXE
   ? path.resolve(process.env.RS1_SAVE_EDITOR_EXE)
-  : path.join(REPO_ROOT, 'build', 'rs1-save-editor.exe');
-const HAWK_SRM = path.join(REPO_ROOT, 'artifacts', 'en-saves', 'hawk-complete.srm');
+  : path.join(REPO_ROOT, 'work', 'build', 'rs1-save-editor.exe');
+const HAWK_SRM = path.join(REPO_ROOT, 'work', 'artifacts', 'en-saves', 'hawk-complete.srm');
 
 function startExe(exePath, cwd) {
   return new Promise((resolve, reject) => {
