@@ -8801,7 +8801,80 @@
         "Entry modes 00, 10, 01, 11 all decode the same opening stream",
         "Entry mode MF=1 XF=0 matches the declared MF=1 callees and decodes the full CFG to 355 instructions / 764 bytes in five chunks ending RTS at $AF0C; MF=0 stops at COP #$A9 ($8AE0) after 21 instructions",
         "Body $866F-$AF0C, 10,398-byte span; chunks $866F-$8680, $8798-$87ED, $8A45-$8C6F, $AE6B-$AEA1 and $AED7-$AF0D (other declared function windows excluded)",
-        "Scratch bank-1 MF=1 probe 2026-12-19: all five chunks are owned only by Bank01_Routine_866F; JSR $AE35 at $8ACA and $8B53 discovers observed callee AE35 ($AE35-$AE6B, 23 instructions)"
+        "Scratch bank-1 MF=1 probe 2026-12-19: all five chunks are owned only by Bank01_Routine_866F; JSR $AE35 at $8ACA and $8B53 discovers observed callee AE35 ($AE35-$AE6B, 23 instructions)",
+        "Reviewed bodyRepair [0x866F, 0xAF0D) / 355 instructions keeps the sparse extent after the $809F stub and continuation entries are indexed; the five chunks are unchanged"
+      ],
+      "bodyRepair": {
+        "body": [
+          "0x866F",
+          "0xAF0D"
+        ],
+        "instructions": 355,
+        "reason": "The new $809F dispatch/continuation entries branch into 866F shared blocks, so Ghidra reassigns $8A45-$8C6F, $AE6B-$AEA1 and $AED7-$AF0D to Bank01_Routine_88EC and trims 866F to its 17-byte opener; the reviewed sparse 355-instruction body is unchanged (RUNBOOK 5.35)."
+      }
+    },
+    {
+      "bank": 1,
+      "address": "0x8680",
+      "kind": "function",
+      "name": "Bank01_Routine_8680",
+      "mf": 1,
+      "xf": 0,
+      "window": 17,
+      "note": "Dispatch stub for $809F table slot 1. Enters MF=1 XF=0 with JSR $86C4 / BCS $8690 / JSR $8722 / BCS $8690 / JSR $8764 / BRL $87ED and ends RTS at $8690 after 7 instructions.",
+      "evidence": [
+        "Dispatch table $01:809F-$01:80AE is [866F, 8680, 8691, 86A2, 86B3, 86B3, 86B3, 86B3]; Bank01_Routine_80AF runs LDX $08 / JSR ($809F,X) at $80E7/$80E9 when $04 bit 7 is set",
+        "Entry bytes: 20 C4 86 B0 0B 20",
+        "Entry modes 00, 10, 01, 11 all decode the same stream; MF=1 matches the declared MF=1 callees $86C4, $8722 and $8764",
+        "Body $8680-$8690, 17 bytes; the final BRL $87ED reaches Bank01_Routine_87ED"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x8691",
+      "kind": "function",
+      "name": "Bank01_Routine_8691",
+      "mf": 1,
+      "xf": 0,
+      "window": 17,
+      "note": "Dispatch stub for $809F table slot 2. Enters MF=1 XF=0 with JSR $86C4 / BCS $86A1 / JSR $8722 / BCS $86A1 / JSR $8764 / BRL $8842 and ends RTS at $86A1 after 7 instructions.",
+      "evidence": [
+        "Dispatch table $01:809F-$01:80AE is [866F, 8680, 8691, 86A2, 86B3, 86B3, 86B3, 86B3]; Bank01_Routine_80AF runs LDX $08 / JSR ($809F,X) at $80E7/$80E9 when $04 bit 7 is set",
+        "Entry bytes: 20 C4 86 B0 0B 20",
+        "Entry modes 00, 10, 01, 11 all decode the same stream; MF=1 matches the declared MF=1 callees $86C4, $8722 and $8764",
+        "Body $8691-$86A1, 17 bytes; the final BRL $8842 reaches Bank01_Routine_8842"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x86A2",
+      "kind": "function",
+      "name": "Bank01_Routine_86A2",
+      "mf": 1,
+      "xf": 0,
+      "window": 17,
+      "note": "Dispatch stub for $809F table slot 3. Enters MF=1 XF=0 with JSR $86C4 / BCS $86B2 / JSR $8722 / BCS $86B2 / JSR $8764 / BRL $8897 and ends RTS at $86B2 after 7 instructions.",
+      "evidence": [
+        "Dispatch table $01:809F-$01:80AE is [866F, 8680, 8691, 86A2, 86B3, 86B3, 86B3, 86B3]; Bank01_Routine_80AF runs LDX $08 / JSR ($809F,X) at $80E7/$80E9 when $04 bit 7 is set",
+        "Entry bytes: 20 C4 86 B0 0B 20",
+        "Entry modes 00, 10, 01, 11 all decode the same stream; MF=1 matches the declared MF=1 callees $86C4, $8722 and $8764",
+        "Body $86A2-$86B2, 17 bytes; the final BRL $8897 reaches Bank01_Routine_8897"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x86B3",
+      "kind": "function",
+      "name": "Bank01_Routine_86B3",
+      "mf": 1,
+      "xf": 0,
+      "window": 17,
+      "note": "Dispatch stub for $809F table slots 4-7. Enters MF=1 XF=0 with JSR $86C4 / BCS $867F / JSR $8722 / BCS $867F / JSR $877D / BRL $88EC; the 16-byte function body ends at $86C3 after 6 instructions, and the slot trailing byte at $86C3 is an unreachable RTS.",
+      "evidence": [
+        "Dispatch table $01:809F-$01:80AE is [866F, 8680, 8691, 86A2, 86B3, 86B3, 86B3, 86B3]; Bank01_Routine_80AF runs LDX $08 / JSR ($809F,X) at $80E7/$80E9 when $04 bit 7 is set",
+        "Entry bytes: 20 C4 86 B0 C7 20",
+        "Entry modes 00, 10, 01, 11 all decode the same stream; MF=1 matches the declared MF=1 callees $86C4, $8722 and $877D",
+        "Body $86B3-$86C2, 16 bytes / 6 instructions; the BCS targets $867F are the RTS at the end of Bank01_Routine_866F opening block, JSR $877D reaches Bank01_Routine_877D, the final BRL $88EC reaches Bank01_Routine_88EC, and the slot trailing RTS at $86C3 is unreachable"
       ]
     },
     {
@@ -8887,6 +8960,95 @@
     },
     {
       "bank": 1,
+      "address": "0x877D",
+      "kind": "function",
+      "name": "Bank01_Routine_877D",
+      "mf": 1,
+      "xf": 0,
+      "window": 27,
+      "note": "Enters MF=1 XF=0 with LDA $1F / AND #$0C / BIT #$08 / BNE $8793 and ends RTS at $8797 after 15 instructions. Sets $07 to 1, 2 or 4 from the $1F bits and returns.",
+      "evidence": [
+        "JSR $01:877D in Bank01_Routine_86B3",
+        "Entry bytes: A5 1F 29 0C 89 08",
+        "MF=0 reads AND #$890C / PHP / ORA $A9 and breaks the switch; MF=1 reads AND #$0C / BIT #$08 / BIT #$04 and decodes all three arms to RTS",
+        "Body $877D-$8797, 27 bytes"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x87ED",
+      "kind": "function",
+      "name": "Bank01_Routine_87ED",
+      "mf": 1,
+      "xf": 0,
+      "window": 85,
+      "note": "Enters MF=1 XF=0 with LDA $1201 / BIT #$08 / BEQ $8802 and ends RTS at $8841 after 35 instructions. Calls the declared helpers $8929, $8970, $89B7, $89FE and $8C6F; branches into Bank01_Routine_866F at $8A45, $8AD0, $8B59 and $8BE4.",
+      "evidence": [
+        "BRL $01:87ED in Bank01_Routine_8680",
+        "Entry bytes: AD 01 12 89 08 F0",
+        "Mapped 2026-12-19 as one of the four MF=1 XF=0 continuation bodies behind the $809F dispatch stubs; MF=0 breaks the immediate BIT masks",
+        "Body $87ED-$8841, 85 bytes"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x8842",
+      "kind": "function",
+      "name": "Bank01_Routine_8842",
+      "mf": 1,
+      "xf": 0,
+      "window": 85,
+      "note": "Enters MF=1 XF=0 with LDA $1201 / BIT #$08 / BEQ $8857 and ends RTS at $8896 after 35 instructions. Calls the declared helpers $8929, $8970, $89B7, $89FE and $8C6F; branches into Bank01_Routine_866F at $8A45, $8AD0, $8B59 and $8BE4.",
+      "evidence": [
+        "BRL $01:8842 in Bank01_Routine_8691",
+        "Entry bytes: AD 01 12 89 08 F0",
+        "Mapped 2026-12-19 as one of the four MF=1 XF=0 continuation bodies behind the $809F dispatch stubs; MF=0 breaks the immediate BIT masks",
+        "Body $8842-$8896, 85 bytes"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x8897",
+      "kind": "function",
+      "name": "Bank01_Routine_8897",
+      "mf": 1,
+      "xf": 0,
+      "window": 85,
+      "note": "Enters MF=1 XF=0 with LDA $1201 / BIT #$08 / BEQ $88AC and ends RTS at $88EB after 35 instructions. Calls the declared helpers $8929, $8970, $89B7, $89FE and $8C6F; branches into Bank01_Routine_866F at $8A45, $8AD0, $8B59 and $8BE4. $88E0 is the JSR $89FE inside this routine, not an entry.",
+      "evidence": [
+        "BRL $01:8897 in Bank01_Routine_86A2",
+        "Entry bytes: AD 01 12 89 08 F0",
+        "Mapped 2026-12-19 as one of the four MF=1 XF=0 continuation bodies behind the $809F dispatch stubs; MF=0 breaks the immediate BIT masks",
+        "Body $8897-$88EB, 85 bytes"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0x88EC",
+      "kind": "function",
+      "name": "Bank01_Routine_88EC",
+      "mf": 1,
+      "xf": 0,
+      "window": 61,
+      "note": "Enters MF=1 XF=0 with LDA $1F / BIT #$03 / BIT #$02 / BNE $890E and ends RTS at $8928 after 25 instructions. Calls the declared helpers $8929, $8970, $89B7, $89FE and $8C6F; branches into Bank01_Routine_866F at $8A45, $8AD0, $8B59 and $8BE4.",
+      "evidence": [
+        "BRL $01:88EC in Bank01_Routine_86B3",
+        "Entry bytes: A5 1F 89 03 89 02",
+        "Mapped 2026-12-19 as one of the four MF=1 XF=0 continuation bodies behind the $809F dispatch stubs; MF=0 breaks the immediate BIT masks",
+        "Body $88EC-$8928, 61 bytes",
+        "Reviewed bodyRepair [0x88EC, 0x8929) / 25 instructions keeps this routine to its own 61-byte body; the branches into Bank01_Routine_866F shared blocks are cross-routine tail transfers"
+      ],
+      "bodyRepair": {
+        "body": [
+          "0x88EC",
+          "0x8929"
+        ],
+        "instructions": 25,
+        "reason": "Bank01_Routine_88EC branches into 866F shared $8A45/$8AD0/$8B59/$8BE4 blocks, so Ghidra gives it a 338-instruction body spanning $88EC-$AF0D; the reviewed routine extent is its own 25 instructions / 61 bytes ending RTS at $8928 (RUNBOOK 5.35)."
+      }
+    },
+    {
+      "bank": 1,
       "address": "0x8929",
       "kind": "function",
       "name": "Bank01_Routine_8929",
@@ -8944,6 +9106,7 @@
       "note": "Enters MF=1 XF=0 with LDA <$4 / BIT #$1 / BNE $8A1E and ends RTS at $8A45 after 34 instructions.",
       "evidence": [
         "JSR $01:87CB in Bank01_Routine_866F",
+        "JSR $01:88E0 in Bank01_Routine_8897",
         "JSR $01:8CC7 in Bank01_Routine_8C9B",
         "Entry bytes: A5 04 89 01 D0 1A",
         "MF=0 hits BRK and runs into an undecoded byte; MF=1 reads LDA <$04 / BIT #$01 / BNE $8A1E, and XF=1 breaks the same BIT into BIT #$D001",
