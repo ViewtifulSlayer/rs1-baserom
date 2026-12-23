@@ -140,7 +140,7 @@ const FIELD_LAYOUT_V1 = [
 const LAYOUT_NOTES = {
   v1: 'Confirmed record layout: +0 packed sex/hand (X0), +1-2 HP (u16le), +3 packed parents (XY), +7-14 base stats, +58 defense, +59 weight.',
   sexHand: 'High nibble: 8 female, 4 left-handed, 3 equipment-change disabled, 0 male/right. The low nibble is zero on populated records; 0x1A carries a lone 0x01 and is not a decoded sex/hand value.',
-  parents: 'High nibble is the mother class, low nibble is the father class. The mapping is documented in db-common/characters/seed.json.',
+  parents: 'High nibble is the mother class, low nibble is the father class. The mapping is documented in data/common/characters/seed.json.',
   baseStats: 'Confirmed against 24 of 25 famous records. Schiele has 愛/魅 swapped relative to the Tiger page; the raw bytes are authoritative until that row is rechecked.',
   unmapped: 'Bytes +4-6 and +15-57 are not decoded. They contain equipment, technique, resistance or other state; do not treat them as growth or resistance data yet.',
   blank: 'A blank slot is either all zeroes or the observed template: 36 zero bytes, 14 bytes of 0xFF, then 14 zero bytes.',

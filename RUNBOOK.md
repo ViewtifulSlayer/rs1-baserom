@@ -1,6 +1,6 @@
 # RS1 Baserom Runbook
 
-Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and nine proven text families (JP monster, item, town, technique, template and area names; EN monster, item and town). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `db-jp/text.json` with its seven country labels and all 35 town-symbol identities decoded; `db-en/text.json` records the same 42 records with the 35 identities transferred and the seven English country labels decoded as Bafal, Frontier, Kjaraht, Knights Dominion, Valhalland and Rosalia. All 65 EN town-block labels are decoded from the patch's two-line font page, including Bayre Plateau, Kaklim Desert, Galessa Steppes, Crystal City and Crystal Lake. The Tier 1 gate passes. JP bank `$1E` now carries a tracked display-object decoder and ASCII `.asm` export (257 pointer roots, 544 streams, 98.09% of the 11,261-byte script pool decoded; 5.33). The command-pool `.asm` export includes the 171 bank-`$00` command handlers and 4862 decoded text runs (5.24.10). Tiers 2-5 have contracts, not implementations.
+Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and nine proven text families (JP monster, item, town, technique, template and area names; EN monster, item and town). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `data/jp/text.json` with its seven country labels and all 35 town-symbol identities decoded; `data/en/text.json` records the same 42 records with the 35 identities transferred and the seven English country labels decoded as Bafal, Frontier, Kjaraht, Knights Dominion, Valhalland and Rosalia. All 65 EN town-block labels are decoded from the patch's two-line font page, including Bayre Plateau, Kaklim Desert, Galessa Steppes, Crystal City and Crystal Lake. The Tier 1 gate passes. JP bank `$1E` now carries a tracked display-object decoder and ASCII `.asm` export (257 pointer roots, 544 streams, 98.09% of the 11,261-byte script pool decoded; 5.33). The command-pool `.asm` export includes the 171 bank-`$00` command handlers and 4862 decoded text runs (5.24.10). Tiers 2-5 have contracts, not implementations.
 
 This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
 
@@ -37,7 +37,7 @@ A 512-byte copier header is stripped for analysis, recorded byte-for-byte, and c
 
 ### 2.2 Evidence statuses
 
-Every claim in `references/patches/inventory.json` carries one status:
+Every claim in `data/references/patches/inventory.json` carries one status:
 
 | Status | Meaning |
 |---|---|
@@ -87,12 +87,13 @@ Tiers are cumulative only through explicit presets. A Tier 5 build does not sile
 
 | Path | Contents |
 |---|---|
-| `db-common/` | Tiers, presets, schemas, character seed, shared policy |
-| `db-jp/` | JP config, region map, character locator, text map, RAM map, `tables/index.json`, `code/index.json` |
-| `db-en/` | EN config, region map, character locator, text map, RAM map, table index and a code index transferred from JP |
+| `data/common/` | Tiers, presets, schemas, character seed, shared policy |
+| `data/jp/` | JP config, region map, character locator, text map, RAM map, `tables/index.json`, `code/index.json` |
+| `data/en/` | EN config, region map, character locator, text map, RAM map, table index and a code index transferred from JP |
+| `data/gaia/` | GaiaLabs JP mapping data (blocks, names, notes) for the optional Gaia engine |
 | `modules/` | One `module.json` contract per module |
-| `references/` | Reference tables (JP site tables, map tables, character blocks), Tiger manifest, patch inventory, Fated behavior log, offset leads |
-| `references/local/` | Local-only downloads, third-party captures and third-party tools; ignored through `.git/info/exclude` and never published |
+| `data/references/` | Reference tables (JP site tables, map tables, character blocks), Tiger manifest, patch inventory, Fated behavior log, offset leads |
+| `data/references/local/` | Local-only downloads, third-party captures and third-party tools; ignored through `.git/info/exclude` and never published |
 | `src/` | Zero-dependency ESM toolchain |
 | `tools/ghidra/` | Ghidra bank slicer, entry-point mode table, Jython postscript |
 | `extracted/`, `rebuilt/`, `build/`, `artifacts/` | Generated, gitignored |
@@ -159,12 +160,12 @@ The data map is split by what a fact describes, not by which file was easiest to
 
 | Part | File | Holds |
 |---|---|---|
-| ROM | `db-<target>/regions.json` | Semantic regions over the byte partition: `id`, `kind`, `start`, `end`, `status`, `note`, `evidence` |
-| RAM | `db-<target>/ram-map.json` | Work-RAM addresses: `cpuAddress`, `wramOffset`, `width`, `name`, `kind`, `meaning`, `evidenceStatus`, `codeRefs`, `verifiedBy` |
-| Tables | `db-<target>/tables/index.json` | Registry of known ROM tables: `location`, `record` (stride, count, terminator, layout), `codec`, `dataHome`, `evidenceStatus` |
-| Code | `db-<target>/code/index.json` | Routine boundaries and every `JSR`/`JSL` site: `id`, `cpuAddress`, `fileOffset`, `kind`, `stub`, `evidenceStatus`, `sources`, `instructions`, `body`, `forwardsTo`, `callers`, `callees`; plus a `calls` array with `from`, `op`, `target`, `resolution`, `entryId` and, for a call that lands on a jump, `through` |
+| ROM | `data/<target>/regions.json` | Semantic regions over the byte partition: `id`, `kind`, `start`, `end`, `status`, `note`, `evidence` |
+| RAM | `data/<target>/ram-map.json` | Work-RAM addresses: `cpuAddress`, `wramOffset`, `width`, `name`, `kind`, `meaning`, `evidenceStatus`, `codeRefs`, `verifiedBy` |
+| Tables | `data/<target>/tables/index.json` | Registry of known ROM tables: `location`, `record` (stride, count, terminator, layout), `codec`, `dataHome`, `evidenceStatus` |
+| Code | `data/<target>/code/index.json` | Routine boundaries and every `JSR`/`JSL` site: `id`, `cpuAddress`, `fileOffset`, `kind`, `stub`, `evidenceStatus`, `sources`, `instructions`, `body`, `forwardsTo`, `callers`, `callees`; plus a `calls` array with `from`, `op`, `target`, `resolution`, `entryId` and, for a call that lands on a jump, `through` |
 
-Schemas are `db-common/schema/region.schema.json`, `ram-map.schema.json`,
+Schemas are `data/common/schema/region.schema.json`, `ram-map.schema.json`,
 `table-index.schema.json` and `code-index.schema.json`.
 
 Rules:
@@ -229,7 +230,7 @@ Run `preflight` against each target before any other ROM work. It records:
 
 The verifier accepts three checksum conventions: fields zeroed, fields set to `0xFF`, and the full-file sum including the fields. Romancing SaGa's JP releases use the full-file variant.
 
-The JP target pins CRC32 `9684526D` and its SHA-256 in `db-jp/config.json`. A mismatch against a pinned identity is an error.
+The JP target pins CRC32 `9684526D` and its SHA-256 in `data/jp/config.json`. A mismatch against a pinned identity is an error.
 
 A checksum mismatch is a warning, not an automatic failure: patched and expanded ROMs may carry a stale checksum. A wrong title or a size outside the declared range is an error.
 
@@ -239,7 +240,7 @@ Output: `artifacts/preflight-<target>.json`.
 
 JP declares 102 regions (41 mapped, 61 partial) and EN declares 11 (5 mapped, 6 partial). JP's mapped set holds the SNES header (`0x7FC0-0x7FE0`), the vector table (`0x7FE0-0x8000`), the character table, item/technique names, monster names, town blocks, the command-pool boundary, the bank-`$1C` name text blocks, the bank-`$1D`/`$1E` lookup and record tables, and the directly-read palette/tile blocks, bank-18 tables and bank-1F tiles mapped in 5.36; EN maps the five regions that transfer (header, vectors, character table, item/technique names, monster names). The six code spans (banks 0, 1, 2, 3, 4 and 9) are `partial` on both targets and record how much of each span is actually routine bodies. The remaining partial bytes are the outer-bank graphic/audio/data regions of 5.36 and the code spans. JP maps 87,494 bytes (8.34%) inside a 113-piece partition (102 declared regions merged with the bank cuts) and EN maps 15,040 bytes (0.96%) inside a 64-piece partition; the JP bytes inside partial regions (823,372) and the 122,871 EN code-span bytes are named but not counted as mapped. Named JP bytes total 910,866 (86.9%); 137,710 JP bytes remain unmapped in banks `$00-$04`, `$09`, `$12` and `$19`. This is deliberate: the guide's story data and the ROM layout are independent evidence.
 
-`references/offsets/leads.json` records reported addresses from the romancing @Wiki struct supplement: the event-battle conversation table at `0x4AC00-0x4AEFF`, enemy spell usage at `0xEF550-0xEF64F`, and the chest gold encoding. They are leads, not mapped regions, and must be confirmed on the target ROM before use.
+`data/references/offsets/leads.json` records reported addresses from the romancing @Wiki struct supplement: the event-battle conversation table at `0x4AC00-0x4AEFF`, enemy spell usage at `0xEF550-0xEF64F`, and the chest gold encoding. They are leads, not mapped regions, and must be confirmed on the target ROM before use.
 
 ### 5.3 Byte-perfect rebuild
 
@@ -295,7 +296,7 @@ Before writing a locator as confirmed:
 
 1. Check father and mother class bytes against the documented classes for at least four records.
 2. Check the base-stat row, defense and weight against the documented rows.
-3. Record `tableOffset`, `stride`, `hpOffset`, `recordLayout`, `slotCount`, `confidence` and `confirmedBy` in `db-<target>/character-locator.json`.
+3. Record `tableOffset`, `stride`, `hpOffset`, `recordLayout`, `slotCount`, `confidence` and `confirmedBy` in `data/<target>/character-locator.json`.
 4. Re-run `characters dump` and verify that HP matches the seed for every populated record and that blank slots are enumerated.
 
 `layout-v1` is the confirmed record layout:
@@ -343,9 +344,9 @@ Current state: `located` for both targets. The Tier 1 text criterion passes.
 
 The structurally verified `0xC8060` inventory is recorded separately under `countryTownSymbols`: 16 map pointers, 42 five-byte records (7 country strings and 35 town symbols); the country labels and all 35 town-symbol identities are decoded.
 
-The two monster tables align slot for slot. Both have 192 non-empty slots. The JP table has 9 `0x3F`-prefixed kanji pairs, and the EN table gives the translated name for every slot. Examples: slot 0 is `6B E8 72` / "Zombie"; slot 157 is `3F 4E 3F 4D 3F 74` / "Imperial Soldier"; slot 186 is `3F 32 3F 33` / "Giant". The full crib list is in `db-jp/text.json` and `db-en/text.json`.
+The two monster tables align slot for slot. Both have 192 non-empty slots. The JP table has 9 `0x3F`-prefixed kanji pairs, and the EN table gives the translated name for every slot. Examples: slot 0 is `6B E8 72` / "Zombie"; slot 157 is `3F 4E 3F 4D 3F 74` / "Imperial Soldier"; slot 186 is `3F 32 3F 33` / "Giant". The full crib list is in `data/jp/text.json` and `data/en/text.json`.
 
-The JP item family is the counterpart of the EN 504-slot table at `0x108000`. It is a shared name table, not item-only: slots `0xCA` and above are locations. The shared name-page map decodes 471 non-empty slots and leaves 33 empty; the decoded table is in `db-jp/item-technique-names.json`, aligned slot for slot with the EN names. Cribs cover slots 0-2 (レイピア, エストック, ヴェルニーレイピア), `0x80`-`0x89` (リングメイル through 死の鎧), `0xB0`-`0xC9` (デステニィストーン through フロンティア) and `0xDB` (アイテム219). Where the ROM stores a kana reading (きのたて, きずぐすり, せきかをとく, 死のよろい), the crib keeps the ROM text and records the guide spelling in `guideText`.
+The JP item family is the counterpart of the EN 504-slot table at `0x108000`. It is a shared name table, not item-only: slots `0xCA` and above are locations. The shared name-page map decodes 471 non-empty slots and leaves 33 empty; the decoded table is in `data/jp/item-technique-names.json`, aligned slot for slot with the EN names. Cribs cover slots 0-2 (レイピア, エストック, ヴェルニーレイピア), `0x80`-`0x89` (リングメイル through 死の鎧), `0xB0`-`0xC9` (デステニィストーン through フロンティア) and `0xDB` (アイテム219). Where the ROM stores a kana reading (きのたて, きずぐすり, せきかをとく, 死のよろい), the crib keeps the ROM text and records the guide spelling in `guideText`.
 
 The EN table decodes all 471 non-empty slots. Twenty-one slots carry codes outside the letter rows: `0xBE`-`0xC7` are the digits 0-9, and `0xD7`/`0xD8`/`0xDC` are the `le`/`ll`/`in` ligatures, so the dump reads `Item 42`, `Intelligence Book`, `Special Gauntlet1` and `Illusory Lightning`. The evidence is the live item-menu font page at VRAM `0x4000`; the saved state is `artifacts/rs1-en-itemmenu-20261211.mss` (frame 53191, VRAM SHA-1 `f0342d08ddee2e077b21b4d6df5e6422e532fa55`), the page render is `artifacts/rs1-en-item-font-page-20261211.png` and the ligature crop is `artifacts/rs1-en-item-ligatures-20261211.png`.
 
@@ -373,7 +374,7 @@ patch redirects `$00ED5A` to `$20:9100`, which looks the code up in the 64-word 
 
 Codec rules:
 
-- JP (`rs1-kana-kanji`): `0x00` is EOT; `0xFF` is terminator and padding. `0x3F` plus one byte is a kanji. The JP `rs1-kana-kanji` families share one 160-kana, 10-digit and 105-kanji name-page map: `0x8A`-`0xBB` hiragana, `0xBC`-`0xF6` katakana (with `0x4D` as ヴ), `0x4E`-`0x61` and `0x62`-`0x75` voiced kana, `0x76`-`0x7A` and `0x7B`-`0x7F` semi-voiced kana, and `0x80`-`0x89` digits. The monster table uses 115 kana and 7 kanji; the item table uses 140 kana, 97 kanji and 8 digit codes; the 80-slot technique table adds kanji `0x20`, and the area-name block adds kanji `0x16`, `0x17` and `0x37` plus the terminal marker `0xF7` (`…`). The base offsets were taken from the `rs1re.txt` reference (WriteTownString at `0x00ED5A`-`0x00EDEC`); the local scratch copy is not retained. The canonical result is `db-jp/charset/rs1-kana-kanji.json`. The identity map is recorded once as canonical data in `db-jp/charset/rs1-kana-kanji.json` (160 kana, 10 digits, 105 kanji); the family maps in `db-jp/text.json` carry per-family usage evidence, and a test requires them to stay equal to that file. The page is OBJ tiles `0x180`-`0x1FF`: OAM attribute `0x25` sets name bit 8, so the tile read is `code + 0x100`. Codes `0x80`-`0xDB` were rendered from a live VRAM dump and agree with the table-derived map, including `0x80`-`0x89` as the digits and `0x8A` as あ.
+- JP (`rs1-kana-kanji`): `0x00` is EOT; `0xFF` is terminator and padding. `0x3F` plus one byte is a kanji. The JP `rs1-kana-kanji` families share one 160-kana, 10-digit and 105-kanji name-page map: `0x8A`-`0xBB` hiragana, `0xBC`-`0xF6` katakana (with `0x4D` as ヴ), `0x4E`-`0x61` and `0x62`-`0x75` voiced kana, `0x76`-`0x7A` and `0x7B`-`0x7F` semi-voiced kana, and `0x80`-`0x89` digits. The monster table uses 115 kana and 7 kanji; the item table uses 140 kana, 97 kanji and 8 digit codes; the 80-slot technique table adds kanji `0x20`, and the area-name block adds kanji `0x16`, `0x17` and `0x37` plus the terminal marker `0xF7` (`…`). The base offsets were taken from the `rs1re.txt` reference (WriteTownString at `0x00ED5A`-`0x00EDEC`); the local scratch copy is not retained. The canonical result is `data/jp/charset/rs1-kana-kanji.json`. The identity map is recorded once as canonical data in `data/jp/charset/rs1-kana-kanji.json` (160 kana, 10 digits, 105 kanji); the family maps in `data/jp/text.json` carry per-family usage evidence, and a test requires them to stay equal to that file. The page is OBJ tiles `0x180`-`0x1FF`: OAM attribute `0x25` sets name bit 8, so the tile read is `code + 0x100`. Codes `0x80`-`0xDB` were rendered from a live VRAM dump and agree with the table-derived map, including `0x80`-`0x89` as the digits and `0x8A` as あ.
 - JP town (`rs1-town`): `0x00` and `0xFF` end the string. A byte `>= 0x80` is used directly as the OBJ tile number. A byte `< 0x40` draws mark tile `0xBF` eight pixels above the glyph and then the base tile for `code + 0x80`; a byte in `0x40`-`0x7F` draws mark tile `0xBE` and the base tile for `code + 0x40`. `0x3F` is a marker here, not a kanji escape. The base page is not the name-table page: applying the `rs1-kana-kanji` identities to the blocks produces nonsense, so the codec records raw tile tokens and the identities stay unassigned.
 - EN (`ddst-latin`): `0x8A`-`0xA3` are A-Z, `0xA4`-`0xBD` are a-z, `0xBE`-`0xC7` are 0-9, `0xD1` is space, and `0xFF` is terminator and padding. `0xC8`, `0xCC` and `0xCF` render `.`, `'` and `-`. `0xD7`, `0xD8` and `0xDC` are 8x8 ligature tiles that expand to `le`, `ll` and `in`; the item-menu font page at VRAM `0x4000` confirms them (`artifacts/rs1-en-item-font-page-20261211.png`). The monster family uses no punctuation.
 - EN town (`rs1-town-en`): `0x00` and `0xFF` end the string. A byte `>= 0x80` is one 8x8 tile
@@ -390,7 +391,7 @@ node src/cli.mjs text verify --target=all --write
 node src/cli.mjs text verify --target=all   # read-only recheck
 ```
 
-`text verify` decodes every slot to glyph tokens, re-encodes it, pads with `0xFF`, and compares the whole family byte for byte. For `jp-town-blocks` it parses the 16 screen pointers, every 16-byte block and every `0xFF` end-of-block, rebuilds the records and compares the pointer table and record stream. It writes `artifacts/text-<target>.json`. With `--write` it records `roundTrip`, `proof.sourceSha256`, `proof.encodedSha256` and `proof.match` in `db-<target>/text.json`.
+`text verify` decodes every slot to glyph tokens, re-encodes it, pads with `0xFF`, and compares the whole family byte for byte. For `jp-town-blocks` it parses the 16 screen pointers, every 16-byte block and every `0xFF` end-of-block, rebuilds the records and compares the pointer table and record stream. It writes `artifacts/text-<target>.json`. With `--write` it records `roundTrip`, `proof.sourceSha256`, `proof.encodedSha256` and `proof.match` in `data/<target>/text.json`.
 
 Current proof hashes:
 
@@ -409,20 +410,20 @@ jp-area-names          a8ab9b488ec921bd4687c499fec8720b2df498207c8b02e73a970838f
 Completed text targets:
 
 - Full shared JP name-page map: 160 kana, 10 digits and 105 kanji, resolving all 192 monster slots and all 471 non-empty item, technique and location slots.
-- JP counterpart of the 504-slot EN item and technique table: located at `0x0E4A20`, round-trip proven, and decoded into `db-jp/item-technique-names.json` with the EN name beside every slot.
+- JP counterpart of the 504-slot EN item and technique table: located at `0x0E4A20`, round-trip proven, and decoded into `data/jp/item-technique-names.json` with the EN name beside every slot.
 - 80-slot JP technique-name family: `0x0E5E20-0x0E6140`, 43 non-empty, 196 tokens, zero unresolved after kanji `0x20` = `攻`; `jp-technique-names-80` round-trips byte-identically. See 5.31.
 - 23-slot JP template-name family: `0x0E6140-0x0E61F8`, 22 non-empty, 88 tokens, zero unresolved; these are the names `$C412` reads at `$1C:E140 + id*8`. See 5.31.
 - 108-slot JP area-name text block: `0x0E6D40-0x0E70A0` (`$1C:ED40-$1C:F09F`), 100 non-empty, 18 full, 542 tokens, zero unresolved; adds kanji `0x16` = `男`, `0x17` = `女`, `0x37` = `湖` and the truncation marker `0xF7` = `…`. See 5.29 and 5.31.
 - 16-byte town-block family: located at `0xC8040` / `0xC80D0` and structurally proven by the pointer walk and the `jp-town-blocks` proof (65 data blocks + 16 EOB).
 - EN town-block family: registered as a table at the identical JP addresses, with its own proof (`en-town-blocks`, 65 data blocks + 16 EOB, 1328 bytes round-tripping byte-identically). All 65 labels decode through `rs1-town-en` and the 57-pair page at `$20:F000`; the proof sheet is `artifacts/rs1-en-town-label-proof-20261211.png`.
 - EN item table: all 471 non-empty slots decode with zero unresolved glyphs. The 21 digit and ligature slots are resolved from the live item-menu font page at VRAM `0x4000`, and the dump carries `Item 42`, `Intelligence Book`, `Special Gauntlet1` and `Illusory Lightning` as text.
-- Canonical glyph map: recorded in `db-jp/charset/rs1-kana-kanji.json`, cross-checked against a live VRAM rendering of the page, and pinned by a test that compares it with every JP `rs1-kana-kanji` family map.
+- Canonical glyph map: recorded in `data/jp/charset/rs1-kana-kanji.json`, cross-checked against a live VRAM rendering of the page, and pinned by a test that compares it with every JP `rs1-kana-kanji` family map.
 
 Remaining text work is content-level, not Tier 1 gating:
 
-- The JP map-font page is fully named (`fontPage` in `db-jp/text.json`, 62 tiles over `0x180`-`0x1BD`), so all 65 town blocks decode to text with no residual tokens. The town strings use their own VRAM tile page, so do not apply the `rs1-kana-kanji` name-page map to them. See the map-font subsection in 5.15.
-- The EN town font page is also fully named: `fontPage` in `db-en/text.json` has 29 high-page tiles and 57 low-code pairs, and all 65 `labels` decode without placeholders. The two-line labels are listed in 5.15.
-- The separate 5-byte country/town-symbol family at `0xC8060` is structurally verified: 16 pointers, 42 records (7 country strings, 35 town symbols), recorded under `countryTownSymbols` in `db-jp/text.json`; country labels and all 35 town-symbol identities decoded, with one `glyphText` variant (map 3:1 `ウェィプ`, standard name `ウェイプ`). See 5.10.
+- The JP map-font page is fully named (`fontPage` in `data/jp/text.json`, 62 tiles over `0x180`-`0x1BD`), so all 65 town blocks decode to text with no residual tokens. The town strings use their own VRAM tile page, so do not apply the `rs1-kana-kanji` name-page map to them. See the map-font subsection in 5.15.
+- The EN town font page is also fully named: `fontPage` in `data/en/text.json` has 29 high-page tiles and 57 low-code pairs, and all 65 `labels` decode without placeholders. The two-line labels are listed in 5.15.
+- The separate 5-byte country/town-symbol family at `0xC8060` is structurally verified: 16 pointers, 42 records (7 country strings, 35 town symbols), recorded under `countryTownSymbols` in `data/jp/text.json`; country labels and all 35 town-symbol identities decoded, with one `glyphText` variant (map 3:1 `ウェィプ`, standard name `ウェイプ`). See 5.10.
 - The Tier 1 gate requires at least one family per target with `roundTrip: true` and matching source/encoded hashes; both targets exceed that.
 
 ### 5.6 Tiger's Nest manifest
@@ -452,7 +453,7 @@ The manifest is generated. Re-run it when a page is added; do not hand-edit it.
 
 ### 5.7 Patch and claim inventory
 
-`references/patches/inventory.json` holds the WSC, JP patch, Minstrel Song, Fated and shared-thread claims. Each entry has a source type, category, tier, evidence status, decision, summary and references.
+`data/references/patches/inventory.json` holds the WSC, JP patch, Minstrel Song, Fated and shared-thread claims. Each entry has a source type, category, tier, evidence status, decision, summary and references.
 
 Add an entry when:
 
@@ -468,7 +469,7 @@ Publish offsets, schemas, derived tables and extraction scripts on GitHub, not R
 
 The Tiger's Nest manifest is metadata only. Do not publish its source HTML, text caches, images, headings or copied tables. Game data is captured from the ROM; the source pages are leads and cross-checks. See `NOTICE.md`.
 
-Local reference captures, third-party patches and third-party tools stay in `references/local/`; that directory is ignored through `.git/info/exclude` and is never published. Temporary scratch scripts and experiments belong under `artifacts/scratch/`, which is already gitignored.
+Local reference captures, third-party patches and third-party tools stay in `data/references/local/`; that directory is ignored through `.git/info/exclude` and is never published. Temporary scratch scripts and experiments belong under `artifacts/scratch/`, which is already gitignored.
 
 ### 5.9 Tier 1 gate
 
@@ -510,7 +511,7 @@ direct screen check is map 15, where the fresh world map displays `クリスタ�
 symbol 0, `イスマス` at 3 and `エスタミル` at 5; all three pairings match. Country text is
 8x16: the first N tiles at `0x100 + ObjName` form the top row and the next N form the
 bottom row (2N tiles per string). The full pair list, including the paired block index
-and raw block text, is in `db-jp/text.json`.
+and raw block text, is in `data/jp/text.json`.
 
 The seven records decode as: `エスタミル` (maps 0 and 1), `クリスタルシティ` (map 8),
 `イスマス王国。` (map 9), `タルミッタ王国` (map 11), `サラマンダー王国。` (map 12) and
@@ -571,8 +572,8 @@ carries its `text`.
 The EN walk is pinned by `romProof`: the 32-byte pointer table hashes to
 `4d837108cf2394167019c3d9a42b35989cc6e9f57738f0cc443e83bee59771a6` and the 210 bytes
 of records to `0c8ab30a453a80caf25d94456a22fc6e767f7f5bce899e24b20d592efb654a23`.
-The whole inventory is under `countryTownSymbols` in `db-en/text.json`; the table entry
-is `country-town-symbols` in `db-en/tables/index.json`.
+The whole inventory is under `countryTownSymbols` in `data/en/text.json`; the table entry
+is `country-town-symbols` in `data/en/tables/index.json`.
 
 The 35 identities, in symbol-index order per map, are:
 
@@ -912,7 +913,7 @@ implies length above 4, so those scripts supply their own high byte.
 **Escape does not increment it.** From the same field state, ordering にげる each round
 left the counter at 1798 where a victory from that state gives 1799. This contradicts the
 page 74 prediction that "every battle entry counts, regardless of win, loss, escape or
-item finish" (`references/tigers/module-map.json`, `tiger-074`); the page loses to the
+item finish" (`data/references/tigers/module-map.json`, `tiger-074`); the page loses to the
 target ROM under the evidence ladder. Rank will not creep upward from fleeing.
 
 **Party HP fields (verified).** In battle the four party units keep live HP as 16-bit
@@ -1180,7 +1181,7 @@ Verified 2026-12-10 on JP v1.1: all twelve bank-0 entries disassemble as recorde
 #### Routine inventory
 
 `node tools/ghidra/inventory.mjs` (`npm run ghidra:index`) merges the per-bank reports
-into `db-<target>/code/index.json`. Each bank run already writes
+into `data/<target>/code/index.json`. Each bank run already writes
 `artifacts/ghidra/<target>-bankNN-calls.json`; the merge adds cross-bank resolution, stable
 ids (`jp-b00-8220`), callers and callees per routine, and a top-level `calls` array that
 keeps every site, including the ones that leave the indexed banks.
@@ -1230,7 +1231,7 @@ The three former gaps now resolve: `$02:BCB8 -> $00:8003` reaches `en-b00-88f3` 
 `$09:F50B -> $03:B800` reaches `en-b03-b800`. The index records these under
 `transfer.externalTargets`.
 
-`db-en/code/index.json` now covers banks 2, 4, 9 and 18 in full, plus partial bank 0 (4 routines)
+`data/en/code/index.json` now covers banks 2, 4, 9 and 18 in full, plus partial bank 0 (4 routines)
 and partial bank 3 (1 routine): 354 routines, 353 confirmed, 637 call sites and 0 unresolved
 edges. Banks 0, 1 and 3 remain byte-different (638, 3 and 42 bytes), so their full inventories are
 not transferred. The index records the transfer basis, skipped banks and external targets under
@@ -1732,7 +1733,7 @@ screen check is direct: the map-15 label `エスタミル` uses OAM tiles `0x198
 screen glyph exactly. The first render attempts failed only because they used palette 5;
 palette 2 has index 1 = black (shadow), 2 = white (fill), and index 0 transparent.
 
-`db-jp/text.json` family `jp-town-blocks` carries the page as `fontPage`, and it is now
+`data/jp/text.json` family `jp-town-blocks` carries the page as `fontPage`, and it is now
 complete: 62 tiles over `0x180`-`0x1BD`. The kana half came from the 35 decoded town
 symbols (no code conflicts), plus `0x1A7` = ニ from `ニューロード`, `0x1AC` = ヘ from
 `ベイル` (and the `...へ` map-transition labels), `0x181` = 湖 from `マラル湖`, and
@@ -1865,7 +1866,7 @@ The EN side writes `en-monster-names.txt` (192 non-empty), `en-item-technique-na
 `en-country-town-symbols.txt` (7 EN country labels plus the 35 JP town symbols the patch
 left unchanged) and `en-character-table.txt` (60 records). The EN town family has no
 `dispatch` object yet, so its kind/param/target columns stay `-`; the labels are unaffected.
-The opcode, page-$13 and segment dumps stay JP-only: db-en has no equivalent spec, so the
+The opcode, page-$13 and segment dumps stay JP-only: data/en has no equivalent spec, so the
 EN index says so instead of labelling JP tables as EN output.
 
 All 471 non-empty EN item slots now decode without placeholders. Twenty-one slots use codes
@@ -1900,9 +1901,9 @@ does not delete the ROM. On failure it uploads `artifacts/dump` as the
 `en-dump-guard-failure-self-hosted` artifact.
 
 The dump is generated output; the registry of what is confirmed stays in
-`db-<target>/tables/index.json`.
+`data/<target>/tables/index.json`.
 
-The interpreter is now mapped in `db-jp/code/opcodes.json`. `$DDCF` holds **13** entries,
+The interpreter is now mapped in `data/jp/code/opcodes.json`. `$DDCF` holds **13** entries,
 not 16: the table ends exactly at `$DDE9`, the first byte of the `$0B` handler (`20 CE E4`,
 `JSR $E4CE`). A command byte is `LLLOOOOO`; the opcode is `byte & $1F`, `$1F` ends a
 segment, and the length field `((byte >> 5) & 7) + 1` is read only by `$00`, `$07`, `$08` and
@@ -1927,7 +1928,7 @@ length field for every command desyncs after one or two commands.
 
 #### The script table: entry bodies and names
 
-`db-jp/code/opcodes.json` `scriptTable.entries` names all 13 entries, and `npm run dump`
+`data/jp/code/opcodes.json` `scriptTable.entries` names all 13 entries, and `npm run dump`
 writes the map-record mapping plus the decoded segment prefixes to
 `artifacts/dump/jp-scripts.txt`. A name here comes from the overlays that dispatch to the
 entry, not from what the body does; `idBasis` records which records those are.
@@ -2082,7 +2083,7 @@ same byte at `$E807`-`$E80D` before either path. One live observation does suppo
 model: the Kjarat state's `$7F:5800` holds `$BE42`, which is only reachable through the
 `$02 42 BE` GOTO at `$BE91`, not from any table entry.
 
-`db-jp/text.json` family `jp-town-blocks` now carries this as `dispatch`, and
+`data/jp/text.json` family `jp-town-blocks` now carries this as `dispatch`, and
 `text verify --write` re-derives the per-map `events` arrays, so the mapping is checked
 against the ROM rather than annotated by hand. `npm run dump` writes each block with its
 kind, parameter and resolved target in `artifacts/dump/jp-town-blocks.txt`. The 10-byte
@@ -2121,7 +2122,7 @@ The routine is gated on a per-entity flag read from bank `$1D` - `$1DE180,X` for
 mapping uses, seen from the drawing side. `$13:73` and `$13:74` are one little-endian word:
 the engine writes the two bytes separately, and the streams read the result with `*$13:73`.
 
-`db-jp/code/script-variables.json` holds the field table and `npm run dump` writes
+`data/jp/code/script-variables.json` holds the field table and `npm run dump` writes
 `artifacts/dump/jp-script-variables.txt`. Eleven fields are named, which covers 1,290 of the
 2,941 operands (44%):
 
@@ -2383,7 +2384,7 @@ current page selector) to `$1125` before jumping to `$C06A`, in script 8 of the 
 table, which no map record dispatches.
 
 The running totals above are chronological. The authoritative counts are in
-`db-jp/code/index.json`: 1,608 routines (1,493 confirmed, 115 observed), 2,959 call sites, 289
+`data/jp/code/index.json`: 1,608 routines (1,493 confirmed, 115 observed), 2,959 call sites, 289
 cross-bank edges and 0 unresolved, with EN at 354 routines (353 confirmed) and 637 call sites. The JP entry table
 adds the 37 bank-9 scroll and tile-row gap entries (`$09:C7E2-$09:CB13`), three named tile-row
 helpers (`$DFB9`, `$E020`, `$E04A`), the 18 hidden bank-2 far-call stubs (`$02:AA4A-$02:AA9F`,
@@ -2398,7 +2399,7 @@ bank-9 calls. The final reverse pass declared 7 bank-9 to bank-2 thunks (`$02:C4
 `Bank02_IntegerSqrt16`, `$02:C6C7` `Bank02_HighBitIndex16`); the other five thunks forward to
 existing bodies. Bank 2 is now 477 routines (376 confirmed entries plus 101 observed call
 targets), and the JP index has 0 unresolved calls. The endpoint and range tables are in
-`references/rs1-bank09-display-object-farcalls.md`.
+`data/references/rs1-bank09-display-object-farcalls.md`.
 
 ### 5.16 The equipment-change gates at `+$0B`
 
@@ -2474,7 +2475,7 @@ The metrics block between `<!-- site-metrics:start -->` and
 `<!-- site-metrics:end -->` is generated, not hand-written:
 
 ```bash
-npm run site          # rewrite the block from db-jp/ and db-en/
+npm run site          # rewrite the block from data/jp/ and data/en/
 npm run site:check    # fail when the block is stale
 ```
 
@@ -2687,7 +2688,7 @@ and executes `JSR ($821E,X)`. The handler's returned X is the next data pointer,
 `$02:8476` writes back to `+$0A`; a handler that returns 0 makes `$02:8443` free the node. Most
 opcodes are two bytes, `$8B94` advances one byte and `$8BA9` two. The first 64 entries are named
 in 5.22.1; the slot-script control entries are named in 5.22.2; the full upper-half opcode map
-and bank-9 scroll/tile-row additions are in 5.22.4 and `references/rs1-bank02-display-object-opcodes.md`.
+and bank-9 scroll/tile-row additions are in 5.22.4 and `data/references/rs1-bank02-display-object-opcodes.md`.
 
 `$02:8492` counts live nodes by walking 0x40 slots and skipping `+$03 != 0` or `+$01` bit 3,
 and the `$02:8840` caller polls that count. `$02:84E2` frees recursively: it takes children
@@ -2716,7 +2717,7 @@ as `display_object_pool`, both at `observed`; the request array is `display_obje
 
 The dispatcher's table has 256 words, `$02:821E-$02:841D`. This section names the first 64,
 `$00-$3F`; the upper-half entries are summarized in 5.22.4 and fully tabled in
-`references/rs1-bank02-display-object-opcodes.md`. The
+`data/references/rs1-bank02-display-object-opcodes.md`. The
 handler receives the node in the direct-page `$06` slot, the data pointer in `$08`, and the
 node's `+$0A` data block; the aux record at `node+$10` carries the render class at `+$00`:
 `2` is the sprite path, `4` the battle-actor path and `7` the direct-position path. The handler
@@ -2972,7 +2973,7 @@ agree.
 ### 5.22.4 Upper-half opcodes and the bank-9 scroll/tile-row API
 
 The display-object handler library in the gap `$02:895C-$02:AA30` (8,405 bytes) is tiled by
-`references/rs1-bank02-display-object-opcodes.md`: 148 routines plus two embedded bytecode
+`data/references/rs1-bank02-display-object-opcodes.md`: 148 routines plus two embedded bytecode
 islands, and all 256 words of `$02:821E-$02:841D` dispatch to 128 distinct targets inside the
 gap. The upper-half table covers the `$C4-$C7`, `$D4-$D7`, `$DB`, `$DC`, `$D8`, `$24`, `$25`,
 `$DE` and `$DF` wrappers that call bank 9, plus the remaining `$40-$FF` handlers and the
@@ -2996,7 +2997,7 @@ ends `$E045`), and `$E04A` `Bank09_TileRowRestoreBackup` (39 bytes, 28 instructi
 the BG1 shadows at `$7F:818C/$818E`, stage through `$C846` into `$7F:819E/$81A0` behind gate
 `$7F:81A2`, and flush through PPU `$210D/$210E`; the tile-row wrappers use handles
 `$7F:819A/$819C`, backup at handle+`$200`, and upload targets `$C086`/`$C037`. The full range
-map and opcode caller table are in `references/rs1-bank09-scroll-tilemap-api.md`.
+map and opcode caller table are in `data/references/rs1-bank09-scroll-tilemap-api.md`.
 
 The current JP index is 1,608 routines (1,493 confirmed, 115 observed), 2,959 call sites, 289
 cross-bank edges and 0 unresolved; bank 2 is 490 routines (386 confirmed declared entries,
@@ -3025,7 +3026,7 @@ bank-9 to bank-2 calls resolve to declared 4-byte bank-2 thunks (`$02:C4C0`, `$0
 five over already-indexed bodies and two over newly declared target bodies `$02:C63F`
 `Bank02_IntegerSqrt16` (98 bytes) and `$02:C6C7` `Bank02_HighBitIndex16` (30 bytes); bank 2 has
 0 unresolved call sites and the JP index has 0 unresolved calls. These targets are listed under
-Reverse bank-2 targets in `references/rs1-bank09-display-object-farcalls.md`. A 2026-12-18
+Reverse bank-2 targets in `data/references/rs1-bank09-display-object-farcalls.md`. A 2026-12-18
 Mesen2 smoke test called `$09:C85F` with A=5 (Y shadow `$7F:818E` `$1234` -> `$1239`, staging
 `$7F:819E=$ABCD`/`$7F:81A0=$1239`) and `$09:CA1F` with `$7F:819A=$D000` (copied 32 bytes
 `$7F:D000` -> `$7F:D200`), confirming the scroll-add and tile-row save paths. The pre-test
@@ -3307,7 +3308,7 @@ Walon towns, and map 4 uses 22 for Jelton, Mt. Tomae and Plains. The source tabl
 bits in this order, so a byte's low four names belong to the odd id and its high four to the even
 id.
 
-Three corrections to `references/rs1-map-tables.md`: the second `$7E10A0__` header (Knights
+Three corrections to `data/references/rs1-map-tables.md`: the second `$7E10A0__` header (Knights
 Dominion) is `$10A1`, as its own PAR code `7E10A1EF` shows; `$10A7=$7F` includes the Kant Isle bit
 `$10`, so the six safe maps are `$6F`; and `$10A0=$3F` includes the empty `$08` slot, so the five
 named safe towns are `$37`. `$10A2=$7F` and `$10A3=$1F` match their seven and five named bits.
@@ -4644,8 +4645,8 @@ synthetically; the remaining handler entries are still static-only.
 | `src/lib/command-pool-spec.mjs` | The 76-entry main opcode table (5.24.3) and the 122-entry `$40` sub-table (5.24.5), transcribed with handlers, operand counts and effects. A test parses the two RUNBOOK tables and fails on any drift. |
 | `src/lib/command-pool.mjs` | Boundary-table reader, text-aware block walker, text-run collector, index builder, ASCII `.asm` renderer, pool-index validator and command-handler renderer/validator. |
 | `src/commands/pool.mjs` | `npm run pool` summary, `pool --write`, `pool --asm`, `pool --check`, `pool --entry=N`. |
-| `db-jp/code/pool.json` | The tracked index (3.79 MB): 1024 entries, command-aligned blocks, switches, `$1B` pushes, roster edits, unresolved walks, wrap spans and 4887 decoded text runs. |
-| `db-jp/code/pool-handlers.json` | The tracked bank-`$00` handler index: one MF=1 XF=0 body per unique 5.24.3/5.24.5 handler address (171 handlers, 3309 instructions, 6981 bytes), normalized row tokens `ADDR:LENGTH:TEXT`. |
+| `data/jp/code/pool.json` | The tracked index (3.79 MB): 1024 entries, command-aligned blocks, switches, `$1B` pushes, roster edits, unresolved walks, wrap spans and 4887 decoded text runs. |
+| `data/jp/code/pool-handlers.json` | The tracked bank-`$00` handler index: one MF=1 XF=0 body per unique 5.24.3/5.24.5 handler address (171 handlers, 3309 instructions, 6981 bytes), normalized row tokens `ADDR:LENGTH:TEXT`. |
 | `artifacts/dump/jp-command-pool.asm` | The generated entry-by-entry `.asm` dump plus the bank-`$00` handler appendix (6.26 MB, gitignored, ASCII-only, 4887 `; text` lines). |
 
 The boundary reader takes the split word `$1C:A61E = $036A`, the 1025 little-endian words at
@@ -4690,7 +4691,7 @@ and overruns the `$81D2` limit, ending at `$1C:$81D5`).
 
 **Command-handler appendix.** The dump also appends a body for every one of the 171 unique
 handler addresses named by the 5.24.3 main table and the 5.24.5 `$40` sub-table, read from
-`db-jp/code/pool-handlers.json`. Four handlers already exist in `db-jp/code/index.json`
+`data/jp/code/pool-handlers.json`. Four handlers already exist in `data/jp/code/index.json`
 (`$A151` op_1A inside `Bank00_Routine_A0A5`, `$A227` op_40, `$A443` op_3F as `jp-b00-a443`
 and `$A65F` op_28); the other 167 were traced from the bank-0 Ghidra project at `MF=1,
 XF=0`, the only entry mode that reaches every handler's terminator without BRK/COP/WDM (the
@@ -4802,7 +4803,7 @@ dry-run, and slot isolation.
 **Portable Windows executable.** `npm run save-editor:build-exe` runs
 `tools/save-editor/build-exe.mjs`, which bundles `sea-entry.mjs` with esbuild into a
 CommonJS SEA entry and inlines the browser UI (`index.html`, `app.js`, `style.css`), the
-`db-jp` name table, the glyph table, the `db-common` character seed, and the area-name
+`data/jp` name table, the glyph table, the `data/common` character seed, and the area-name
 CSV as base64 assets. It bundles with esbuild, generates a Node SEA blob, copies the
 running `node.exe`, and injects the blob with postject (both packages are devDependencies).
 The output is
@@ -5337,7 +5338,7 @@ Node editor in `tools/save-editor/` remains the source of the full feature set.
 | `src/Rs1SaveEditor.Core/SaveFileService.cs` | `.srm` path validation, SHA-256 stale-file check, `.bak`/`.bak.N` backups, atomic temp-file replace, open and slot-save results |
 | `src/Rs1SaveEditor.Core/SaveEditorSession.cs` | UI-agnostic session state: open, first active slot default, slot selection, JSON-baseline dirty tracking, revert, reload, save |
 | `src/Rs1SaveEditor.Core/SaveErrors.cs` | `SaveEditorException` and error codes (`Validation`, `NotFound`, `Conflict`, `IoError`, `InvalidOperation`) |
-| `src/Rs1SaveEditor.Core/SaveCatalog.cs` | Embedded-catalog lookups: 60 character-table names/roles, 256 item labels/entries with categories and lowercased ID/EN/JP search text, 10 magic elements paired into five columns, 80 verified spell names, kana/kanji name decoding, and raw metadata (seven verified field-map words, 16 region-unlock bits, vehicle names, 16 region-unlock bits with preset values, ten area-condition bytes with 80 named/broken/empty bit flags, preset values, and warning helpers, vehicle names, 72-entry JP/EN area-name table with summary/option/status formatting, and raw item/map/region/area text formatting). Core embeds `db-jp/item-technique-names.json`, `db-common/characters/seed.json`, `db-jp/charset/rs1-kana-kanji.json`, and `tools/save-editor/area-names.csv` as manifest resources. |
+| `src/Rs1SaveEditor.Core/SaveCatalog.cs` | Embedded-catalog lookups: 60 character-table names/roles, 256 item labels/entries with categories and lowercased ID/EN/JP search text, 10 magic elements paired into five columns, 80 verified spell names, kana/kanji name decoding, and raw metadata (seven verified field-map words, 16 region-unlock bits, vehicle names, 16 region-unlock bits with preset values, ten area-condition bytes with 80 named/broken/empty bit flags, preset values, and warning helpers, vehicle names, 72-entry JP/EN area-name table with summary/option/status formatting, and raw item/map/region/area text formatting). Core embeds `data/jp/item-technique-names.json`, `data/common/characters/seed.json`, `data/jp/charset/rs1-kana-kanji.json`, and `tools/save-editor/area-names.csv` as manifest resources. |
 | `src/Rs1SaveEditor.Core/SaveRawInspector.cs` | Pure read-only Raw Bytes annotation builder: ordered slot offsets, lengths, labels, and details for party records, all 23 template bodies, template padding, world/vehicle/inventory/area fields, checksum, and slot marker, matching the Node editor's `buildRawAnnotations` |
 | `src/Rs1SaveEditor.WinForms/MainForm.cs`, `Program.cs` | Themed native shell with a left rail (Save file card, stacked save slots, World/Party/Magic/Inventory/Template Roster/Raw Bytes section navigation), a scrollable card workspace, and the toolbar Dark/Light mode toggle |
 | `src/Rs1SaveEditor.WinForms/MagicColumnsEditor.cs` | Shared five-column magic/spell editor control (active element, current, max, mask, relabeling verified spell checkboxes, All/None) used by both the Magic section and the Template Roster editor |
@@ -5543,13 +5544,13 @@ web editor, and `.github/workflows/release.yml` packages both editors on version
 
 The bank `$1C` cluster after the command pool now carries three decoded text families. All
 three sit in the same `rs1-kana-kanji` codec and are registered in
-`db-jp/tables/index.json`, `db-jp/text.json` and `db-jp/regions.json`.
+`data/jp/tables/index.json`, `data/jp/text.json` and `data/jp/regions.json`.
 
 | Table | CPU span (file) | Shape | Status | Data home |
 |---|---|---|---|---|
-| `technique-names-80` | `$1C:DE20-$1C:E140` (`0x0E5E20-0x0E6140`) | 80 slots, stride 10 | mapped, text family `jp-technique-names-80` | `db-jp/text.json` |
-| `template-names` | `$1C:E140-$1C:E1F8` (`0x0E6140-0x0E61F8`) | 23 slots, stride 8 | mapped, text family `jp-template-names` | `db-jp/text.json` |
-| `area-names` | `$1C:ED40-$1C:F09F` (`0x0E6D40-0x0E70A0`) | 108 slots, stride 8 | mapped, text family `jp-area-names`; slots `0x6C-0xFF` are non-text data | `db-jp/text.json` |
+| `technique-names-80` | `$1C:DE20-$1C:E140` (`0x0E5E20-0x0E6140`) | 80 slots, stride 10 | mapped, text family `jp-technique-names-80` | `data/jp/text.json` |
+| `template-names` | `$1C:E140-$1C:E1F8` (`0x0E6140-0x0E61F8`) | 23 slots, stride 8 | mapped, text family `jp-template-names` | `data/jp/text.json` |
+| `area-names` | `$1C:ED40-$1C:F09F` (`0x0E6D40-0x0E70A0`) | 108 slots, stride 8 | mapped, text family `jp-area-names`; slots `0x6C-0xFF` are non-text data | `data/jp/text.json` |
 
 **`jp-technique-names-80`.** 80 slots of 10 bytes, 43 non-empty and 37 empty; 196 tokens and
 zero unresolved glyphs after the canonical kanji addition below. Slot 61 is the only kanji
@@ -5577,7 +5578,7 @@ tokens and zero unresolved glyphs. Slots `0x00-0x44` and `0x4D-0x4F` hold the 72
 maps it to the single-character truncation marker `…` so the family round-trips and reads as
 truncated. The 72-entry save-screen table in 5.29 is a derived view of the place-name range.
 
-**Canonical charset.** `db-jp/charset/rs1-kana-kanji.json` now has 160 kana, 10 digits and
+**Canonical charset.** `data/jp/charset/rs1-kana-kanji.json` now has 160 kana, 10 digits and
 105 kanji: kanji `0x20` = `攻`, from slot 61 and the Japanese wiki name `4じゅう攻撃`;
 `0x16` = `男`, `0x17` = `女` and `0x37` = `湖` from the area-name block; and `0xF7` = `…` as
 the area-name terminal marker. The five `rs1-kana-kanji` families' glyph maps
@@ -5626,7 +5627,7 @@ are a separate later inventory.
 
 ### 5.32 The `$09:AC00` event-battle conversation-table lead
 
-`references/offsets/leads.json` carries a reported table at file `0x4AC00-0x4AEFF` (CPU
+`data/references/offsets/leads.json` carries a reported table at file `0x4AC00-0x4AEFF` (CPU
 `$09:AC00-$09:AEFF`, bank `$09` lower half, below the `bank09_code` region at `$C000`), from
 https://w.atwiki.jp/romancing/pages/99.html: six bytes per event battle, first two bytes
 pre-battle conversation, last two bytes post-battle conversation, middle two unknown.
@@ -5727,10 +5728,10 @@ views overlap, these three are table-index entries, not regions.
 
 | Path | Role |
 |---|---|
-| `src/lib/display-object-spec.mjs` | 256-entry opcode table with handler, width, name and control-flow class; a test cross-checks every row against `references/rs1-bank02-display-object-opcodes.md`. |
+| `src/lib/display-object-spec.mjs` | 256-entry opcode table with handler, width, name and control-flow class; a test cross-checks every row against `data/references/rs1-bank02-display-object-opcodes.md`. |
 | `src/lib/display-object.mjs` | Pointer/table reader, stream walker, index builder, coverage/hole scanner, validator and ASCII `.asm` renderer. |
 | `src/commands/objects.mjs` | `npm run objects` summary, `objects --write`, `objects --asm`, `objects --check`, `objects --id=XX`, `--json`; `--target=en` is refused. |
-| `db-jp/code/display-objects.json` | Tracked index (257 KB): table, pool, summary, 257 entries, 544 streams, 14 holes, 32 tile records, aux views and lookup tables. |
+| `data/jp/code/display-objects.json` | Tracked index (257 KB): table, pool, summary, 257 entries, 544 streams, 14 holes, 32 tile records, aux views and lookup tables. |
 | `artifacts/dump/jp-display-objects.asm` | Generated `.asm` (808 KB, 14,114 lines, gitignored, ASCII-only): roots `obj_00..obj_ff`/`obj_100`, targets `sub_*`/`gate_*`/`spawn_*`/`jump_*`, `pool_hole_*` bytes and `record_00..record_1f`. |
 | `src/tests/display-object.test.mjs` | 7 tests: spec drift, tracked census, record/aux/lookup values, decode-vs-tracked equality and ASM determinism, validator tamper cases, CLI and `--id`. |
 
@@ -5841,7 +5842,7 @@ claimed beyond the bytes those readers touch.
 match the dump. No direct reader targets `$1D:F550`: the only computed writer arm (`$8795` in
 the statically unreachable `$877A` block) would land at `$F630+` and was not hit in the Phase 5
 live probes. The range is the partial region `event_tail_lead_f550`, and
-`references/offsets/leads.json` records `evidenceStatus: reported`,
+`data/references/offsets/leads.json` records `evidenceStatus: reported`,
 `verification.romStructure: corroborated`, `verification.codeLink: not found`.
 
 **Dialogue pool located.** The dialogue text is inline in the bank `$1A-$1C` command streams
@@ -5862,8 +5863,8 @@ index is a two-byte kanji token, bytes `>= $4C` are one-byte glyph tokens, and t
 collected per block. The primary census holds 4862 runs (1724 resolved, 3138 unresolved; 2207
 in `$1A`, 2038 in `$1B`, 617 in `$1C`; 43440 tokens, 45227 bytes) and 4887 runs with the two
 wrap spans. Each run is decoded through the canonical `rs1-kana-kanji` charset and recorded
-in `db-jp/code/pool.json` `textRuns`; the `.asm` dump prints the decoded text as `; text`
-comments. `db-jp/code/event-scripts.json` `dialoguePool` points at the pool and records the
+in `data/jp/code/pool.json` `textRuns`; the `.asm` dump prints the decoded text as `; text`
+comments. `data/jp/code/event-scripts.json` `dialoguePool` points at the pool and records the
 interpreter. The earlier glyph-only probe (`artifacts/_textpool-probe.mjs`, runs of at least 6
 glyphs ending at `0xFF`: 258/381/546 runs in banks `$1A`/`$1B`/`$1C`) is superseded by the
 tracked decoder counts.
@@ -5874,7 +5875,7 @@ tracked decoder counts.
 |---|---|
 | `src/lib/event-scripts.mjs` | Script/secondary-table readers, script-jsr walk, record-table constants, lead scan, validator and ASCII renderer. |
 | `src/commands/events.mjs` | `npm run events`, `events --write`, `events --asm`, `events --check`, `events --entry=N`, `--json`; `--target=en` is refused. |
-| `db-jp/code/event-scripts.json` | Tracked index (100 KB): table, secondaryTable, pool, summary, 13 entries, 26 secondary entries, scriptJsr walk block, 5 record tables, lead block and dialoguePool. |
+| `data/jp/code/event-scripts.json` | Tracked index (100 KB): table, secondaryTable, pool, summary, 13 entries, 26 secondary entries, scriptJsr walk block, 5 record tables, lead block and dialoguePool. |
 | `artifacts/dump/jp-event-scripts.asm` | Generated `.asm` (14 MB, 195,350 lines, gitignored, ASCII-only): `event_script_XX_*`, `secondary_XX`, `jsr_XXXX` and `seg_XXXX` labels. |
 | `src/tests/event-scripts.test.mjs` | Decode-vs-tracked equality, script-jsr walk and ASM determinism, validator tamper cases, CLI and `--entry`. |
 
@@ -5954,7 +5955,7 @@ index.
 
 ### 5.35 General JP code-index `.asm` export
 
-The general exporter decodes every entry in `db-jp/code/index.json` to 65816 rows and
+The general exporter decodes every entry in `data/jp/code/index.json` to 65816 rows and
 renders them in the repository instruction syntax used by the command-handler index
 (5.24.10).
 
@@ -5962,7 +5963,7 @@ renders them in the repository instruction syntax used by the command-handler in
 |---|---|
 | `src/lib/code-asm.mjs` | Full 256-opcode 65816 decoder, entry-point mode lookup with default M=0 X=0, CFG body walk over the indexed span, row-index builder, validator and ASCII renderer. |
 | `src/commands/code.mjs` | `npm run code`, `code --write`, `code --asm`, `code --check`, `code --entry=ID`, `--json`; `--target=en` is refused. |
-| `db-jp/code/code-asm.json` | Tracked index (1.9 MB): one entry per code-index entry with `id`, `bank`, `address`, `cpuAddress`, `name`, `kind`, `stub`, `evidenceStatus`, `sparse`, `body`, `mf`, `xf`, `modeSource`, `instructions`, `bytes` and `rows` as `ADDR:LENGTH:TEXT` tokens. |
+| `data/jp/code/code-asm.json` | Tracked index (1.9 MB): one entry per code-index entry with `id`, `bank`, `address`, `cpuAddress`, `name`, `kind`, `stub`, `evidenceStatus`, `sparse`, `body`, `mf`, `xf`, `modeSource`, `instructions`, `bytes` and `rows` as `ADDR:LENGTH:TEXT` tokens. |
 | `artifacts/dump/jp-code.asm` | Generated dump (2.01 MB, 60,673 lines, gitignored, ASCII-only): 6 bank headers, 1,608 `code_bXX_XXXX:` labels, 2,552 `loc_bXX_xxxx:` local branch labels and 1,608 entry headers. |
 | `src/tests/code-asm.test.mjs` | Decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI check and `--entry`. |
 
@@ -6084,13 +6085,13 @@ indexing it later would add the four routines and four stubs with their call sit
 `$89FE` evidence could cite the `$88E0` call in `$8897`.
 
 **Repair implementation and validation.** Both repairs are implemented in the tracked data
-and remain reproducible from the Ghidra reports. Do not hand-edit `db-jp/code/code-asm.json`
+and remain reproducible from the Ghidra reports. Do not hand-edit `data/jp/code/code-asm.json`
 (it is regenerated by `node src/cli.mjs code --write --asm`) and do not clip `jp-b01-866f`
 to its 17-byte window: the `BRL $8798` at `$867C` is a real continuation.
 
 1. `jp-b09-cda2` (implemented 2026-12-19). The walker in `src/lib/code-asm.mjs` runs LIFO
    depth-first with fallthrough visited before conditional targets. A comparison over all
-   pre-866F entries keeps every instruction count equal to `db-jp/code/index.json` and
+   pre-866F entries keeps every instruction count equal to `data/jp/code/index.json` and
    changes rows only for `jp-b09-cda2` (at `$CE1C` the 3-byte `ADC #$03` with immediate
    `$0003` replaces the old 2-byte `ADC #$03` with immediate `$03`, and `TCS` at `$CE1F`
    replaces the `BRK #$1B` at `$CE1E`). Extending the body end from `$CE20` to `$CE24` gives
@@ -6107,8 +6108,8 @@ to its 17-byte window: the `BRL $8798` at `$867C` is a real continuation.
    `$87CB`. The canonical `node tools/ghidra/bank.mjs --target=jp --bank=1` report records
    `866F` at body `[0x866F, 0xAF0D)` / 355 instructions and adds observed `AE35` at
    `[0xAE35, 0xAE6B)` / 23 instructions; `node tools/ghidra/inventory.mjs` then regenerates
-   `db-jp/code/index.json`, so `ghidra:index` reproduces the reviewed count.
-   `node src/cli.mjs code --write --asm` regenerates `db-jp/code/code-asm.json` and
+   `data/jp/code/index.json`, so `ghidra:index` reproduces the reviewed count.
+   `node src/cli.mjs code --write --asm` regenerates `data/jp/code/code-asm.json` and
    `artifacts/dump/jp-code.asm`.
    Current totals (after the later index passes): 1,608 entries (1,493 confirmed, 115 observed,
    31 stubs, 19 sparse), 48,394 instructions / 93,462 decoded bytes, 2,959 call sites, 289
@@ -6208,7 +6209,7 @@ recorded in the region note. The open items are:
   the semantic boundary between graphics and item names is not.
 - Bank `$1E`: the attr view (`$1E:B208-$1E:B307`) and byteMap (`$1E:B2E8-$1E:B3E7`) overlap by
   32 bytes, so `display_object_aux_views` is a single union region; the three auxiliary table
-  entries remain in `db-jp/tables/index.json`, not separate overlapping regions. The
+  entries remain in `data/jp/tables/index.json`, not separate overlapping regions. The
   `display_object_descriptor_table` region includes the 256-byte indexed view and its
   unseparated extension through `$1E:D0F7`.
 - Bank `$1D`: the `event_tail_*` regions are classified in 5.34. The `$F4B0` zero run and
@@ -6266,7 +6267,7 @@ Each is a separate capability and can be selected independently. All default off
 ### 7.1.1 Inventory and weapon ordering leads (design only)
 
 The 2026-12-16 design notes recorded in `modules/qol/module.json` and
-`references/patches/inventory.json` add three Tier 3 leads: inventory sorting plus manual item
+`data/references/patches/inventory.json` add three Tier 3 leads: inventory sorting plus manual item
 moves, optional inventory compaction, and manual weapon-slot ordering. They are design-only
 and have no patches.
 
@@ -6492,10 +6493,10 @@ Do not ship a later label while an earlier gate is open.
 ## 12. Open decisions
 
 1. Exact JP v1.1 CRC32 and header values; recorded on first preflight. **Resolved:**
-   CRC32 `9684526D` and SHA-256 pinned in `db-jp/config.json`.
+   CRC32 `9684526D` and SHA-256 pinned in `data/jp/config.json`.
 2. Exact EN patch version and expanded size; recorded on first preflight. **Resolved:**
    DDSTranslation v1.2, 1,574,864 B, CRC32 `BAAA8625`, SHA-256 `e70f37fe...`,
-   recorded in `artifacts/text-en.json`; not yet pinned in `db-en/config.json`.
+   recorded in `artifacts/text-en.json`; not yet pinned in `data/en/config.json`.
 3. Character table offset, stride and record layout; resolved by discovery plus
    confirmation. **Resolved:** `0x0F2208`, stride 64, 60 slots, `layout-v1`,
    confidence 1.
@@ -6553,15 +6554,15 @@ Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, 
 | `characters discover` | Yes | `artifacts/characters-discovery-<target>.json` |
 | `characters dump` | Yes | `artifacts/characters-<target>.json` |
 | `dump` | Yes | `artifacts/dump/` (JP and EN) |
-| `index:tigers` | No | `references/tigers/index.json` |
+| `index:tigers` | No | `data/references/tigers/index.json` |
 | `inventory` | No | Nothing |
 | `progress` | No | `README.md` (with `--write`) |
 | `site` | No | `docs/index.html` (with `--write`) |
 | `gate tier1` | Yes | `artifacts/gate-tier1.json` |
 | `check` | No | `artifacts/check.json` |
 | `ghidra:bank` | Yes | `artifacts/ghidra/` |
-| `ghidra:index` | No | `db-<target>/code/index.json` |
-| `ghidra:transfer` | No | `db-<target>/code/index.json` |
+| `ghidra:index` | No | `data/<target>/code/index.json` |
+| `ghidra:transfer` | No | `data/<target>/code/index.json` |
 | `save-editor` (`tools/save-editor/server.mjs`) | No | Browser UI; writes one `.srm` slot in place with `.bak` backup |
 | `save-editor:cli inspect` / `patch` / `copy` (`tools/save-editor/cli.mjs`) | No | Summary/JSON; `patch`/`copy` write one `.srm` slot in place with `.bak` backup |
 | `save-editor:winforms:test` (`dotnet test`) | No | Nothing (builds and runs the Core/session tests) |

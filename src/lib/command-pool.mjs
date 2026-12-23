@@ -22,7 +22,7 @@ const hex2 = (value) => `0x${Number(value).toString(16).toUpperCase().padStart(2
 const hex4 = (value) => `0x${Number(value).toString(16).toUpperCase().padStart(4, '0')}`;
 
 // Every unique handler address named by the 5.24.3 main table and the 5.24.5
-// $40 sub-table. The tracked db-jp/code/pool-handlers.json index carries one
+// $40 sub-table. The tracked data/jp/code/pool-handlers.json index carries one
 // traced body per address; the ASM dump appends them after the pool entries.
 const HANDLER_LABELS = (() => {
   const map = new Map();
@@ -751,7 +751,7 @@ export function renderHandlersAsm(handlersIndex, data) {
   lines.push(`; Bank $00 command handlers: ${summary.handlers} unique addresses from RUNBOOK 5.24.3 and 5.24.5`);
   lines.push(`; ${summary.instructions} instructions, ${summary.bytes} bytes (${summary.spanBytes} span bytes, ${summary.gapBytes} undecoded), ${summary.withExits} handlers with ${summary.exits} branch exits`);
   lines.push(`; Entry mode MF=1 XF=0; ${summary.indexedBodies} handlers inside indexed routines (codeIndexId), ${summary.ghidraBodies} traced bodies`);
-  lines.push('; Source: db-jp/code/pool-handlers.json; Ghidra traces normalized to repo syntax');
+  lines.push('; Source: data/jp/code/pool-handlers.json; Ghidra traces normalized to repo syntax');
   lines.push('; ===========================================================================');
   lines.push('');
   for (const handler of handlersIndex.handlers) {

@@ -83,9 +83,9 @@ export function createEditorServer(options = {}) {
   const defaultTables = IS_EMBEDDED
     ? { nameTablePath: undefined, glyphTablePath: undefined, characterSeedPath: undefined }
     : {
-        nameTablePath: path.join(repoRoot, 'db-jp', 'item-technique-names.json'),
-        glyphTablePath: path.join(repoRoot, 'db-jp', 'charset', 'rs1-kana-kanji.json'),
-        characterSeedPath: path.join(repoRoot, 'db-common', 'characters', 'seed.json')
+        nameTablePath: path.join(repoRoot, 'data/jp', 'item-technique-names.json'),
+        glyphTablePath: path.join(repoRoot, 'data/jp', 'charset', 'rs1-kana-kanji.json'),
+        characterSeedPath: path.join(repoRoot, 'data/common', 'characters', 'seed.json')
       };
   const catalogOptions = {
     nameTablePath: options.nameTablePath ?? defaultTables.nameTablePath,

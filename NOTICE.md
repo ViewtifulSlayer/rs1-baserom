@@ -19,7 +19,7 @@ The site's rights statement:
 
 ## What the manifest contains
 
-`references/tigers/index.json` is a factual manifest for the 98 locally
+`data/references/tigers/index.json` is a factual manifest for the 98 locally
 captured pages. For each page it records only:
 
 - A stable manifest id, page number, our own English label and category.
@@ -52,7 +52,7 @@ published data map.
 
 ## GaiaLabs mapping data
 
-`gaia/jp/` and `gaia/notes/` were imported from [Azarem/gaia-rs1-baserom](https://github.com/Azarem/gaia-rs1-baserom) at commit `0dc75f84835246ca683710b90ab12a1226b0b678`. That repository's NOTICE.md records that its region names, part notes, routine names, register modes, RAM names, table layouts and text codecs were imported from this project under the MIT License. Its added mapping data is included here with that provenance; the upstream repository does not contain a separate LICENSE file.
+`data/gaia/jp/` and `data/gaia/notes/` were imported from [Azarem/gaia-rs1-baserom](https://github.com/Azarem/gaia-rs1-baserom) at commit `0dc75f84835246ca683710b90ab12a1226b0b678`. That repository's NOTICE.md records that its region names, part notes, routine names, register modes, RAM names, table layouts and text codecs were imported from this project under the MIT License. Its added mapping data is included here with that provenance; the upstream repository does not contain a separate LICENSE file.
 
 ## Square Enix
 

@@ -42,8 +42,8 @@
       "status": "confirmed",
       "refs": [
         "projects/current/rs1-baserom/RUNBOOK.md",
-        "projects/current/rs1-baserom/db-en/ram-map.json",
-        "projects/current/rs1-baserom/db-jp/ram-map.json"
+        "projects/current/rs1-baserom/data/en/ram-map.json",
+        "projects/current/rs1-baserom/data/jp/ram-map.json"
       ]
     },
     {
@@ -51,7 +51,7 @@
       "status": "confirmed",
       "refs": [
         "projects/current/rs1-baserom/RUNBOOK.md",
-        "projects/current/rs1-baserom/db-en/ram-map.json"
+        "projects/current/rs1-baserom/data/en/ram-map.json"
       ]
     }
   ],

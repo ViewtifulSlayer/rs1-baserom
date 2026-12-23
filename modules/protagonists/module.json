@@ -20,7 +20,7 @@
       "Schiele",
       "Guella Ha"
     ],
-    "rule": "No candidate is assigned an ID or a slot until db-common/characters/seed.json, the dumped table and the free-slot audit agree."
+    "rule": "No candidate is assigned an ID or a slot until data/common/characters/seed.json, the dumped table and the free-slot audit agree."
   },
   "mappingDebt": [
     "The New Game character grid and opening jump table assume eight selectable IDs.",

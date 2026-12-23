@@ -1250,7 +1250,7 @@ export function runCheck(flags = {}) {
 
   const leadsPath = join(PATHS.references, 'offsets', 'leads.json');
   if (!exists(leadsPath)) {
-    errors.push('Missing offset leads file: references/offsets/leads.json');
+    errors.push('Missing offset leads file: data/references/offsets/leads.json');
     sections.leads = { present: false };
   } else {
     const leads = readJson(leadsPath);
@@ -1278,7 +1278,7 @@ export function runCheck(flags = {}) {
   for (const target of ['jp', 'en']) {
     const ramPath = join(targetDir(target), 'ram-map.json');
     if (!exists(ramPath)) {
-      warnings.push(`${target.toUpperCase()} RAM map is missing; the data model expects db-${target}/ram-map.json.`);
+      warnings.push(`${target.toUpperCase()} RAM map is missing; the data model expects data/${target}/ram-map.json.`);
       sections[`ram_${target}`] = { present: false };
     } else {
       const ramCheck = checkRamMap(readJson(ramPath), target);
@@ -1289,7 +1289,7 @@ export function runCheck(flags = {}) {
 
     const tablePath = join(targetDir(target), 'tables', 'index.json');
     if (!exists(tablePath)) {
-      warnings.push(`${target.toUpperCase()} table index is missing; the data model expects db-${target}/tables/index.json.`);
+      warnings.push(`${target.toUpperCase()} table index is missing; the data model expects data/${target}/tables/index.json.`);
       sections[`tables_${target}`] = { present: false };
     } else {
       const tableCheck = checkTableIndex(readJson(tablePath), target);
@@ -1323,7 +1323,7 @@ export function runCheck(flags = {}) {
 
       const poolHandlersPath = join(targetDir(target), 'code', 'pool-handlers.json');
       if (!exists(poolHandlersPath)) {
-        warnings.push('JP command-handler index is missing; rebuild db-jp/code/pool-handlers.json.');
+        warnings.push('JP command-handler index is missing; rebuild data/jp/code/pool-handlers.json.');
         sections.pool_handlers_jp = { present: false };
       } else {
         const handlersCheck = checkCommandHandlers(readJson(poolHandlersPath));

@@ -125,7 +125,7 @@ export function hexBytes(data, address, count) {
 // vector table (JMP $8888), with $07=0 and $08=<byte>. That routine steps the seed
 // at DP $10/$11 and returns seed mod (hi - lo + 1) + lo, so the operand is a
 // random value in 0..<byte>.
-// Page $13 is the script work page. db-jp/code/script-variables.json names the
+// Page $13 is the script work page. data/jp/code/script-variables.json names the
 // fields whose purpose is proven; everything else keeps its offset.
 export function page13Names(table) {
   const names = new Map();

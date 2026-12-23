@@ -1,4 +1,4 @@
-// Recompute db-jp/code/script-variables.json from the full tracked script graph:
+// Recompute data/jp/code/script-variables.json from the full tracked script graph:
 // 13 entry streams, every valid secondary graph, and the script-jsr target graph.
 // Run with --write to update the tracked file; without it, print the summary and
 // diff against the current table.
@@ -8,7 +8,7 @@ import { ROOT, readJson, writeJson } from '../src/lib/io.mjs';
 import { loadTarget } from '../src/lib/rom.mjs';
 import { decodeScript, page13Names, scriptEntries, scriptSegments } from '../src/lib/scripts.mjs';
 
-export const SCRIPT_VARIABLES_PATH = join(ROOT, 'db-jp', 'code', 'script-variables.json');
+export const SCRIPT_VARIABLES_PATH = join(ROOT, 'data/jp', 'code', 'script-variables.json');
 
 const MEANINGS = {
   '00': 'Page selector for the current map cell. $00:AE8D loads $41, masks $0380 and rotates the three bits down to 0-7 (bits 7-9 of the source pointer become the page number); the other path stores $80 when $161B,Y is $10. Streams use it as a multiplier, stride and address offset across 14 tracked graphs. The castle-prologue state reads $80, the same byte that branch stores.',
@@ -216,9 +216,9 @@ function reportDiffs({ fieldMap, oldByOffset }) {
 function main() {
   const write = process.argv.includes('--write');
   const jp = loadTarget('jp', { rom: join(ROOT, 'roms', 'romancing-saga-jp.sfc') });
-  const spec = readJson(join(ROOT, 'db-jp', 'code', 'opcodes.json'));
+  const spec = readJson(join(ROOT, 'data/jp', 'code', 'opcodes.json'));
   const prior = readJson(SCRIPT_VARIABLES_PATH);
-  const eventIndex = readJson(join(ROOT, 'db-jp', 'code', 'event-scripts.json'));
+  const eventIndex = readJson(join(ROOT, 'data/jp', 'code', 'event-scripts.json'));
   const result = buildScriptVariableTable({ data: jp.data, spec, eventIndex, prior });
   for (const field of result.table.fields.filter((item) => item.name)) {
     const stats = result.fieldMap.get(field.offset.slice(2));

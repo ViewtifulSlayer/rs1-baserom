@@ -7,12 +7,12 @@ const WATCHED = [
   'README.md',
   'docs/index.html',
   ...TARGETS.flatMap((target) => [
-    `db-${target}/config.json`,
-    `db-${target}/regions.json`,
-    `db-${target}/code/index.json`,
-    `db-${target}/ram-map.json`,
-    `db-${target}/tables/index.json`,
-    `db-${target}/text.json`
+    `data/${target}/config.json`,
+    `data/${target}/regions.json`,
+    `data/${target}/code/index.json`,
+    `data/${target}/ram-map.json`,
+    `data/${target}/tables/index.json`,
+    `data/${target}/text.json`
   ])
 ];
 const WATCHED_SET = new Set(WATCHED);

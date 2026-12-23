@@ -639,7 +639,7 @@ test('map and location bit metadata matches RUNBOOK 5.23 masks, presets, and bro
 });
 
 test('real EN save masks decode to the expected spells under the verified ascending bit order', () => {
-  const names = JSON.parse(readFileSync(path.join(REPO_ROOT, 'db-jp', 'item-technique-names.json'), 'utf8')).slots;
+  const names = JSON.parse(readFileSync(path.join(REPO_ROOT, 'data/jp', 'item-technique-names.json'), 'utf8')).slots;
   const spellsForMask = (element, mask) => Array.from({ length: 8 }, (_, bit) => (
     mask & (1 << bit) ? names[256 + element * 8 + bit].en : null
   )).filter(Boolean);

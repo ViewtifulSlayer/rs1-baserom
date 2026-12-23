@@ -16,7 +16,7 @@ const outputRoot = process.env.EN_DUMP_GUARD_OUT
   ? resolve(PATHS.root, process.env.EN_DUMP_GUARD_OUT)
   : work;
 
-const textMap = JSON.parse(readFileSync(join(PATHS.root, 'db-en', 'text.json'), 'utf8'));
+const textMap = JSON.parse(readFileSync(join(PATHS.root, 'data/en', 'text.json'), 'utf8'));
 const townFamily = textMap.families.find((family) => family.id === 'en-town-blocks');
 const lowPairs = townFamily.fontPage.lowPairs;
 const pairCodes = Object.keys(lowPairs)

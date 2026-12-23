@@ -9,11 +9,13 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 export const PATHS = {
   root: ROOT,
-  dbCommon: join(ROOT, 'db-common'),
-  dbJp: join(ROOT, 'db-jp'),
-  dbEn: join(ROOT, 'db-en'),
+  data: join(ROOT, 'data'),
+  dbCommon: join(ROOT, 'data', 'common'),
+  dbJp: join(ROOT, 'data', 'jp'),
+  dbEn: join(ROOT, 'data', 'en'),
+  gaia: join(ROOT, 'data', 'gaia'),
   modules: join(ROOT, 'modules'),
-  references: join(ROOT, 'references'),
+  references: join(ROOT, 'data', 'references'),
   roms: join(ROOT, 'roms'),
   extracted: join(ROOT, 'extracted'),
   rebuilt: join(ROOT, 'rebuilt'),

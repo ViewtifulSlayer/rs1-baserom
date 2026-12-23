@@ -555,7 +555,7 @@ test('rs1-kana-kanji resolves the 504-slot item and technique table', {
   assert.equal(result.proof.unresolvedGlyphs, 0);
   assert.equal(result.proof.sourceSha256, '361f3e37fc3cdcfeccb36b4274d369c6366b5b2e733b1b9840cbb4980b782eb5');
 
-  const decoded = JSON.parse(readFileSync(join(ROOT, 'db-jp', 'item-technique-names.json'), 'utf8'));
+  const decoded = JSON.parse(readFileSync(join(ROOT, 'data/jp', 'item-technique-names.json'), 'utf8'));
   assert.equal(decoded.slots.length, 504);
   assert.equal(decoded.decodedSlots, 471);
   assert.equal(decoded.emptySlots, 33);
@@ -956,7 +956,7 @@ test('rs1-kana-kanji resolves the 108-slot area-name block', {
 });
 
 test('canonical charset matches every JP family glyph map', () => {
-  const canonical = readJson(join(ROOT, 'db-jp', 'charset', 'rs1-kana-kanji.json'));
+  const canonical = readJson(join(ROOT, 'data/jp', 'charset', 'rs1-kana-kanji.json'));
   const jp = loadTextMap('jp');
 
   assert.equal(canonical.schemaVersion, 1);
@@ -989,7 +989,7 @@ test('canonical charset matches every JP family glyph map', () => {
   assert.equal(canonical.kana['0xF3'], undefined, '0xF3 is the unused duplicate of ヴ');
   assert.equal(canonical.kana['0x4D'], 'ヴ');
 
-  // The family maps in db-jp/text.json keep their own usage evidence, but their
+  // The family maps in data/jp/text.json keep their own usage evidence, but their
   // identity maps must not drift from this file.
   for (const id of ['jp-monster-names', 'jp-item-technique-names', 'jp-technique-names-80', 'jp-template-names', 'jp-area-names']) {
     const glyphs = jp.families.find((family) => family.id === id).glyphs;
@@ -1174,7 +1174,7 @@ test('bank-$1D script table decodes every entry to a boundary', {
   skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
 }, () => {
   const jp = loadTarget('jp', { rom: jpRomPath });
-  const spec = readJson(join(ROOT, 'db-jp', 'code', 'opcodes.json'));
+  const spec = readJson(join(ROOT, 'data/jp', 'code', 'opcodes.json'));
   const poolTail = Number.parseInt(spec.scriptTable.poolTail, 16);
   const entries = scriptEntries(jp.data, spec.scriptTable, poolTail);
   assert.equal(entries.length, 13);
@@ -1196,9 +1196,9 @@ test('every page-$13 operand resolves through the variable table', {
   skip: existsSync(jpRomPath) ? false : 'local JP ROM not present'
 }, () => {
   const jp = loadTarget('jp', { rom: jpRomPath });
-  const spec = readJson(join(ROOT, 'db-jp', 'code', 'opcodes.json'));
-  const eventIndex = readJson(join(ROOT, 'db-jp', 'code', 'event-scripts.json'));
-  const variables = readJson(join(ROOT, 'db-jp', 'code', 'script-variables.json'));
+  const spec = readJson(join(ROOT, 'data/jp', 'code', 'opcodes.json'));
+  const eventIndex = readJson(join(ROOT, 'data/jp', 'code', 'event-scripts.json'));
+  const variables = readJson(join(ROOT, 'data/jp', 'code', 'script-variables.json'));
   const names = page13Names(variables);
   const { graphs, records, uniqueCommands } = collectScriptGraphs(jp.data, spec, eventIndex, names);
   assert.equal(graphs.length, 39);
@@ -1238,7 +1238,7 @@ test('every page-$13 operand resolves through the variable table', {
 });
 
 test('EN code index keeps the three former external calls resolved', () => {
-  const index = readJson(join(ROOT, 'db-en', 'code', 'index.json'));
+  const index = readJson(join(ROOT, 'data/en', 'code', 'index.json'));
   assert.equal(index.target, 'en');
   assert.equal(index.summary.unresolved, 0);
 
@@ -1281,7 +1281,7 @@ test('EN code index keeps the three former external calls resolved', () => {
 });
 
 test('JP code index records bank 25 as a data-only row', () => {
-  const index = readJson(join(ROOT, 'db-jp', 'code', 'index.json'));
+  const index = readJson(join(ROOT, 'data/jp', 'code', 'index.json'));
   assert.equal(index.summary.banks, index.banks.length);
   assert.deepEqual(index.banks.filter((bank) => bank.dataOnly).map((bank) => bank.bank), [25]);
 
@@ -1296,7 +1296,7 @@ test('JP code index records bank 25 as a data-only row', () => {
   );
 
   // The row must describe the mapped text families, not a parallel guess.
-  const text = readJson(join(ROOT, 'db-jp', 'text.json'));
+  const text = readJson(join(ROOT, 'data/jp', 'text.json'));
   const town = text.families.find((family) => family.id === 'jp-town-blocks');
   const symbols = text.countryTownSymbols;
   assert.ok(town && symbols);
@@ -1317,7 +1317,7 @@ test('party records pin the packed sex/handedness byte at +$0B', () => {
   const stride = 0x80;
 
   for (const target of ['jp', 'en']) {
-    const map = readJson(join(ROOT, `db-${target}`, 'ram-map.json'));
+    const map = readJson(join(ROOT, `data/${target}`, 'ram-map.json'));
     assert.equal(map.target, target);
 
     const rows = map.entries.filter((entry) => entry.id.endsWith('_sex_hand'));

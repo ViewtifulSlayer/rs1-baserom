@@ -69,7 +69,7 @@ Options:
   --offset=<hex>       Manual character-table offset
   --stride=<n>         Manual character-record stride
   --hp-offset=<n>      Manual HP field offset within a record
-  --write              Record generated proofs in db-<target>/text.json; write the README table for progress
+  --write              Record generated proofs in data/<target>/text.json; write the README table for progress
   --check              Verify the README progress table is current
   --readme=<path>      README to check or rewrite for progress (default: README.md)
   --json               Machine-readable output where supported
@@ -81,7 +81,7 @@ ROM placement:
 
 Gaia engine (optional, JP only):
   extract, rebuild and verify accept --engine=gaia
-  Reads gaia/jp and gaia/notes; lazily loads @gaialabs/core
+  Reads data/gaia/jp and data/gaia/notes; lazily loads @gaialabs/core
   Defaults: extracted/gaia/jp and rebuilt/gaia/jp/jp-vanilla.sfc
 `;
 

@@ -17,8 +17,8 @@ import {
 import { areaNameEntry, areaNameSummary } from './area-names.mjs';
 import { IS_EMBEDDED } from './resources.mjs';
 
-const NAME_TABLE_PATH = 'db-jp/item-technique-names.json';
-const GLYPH_TABLE_PATH = 'db-jp/charset/rs1-kana-kanji.json';
+const NAME_TABLE_PATH = 'data/jp/item-technique-names.json';
+const GLYPH_TABLE_PATH = 'data/jp/charset/rs1-kana-kanji.json';
 
 class CliError extends Error {}
 

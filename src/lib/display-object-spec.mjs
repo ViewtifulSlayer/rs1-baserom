@@ -1,5 +1,5 @@
 // Display-object opcode table for the bank-$1E script streams. Transcribed from
-// references/rs1-bank02-display-object-opcodes.md (the $00-$3F and $40-$FF
+// data/references/rs1-bank02-display-object-opcodes.md (the $00-$3F and $40-$FF
 // opcode tables); the test cross-checks every row against that reference. width
 // is the full opcode size in bytes; flow is the control-flow class used by the
 // stream walker (null for ordinary instructions).

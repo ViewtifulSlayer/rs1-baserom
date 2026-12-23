@@ -28,9 +28,9 @@ const EMBEDDED_FILES = [
   'tools/save-editor/public/app.js',
   'tools/save-editor/public/style.css',
   'tools/save-editor/area-names.csv',
-  'db-jp/item-technique-names.json',
-  'db-jp/charset/rs1-kana-kanji.json',
-  'db-common/characters/seed.json'
+  'data/jp/item-technique-names.json',
+  'data/jp/charset/rs1-kana-kanji.json',
+  'data/common/characters/seed.json'
 ];
 
 function embeddedAssetsPlugin(assets) {

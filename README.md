@@ -129,7 +129,7 @@ Full format and field notes are in [RUNBOOK.md](RUNBOOK.md) section 5.25.
 
 **Tier 1 gate.** Tier 1 passes with both ROMs present. The gate checks preflight, extraction, byte-identical rebuild and verify, the character table at `0x0F2208` (stride 64, confidence 1), six JP / three EN text families that round-trip byte-identically, the 98-page Tiger manifest, the 41-entry patch inventory and a clean project check.
 
-**Registered tables.** Five tables per ROM are registered in `db-<target>/tables/index.json`, all confirmed:
+**Registered tables.** Five tables per ROM are registered in `data/<target>/tables/index.json`, all confirmed:
 
 - The character table
 - Monster names
@@ -160,7 +160,7 @@ JP adds twenty-three more:
 
 **Code index.**
 
-- The general code-index exporter renders all 1,608 JP entries (48,394 instructions) to `db-jp/code/code-asm.json` and `artifacts/dump/jp-code.asm`.
+- The general code-index exporter renders all 1,608 JP entries (48,394 instructions) to `data/jp/code/code-asm.json` and `artifacts/dump/jp-code.asm`.
 - The bank-1 `$87ED-$8929` unowned gap is mapped: it holds four complete MF=1 routines (130 instructions / 316 bytes) reached from four unindexed 17-byte stubs in `$8680-$86C4` through the `$809F` dispatch table, while `$88E0` is a reachable `JSR $89FE` inside the `$8897-$88EC` routine rather than an entry point.
 - The gap is mapped but not yet indexed.
 
@@ -366,30 +366,30 @@ npm test
 
 - `dump` writes to `artifacts/dump/`.
 - `text verify`: proves fixed-width name tables and 16-byte town blocks byte-identically; `--write` records the proofs.
-- `pool`: `--write` writes `db-jp/code/pool.json`; `--asm` renders `artifacts/dump/jp-command-pool.asm` (pool entries plus the 171 bank-`$00` command handlers); `--check` validates; `--entry=N` prints one entry.
-- `objects`: `--write` writes `db-jp/code/display-objects.json`; `--asm` renders `artifacts/dump/jp-display-objects.asm`; `--check` validates; `--id=XX` prints one object.
-- `events`: `--write` writes `db-jp/code/event-scripts.json`; `--asm` renders `artifacts/dump/jp-event-scripts.asm`; `--check` validates; `--entry=N` prints one script.
-- `code`: `--write` writes `db-jp/code/code-asm.json`; `--asm` renders `artifacts/dump/jp-code.asm`; `--check` validates; `--entry=ID` prints one entry.
+- `pool`: `--write` writes `data/jp/code/pool.json`; `--asm` renders `artifacts/dump/jp-command-pool.asm` (pool entries plus the 171 bank-`$00` command handlers); `--check` validates; `--entry=N` prints one entry.
+- `objects`: `--write` writes `data/jp/code/display-objects.json`; `--asm` renders `artifacts/dump/jp-display-objects.asm`; `--check` validates; `--id=XX` prints one object.
+- `events`: `--write` writes `data/jp/code/event-scripts.json`; `--asm` renders `artifacts/dump/jp-event-scripts.asm`; `--check` validates; `--entry=N` prints one script.
+- `code`: `--write` writes `data/jp/code/code-asm.json`; `--asm` renders `artifacts/dump/jp-code.asm`; `--check` validates; `--entry=ID` prints one entry.
 
-Add `--json` for machine-readable output where supported. `npm run ghidra:bank|index|transfer` drive the Ghidra harvest; `ghidra:index` writes `db-<target>/code/index.json`.
+Add `--json` for machine-readable output where supported. `npm run ghidra:bank|index|transfer` drive the Ghidra harvest; `ghidra:index` writes `data/<target>/code/index.json`.
 
-**Gaia engine (optional).** `extract`, `rebuild` and `verify` accept `--engine=gaia` for the JP target. It lazily loads `@gaialabs/core` and reads the GaiaLabs JP mapping in `gaia/`; native remains the default. Its outputs stay separate under `extracted/gaia/jp/` and `rebuilt/gaia/jp/jp-vanilla.sfc`. Use `--linetracking` on extract to emit line-tracking comments. Rebuild refuses a hash mismatch by default; pass `--allow-modified` to write an edited ROM.
+**Gaia engine (optional).** `extract`, `rebuild` and `verify` accept `--engine=gaia` for the JP target. It lazily loads `@gaialabs/core` and reads the GaiaLabs JP mapping in `data/gaia/`; native remains the default. Its outputs stay separate under `extracted/gaia/jp/` and `rebuilt/gaia/jp/jp-vanilla.sfc`. Use `--linetracking` on extract to emit line-tracking comments. Rebuild refuses a hash mismatch by default; pass `--allow-modified` to write an edited ROM.
 
 ## Layout
 
 ```
-db-common/      tiers, presets, schemas, character seed
-db-jp/          JP config, region map, RAM map, tables, code index (incl. command-pool, command-handler, display-object, event-script and code-ASM indexes), character locator, text map
-db-en/          EN config, region map, RAM map, tables, code index, character locator, text map
-modules/        one contract per module; no module is implemented yet
-references/     Tiger manifest, patch inventory, Fated behavior log, offset leads, JP site tables, map tables, character blocks
-docs/           static GitHub Pages landing page with a generated metrics block
-gaia/           GaiaLabs JP mapping data (blocks, names, notes) for the optional Gaia engine
-src/lib/        ROM, region, module, pipeline, character, Tiger logic
-src/engines/    optional GaiaLabs engine adapter
-src/commands/   CLI command handlers
-src/tests/      synthetic-ROM tests
-tools/ghidra/   bank slicing, entry-point harvest and JP-to-EN transfer
+data/common/     tiers, presets, schemas, character seed
+data/jp/         JP config, region map, RAM map, tables, code index (incl. command-pool, command-handler, display-object, event-script and code-ASM indexes), character locator, text map
+data/en/         EN config, region map, RAM map, tables, code index, character locator, text map
+data/gaia/       GaiaLabs JP mapping data (blocks, names, notes) for the optional Gaia engine
+data/references/ Tiger manifest, patch inventory, Fated behavior log, offset leads, JP site tables, map tables, character blocks
+modules/         one contract per module; no module is implemented yet
+docs/            static GitHub Pages landing page with a generated metrics block
+src/lib/         ROM, region, module, pipeline, character, Tiger logic
+src/engines/     optional GaiaLabs engine adapter
+src/commands/    CLI command handlers
+src/tests/       synthetic-ROM tests
+tools/ghidra/    bank slicing, entry-point harvest and JP-to-EN transfer
 ```
 
 Generated output goes to `extracted/`, `rebuilt/`, `build/` and `artifacts/`; all are gitignored.
@@ -398,15 +398,15 @@ Generated output goes to `extracted/`, `rebuilt/`, `build/` and `artifacts/`; al
 
 Local reference artifacts cited by the maps and runbook:
 
-- [references/jp-site-tables.md](references/jp-site-tables.md) - JP-sourced text glyphs, character graphics, gender/dominant hand, parents' occupations, magic proficiency, and item/equipment name tables.
-- [references/rs1-map-tables.md](references/rs1-map-tables.md) - region unlock PAR codes and map/area labels.
-- [references/RS1 Character Blocks.md](references/RS1%20Character%20Blocks.md) - human-facing party-slot record layouts; see [references/rs1-character-blocks.md](references/rs1-character-blocks.md) for the companion record-layout reference.
+- [data/references/jp-site-tables.md](data/references/jp-site-tables.md) - JP-sourced text glyphs, character graphics, gender/dominant hand, parents' occupations, magic proficiency, and item/equipment name tables.
+- [data/references/rs1-map-tables.md](data/references/rs1-map-tables.md) - region unlock PAR codes and map/area labels.
+- [data/references/RS1 Character Blocks.md](data/references/RS1%20Character%20Blocks.md) - human-facing party-slot record layouts; see [data/references/rs1-character-blocks.md](data/references/rs1-character-blocks.md) for the companion record-layout reference.
 
 ## External references
 
 Third-party Japanese reference and modification-code pages used to cross-check the tables and maps. These sites are not affiliated with this project.
 
-- [CodeFrontier Romancing SaGa codes](http://www.codefrontier.com/kaizou_code/sfc_romancing_saga/code.htm) - modification codes and the corresponding source for the aa/bb/cc/dd/ee/gg tables in `references/jp-site-tables.md`.
+- [CodeFrontier Romancing SaGa codes](http://www.codefrontier.com/kaizou_code/sfc_romancing_saga/code.htm) - modification codes and the corresponding source for the aa/bb/cc/dd/ee/gg tables in `data/references/jp-site-tables.md`.
 - [SFC modification-code blog](http://snescode.blog137.fc2.com/blog-entry-32.html#item) - party, spell, item and equipment cheat-code lists plus an item name table.
 - [SFC Cheat Wiki](https://wikiwiki.jp/snes007/%E3%83%AD%E3%83%9E%E3%83%B3%E3%82%B7%E3%83%B3%E3%82%B0%20%E3%82%B5%E3%83%BB%E3%82%AC) - community cheat-code wiki with character-slot layouts and reported RAM addresses.
 - [Terimaland Code65816](https://terimaland.com/Code65816/html/PR_SFC_RomancingSaGa1.html) - ASM/ROM modification codes for event, movement, gold-cap and menu patches.

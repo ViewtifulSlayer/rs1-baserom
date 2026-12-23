@@ -4,8 +4,8 @@ import path from 'node:path';
 import { AREA_NAMES } from './area-names.mjs';
 import { assetText } from './resources.mjs';
 
-const DEFAULT_NAME_TABLE_PATH = 'db-jp/item-technique-names.json';
-const DEFAULT_GLYPH_TABLE_PATH = 'db-jp/charset/rs1-kana-kanji.json';
+const DEFAULT_NAME_TABLE_PATH = 'data/jp/item-technique-names.json';
+const DEFAULT_GLYPH_TABLE_PATH = 'data/jp/charset/rs1-kana-kanji.json';
 
 export const ELEMENT_NAMES = [
   'Fire', 'Water', 'Earth', 'Wind', 'Light',
@@ -430,7 +430,7 @@ export async function loadCatalog({
 
   const glyphs = glyphTablePath ? await loadGlyphs(glyphTablePath) : null;
   const resolvedCharacterSeed = characterSeedPath ??
-    path.join(path.dirname(nameTablePath), '..', 'db-common', 'characters', 'seed.json');
+    path.join(path.dirname(nameTablePath), '..', 'common', 'characters', 'seed.json');
   const characters = await loadCharacters(resolvedCharacterSeed);
   return {
     itemCount: 255,

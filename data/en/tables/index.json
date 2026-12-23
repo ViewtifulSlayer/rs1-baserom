@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "target": "en",
+  "description": "Registry of known EN tables. Only the tables whose EN shape is established are registered. Both the town-block and country/town-symbol families keep the JP pointer tables and are registered here; the EN country labels decode from the live label pages.",
+  "entries": [
+    {
+      "id": "character-table",
+      "name": "Character table",
+      "location": { "fileOffset": "0x0F2208" },
+      "record": {
+        "stride": 64,
+        "count": 60,
+        "layout": "layout-v1, 32 fields per record; HP at +1"
+      },
+      "dataHome": "data/en/character-locator.json",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "Same offset and stride as JP; JP bank 30 (file 0x0F0000-0x0F7FFF) is byte-identical between the two ROMs, so the JP confirmation transfers."
+      ]
+    },
+    {
+      "id": "item-technique-names",
+      "name": "Item and technique names",
+      "location": { "fileOffset": "0x108000" },
+      "record": {
+        "stride": 16,
+        "count": 504,
+        "layout": "fixed-width 16-byte name records, 8064 bytes"
+      },
+      "codec": "ddst-latin",
+      "dataHome": "data/en/text.json#families[en-item-technique-names]",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "Round-trips byte-identically under text verify; 471 slots are non-empty and 11 are full.",
+        "All 471 non-empty slots decode; 21 use the digit row 0xBE-0xC7 or the D7/D8/DC le/ll/in ligatures, confirmed from the item-menu font page at VRAM 0x4000 (artifacts/rs1-en-itemmenu-20261211.mss, frame 53191)."
+      ]
+    },
+    {
+      "id": "monster-names",
+      "name": "Monster names",
+      "location": { "fileOffset": "0x10A400" },
+      "record": {
+        "stride": 16,
+        "count": 192,
+        "layout": "fixed-width 16-byte name records, 3072 bytes"
+      },
+      "codec": "ddst-latin",
+      "dataHome": "data/en/text.json#families[en-monster-names]",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "Round-trips byte-identically; the table aligns slot for slot with the JP monster family at 0x0E6340."
+      ]
+    },
+    {
+      "id": "town-blocks",
+      "name": "Town blocks",
+      "location": {
+        "fileOffset": "0xC8040",
+        "pointerBase": "0xC8040",
+        "bankBase": "0xC0000"
+      },
+      "record": {
+        "stride": 16,
+        "count": 65,
+        "terminator": "0xFF end-of-block marker",
+        "layout": "16 little-endian word pointers to 16-byte blocks"
+      },
+      "codec": "rs1-town-en",
+      "dataHome": "data/en/text.json#families[en-town-blocks]",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "The 16 pointer words are byte-identical to JP and all 65 blocks sit at the JP offsets, so the family was relabelled in place, not relocated.",
+        "The patch rewrites only the 10-byte string field at +4; kind, condition and the dispatch bytes match JP in all 65 blocks, while 34 horizontal and 20 vertical positions moved.",
+        "14 English labels fill all 10 string bytes, against 0 in JP; 65 blocks plus 16 end-of-block records round-trip byte-identically.",
+        "Codes 0x01-0x38 use the 64-word two-line pair table at $20:F000 (57 valid entries, 0x00-0x38; high byte = top line, low byte = bottom line); 0x80-0x9C are single bottom-line tiles 0x100+code. All 65 labels decode, and the 16 two-line labels are recorded in labels[].lines.",
+        "The font page is the live VRAM page at 0x180-0x19C (29 tiles) plus the 57 pairs; provenance and the proof sheet are in fontPage.source."
+      ]
+    },
+    {
+      "id": "country-town-symbols",
+      "name": "Country strings and town symbols",
+      "location": {
+        "fileOffset": "0xC8060",
+        "pointerBase": "0xC8060",
+        "bankBase": "0xC0000"
+      },
+      "record": {
+        "stride": 5,
+        "count": 42,
+        "terminator": "0xFF end-of-list; 0xFE starts a country string",
+        "layout": "+0 selector or marker, +1 count or condition mask, +2 tile H, +3 tile V, +4 OAM or text tile base"
+      },
+      "dataHome": "data/en/text.json#countryTownSymbols",
+      "evidenceStatus": "confirmed",
+      "notes": [
+        "All 16 pointer words and all 35 town-symbol records are byte-identical to JP; only the 7 country records changed.",
+        "The 7 country records changed in character count and OAM base, with three also moving tile H; the English labels are shorter or longer, but no record left its slot.",
+        "The 7 country labels decode as Bafal (maps 0/1), Frontier, Kjaraht, Knights Dominion, Valhalland and Rosalia; the record count is 8x16 cells, not letters. The 35 JP town-symbol identities transfer unchanged."
+      ]
+    }
+  ]
+}

@@ -191,7 +191,7 @@ function scriptSection(spec, data, users, names = null) {
     '# $00/$01/$0A open a store block, an expression of one-byte sub-commands (each with an',
     '# $E42A operand) that ends at the byte $1F, which is the store, not a segment terminator.',
     '# Sub-command operands: $13:XX byte at page $13, *$13:XX word at page $13 (spelled',
-    '# by name once db-jp/code/script-variables.json names the field),',
+    '# by name once data/jp/code/script-variables.json names the field),',
     '# #$XX and #$XXXX immediate byte and word, rand(XX) a random byte in 0..XX from',
     '# $801B (vector slot 9 -> $8888) with the seed at DP $10/$11.',
     '',
@@ -404,17 +404,17 @@ export function runDump(targets, flags = {}) {
       summary.push({ id: 'country-town-symbols', path, countries: table.countries, symbols: table.symbols });
     }
 
-    // The opcode and page-$13 tables are JP evidence; db-en has no equivalent
+    // The opcode and page-$13 tables are JP evidence; data/en has no equivalent
     // spec yet, so EN gets the text, symbol and character tables only.
     if (target === 'jp') {
-      const opcodeSpec = readJson(join(PATHS.root, 'db-jp', 'code', 'opcodes.json'));
+      const opcodeSpec = readJson(join(PATHS.root, 'data/jp', 'code', 'opcodes.json'));
       const opcodes = opcodeTable(opcodeSpec);
       const opcodePath = join(outDir, `${target}-script-opcodes.txt`);
       writeText(opcodePath, `${opcodes.lines.join('\n')}\n`);
       written.push(opcodePath);
       summary.push({ id: 'script-opcodes', path: opcodePath, opcodes: opcodes.opcodes });
 
-      const variableSpec = readJson(join(PATHS.root, 'db-jp', 'code', 'script-variables.json'));
+      const variableSpec = readJson(join(PATHS.root, 'data/jp', 'code', 'script-variables.json'));
       const variables = page13Table(variableSpec);
       const variablePath = join(outDir, `${target}-script-variables.txt`);
       writeText(variablePath, `${variables.lines.join('\n')}\n`);
@@ -458,10 +458,10 @@ export function runDump(targets, flags = {}) {
         return `${pad(row.id, 28)} ${pad(rel(row.path), 52)} ${counts}`;
       }),
       '',
-      `Text families and country/town symbols come from db-${target}/text.json.`,
+      `Text families and country/town symbols come from data/${target}/text.json.`,
       target === 'jp'
-        ? 'Script opcode, page-$13 and segment dumps read db-jp/code and are JP-only.'
-        : 'Script dumps are not written for EN: db-en has no opcode or page-$13 spec yet.',
+        ? 'Script opcode, page-$13 and segment dumps read data/jp/code and are JP-only.'
+        : 'Script dumps are not written for EN: data/en has no opcode or page-$13 spec yet.',
       'Generated output; artifacts/ is gitignored.'
     ];
     writeText(indexPath, `${indexLines.join('\n')}\n`);

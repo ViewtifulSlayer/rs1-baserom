@@ -32,7 +32,7 @@ function usage() {
   --target=jp|en      Destination target (default en)
   --banks=2,4,9       Banks to transfer (default: every bank in the source
                       index whose bytes are identical in both ROMs)
-  --out=<path>        Output path (default db-<target>/code/index.json)
+  --out=<path>        Output path (default data/<target>/code/index.json)
   --help              Show this text
 
 The source index must already exist. Every requested bank is compared byte for

@@ -3,7 +3,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { inspect } from 'node:util';
 import { PATHS, ensureDir, readJson, sha256 } from '../lib/io.mjs';
 
-export const GAIA_ROOT = join(PATHS.root, 'gaia');
+export const GAIA_ROOT = PATHS.gaia;
 export const GAIA_EXTRACT_STATE_FILE = '.extract-state.json';
 export const GAIA_TARGETS = ['jp'];
 
