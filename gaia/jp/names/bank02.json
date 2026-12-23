@@ -1,6 +1,18 @@
 {
-    "131072": "Bank04_Thunk_8000",
-    "131076": "Bank04_Thunk_8004",
+    "131072": "UploadSoundDriverFar",
+    "131076": "SoundCommandFar",
+    "131080": "SoundDriverUpload",
+    "131385": "SoundCommand",
+    "131406": "SoundCommandRun",
+    "131756": "data_0482AC",
+    "131759": "SoundSampleSlotsUpdate",
+    "131944": "SoundSamplesUpload",
+    "132175": "SoundSampleDirUpload",
+    "132408": "SoundTransferEnd",
+    "132421": "SoundCommandSendRaw",
+    "132467": "SoundCommandSend",
+    "132533": "SoundRomPointersMap",
     "132610": "spc_driver",
+    "149327": "data_04C74F",
     "163840": "audio_seq_09_cont"
 }

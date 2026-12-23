@@ -1442,6 +1442,26 @@
             "text": {
                 "id": 778,
                 "description": "the command pool text banks, their indexes, the name tables and their reader"
+            },
+            "menus": {
+                "id": 779,
+                "description": "menus outside battle: choices, name entry, formation, party roster, items, party faces"
+            },
+            "battle": {
+                "id": 780,
+                "description": "the battle command, item, spell and target menus"
+            },
+            "world_map": {
+                "id": 781,
+                "description": "the world map decoder and the map screen (Select) with its country and town labels"
+            },
+            "opening": {
+                "id": 782,
+                "description": "the opening: the scenes before the title, run by the bank $03 opening code"
+            },
+            "ending": {
+                "id": 783,
+                "description": "the ending and the scene before the last battle (text command $6F): bank $03 code and its tables"
             }
         }
     }

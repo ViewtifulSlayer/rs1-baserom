@@ -2,5 +2,12 @@
     "bank1f_tiles_8000": "Bank-$1F 16,384-byte tile block at $1F:8000-$1F:BFFF, copied word by word to VRAM $0000 by $03:892C loop $03:89CC (LDA $1F:8000,X; STA $2118, CPX #$4000). Whole span pinned by the loop.\nrs1-baserom region `bank1f_tiles_8000` (graphics, mapped): 0x0F8000..0x0FC000.",
     "bank1f_tiles_c000": "Bank-$1F 14,592-byte tile block at $1F:C000-$1F:F8FF, copied twice by $03:9C2E ($9C37 to VRAM $0000 and $9C4E to VRAM $6000, CPX #$3900 each); called by $03:8FE4 and $03:97FE. Whole span pinned.\nrs1-baserom region `bank1f_tiles_c000` (graphics, mapped): 0x0FC000..0x0FF900.",
     "bank1f_tiles_f900": "Bank-$1F 0x380-byte tile block at $1F:F900-$1F:FC7F, copied to VRAM $41C0 by $03:8FE4 loop $03:9053 (CPX #$0380).\nrs1-baserom region `bank1f_tiles_f900` (graphics, mapped): 0x0FF900..0x0FFC80.",
-    "bank1f_tiles_fc80": "Bank-$1F 0x340-byte tile block at $1F:FC80-$1F:FFBF, read to VRAM $41E0 by $03:97FE loop $03:992A (CPX #$0340; zero words skip the VRAM write but still advance destination).\nrs1-baserom region `bank1f_tiles_fc80` (graphics, mapped): 0x0FFC80..0x0FFFC0."
+    "bank1f_tiles_fc80": "Bank-$1F 0x340-byte tile block at $1F:FC80-$1F:FFBF, read to VRAM $41E0 by $03:97FE loop $03:992A (CPX #$0340; zero words skip the VRAM write but still advance destination).\nrs1-baserom region `bank1f_tiles_fc80` (graphics, mapped): 0x0FFC80..0x0FFFC0.",
+    "battle_sprite_records": "Battle sprite records (a, b, c and the special one) and display_object_aux_views.",
+    "character_templates": "character_table: the character templates that MemberRecordFromTemplate copies into a party record.",
+    "display_object_lookup_tables": "The display object lookup: display_object_lookup, its buckets, blocks and words.",
+    "display_object_tile_data": "display_object_records (read by RecordDispatch) and display_object_descriptor_table (read by CreateDisplayObject), with the unread bytes between them.",
+    "display_objects": "The display object scripts: display_object_pointers and the do_script records they point to.",
+    "display_unread_data": "bank1e_8408_data and bank1e_20a3_zero: no reader found yet.",
+    "rom_end_padding": "The last 64 bytes of the ROM ($1F:FFC0-$FFFF): 63 zero bytes and one $80; no reader."
 }

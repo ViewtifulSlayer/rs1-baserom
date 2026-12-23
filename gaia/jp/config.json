@@ -10,8 +10,9 @@
   "gameTitle": "ROMANCING SAGA",
   "gameVersion": 1,
   "defaultBank": 0,
-  "nativeNmi": "native_nmi_008488",
-  "nativeIrq": "native_irq_00898F",
-  "emulationReset": "emulation_reset_00811B",
-  "pinnedLayout": true
+  "nativeNmi": "Nmi",
+  "nativeIrq": "IrqHandler",
+  "emulationReset": "Reset",
+  "pinnedLayout": true,
+  "keepPacked": true
 }

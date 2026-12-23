@@ -207,7 +207,7 @@ test('Gaia extract/rebuild/verify round-trips the JP ROM and reassembles edited 
 
   writeFileSync(editedBlock, originalBlock);
 
-  const codeBlock = join(extracted, 'system', 'engine', 'module_01_D2DC.asm');
+  const codeBlock = join(extracted, 'system', 'field', 'field_leader_sprite.asm');
   const originalCodeBlock = readFileSync(codeBlock, 'utf8');
   assert.equal(originalCodeBlock.split('BNE loc_00D2F8').length - 1, 1);
   const editedCodeBlock = originalCodeBlock.replace('BNE loc_00D2F8', 'BNE loc_00D2F9');

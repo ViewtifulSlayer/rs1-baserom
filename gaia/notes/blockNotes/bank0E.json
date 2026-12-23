@@ -1,0 +1,16 @@
+{
+    "area_name_table": "area_names: 8-byte names read by TextSys_AreaName and other text commands, then the unused slots.",
+    "command_pool_ab_index": "The stream pointers of the text pool banks $1A and $1B, read by TextStreamPointerSet and TextCmd_GotoAt.",
+    "command_pool_c": "The text pool, third bank ($1C:8000-$A61F), with a gap and the boundary word.",
+    "command_pool_c_index": "The stream pointers of the text pool bank $1C.",
+    "event_scripts": "The event scripts: the entry tables at $1D:8000 and $1D:801C, the script pool and the scripts the tables point to.",
+    "item_and_spell_tables": "Tables read by the item, equipment and spell code: event_record_table, event_aux_table, spell_entry_table, event_block_table and event_word_table (the event_ names are older guesses; renamed in phase 6).",
+    "item_technique_name_table": "item_technique_names: 10-byte names read by ItemNamePointer and ItemTechLinePrint, then 80 bytes of $FF.",
+    "monster_name_table": "monster_names: 10-byte names read by TextSys_MonsterName.",
+    "technique_name_table": "technique_names_80: 10-byte names; no reader found yet.",
+    "template_name_table": "template_names: the 8-byte names that MemberRecordFromTemplate copies into a party record.",
+    "unread_name_table_1": "bank1c_name_table_1: no reader found yet.",
+    "unread_name_table_2": "bank1c_name_table_2: no reader found yet. docs/walkthrough/bosses.md reads it as the continuation of monster_names (ids 192-255); not confirmed by code.",
+    "unread_name_tables_tail": "The end of bank $1C after the area names: no reader found yet.",
+    "unread_tables_after_items": "The rest of bank $1D after the item and spell tables: arrays with no reader found yet. The 19 zero bytes from $1D:FFED to the end of the bank are the filler file event_tail_zero_ffed ($BE94 and $D87C store the immediate #$FFFF, they do not read it)."
+}

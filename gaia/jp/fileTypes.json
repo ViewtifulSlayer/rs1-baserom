@@ -46,5 +46,10 @@
     "Unknown": {
         "extension": "unk",
         "type": "Unknown"
+    },
+    "Filler": {
+        "extension": "fill",
+        "type": "Unknown",
+        "pinnedOnly": true
     }
 }

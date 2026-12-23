@@ -1,0 +1,4 @@
+{
+    "command_pool_a": "The text pool, first bank ($1A). Its streams are shared by many scenes.",
+    "command_pool_b": "The text pool, second bank ($1B)."
+}

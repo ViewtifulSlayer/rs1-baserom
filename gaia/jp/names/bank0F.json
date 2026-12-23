@@ -1,6 +1,23 @@
 {
     "983040": "display_object_lookup",
     "995592": "battle_sprite_record_special",
+    "995643": "data_1EB13B",
     "996328": "battle_sprite_records_a",
+    "997732": "data_1EB964",
+    "998671": "data_1EBD0F",
+    "1004416": "data_1ED380",
+    "1004510": "data_1ED3DE",
+    "1006503": "data_1EDBA7",
+    "1010471": "data_1EEB27",
+    "1011759": "data_1EF02F",
+    "1012748": "data_1EF40C",
+    "1013148": "data_1EF59C",
+    "1013921": "data_1EF8A1",
+    "1013938": "data_1EF8B2",
+    "1014049": "data_1EF921",
+    "1014323": "data_1EFA33",
+    "1014537": "data_1EFB09",
+    "1014713": "data_1EFBB9",
+    "1014725": "data_1EFBC5",
     "1015808": "bank1f_tiles_8000"
 }

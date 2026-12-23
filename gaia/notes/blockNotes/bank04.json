@@ -1,6 +1,6 @@
 {
-    "bank09_head": "Module (Phase 9, scripts/import/code-modules.mjs): data after the last audio block, and Bank09_InitTileRowBuffer.",
-    "sprite_windows": "Module (Phase 9, scripts/import/code-modules.mjs): sprite windows, node chains and the bank-$09 display-object bodies.",
-    "tile_rows": "Module (Phase 9, scripts/import/code-modules.mjs): tile-row upload and tile pattern drawing (bank $09).",
-    "tilemap_transfer": "Module (Phase 9, scripts/import/code-modules.mjs): tile slots, tilemap blocks and the VRAM transfer queue (bank $09)."
+    "sprite_frame_table": "data_09A875 ($09:A875, 1931 bytes, no reader found), then data_09B000: the pointer table of the sprite frames that ObjectLoadFrame and SpriteCanvasBuild read.",
+    "sprite_windows": "Sprite windows: the window pool, node chains, tile records, open and close, layouts and the class 7 moves.",
+    "tile_rows": "Bank $09 tile rows: the tile row buffer, tile row uploads, tile pattern drawing and recording, the record dispatch and the VRAM upload queues at $4000 and $4400. Each routine has a 4-byte _Entry in front of it.",
+    "tilemap_buffers": "Tilemap buffers: tile slots, tilemap blocks, tilemap addresses and regions."
 }

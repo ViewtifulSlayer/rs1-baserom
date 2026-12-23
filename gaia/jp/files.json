@@ -2126,6 +2126,27 @@
         "type": "AudioSamples",
         "crossPage": true
       }
+    },
+    "display_objects": {
+      "data_02FFCF": {
+        "start": 98255,
+        "end": 98304,
+        "type": "Filler"
+      }
+    },
+    "ending": {
+      "title_zero_ffa0": {
+        "start": 130976,
+        "end": 131072,
+        "type": "Filler"
+      }
+    },
+    "events": {
+      "event_tail_zero_ffed": {
+        "start": 983021,
+        "end": 983040,
+        "type": "Filler"
+      }
     }
   },
   "crystal_city": {

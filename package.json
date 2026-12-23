@@ -71,7 +71,7 @@
     "prepare": "node tools/install-hooks.mjs"
   },
   "dependencies": {
-    "@gaialabs/core": "1.0.11"
+    "@gaialabs/core": "1.0.14"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
