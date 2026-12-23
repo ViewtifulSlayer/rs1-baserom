@@ -326,8 +326,9 @@ node src/cli.mjs text verify
 node src/cli.mjs gate tier1
 
 # Optional GaiaLabs engine for JP (requires npm install)
-node src/cli.mjs extract --engine=gaia --target=jp
-node src/cli.mjs rebuild --engine=gaia --target=jp
+npm run extract:gaia
+npm run rebuild:gaia
+npm run verify:gaia
 
 # Plan any preset without a ROM
 node src/cli.mjs build --preset=expansion --dry-run
@@ -373,7 +374,7 @@ npm test
 
 Add `--json` for machine-readable output where supported. `npm run ghidra:bank|index|transfer` drive the Ghidra harvest; `ghidra:index` writes `data/<target>/code/index.json`.
 
-**Gaia engine (optional).** `extract`, `rebuild` and `verify` accept `--engine=gaia` for the JP target. It lazily loads `@gaialabs/core` and reads the GaiaLabs JP mapping in `data/gaia/`; native remains the default. Its outputs stay separate under `work/extracted/gaia/jp/` and `work/rebuilt/gaia/jp/jp-vanilla.sfc`. Use `--linetracking` on extract to emit line-tracking comments. Rebuild refuses a hash mismatch by default; pass `--allow-modified` to write an edited ROM.
+**Gaia engine (optional).** `extract`, `rebuild` and `verify` accept `--engine=gaia` for the JP target. It lazily loads `@gaialabs/core` and reads the GaiaLabs JP mapping in `data/gaia/`; native remains the default. Its outputs stay separate under `work/extracted/gaia/jp/` and `work/rebuilt/gaia/jp/jp-vanilla.sfc`. Use `npm run extract:gaia`, `npm run rebuild:gaia` and `npm run verify:gaia` for the standard Gaia flow; `extract:gaia` emits line-tracking comments (`--linetracking`). Rebuild refuses a hash mismatch by default; pass `--allow-modified` to write an edited ROM.
 
 ## Layout
 
@@ -421,4 +422,4 @@ Third-party Japanese reference and modification-code pages used to cross-check t
 
 ## License
 
-The project is licensed under the [MIT License](LICENSE); third-party notices and rights are in [NOTICE.md](NOTICE.md).
+The project is licensed under the [MIT License](LICENSE); third-party notices and rights are in [NOTICE.md](NOTICE.md). The imported GaiaLabs mapping data under `data/gaia/` carries its upstream GPLv3 terms in [`data/gaia/LICENSE`](data/gaia/LICENSE).

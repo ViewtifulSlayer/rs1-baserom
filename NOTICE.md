@@ -52,7 +52,7 @@ published data map.
 
 ## GaiaLabs mapping data
 
-`data/gaia/jp/` and `data/gaia/notes/` were imported from [Azarem/gaia-rs1-baserom](https://github.com/Azarem/gaia-rs1-baserom) at commit `0dc75f84835246ca683710b90ab12a1226b0b678`. That repository's NOTICE.md records that its region names, part notes, routine names, register modes, RAM names, table layouts and text codecs were imported from this project under the MIT License. Its added mapping data is included here with that provenance; the upstream repository does not contain a separate LICENSE file.
+`data/gaia/jp/` and `data/gaia/notes/` were imported from [Azarem/gaia-rs1-baserom](https://github.com/Azarem/gaia-rs1-baserom) at commit `0dc75f84835246ca683710b90ab12a1226b0b678`. Upstream added a GPLv3 `LICENSE` in commit `a53fba1adcfbce114988ae1c3984fda7dd26a3f6`; a verbatim copy is stored at [`data/gaia/LICENSE`](data/gaia/LICENSE) and applies to the imported GaiaLabs mapping data. Upstream's NOTICE.md records that its region names, part notes, routine names, register modes, RAM names, table layouts and text codecs were imported from this project under the MIT License. The project's own code and original data remain under the MIT License in [LICENSE](LICENSE) unless a file says otherwise.
 
 ## Square Enix
 
