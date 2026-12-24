@@ -6509,7 +6509,7 @@ Do not ship a later label while an earlier gate is open.
 1. Exact JP v1.1 CRC32 and header values; recorded on first preflight. **Resolved:**
    CRC32 `9684526D` and SHA-256 pinned in `data/jp/config.json`.
 2. Exact EN patch version and expanded size; recorded on first preflight. **Resolved:**
-   DDSTranslation v1.2, 1,574,864 B, CRC32 `BAAA8625`, SHA-256 `e70f37fe...`,
+   DDSTranslation v1.2, 1,572,864 B, CRC32 `BAAA8625`, SHA-256 `e70f37fe...`,
    recorded in `work/artifacts/text-en.json`; not yet pinned in `data/en/config.json`.
 3. Character table offset, stride and record layout; resolved by discovery plus
    confirmation. **Resolved:** `0x0F2208`, stride 64, 60 slots, `layout-v1`,
