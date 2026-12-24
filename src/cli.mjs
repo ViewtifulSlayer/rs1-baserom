@@ -44,7 +44,7 @@ Commands:
   pool                 Decode the JP bank-$1A/$1B/$1C command pool; --write/--asm/--entry=N
   objects              Decode the JP bank-$1E display-object scripts; --write/--asm/--id=XX
   events               Decode the JP bank-$1D event scripts; --write/--asm/--entry=N
-  code                 Decode the JP code index to 65816 rows; --write/--asm/--entry=ID
+  code                 Decode the JP or EN code index to 65816 rows (--target=jp|en); --write/--asm/--entry=ID
   index:tigers         Index all 98 Tiger's Nest pages
   inventory            Summarize the patch/claim inventory
   progress             Print the README progress table; --write updates README.md

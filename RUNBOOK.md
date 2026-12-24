@@ -230,7 +230,7 @@ Run `preflight` against each target before any other ROM work. It records:
 
 The verifier accepts three checksum conventions: fields zeroed, fields set to `0xFF`, and the full-file sum including the fields. Romancing SaGa's JP releases use the full-file variant.
 
-The JP target pins CRC32 `9684526D` and its SHA-256 in `data/jp/config.json`. A mismatch against a pinned identity is an error.
+The JP target pins CRC32 `9684526D` and its SHA-256 in `data/jp/config.json`; the EN target pins CRC32 `BAAA8625` and its SHA-256 in `data/en/config.json`. A mismatch against a pinned identity is an error.
 
 A checksum mismatch is a warning, not an automatic failure: patched and expanded ROMs may carry a stale checksum. A wrong title or a size outside the declared range is an error.
 
@@ -5955,19 +5955,23 @@ the `$877A` block. The tracked event-script index remains at 15,460 covered byte
 because the `$97F5` table walk and the tail-reader map are documented here, not added to the
 index.
 
-### 5.35 General JP code-index `.asm` export
+### 5.35 General code-index `.asm` export
 
-The general exporter decodes every entry in `data/jp/code/index.json` to 65816 rows and
+The general exporter decodes every entry in the selected target's code index
+(`data/jp/code/index.json` for JP, `data/en/code/index.json` for EN) to 65816 rows and
 renders them in the repository instruction syntax used by the command-handler index
 (5.24.10).
 
 | Path | Role |
 |---|---|
-| `src/lib/code-asm.mjs` | Full 256-opcode 65816 decoder, entry-point mode lookup with default M=0 X=0, CFG body walk over the indexed span, row-index builder, validator and ASCII renderer. |
-| `src/commands/code.mjs` | `npm run code`, `code --write`, `code --asm`, `code --check`, `code --entry=ID`, `--json`; `--target=en` is refused. |
-| `data/jp/code/code-asm.json` | Tracked index (1.9 MB): one entry per code-index entry with `id`, `bank`, `address`, `cpuAddress`, `name`, `kind`, `stub`, `evidenceStatus`, `sparse`, `body`, `mf`, `xf`, `modeSource`, `instructions`, `bytes` and `rows` as `ADDR:LENGTH:TEXT` tokens. |
-| `work/artifacts/dump/jp-code.asm` | Generated dump (2.02 MB, 60,929 lines, gitignored, ASCII-only): 6 bank headers, 1,617 `code_bXX_XXXX:` labels, 2,582 `loc_bXX_xxxx:` local branch labels and 1,617 entry headers. |
-| `src/tests/code-asm.test.mjs` | Decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI check and `--entry`. |
+| `src/lib/code-asm.mjs` | Full 256-opcode 65816 decoder, target-aware entry-point mode lookup with default M=0 X=0, CFG body walk over the indexed span, row-index builder, validator and ASCII renderer for JP and EN. |
+| `src/commands/code.mjs` | `npm run code`, `code --write`, `code --asm`, `code --check`, `code --entry=ID`, `--target=jp|en` (default `jp`), `--json`. |
+| `tools/ghidra/entry-points-en.json` | EN entry-point seed (353 records, 252 KB): JP entry records filtered to the EN code-index addresses, with JP notes/evidence retained and `bodyRepair` overrides not copied; `en-b00-8003` has no record and uses default M=0 X=0. |
+| `data/jp/code/code-asm.json` | Tracked JP index (1.9 MB): one entry per code-index entry with `id`, `bank`, `address`, `cpuAddress`, `name`, `kind`, `stub`, `evidenceStatus`, `sparse`, `body`, `mf`, `xf`, `modeSource`, `instructions`, `bytes` and `rows` as `ADDR:LENGTH:TEXT` tokens. |
+| `data/en/code/code-asm.json` | Tracked EN index (474 KB): the same shape for the 354-entry transferred EN code index. |
+| `work/artifacts/dump/jp-code.asm` | Generated JP dump (2.02 MB, 60,929 lines, gitignored, ASCII-only): 6 bank headers, 1,617 `code_bXX_XXXX:` labels, 2,582 `loc_bXX_xxxx:` local branch labels and 1,617 entry headers. |
+| `work/artifacts/dump/en-code.asm` | Generated EN dump (511 KB, 15,177 lines, gitignored, ASCII-only): 5 bank headers, 354 `code_bXX_XXXX:` labels, 531 `loc_bXX_xxxx:` local branch labels and 354 entry headers. |
+| `src/tests/code-asm.test.mjs` | JP and EN decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI check and `--entry`. |
 
 **Modes and counts.** The code index has 1,617 entries: 1,502 match records in
 `tools/ghidra/entry-points.json` (900 MF=0 XF=0 and 602 MF=1 XF=0), while the 115 observed
@@ -5979,15 +5983,27 @@ the code index instruction count for every entry (1,617 / 1,617). By bank: `$00`
 entries / 11,788 instructions / 25,084 bytes; `$01` 223 / 9,470 / 19,773; `$02` 490 /
 15,669 / 27,325; `$03` 88 / 3,069 / 6,888; `$04` 6 / 598 / 1,223; `$09` 291 / 7,972 / 13,579.
 
+The EN index has 354 entries: 353 match records in `tools/ghidra/entry-points-en.json`
+(352 MF=0 XF=0 and 2 MF=1 XF=0), while `en-b00-8003` has no entry-point record and decodes
+at the default M=0 X=0. The EN entry-point table is a seed derived from the JP table for
+the 353 EN entries that sit in byte-identical banks or byte-identical external target
+bodies; its notes and evidence retain JP provenance and `bodyRepair` overrides are not
+copied. The EN index records 353 confirmed entries, 1 observed, 3 stubs and 0 sparse
+entries. Across all entries the rows cover 12,492 instructions and 21,970 decoded bytes,
+matching the EN code index instruction count for every entry (354 / 354). By bank: `$00` 4
+entries / 77 instructions / 143 bytes; `$02` 201 / 7,243 / 12,793; `$03` 1 / 1 / 3; `$04` 4
+/ 452 / 914; `$09` 144 / 4,719 / 8,117.
+
 **Walk rules.** From each entry address, the walk stays inside `[body[0], body[1])` and
 follows conditional branches plus `BRA`/`BRL` targets and fallthrough; `JMP`/`JML` end the
 entry as tail transfers, and `RTS`/`RTL`/`RTI`/`BRK`/`COP`/`WDM`/`STP`/`WAI` end a path.
 `JSR`/`JSL` fall through. The worklist is LIFO depth-first and visits fallthrough before a
 conditional branch target, so the `PLP` return path at `$CE17` wins over the earlier `MF=1`
-branch join. Bytes inside another declared `function` window from `entry-points.json` are
-masked (`label` and `jumptable` records do not mask), a row that crosses the body end is
-dropped, and the first mode reached at a branch reconvergence wins deterministically. This
-reproduces the indexed instruction count for all 1,617 entries.
+branch join. Bytes inside another declared `function` window from the target's entry-point
+table (`entry-points.json` or `entry-points-en.json`) are masked (`label` and `jumptable`
+records do not mask), a row that crosses the body end is dropped, and the first mode
+reached at a branch reconvergence wins deterministically. This reproduces the indexed
+instruction count for all 1,617 JP and 354 EN entries.
 
 Reviewed `bodyRepair` extents in `tools/ghidra/entry-points.json` keep three extents stable:
 `jp-b09-cda2` at `[$CDA2, $CE24)` (69 instructions / 130 bytes, `RTS` at `$CE23`),
@@ -6141,12 +6157,16 @@ mode/source/kind/evidence/sparse/stub and block comments, then `code_bXX_XXXX:`,
 labels `loc_bXX_xxxx:` for in-entry branch targets, rows `0xXXXX  <bytes>  <text>` with
 `; -> code_bXX_XXXX Name` comments for indexed targets and `; gap START-END (not part of
 this entry)` comments between blocks. The renderer is deterministic and rejects non-ASCII
-output. `npm run code:check` validates schema, ids, addresses, sorting, row syntax, body
-spans, instruction/byte totals and summary/bank totals, and cross-checks the source code
-index and entry-point modes when present; `check` runs the same validator and prints
-`JP code asm: 1617 entries (1502 confirmed, 115 observed), 48566 instructions, 93872 bytes, 19 sparse`.
-`npm run code:write` regenerates the tracked index, `npm run code:asm` regenerates the dump,
-and `code --entry=jp-b00-e612` prints one entry.
+output. `npm run code:check` validates the JP index and `node src/cli.mjs code --check --target=en`
+validates the EN index: schema, target-specific ids/addresses, sorting, row syntax, body
+spans, instruction/byte totals and summary/bank totals, cross-checking the source code
+index and target entry-point modes when present. `check` runs both validators and prints
+`JP code asm: 1617 entries (1502 confirmed, 115 observed), 48566 instructions, 93872 bytes, 19 sparse`
+and `EN code asm: 354 entries (353 confirmed, 1 observed), 12492 instructions, 21970 bytes, 0 sparse`.
+`npm run code:write` regenerates the JP index, `node src/cli.mjs code --write --target=en`
+regenerates the EN index, `npm run code:asm` regenerates the JP dump, `node src/cli.mjs code --asm --target=en`
+regenerates the EN dump, and `code --entry=jp-b00-e612` or `code --target=en --entry=en-b00-8003`
+prints one entry.
 
 ### 5.36 JP range map: the 24 outer banks
 
@@ -6510,7 +6530,8 @@ Do not ship a later label while an earlier gate is open.
    CRC32 `9684526D` and SHA-256 pinned in `data/jp/config.json`.
 2. Exact EN patch version and expanded size; recorded on first preflight. **Resolved:**
    DDSTranslation v1.2, 1,572,864 B, CRC32 `BAAA8625`, SHA-256 `e70f37fe...`,
-   recorded in `work/artifacts/text-en.json`; not yet pinned in `data/en/config.json`.
+   pinned and verified in `data/en/config.json`; the proof artifact is
+   `work/artifacts/text-en.json`.
 3. Character table offset, stride and record layout; resolved by discovery plus
    confirmation. **Resolved:** `0x0F2208`, stride 64, 60 slots, `layout-v1`,
    confidence 1.

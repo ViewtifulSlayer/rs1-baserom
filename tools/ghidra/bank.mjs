@@ -30,7 +30,8 @@ function usage() {
   --bank=<n>        Bank index, decimal or 0x-hex (default 0)
   --target=jp|en    ROM target (default jp)
   --rom=<path>      ROM override, same rules as the rest of the toolchain
-  --entries=<path>  Entry-point table (default tools/ghidra/entry-points.json)
+  --entries=<path>  Entry-point table (default tools/ghidra/entry-points.json;
+                    tools/ghidra/entry-points-en.json for --target=en)
   --cdl=<paths>     ';'-separated code/data logs (default every work/artifacts/cdl-*.cdl)
   --work=<dir>      Slice and project output (default work/artifacts/ghidra)
   --project=<dir>   Ghidra project directory (default <work>/project)
@@ -110,7 +111,7 @@ writeFileSync(slicePath, loaded.data.subarray(start, end));
 
 const entriesPath = flags.entries
   ? resolve(String(flags.entries))
-  : join(ROOT, 'tools', 'ghidra', 'entry-points.json');
+  : join(ROOT, 'tools', 'ghidra', target === 'en' ? 'entry-points-en.json' : 'entry-points.json');
 const spec = exists(entriesPath) ? readJson(entriesPath) : { entries: [] };
 const targetMatches = !spec.target || spec.target === target;
 const allEntries = Array.isArray(spec.entries) ? spec.entries : [];

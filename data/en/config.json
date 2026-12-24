@@ -9,11 +9,13 @@
     "expectedSize": 1572864,
     "sizeRange": [1048576, 4194304],
     "allowCopierHeader": true,
-    "knownCrc32": [],
-    "identityStatus": "unverified",
+    "knownCrc32": ["BAAA8625"],
+    "knownSha256": ["e70f37fea7efa6bed6c4bd21ab3c3f0dbbcb06f15a727b53d642a015ee143066"],
+    "identityStatus": "verified",
     "notes": [
-      "Based on Rev 1 and expanded; the exact expanded size is recorded by preflight.",
+      "Based on Rev 1 and expanded; the exact expanded size (1,572,864 bytes, 48 banks) is recorded by preflight.",
       "DDSTranslation v1.2 is the named patch version; do not assume JP offsets after expansion.",
+      "CRC32 and SHA-256 are pinned from the local DDSTranslation v1.2 preflight; preflight rejects a mismatch.",
       "This target is not treated as a source of canonical offsets."
     ]
   },

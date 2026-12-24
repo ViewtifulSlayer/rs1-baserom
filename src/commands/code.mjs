@@ -1,7 +1,7 @@
 import { join } from 'node:path';
-import { boolFlag, exists, PATHS, readJson, writeJson, writeText } from '../lib/io.mjs';
+import { boolFlag, exists, PATHS, readJson, targetDir, writeJson, writeText } from '../lib/io.mjs';
 import {
-  CODE_ASM,
+  codeAsmSpec,
   decodeCodeAsm,
   renderCodeAsm,
   renderCodeEntryAsm,
@@ -10,10 +10,17 @@ import {
 import { loadTarget, validateTarget } from '../lib/rom.mjs';
 import { blocked, fail, heading, info, kv, ok, printJson, warn } from '../lib/report.mjs';
 
-const CODE_INDEX = join(PATHS.dbJp, 'code', 'index.json');
-const CODE_ASM_INDEX = join(PATHS.dbJp, 'code', 'code-asm.json');
-const CODE_ASM_DUMP = join(PATHS.artifacts, 'dump', 'jp-code.asm');
-const ENTRY_POINTS = join(PATHS.root, 'tools', 'ghidra', 'entry-points.json');
+function codePaths(target) {
+  const spec = codeAsmSpec(target);
+  const dir = targetDir(target);
+  return {
+    spec,
+    codeIndex: join(dir, 'code', 'index.json'),
+    codeAsmIndex: join(dir, 'code', 'code-asm.json'),
+    codeAsmDump: join(PATHS.artifacts, 'dump', `${target}-code.asm`),
+    entryPoints: join(PATHS.root, spec.source.entryPoints)
+  };
+}
 
 function bankHex(bank) {
   return String(Number(bank)).padStart(2, '0').toUpperCase();
@@ -32,10 +39,11 @@ function summaryLines(index) {
   ];
 }
 
-function sourceContext() {
+function sourceContext(target) {
+  const paths = codePaths(target);
   const context = {};
-  if (exists(CODE_INDEX)) context.codeIndex = readJson(CODE_INDEX);
-  if (exists(ENTRY_POINTS)) context.entryPoints = readJson(ENTRY_POINTS);
+  if (exists(paths.codeIndex)) context.codeIndex = readJson(paths.codeIndex);
+  if (exists(paths.entryPoints)) context.entryPoints = readJson(paths.entryPoints);
   return context;
 }
 
@@ -47,29 +55,32 @@ export function runCode(flags = {}) {
   const entryFlag = flags.entry;
   const target = flags.target ? String(flags.target) : 'jp';
 
-  if (target !== 'jp') {
-    const message = 'The code-index disassembly is mapped for JP only; EN banks are not decoded.';
+  if (target !== 'jp' && target !== 'en') {
+    const message = `Unknown target "${target}". Expected jp or en.`;
     if (!json) fail(message);
     return { ok: false, errors: [message] };
   }
 
+  const paths = codePaths(target);
+  const label = target.toUpperCase();
+
   if (check) {
-    if (!exists(CODE_ASM_INDEX)) {
-      const message = `Code-ASM index is missing: ${CODE_ASM_INDEX}. Run: npm run code:write`;
+    if (!exists(paths.codeAsmIndex)) {
+      const message = `Code-ASM index is missing: ${paths.codeAsmIndex}. Run: ${target === 'en' ? 'node src/cli.mjs code --write --target=en' : 'npm run code:write'}`;
       if (!json) fail(message);
       return { ok: false, errors: [message] };
     }
-    const index = readJson(CODE_ASM_INDEX);
-    const context = sourceContext();
+    const index = readJson(paths.codeAsmIndex);
+    const context = sourceContext(target);
     const result = validateCodeAsmIndex(index, context);
     const errors = [...result.errors];
-    if (!context.codeIndex) errors.push(`JP code index is missing: ${CODE_INDEX}`);
-    if (!context.entryPoints) errors.push(`Entry-point table is missing: ${ENTRY_POINTS}`);
+    if (!context.codeIndex) errors.push(`${label} code index is missing: ${paths.codeIndex}`);
+    if (!context.entryPoints) errors.push(`Entry-point table is missing: ${paths.entryPoints}`);
     const warnings = result.warnings;
     if (json) {
       printJson({ ok: errors.length === 0, errors, warnings, summary: index.summary });
     } else {
-      heading('Code ASM check: JP');
+      heading(`Code ASM check: ${label}`);
       for (const [key, value] of summaryLines(index)) kv(key, value);
       for (const warning of warnings) warn(warning);
       for (const error of errors) fail(error);
@@ -81,8 +92,8 @@ export function runCode(flags = {}) {
   let entryId = null;
   if (entryFlag !== undefined) {
     entryId = String(entryFlag).trim().toLowerCase();
-    if (!CODE_ASM.idPattern.test(entryId)) {
-      const message = `--entry needs a code-asm entry id such as jp-b00-8003, got "${entryFlag}".`;
+    if (!paths.spec.idPattern.test(entryId)) {
+      const message = `--entry needs a code-asm entry id such as ${target}-b00-8003, got "${entryFlag}".`;
       if (!json) fail(message);
       return { ok: false, errors: [message] };
     }
@@ -90,7 +101,7 @@ export function runCode(flags = {}) {
 
   let loaded;
   try {
-    loaded = loadTarget('jp', flags);
+    loaded = loadTarget(target, flags);
   } catch (error) {
     if (error.code !== 'ROM_MISSING') throw error;
     if (!json) blocked(error.message);
@@ -100,14 +111,14 @@ export function runCode(flags = {}) {
   if (!validation.ok) {
     if (json) printJson({ ok: false, errors: validation.errors });
     else {
-      heading('Code ASM: JP');
+      heading(`Code ASM: ${label}`);
       for (const error of validation.errors) fail(error);
     }
     return { ok: false, errors: validation.errors };
   }
 
-  const codeIndex = readJson(CODE_INDEX);
-  const entryPoints = readJson(ENTRY_POINTS);
+  const codeIndex = readJson(paths.codeIndex);
+  const entryPoints = readJson(paths.entryPoints);
   const index = decodeCodeAsm(loaded.data, codeIndex, entryPoints, {
     rom: { path: loaded.path, size: loaded.size, sha256: loaded.sha256 }
   });
@@ -115,7 +126,7 @@ export function runCode(flags = {}) {
   if (checkResult.errors.length) {
     if (json) printJson({ ok: false, errors: checkResult.errors });
     else {
-      heading('Code ASM: JP');
+      heading(`Code ASM: ${label}`);
       for (const error of checkResult.errors) fail(error);
     }
     return { ok: false, errors: checkResult.errors };
@@ -135,9 +146,9 @@ export function runCode(flags = {}) {
   }
 
   let asmPath = null;
-  if (write) writeJson(CODE_ASM_INDEX, index);
+  if (write) writeJson(paths.codeAsmIndex, index);
   if (asm) {
-    asmPath = typeof asm === 'string' && asm.length > 0 ? asm : CODE_ASM_DUMP;
+    asmPath = typeof asm === 'string' && asm.length > 0 ? asm : paths.codeAsmDump;
     writeText(asmPath, renderCodeAsm(index, loaded.data));
   }
 
@@ -145,15 +156,15 @@ export function runCode(flags = {}) {
     printJson({
       ok: true,
       summary: index.summary,
-      written: write ? CODE_ASM_INDEX : null,
+      written: write ? paths.codeAsmIndex : null,
       asm: asmPath
     });
   } else {
-    heading('Code ASM: JP');
+    heading(`Code ASM: ${label}`);
     for (const [key, value] of summaryLines(index)) kv(key, value);
-    if (write) info(`Wrote ${CODE_ASM_INDEX}.`);
+    if (write) info(`Wrote ${paths.codeAsmIndex}.`);
     if (asmPath) info(`Wrote ${asmPath}.`);
-    ok('JP code index decoded and validated.');
+    ok(`${label} code index decoded and validated.`);
   }
-  return { ok: true, index, written: write ? CODE_ASM_INDEX : null, asm: asmPath };
+  return { ok: true, index, written: write ? paths.codeAsmIndex : null, asm: asmPath };
 }

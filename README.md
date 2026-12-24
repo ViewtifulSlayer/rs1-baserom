@@ -160,7 +160,7 @@ JP adds twenty-three more:
 
 **Code index.**
 
-- The general code-index exporter renders all 1,617 JP entries (48,566 instructions) to `data/jp/code/code-asm.json` and `work/artifacts/dump/jp-code.asm`.
+- The general code-index exporter renders all 1,617 JP entries (48,566 instructions) to `data/jp/code/code-asm.json` and `work/artifacts/dump/jp-code.asm`, and the 354 EN entries (12,492 instructions) to `data/en/code/code-asm.json` and `work/artifacts/dump/en-code.asm` using the EN entry-point seed in `tools/ghidra/entry-points-en.json`.
 - The bank-1 `$87ED-$8929` gap is indexed: four complete MF=1 routines (130 instructions / 316 bytes), the four `$8680-$86B3` `$809F` dispatch stubs (27 instructions / 67 bytes) and their 15-instruction helper `$877D` (27 bytes) add nine entries and 172 instructions / 410 bytes. `$86B3` indexes its 16-byte body (`$86B3-$86C2`); the slot trailing `$86C3` byte is an unreachable RTS after `BRL $88EC`.
 - `$88E0` is the reachable `JSR $89FE` inside `jp-b01-8897`, recorded as a call site rather than an entry point; `jp-b01-89fe` lists it among its callers.
 
@@ -353,7 +353,7 @@ npm test
 | `pool` | Decode the JP bank-`$1A-$1C` command pool |
 | `objects` | Decode the JP bank-`$1E` display-object scripts |
 | `events` | Decode the JP bank-`$1D` event scripts |
-| `code` | Decode the JP code index to 65816 rows |
+| `code` | Decode the JP or EN code index to 65816 rows |
 | `index:tigers` | Build the 98-page factual manifest (no article text, headings or local paths) |
 | `inventory` | Summarize the patch and claim inventory |
 | `progress` | Regenerate the progress table in `README.md`; `--check` verifies it is current |
@@ -368,7 +368,7 @@ npm test
 - `pool`: `--write` writes `data/jp/code/pool.json`; `--asm` renders `work/artifacts/dump/jp-command-pool.asm` (pool entries plus the 171 bank-`$00` command handlers); `--check` validates; `--entry=N` prints one entry.
 - `objects`: `--write` writes `data/jp/code/display-objects.json`; `--asm` renders `work/artifacts/dump/jp-display-objects.asm`; `--check` validates; `--id=XX` prints one object.
 - `events`: `--write` writes `data/jp/code/event-scripts.json`; `--asm` renders `work/artifacts/dump/jp-event-scripts.asm`; `--check` validates; `--entry=N` prints one script.
-- `code`: `--write` writes `data/jp/code/code-asm.json`; `--asm` renders `work/artifacts/dump/jp-code.asm`; `--check` validates; `--entry=ID` prints one entry.
+- `code`: `--target=jp|en` selects the target (default `jp`); `--write` writes `data/<target>/code/code-asm.json`; `--asm` renders `work/artifacts/dump/<target>-code.asm`; `--check` validates; `--entry=ID` prints one entry. The EN target uses `tools/ghidra/entry-points-en.json`; `npm run code:check` remains the JP check, and `node src/cli.mjs code --check --target=en` checks EN.
 
 Add `--json` for machine-readable output where supported. `npm run ghidra:bank|index|transfer` drive the Ghidra harvest; `ghidra:index` writes `data/<target>/code/index.json`.
 
@@ -379,7 +379,7 @@ Add `--json` for machine-readable output where supported. `npm run ghidra:bank|i
 ```
 data/common/     tiers, presets, schemas, character seed
 data/jp/         JP config, region map, RAM map, tables, code index (incl. command-pool, command-handler, display-object, event-script and code-ASM indexes), character locator, text map
-data/en/         EN config, region map, RAM map, tables, code index, character locator, text map
+data/en/         EN config, region map, RAM map, tables, code index and code-ASM index, character locator, text map
 data/gaia/       GaiaLabs JP mapping data (blocks, names, notes) for the optional Gaia engine
 data/references/ Tiger manifest, patch inventory, Fated behavior log, offset leads, JP site tables, map tables, character blocks
 modules/         one contract per module; no module is implemented yet
@@ -388,7 +388,7 @@ src/lib/         ROM, region, module, pipeline, character, Tiger logic
 src/engines/     optional GaiaLabs engine adapter
 src/commands/    CLI command handlers
 src/tests/       synthetic-ROM tests
-tools/ghidra/    bank slicing, entry-point harvest and JP-to-EN transfer
+tools/ghidra/    bank slicing, JP/EN entry-point tables and JP-to-EN transfer
 work/            generated extracted, rebuilt, build and artifact output (gitignored)
 ```
 
@@ -414,7 +414,7 @@ Third-party Japanese reference and modification-code pages used to cross-check t
 ## ROM policy
 
 - JP v1.1: 8 Mbit LoROM, 64 Kbit SRAM, 1 MiB headerless.
-- EN: English-patched expanded Rev 1 (DDSTranslation v1.2); size is recorded by preflight, not assumed.
+- EN: English-patched expanded Rev 1 (DDSTranslation v1.2); size is recorded by preflight, and CRC32 `BAAA8625` plus SHA-256 `e70f37fe...` are pinned in `data/en/config.json`.
 - A 512-byte copier header is stripped for analysis and recorded for exact rebuilds.
 - The JP and EN targets are extracted independently. JP offsets are never assumed valid for EN.
 

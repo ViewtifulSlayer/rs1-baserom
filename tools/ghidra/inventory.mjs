@@ -110,7 +110,7 @@ try {
   fail(`cannot read the ${target} ROM to follow jump trampolines: ${error.message}`);
 }
 
-const entriesPath = join(ROOT, 'tools', 'ghidra', 'entry-points.json');
+const entriesPath = join(ROOT, 'tools', 'ghidra', target === 'en' ? 'entry-points-en.json' : 'entry-points.json');
 const entrySpec = exists(entriesPath) ? readJson(entriesPath) : { entries: [] };
 const declared = entrySpec.entries ?? [];
 const dataBanks = (entrySpec.dataBanks ?? []).filter((row) => !row.target || String(row.target) === target);
