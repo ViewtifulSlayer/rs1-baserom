@@ -1329,7 +1329,7 @@
     },
     "world_map": {
         "prefix": "wm",
-        "description": "The world map: one scene per region screen (map_number $1681, table $19:8000); regions $05-$07 and $0A have no map of their own",
+        "description": "The world map: one scene per region screen (worldMapNumber $1681, table $19:8000); regions $05-$07 and $0A have no map of their own",
         "scenes": {
             "world_melvir": {
                 "id": 1024,

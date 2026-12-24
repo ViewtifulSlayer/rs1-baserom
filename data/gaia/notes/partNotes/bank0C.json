@@ -5,6 +5,6 @@
     "town_blocks": "Map-overlay text pool: 16 map pointers at 0xC8040, 65 16-byte town blocks at 0xC80D0-0xC85DF, and the 42 five-byte country/town-symbol records at 0xC8060. The families interleave, so one region covers them; codec rs1-town.\nrs1-baserom region `town_blocks` (text, mapped): 0xC8040..0xC85E0.",
     "town_blocks_map09": "Discussed in rs1-baserom RUNBOOK.md \"5.23 The $7E:109D-$10A8 region and area bitfields\".",
     "town_blocks_map0F": "Discussed in rs1-baserom RUNBOOK.md \"5.24.9 The command pool, decoded\".",
-    "world_map_regions": "16 x { word pointer, byte, byte }, one per world-map region (map_number $1681): the pointer is the region's map stream in bank $19, a file of type WorldMap (compression PlaneRLE, gaia-core; decoder WorldMapDecode). Regions $05-$07 and $0A point at region $04's map and have no map of their own.",
+    "world_map_regions": "16 x { word pointer, byte, byte }, one per world-map region (worldMapNumber $1681): the pointer is the region's map stream in bank $19, a file of type WorldMap (compression PlaneRLE, gaia-core; decoder WorldMapDecode). Regions $05-$07 and $0A point at region $04's map and have no map of their own.",
     "world_map_unused_a310": "$19:A310-$19:A7FF (1,264 B): sparse single bits in zeros, after the Jelton map stream and its 00 end byte. No reader: the region table points only at the 12 map streams, and the decoder ($00:8CB4) stops after 576 cells. Kept as bytes."
 }

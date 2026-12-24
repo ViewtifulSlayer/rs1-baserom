@@ -1,6 +1,6 @@
 {
     "ActorCellPosition": "Turns row A low and column A high into tile coordinates: x = row*3 + 7, y = column*4 + $13.",
-    "ActorSlotSelect": "Marks the actor in slot script_pageSel (0-7) as selected: rebuilds its display object and stores slot+1 at $7F:802C. ActorSlotsFrame then makes it blink each frame and ActorSlotDeselect ends it.",
+    "ActorSlotSelect": "Marks the actor in slot scriptPageSel (0-7) as selected: rebuilds its display object and stores slot+1 at $7F:802C. ActorSlotsFrame then makes it blink each frame and ActorSlotDeselect ends it.",
     "ActorSlotSelect_Far": "Discussed in rs1-baserom RUNBOOK.md \"5.24.5 The $40 sub-table\".",
     "ActorSlotsIdleStep": "Discussed in rs1-baserom RUNBOOK.md \"5.19 The party-record state gate and the battle-status HUD\".",
     "ActorSlotsRowScripts": "For each of the 6 actor slots at $7F:81D2 with an active object that is not in state $0E-$10 (and whose object fields allow it), starts its row script (ActorSlotRowScript: script from the table at actor_row_scripts+$1E by row +$18, counters and cell place updated). With no actor it starts the script at actor_row_scripts+$24. Then runs a frame and closes the ranks. ActorRowScriptStart does the same for one actor and sets its state to $10.",
@@ -102,7 +102,7 @@
     "SpriteChainPlace": "Writes screen positions and attributes for every sprite of the object's chain: object position (+$04/+$06) minus origin, mirrored when attribute bits 6 or 7 are set, clamped to the screen.",
     "SpriteWindowOpen_Far": "Discussed in docs/reference/rs1-bank09-display-object-farcalls.md \"Bank-2 call paths (32)\"; rs1-baserom RUNBOOK.md \"Banks 4 and 9\".",
     "StackFrameExit4": "Shared function end: restores the data bank, stores the result, drops 4 bytes of locals and returns.",
-    "StatusIconsBuild": "For each of the $119D party records, walks the 16 bits of party_battle_status_flags from the top and adds one icon per set bit (table status_icon_sprites). The icons go into two sprite buffers at $7F:5350 and $7F:53B0.",
+    "StatusIconsBuild": "For each of the $119D party records, walks the 16 bits of partyBattleStatusFlags from the top and adds one icon per set bit (table status_icon_sprites). The icons go into two sprite buffers at $7F:5350 and $7F:53B0.",
     "StatusIconsClearBuffer": "Discussed in rs1-baserom RUNBOOK.md \"5.19 The party-record state gate and the battle-status HUD\".",
     "StatusIconsInit": "Discussed in rs1-baserom RUNBOOK.md \"Banks 2, 3 and 18\".",
     "TileAttr2Bits": "Reads the 2-bit value of tile X from data_1EB13B (4 per byte) and returns it times $400 plus A (a palette or priority field for a map tile).",

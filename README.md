@@ -9,7 +9,7 @@
 Romancing SaGa (Super Famicom) base-ROM workspace: a five-tier extraction, rebuild, restoration and expansion toolchain.
 
 - Canonical targets: clean Japanese v1.1 and the English-patched expanded Rev 1. Both are equal build targets; neither is a byte source for the other.
-- The native pipeline has no runtime dependencies and supports Node 20 or newer. The optional Gaia engine uses `@gaialabs/core` 1.0.14 and requires Node 24 or newer.
+- The native pipeline has no runtime dependencies and supports Node 20 or newer. The optional Gaia engine uses `@gaialabs/core` 1.0.16 and requires Node 24 or newer.
 - ROM images are never committed, downloaded or redistributed.
 
 The full procedure is in [RUNBOOK.md](RUNBOOK.md). A human-readable overview, generated from the same maps, lives in [`docs/`](docs/); enable GitHub Pages from `/docs` on `main` to publish it at [viewtifulslayer.github.io/rs1-baserom](https://viewtifulslayer.github.io/rs1-baserom/).
