@@ -13,7 +13,7 @@
 // banks differ between the targets, so a JP call site there is not evidence for EN.
 import { join, resolve } from 'node:path';
 import {
-  exists, hex, parseArgs, parseNumber, readJson, rel, targetDir, writeJson
+  exists, hex, parseArgs, parseNumber, readJson, rel, ROOT, targetDir, writeJson
 } from '../../src/lib/io.mjs';
 import { loadTarget } from '../../src/lib/rom.mjs';
 
@@ -59,6 +59,25 @@ if (!exists(sourcePath)) {
 }
 const source = readJson(sourcePath);
 if (source.target !== from) fail(`${rel(sourcePath)} declares target "${source.target}", expected "${from}".`);
+
+// The destination entry-point table can confirm boundaries the source inventory
+// only observed. Only apply declarations from a table that targets the
+// destination ROM; a JP record must never be applied to a differing EN body.
+const targetEntriesPath = join(ROOT, 'tools', 'ghidra', target === 'en' ? 'entry-points-en.json' : 'entry-points.json');
+let targetEntrySpec = { target, entries: [] };
+if (exists(targetEntriesPath)) {
+  targetEntrySpec = readJson(targetEntriesPath);
+  if (targetEntrySpec.target && targetEntrySpec.target !== target) {
+    fail(`${rel(targetEntriesPath)} declares target "${targetEntrySpec.target}", expected "${target}".`);
+  }
+}
+const targetEntries = new Map();
+for (const record of targetEntrySpec.entries ?? []) {
+  const bank = Number(record.bank);
+  const addr = parseNumber(String(record.address));
+  if (!Number.isInteger(bank) || !Number.isFinite(addr)) continue;
+  targetEntries.set(`${bank}:${addr}`, record);
+}
 
 const fromRom = loadTarget(from, flags);
 const targetRom = loadTarget(target, flags);
@@ -266,6 +285,17 @@ for (const [sourceId, copy] of externalEntries) {
   if (targetId) copy.forwardsTo = targetId;
 }
 
+const declaredEntryIds = [];
+for (const entry of entries) {
+  const record = targetEntries.get(`${entry.bank}:${parseNumber(entry.address)}`);
+  if (!record) continue;
+  if (typeof record.name === 'string' && record.name.length > 0) entry.name = record.name;
+  entry.nameSource = 'entry-point';
+  entry.evidenceStatus = 'confirmed';
+  if (!entry.sources.includes('entry')) entry.sources = ['entry', ...entry.sources];
+  declaredEntryIds.push(entry.id);
+}
+
 calls.sort((a, b) => parseNumber(a.from) - parseNumber(b.from) || parseNumber(a.target) - parseNumber(b.target));
 entries.sort((a, b) => a.bank - b.bank || parseNumber(a.address) - parseNumber(b.address));
 
@@ -394,7 +424,11 @@ const index = {
     toRom: { sha256: targetRom.sha256, crc32: targetRom.crc32 ?? null },
     banks: [...transferBanks].sort((a, b) => a - b).map((bank) => ({ bank, differingBytes: 0 })),
     skipped,
-    externalTargets: resolvedExternals
+    externalTargets: resolvedExternals,
+    targetEntryPoints: {
+      path: exists(targetEntriesPath) ? rel(targetEntriesPath) : null,
+      applied: declaredEntryIds.length
+    }
   },
   banks,
   summary: {

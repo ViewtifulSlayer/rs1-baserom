@@ -5,15 +5,30 @@
     "from": "tools/ghidra/entry-points.json",
     "match": "bank and address present in data/en/code/index.json",
     "entries": 687,
-    "note": "EN entry-point seed. The EN code index is transferred from JP for byte-identical banks and byte-identical external target bodies, so these JP entry modes and function windows apply unchanged at these addresses. bodyRepair overrides are not copied. Add independent EN entry points here as EN-only banks are decoded; never apply a JP entry to a differing EN body."
+    "note": "EN entry-point seed. The EN code index is transferred from JP for byte-identical banks and byte-identical external target bodies, so these JP entry modes and function windows apply unchanged at these addresses. bodyRepair overrides are not copied. Add independent EN entry points here as EN-only banks are decoded; never apply a JP entry to a differing EN body. The 105 records not in the seed are independent EN records documented in the independent block; they are not copied from the JP table."
   },
-  "description": "Entry points for the EN DDSTranslation v1.2 ROM, seeded from the JP table for the 687 EN code-index entries that sit in byte-identical banks or byte-identical external target bodies. Each record gives the 65816 processor mode the routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. Entries without a JP entry point use the default M=0 X=0 mode. Notes and evidence retain JP provenance until each EN body is reviewed.",
+  "description": "Entry points for the EN DDSTranslation v1.2 ROM. 687 records are seeded from the JP table for EN code-index entries in byte-identical banks or byte-identical external target bodies; notes and evidence retain JP provenance and bodyRepair overrides are not copied. 105 further records are independent EN entry points confirmed from direct EN callers and EN ROM decoding rather than copied from JP. Each record gives the 65816 processor mode the routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. No EN code-index entry is left without a record.",
   "modes": {
     "mf": "Accumulator width: 1 = 8-bit (M=1), 0 = 16-bit (M=0).",
     "xf": "Index width: 1 = 8-bit (X=1), 0 = 16-bit (X=0).",
     "rule": "Set the mode the routine is entered with. REP/SEP are followed by the disassembler; PLP/RTI are not."
   },
   "entries": [
+    {
+      "bank": 0,
+      "address": "0x8003",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_8003",
+      "mf": 0,
+      "xf": 0,
+      "window": 3,
+      "note": "Single-slot bank-0 entry stub: 4C F3 88 is JMP $88F3; the slot forwards to Bank00_Routine_88F3 (MF=1 XF=0). It is one JMP in the $8000 dispatch table, not a function body.",
+      "evidence": [
+        "EN ROM bytes at $00:8003: 4C F3 88 = JMP $88F3",
+        "Direct JSL caller in the EN index: 0x02BCB8 JSL; the call resolves through this trampoline to en-b00-88f3",
+        "EN code-ASM: 1 instruction / 3 bytes, JMP $88F3; JMP ends the entry"
+      ]
+    },
     {
       "bank": 0,
       "address": "0x88F3",
@@ -3527,6 +3542,21 @@
     },
     {
       "bank": 2,
+      "address": "0xAB02",
+      "kind": "function",
+      "name": "Bank02_FarCall_D3E5",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 E5 D3 09 60 is JSL $09:D3E5; RTS. Bank 2 reaches the bank-9 body at $D3E5 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x028D81 JSR",
+        "EN ROM body 0xAB02-0xAB07 decodes to 2 instructions / 5 bytes ending RTS at 0xAB06; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $AB06; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xAB07",
       "kind": "function",
       "name": "Bank02_Routine_AB07",
@@ -3713,6 +3743,21 @@
     },
     {
       "bank": 2,
+      "address": "0xAF20",
+      "kind": "function",
+      "name": "Bank02_Routine_AF20",
+      "mf": 0,
+      "xf": 0,
+      "window": 34,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 24 instructions / 34 bytes, ends RTS at $AF41.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029C4B JSR",
+        "EN ROM body 0xAF20-0xAF42 decodes to 24 instructions / 34 bytes ending RTS at 0xAF41; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 24 instructions / 34 bytes ending RTS at $AF41; MF=1 gives identical rows; XF=1 changes the decode to 20 instructions ending BRK #$20, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xAF42",
       "kind": "function",
       "name": "Bank02_Routine_AF42",
@@ -3772,6 +3817,36 @@
         "First index-sensitive instruction at 0xB064: A2 D2 81 = LDX #$D281",
         "XF=0 body ends RTS at 0xB0DA after 65 instructions; XF=1 desyncs at 0xB064 and ends 0xB06E after 17",
         "Not executed in the 4,000-frame battle sample; the extent rests on the epilogue and the next routine boundary"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB0DA",
+      "kind": "function",
+      "name": "Bank02_Routine_B0DA",
+      "mf": 0,
+      "xf": 0,
+      "window": 51,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 32 instructions / 51 bytes, ends RTS at $B10C.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02B174 JSR",
+        "EN ROM body 0xB0DA-0xB10D decodes to 32 instructions / 51 bytes ending RTS at 0xB10C; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 32 instructions / 51 bytes ending RTS at $B10C; MF=1 gives identical rows; XF=1 changes the decode to 16 instructions ending BRK #$00, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xB133",
+      "kind": "function",
+      "name": "Bank02_Routine_B133",
+      "mf": 0,
+      "xf": 0,
+      "window": 136,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 73 instructions / 136 bytes, ends RTS at $B1BA.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029AED JSR",
+        "EN ROM body 0xB133-0xB1BB decodes to 73 instructions / 136 bytes ending RTS at 0xB1BA; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 73 instructions / 136 bytes ending RTS at $B1BA; MF=1 gives identical rows; XF=1 changes the decode to 21 instructions ending BRK #$D0, and every bank-2 call site enters with XF=0"
       ]
     },
     {
@@ -4161,6 +4236,36 @@
     },
     {
       "bank": 2,
+      "address": "0xBBB2",
+      "kind": "function",
+      "name": "Bank02_Routine_BBB2",
+      "mf": 0,
+      "xf": 0,
+      "window": 34,
+      "note": "Bank-2 routine boundary from 3 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 25 instructions / 34 bytes, ends RTS at $BBD3.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029F79 JSR, 0x029F9B JSR, 0x029FBA JSR",
+        "EN ROM body 0xBBB2-0xBBD4 decodes to 25 instructions / 34 bytes ending RTS at 0xBBD3; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 25 instructions / 34 bytes ending RTS at $BBD3; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xBBF6",
+      "kind": "function",
+      "name": "Bank02_Routine_BBF6",
+      "mf": 0,
+      "xf": 0,
+      "window": 34,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 25 instructions / 34 bytes, ends RTS at $BC17.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029FA5 JSR",
+        "EN ROM body 0xBBF6-0xBC18 decodes to 25 instructions / 34 bytes ending RTS at 0xBC17; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 25 instructions / 34 bytes ending RTS at $BC17; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xBC1C",
       "kind": "function",
       "name": "Bank02_Routine_BC1C",
@@ -4467,6 +4572,21 @@
     },
     {
       "bank": 2,
+      "address": "0xC390",
+      "kind": "function",
+      "name": "Bank02_Routine_C390",
+      "mf": 0,
+      "xf": 0,
+      "window": 39,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 26 instructions / 39 bytes, ends RTS at $C3B6.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02BCEB JSR",
+        "EN ROM body 0xC390-0xC3B7 decodes to 26 instructions / 39 bytes ending RTS at 0xC3B6; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 26 instructions / 39 bytes ending RTS at $C3B6; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC3B7",
       "kind": "function",
       "name": "Bank02_FarCall_D40A",
@@ -4478,6 +4598,126 @@
         "Entry bytes: 22 0A D4 09 60",
         "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C3B7-$C3BB decodes to 2 instructions ending RTS",
         "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3C1",
+      "kind": "function",
+      "name": "Bank02_FarCall_D650",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 50 D6 09 60 is JSL $09:D650; RTS. Bank 2 reaches the bank-9 body at $D650 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029CFC JSR",
+        "EN ROM body 0xC3C1-0xC3C6 decodes to 2 instructions / 5 bytes ending RTS at 0xC3C5; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C3C5; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3C6",
+      "kind": "function",
+      "name": "Bank02_FarCall_D6F7",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 F7 D6 09 60 is JSL $09:D6F7; RTS. Bank 2 reaches the bank-9 body at $D6F7 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029D68 JSR",
+        "EN ROM body 0xC3C6-0xC3CB decodes to 2 instructions / 5 bytes ending RTS at 0xC3CA; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C3CA; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3CB",
+      "kind": "function",
+      "name": "Bank02_FarCall_D828",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 28 D8 09 60 is JSL $09:D828; RTS. Bank 2 reaches the bank-9 body at $D828 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029D4C JSR",
+        "EN ROM body 0xC3CB-0xC3D0 decodes to 2 instructions / 5 bytes ending RTS at 0xC3CF; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C3CF; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3D0",
+      "kind": "function",
+      "name": "Bank02_FarCall_D8A1",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 A1 D8 09 60 is JSL $09:D8A1; RTS. Bank 2 reaches the bank-9 body at $D8A1 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029D2C JSR",
+        "EN ROM body 0xC3D0-0xC3D5 decodes to 2 instructions / 5 bytes ending RTS at 0xC3D4; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C3D4; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3D5",
+      "kind": "function",
+      "name": "Bank02_FarCall_D8C2",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 C2 D8 09 60 is JSL $09:D8C2; RTS. Bank 2 reaches the bank-9 body at $D8C2 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029833 JSR",
+        "EN ROM body 0xC3D5-0xC3DA decodes to 2 instructions / 5 bytes ending RTS at 0xC3D9; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C3D9; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3DA",
+      "kind": "function",
+      "name": "Bank02_FarCall_D8E9",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 E9 D8 09 60 is JSL $09:D8E9; RTS. Bank 2 reaches the bank-9 body at $D8E9 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x0298BB JSR",
+        "EN ROM body 0xC3DA-0xC3DF decodes to 2 instructions / 5 bytes ending RTS at 0xC3DE; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C3DE; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3DF",
+      "kind": "function",
+      "name": "Bank02_FarCall_D910",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 10 D9 09 60 is JSL $09:D910; RTS. Bank 2 reaches the bank-9 body at $D910 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x0298FF JSR",
+        "EN ROM body 0xC3DF-0xC3E4 decodes to 2 instructions / 5 bytes ending RTS at 0xC3E3; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C3E3; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC3E4",
+      "kind": "function",
+      "name": "Bank02_FarCall_D937",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 37 D9 09 60 is JSL $09:D937; RTS. Bank 2 reaches the bank-9 body at $D937 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029877 JSR",
+        "EN ROM body 0xC3E4-0xC3E9 decodes to 2 instructions / 5 bytes ending RTS at 0xC3E8; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C3E8; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
       ]
     },
     {
@@ -4543,6 +4783,36 @@
     },
     {
       "bank": 2,
+      "address": "0xC3FD",
+      "kind": "function",
+      "name": "Bank02_FarCall_DBED",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 ED DB 09 60 is JSL $09:DBED; RTS. Bank 2 reaches the bank-9 body at $DBED through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02EF9A JSR",
+        "EN ROM body 0xC3FD-0xC402 decodes to 2 instructions / 5 bytes ending RTS at 0xC401; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C401; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC402",
+      "kind": "function",
+      "name": "Bank02_FarCall_DBCF",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 CF DB 09 60 is JSL $09:DBCF; RTS. Bank 2 reaches the bank-9 body at $DBCF through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02EFC6 JSR",
+        "EN ROM body 0xC402-0xC407 decodes to 2 instructions / 5 bytes ending RTS at 0xC406; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C406; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC407",
       "kind": "function",
       "name": "Bank02_FarCall_DB90",
@@ -4554,6 +4824,21 @@
         "JSR $02:EA0D in Bank02_Routine_E9FA",
         "Entry bytes: 22 90 DB 09 60",
         "Target $09:DB90 is the declared Bank09_Thunk_DB90, a 4-byte JSR/RTL thunk over FUN_00db94"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC411",
+      "kind": "function",
+      "name": "Bank02_FarCall_DB2C",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 2C DB 09 60 is JSL $09:DB2C; RTS. Bank 2 reaches the bank-9 body at $DB2C through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02E9C9 JSR",
+        "EN ROM body 0xC411-0xC416 decodes to 2 instructions / 5 bytes ending RTS at 0xC415; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C415; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
       ]
     },
     {
@@ -4652,6 +4937,21 @@
     },
     {
       "bank": 2,
+      "address": "0xC4FC",
+      "kind": "function",
+      "name": "Bank02_FarCall_E046",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 46 E0 09 60 is JSL $09:E046; RTS. Bank 2 reaches the bank-9 body at $E046 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029A4D JSR, 0x02DB97 JSR, 0x02E6B2 JSR, 0x02FF79 JSR",
+        "EN ROM body 0xC4FC-0xC501 decodes to 2 instructions / 5 bytes ending RTS at 0xC500; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C500; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC501",
       "kind": "function",
       "name": "Bank02_FarCall_DDA1",
@@ -4730,6 +5030,36 @@
     },
     {
       "bank": 2,
+      "address": "0xC51F",
+      "kind": "function",
+      "name": "Bank02_FarCall_DF63",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 63 DF 09 60 is JSL $09:DF63; RTS. Bank 2 reaches the bank-9 body at $DF63 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029991 JSR, 0x02E638 JSR",
+        "EN ROM body 0xC51F-0xC524 decodes to 2 instructions / 5 bytes ending RTS at 0xC523; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C523; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC524",
+      "kind": "function",
+      "name": "Bank02_FarCall_DFB5",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 B5 DF 09 60 is JSL $09:DFB5; RTS. Bank 2 reaches the bank-9 body at $DFB5 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029A27 JSR, 0x02E672 JSR, 0x02FF2C JSR",
+        "EN ROM body 0xC524-0xC529 decodes to 2 instructions / 5 bytes ending RTS at 0xC528; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C528; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC529",
       "kind": "function",
       "name": "Bank02_FarCall_DFF2",
@@ -4741,6 +5071,21 @@
         "Entry bytes: 22 F2 DF 09 60",
         "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C529-$C52D decodes to 2 instructions ending RTS",
         "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC52E",
+      "kind": "function",
+      "name": "Bank02_FarCall_E01C",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 1C E0 09 60 is JSL $09:E01C; RTS. Bank 2 reaches the bank-9 body at $E01C through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029A11 JSR, 0x02DB92 JSR, 0x02E695 JSR, 0x02FF54 JSR",
+        "EN ROM body 0xC52E-0xC533 decodes to 2 instructions / 5 bytes ending RTS at 0xC532; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C532; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
       ]
     },
     {
@@ -4760,6 +5105,21 @@
     },
     {
       "bank": 2,
+      "address": "0xC53D",
+      "kind": "function",
+      "name": "Bank02_FarCall_E373",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 73 E3 09 60 is JSL $09:E373; RTS. Bank 2 reaches the bank-9 body at $E373 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02973D JSR, 0x0297AA JSR, 0x0299E2 JSR, 0x029AE5 JSR",
+        "EN ROM body 0xC53D-0xC542 decodes to 2 instructions / 5 bytes ending RTS at 0xC541; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C541; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC542",
       "kind": "function",
       "name": "Bank02_FarCall_E406",
@@ -4771,6 +5131,21 @@
         "Entry bytes: 22 06 E4 09 60",
         "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $C542-$C546 decodes to 2 instructions ending RTS",
         "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC547",
+      "kind": "function",
+      "name": "Bank02_FarCall_E72A",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 2A E7 09 60 is JSL $09:E72A; RTS. Bank 2 reaches the bank-9 body at $E72A through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02AB3C JSR",
+        "EN ROM body 0xC547-0xC54C decodes to 2 instructions / 5 bytes ending RTS at 0xC54B; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C54B; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
       ]
     },
     {
@@ -4791,6 +5166,51 @@
     },
     {
       "bank": 2,
+      "address": "0xC55B",
+      "kind": "function",
+      "name": "Bank02_FarCall_E863",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 63 E8 09 60 is JSL $09:E863; RTS. Bank 2 reaches the bank-9 body at $E863 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029BA4 JSR",
+        "EN ROM body 0xC55B-0xC560 decodes to 2 instructions / 5 bytes ending RTS at 0xC55F; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C55F; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC560",
+      "kind": "function",
+      "name": "Bank02_FarCall_E8C4",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 C4 E8 09 60 is JSL $09:E8C4; RTS. Bank 2 reaches the bank-9 body at $E8C4 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029BD1 JSR",
+        "EN ROM body 0xC560-0xC565 decodes to 2 instructions / 5 bytes ending RTS at 0xC564; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C564; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC565",
+      "kind": "function",
+      "name": "Bank02_FarCall_E47C",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 7C E4 09 60 is JSL $09:E47C; RTS. Bank 2 reaches the bank-9 body at $E47C through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029B5F JSR",
+        "EN ROM body 0xC565-0xC56A decodes to 2 instructions / 5 bytes ending RTS at 0xC569; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C569; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xC56A",
       "kind": "function",
       "name": "Bank02_FarCall_E939",
@@ -4803,6 +5223,81 @@
         "JSR $02:87C0 in Bank02_Routine_87AE",
         "Entry bytes: 22 39 E9 09 60",
         "Target $09:E939 is the declared Bank09_Thunk_E939, a 4-byte JSR/RTL thunk over Bank09_FindDisplayObject"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC56F",
+      "kind": "function",
+      "name": "Bank02_FarCall_E976",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 76 E9 09 60 is JSL $09:E976; RTS. Bank 2 reaches the bank-9 body at $E976 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029573 JSR",
+        "EN ROM body 0xC56F-0xC574 decodes to 2 instructions / 5 bytes ending RTS at 0xC573; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C573; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC574",
+      "kind": "function",
+      "name": "Bank02_FarCall_E9BE",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 BE E9 09 60 is JSL $09:E9BE; RTS. Bank 2 reaches the bank-9 body at $E9BE through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x0295AB JSR, 0x02971F JSR, 0x02978C JSR",
+        "EN ROM body 0xC574-0xC579 decodes to 2 instructions / 5 bytes ending RTS at 0xC578; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C578; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC579",
+      "kind": "function",
+      "name": "Bank02_FarCall_E9FF",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 FF E9 09 60 is JSL $09:E9FF; RTS. Bank 2 reaches the bank-9 body at $E9FF through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029680 JSR, 0x0296AE JSR, 0x0296DC JSR",
+        "EN ROM body 0xC579-0xC57E decodes to 2 instructions / 5 bytes ending RTS at 0xC57D; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C57D; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC57E",
+      "kind": "function",
+      "name": "Bank02_FarCall_EA62",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 62 EA 09 60 is JSL $09:EA62; RTS. Bank 2 reaches the bank-9 body at $EA62 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029B11 JSR",
+        "EN ROM body 0xC57E-0xC583 decodes to 2 instructions / 5 bytes ending RTS at 0xC582; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C582; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC583",
+      "kind": "function",
+      "name": "Bank02_FarCall_EAB3",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 B3 EA 09 60 is JSL $09:EAB3; RTS. Bank 2 reaches the bank-9 body at $EAB3 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029B22 JSR, 0x029B70 JSR",
+        "EN ROM body 0xC583-0xC588 decodes to 2 instructions / 5 bytes ending RTS at 0xC587; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C587; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
       ]
     },
     {
@@ -4836,6 +5331,111 @@
         "JSR $02:B202 in Bank02_Routine_B1BB",
         "Entry bytes: 22 19 EB 09 60",
         "Target $09:EB19 is the declared Bank09_Thunk_EB19, a 4-byte JSR/RTL thunk over FUN_00eb1d"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC592",
+      "kind": "function",
+      "name": "Bank02_FarCall_EB41",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 41 EB 09 60 is JSL $09:EB41; RTS. Bank 2 reaches the bank-9 body at $EB41 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029820 JSR, 0x029C12 JSR",
+        "EN ROM body 0xC592-0xC597 decodes to 2 instructions / 5 bytes ending RTS at 0xC596; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C596; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC597",
+      "kind": "function",
+      "name": "Bank02_FarCall_EB6B",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 6B EB 09 60 is JSL $09:EB6B; RTS. Bank 2 reaches the bank-9 body at $EB6B through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x0298A8 JSR, 0x029C1E JSR",
+        "EN ROM body 0xC597-0xC59C decodes to 2 instructions / 5 bytes ending RTS at 0xC59B; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C59B; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC59C",
+      "kind": "function",
+      "name": "Bank02_FarCall_EB95",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 95 EB 09 60 is JSL $09:EB95; RTS. Bank 2 reaches the bank-9 body at $EB95 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x0298EC JSR",
+        "EN ROM body 0xC59C-0xC5A1 decodes to 2 instructions / 5 bytes ending RTS at 0xC5A0; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C5A0; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC5A1",
+      "kind": "function",
+      "name": "Bank02_FarCall_EBBF",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 BF EB 09 60 is JSL $09:EBBF; RTS. Bank 2 reaches the bank-9 body at $EBBF through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029864 JSR",
+        "EN ROM body 0xC5A1-0xC5A6 decodes to 2 instructions / 5 bytes ending RTS at 0xC5A5; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C5A5; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC5BA",
+      "kind": "function",
+      "name": "Bank02_FarCall_ECD1",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 D1 EC 09 60 is JSL $09:ECD1; RTS. Bank 2 reaches the bank-9 body at $ECD1 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029605 JSR",
+        "EN ROM body 0xC5BA-0xC5BF decodes to 2 instructions / 5 bytes ending RTS at 0xC5BE; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C5BE; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC5BF",
+      "kind": "function",
+      "name": "Bank02_FarCall_EE62",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 62 EE 09 60 is JSL $09:EE62; RTS. Bank 2 reaches the bank-9 body at $EE62 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029712 JSR",
+        "EN ROM body 0xC5BF-0xC5C4 decodes to 2 instructions / 5 bytes ending RTS at 0xC5C3; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C5C3; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC5C4",
+      "kind": "function",
+      "name": "Bank02_FarCall_EE9C",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 9C EE 09 60 is JSL $09:EE9C; RTS. Bank 2 reaches the bank-9 body at $EE9C through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02977F JSR",
+        "EN ROM body 0xC5C4-0xC5C9 decodes to 2 instructions / 5 bytes ending RTS at 0xC5C8; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $C5C8; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
       ]
     },
     {
@@ -5093,6 +5693,21 @@
         "Entry bytes: 0B 08 C2 20 48 3B",
         "No LDX/LDY/CPX/CPY immediate before an explicit REP/SEP, so the entry XF does not change the decode",
         "Body $C7EC-$C860, 117 bytes, ends RTS; next indexed routine Bank02_Thunk_C966 starts at 0xC966"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xC865",
+      "kind": "function",
+      "name": "Bank02_Routine_C865",
+      "mf": 0,
+      "xf": 0,
+      "window": 135,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 68 instructions / 106 bytes, ends RTS at $C8EB.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02E533 JSR, 0x02E567 JSR",
+        "EN ROM body 0xC865-0xC8EC decodes to 68 instructions / 106 bytes ending RTS at 0xC8EB; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 68 instructions / 106 bytes ending RTS at $C8EB; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
       ]
     },
     {
@@ -5440,6 +6055,81 @@
         "Entry bytes: 0B 08 C2 20 48 3B 38 E9 02 00 5B 1B A3 03 E2 20 8B 48 A9 7F 48 AB 68 C2 20 86 01 BD 08 00 18 69 01 01 29 FE FE 85 03 EB 08 78 E2 20 EB A5 03 C2 20 8F 02 42 00 48 68 AF 16 42 00 28 08 78 E2 20 8F 1B 21 00 EB 8F 1B 21 00 A9 20 8F 1C 21 00 8F 1C 21 00 C2 20 AF 34 21 00 28 AA 48 20 86 81 8A A6 01 9D 0E 00 AA 7A A9 00 00 20 89 C7 A6 01 20 92 D3 A4 01 BE 0E 00 AB E2 20 83 04 68 68 68 68 28 2B 60",
         "Entry mode MF=0 XF=0: the context at every caller is 16-bit M and X, and $D7AF-$D831 decodes to 72 instructions ending RTS",
         "No ROM call site names it; Ghidra found the body as a call target inside the $BD02-$C27D gap"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD832",
+      "kind": "function",
+      "name": "Bank02_Routine_D832",
+      "mf": 0,
+      "xf": 0,
+      "window": 192,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 105 instructions / 192 bytes, ends RTS at $D8F1.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A1DE JSR",
+        "EN ROM body 0xD832-0xD8F2 decodes to 105 instructions / 192 bytes ending RTS at 0xD8F1; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 105 instructions / 192 bytes ending RTS at $D8F1; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xD8F2",
+      "kind": "function",
+      "name": "Bank02_Routine_D8F2",
+      "mf": 0,
+      "xf": 0,
+      "window": 30,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 23 instructions / 30 bytes, ends RTS at $D90F.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A23C JSR",
+        "EN ROM body 0xD8F2-0xD910 decodes to 23 instructions / 30 bytes ending RTS at 0xD90F; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 23 instructions / 30 bytes ending RTS at $D90F; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDAD8",
+      "kind": "function",
+      "name": "Bank02_Routine_DAD8",
+      "mf": 0,
+      "xf": 0,
+      "window": 155,
+      "note": "Bank-2 routine boundary from 3 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 91 instructions / 155 bytes, ends RTS at $DB72.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02DBC0 JSR, 0x02DBD6 JSR, 0x02DBE9 JSR",
+        "EN ROM body 0xDAD8-0xDB73 decodes to 91 instructions / 155 bytes ending RTS at 0xDB72; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 91 instructions / 155 bytes ending RTS at $DB72; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDB73",
+      "kind": "function",
+      "name": "Bank02_Routine_DB73",
+      "mf": 0,
+      "xf": 0,
+      "window": 145,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 81 instructions / 145 bytes, ends RTS at $DC03.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02DC2C JSR",
+        "EN ROM body 0xDB73-0xDC04 decodes to 81 instructions / 145 bytes ending RTS at 0xDC03; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 81 instructions / 145 bytes ending RTS at $DC03; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xDC04",
+      "kind": "function",
+      "name": "Bank02_Routine_DC04",
+      "mf": 0,
+      "xf": 0,
+      "window": 83,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 50 instructions / 83 bytes, ends RTS at $DC56.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A269 JSR",
+        "EN ROM body 0xDC04-0xDC57 decodes to 50 instructions / 83 bytes ending RTS at 0xDC56; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 50 instructions / 83 bytes ending RTS at $DC56; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
       ]
     },
     {
@@ -5811,6 +6501,336 @@
     },
     {
       "bank": 2,
+      "address": "0xE41A",
+      "kind": "function",
+      "name": "Bank02_Routine_E41A",
+      "mf": 0,
+      "xf": 0,
+      "window": 27,
+      "note": "Bank-2 routine boundary from 5 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 16 instructions / 27 bytes, ends RTS at $E434.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02E448 JSR, 0x02E469 JSR, 0x02E48A JSR, 0x02E4AB JSR, 0x02E4CC JSR",
+        "EN ROM body 0xE41A-0xE435 decodes to 16 instructions / 27 bytes ending RTS at 0xE434; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 16 instructions / 27 bytes ending RTS at $E434; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE435",
+      "kind": "function",
+      "name": "Bank02_Routine_E435",
+      "mf": 0,
+      "xf": 0,
+      "window": 25,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 16 instructions / 25 bytes, ends RTS at $E44D.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A01F JSR",
+        "EN ROM body 0xE435-0xE44E decodes to 16 instructions / 25 bytes ending RTS at 0xE44D; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 16 instructions / 25 bytes ending RTS at $E44D; MF=1 gives identical rows; XF=1 changes the decode to 17 instructions ending RTS, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE44E",
+      "kind": "function",
+      "name": "Bank02_Routine_E44E",
+      "mf": 0,
+      "xf": 0,
+      "window": 33,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 21 instructions / 33 bytes, ends RTS at $E46E.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A03C JSR, 0x02A153 JSR",
+        "EN ROM body 0xE44E-0xE46F decodes to 21 instructions / 33 bytes ending RTS at 0xE46E; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 21 instructions / 33 bytes ending RTS at $E46E; MF=1 gives identical rows; XF=1 changes the decode to 21 instructions ending RTS, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE46F",
+      "kind": "function",
+      "name": "Bank02_Routine_E46F",
+      "mf": 0,
+      "xf": 0,
+      "window": 33,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 21 instructions / 33 bytes, ends RTS at $E48F.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A074 JSR, 0x02A15B JSR",
+        "EN ROM body 0xE46F-0xE490 decodes to 21 instructions / 33 bytes ending RTS at 0xE48F; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 21 instructions / 33 bytes ending RTS at $E48F; MF=1 gives identical rows; XF=1 changes the decode to 21 instructions ending RTS, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE490",
+      "kind": "function",
+      "name": "Bank02_Routine_E490",
+      "mf": 0,
+      "xf": 0,
+      "window": 33,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 21 instructions / 33 bytes, ends RTS at $E4B0.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A090 JSR",
+        "EN ROM body 0xE490-0xE4B1 decodes to 21 instructions / 33 bytes ending RTS at 0xE4B0; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 21 instructions / 33 bytes ending RTS at $E4B0; MF=1 gives identical rows; XF=1 changes the decode to 21 instructions ending RTS, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE4B1",
+      "kind": "function",
+      "name": "Bank02_Routine_E4B1",
+      "mf": 0,
+      "xf": 0,
+      "window": 33,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 21 instructions / 33 bytes, ends RTS at $E4D1.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A058 JSR",
+        "EN ROM body 0xE4B1-0xE4D2 decodes to 21 instructions / 33 bytes ending RTS at 0xE4D1; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 21 instructions / 33 bytes ending RTS at $E4D1; MF=1 gives identical rows; XF=1 changes the decode to 21 instructions ending RTS, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE4D2",
+      "kind": "function",
+      "name": "Bank02_Routine_E4D2",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 33 instructions / 52 bytes, ends RTS at $E505.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A0AC JSR",
+        "EN ROM body 0xE4D2-0xE506 decodes to 33 instructions / 52 bytes ending RTS at 0xE505; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 33 instructions / 52 bytes ending RTS at $E505; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE506",
+      "kind": "function",
+      "name": "Bank02_Routine_E506",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 33 instructions / 52 bytes, ends RTS at $E539.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A0C8 JSR",
+        "EN ROM body 0xE506-0xE53A decodes to 33 instructions / 52 bytes ending RTS at 0xE539; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 33 instructions / 52 bytes ending RTS at $E539; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE53A",
+      "kind": "function",
+      "name": "Bank02_Routine_E53A",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 33 instructions / 52 bytes, ends RTS at $E56D.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A0E4 JSR",
+        "EN ROM body 0xE53A-0xE56E decodes to 33 instructions / 52 bytes ending RTS at 0xE56D; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 33 instructions / 52 bytes ending RTS at $E56D; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE56E",
+      "kind": "function",
+      "name": "Bank02_Routine_E56E",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 33 instructions / 52 bytes, ends RTS at $E5A1.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A100 JSR",
+        "EN ROM body 0xE56E-0xE5A2 decodes to 33 instructions / 52 bytes ending RTS at 0xE5A1; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 33 instructions / 52 bytes ending RTS at $E5A1; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE5A2",
+      "kind": "function",
+      "name": "Bank02_Routine_E5A2",
+      "mf": 0,
+      "xf": 0,
+      "window": 57,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 35 instructions / 57 bytes, ends RTS at $E5DA.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02C3AA JSR",
+        "EN ROM body 0xE5A2-0xE5DB decodes to 35 instructions / 57 bytes ending RTS at 0xE5DA; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 35 instructions / 57 bytes ending RTS at $E5DA; MF=1 gives identical rows; XF=1 changes the decode to 20 instructions ending BRK #$A2, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE5DB",
+      "kind": "function",
+      "name": "Bank02_Routine_E5DB",
+      "mf": 0,
+      "xf": 0,
+      "window": 71,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 48 instructions / 71 bytes, ends RTS at $E621.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029E2C JSR, 0x029EF6 JSR",
+        "EN ROM body 0xE5DB-0xE622 decodes to 48 instructions / 71 bytes ending RTS at 0xE621; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 48 instructions / 71 bytes ending RTS at $E621; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE622",
+      "kind": "function",
+      "name": "Bank02_Routine_E622",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 22 instructions / 29 bytes, ends RTS at $E63E.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029F12 JSR",
+        "EN ROM body 0xE622-0xE63F decodes to 22 instructions / 29 bytes ending RTS at 0xE63E; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 22 instructions / 29 bytes ending RTS at $E63E; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE63F",
+      "kind": "function",
+      "name": "Bank02_Routine_E63F",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 22 instructions / 29 bytes, ends RTS at $E65B.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029F17 JSR",
+        "EN ROM body 0xE63F-0xE65C decodes to 22 instructions / 29 bytes ending RTS at 0xE65B; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 22 instructions / 29 bytes ending RTS at $E65B; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE65C",
+      "kind": "function",
+      "name": "Bank02_Routine_E65C",
+      "mf": 0,
+      "xf": 0,
+      "window": 35,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 24 instructions / 35 bytes, ends RTS at $E67E.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029EAA JSR",
+        "EN ROM body 0xE65C-0xE67F decodes to 24 instructions / 35 bytes ending RTS at 0xE67E; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 24 instructions / 35 bytes ending RTS at $E67E; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE67F",
+      "kind": "function",
+      "name": "Bank02_Routine_E67F",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 22 instructions / 29 bytes, ends RTS at $E69B.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029E9C JSR",
+        "EN ROM body 0xE67F-0xE69C decodes to 22 instructions / 29 bytes ending RTS at 0xE69B; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 22 instructions / 29 bytes ending RTS at $E69B; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE69C",
+      "kind": "function",
+      "name": "Bank02_Routine_E69C",
+      "mf": 0,
+      "xf": 0,
+      "window": 35,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 24 instructions / 35 bytes, ends RTS at $E6BE.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029EBD JSR",
+        "EN ROM body 0xE69C-0xE6BF decodes to 24 instructions / 35 bytes ending RTS at 0xE6BE; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 24 instructions / 35 bytes ending RTS at $E6BE; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE6BF",
+      "kind": "function",
+      "name": "Bank02_Routine_E6BF",
+      "mf": 0,
+      "xf": 0,
+      "window": 44,
+      "note": "Bank-2 routine boundary from 3 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 32 instructions / 44 bytes, ends RTS at $E6EA.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02E720 JSR, 0x02E7C2 JSR, 0x02E82A JSR",
+        "EN ROM body 0xE6BF-0xE6EB decodes to 32 instructions / 44 bytes ending RTS at 0xE6EA; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 32 instructions / 44 bytes ending RTS at $E6EA; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE6EB",
+      "kind": "function",
+      "name": "Bank02_Routine_E6EB",
+      "mf": 0,
+      "xf": 0,
+      "window": 80,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 49 instructions / 80 bytes, ends RTS at $E73A.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02BBCD JSR",
+        "EN ROM body 0xE6EB-0xE73B decodes to 49 instructions / 80 bytes ending RTS at 0xE73A; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 49 instructions / 80 bytes ending RTS at $E73A; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE790",
+      "kind": "function",
+      "name": "Bank02_Routine_E790",
+      "mf": 0,
+      "xf": 0,
+      "window": 106,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 67 instructions / 106 bytes, ends RTS at $E7F9.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02BC11 JSR",
+        "EN ROM body 0xE790-0xE7FA decodes to 67 instructions / 106 bytes ending RTS at 0xE7F9; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 67 instructions / 106 bytes ending RTS at $E7F9; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE7FA",
+      "kind": "function",
+      "name": "Bank02_Routine_E7FA",
+      "mf": 0,
+      "xf": 0,
+      "window": 100,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 61 instructions / 100 bytes, ends RTS at $E85D.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029DC4 JSR",
+        "EN ROM body 0xE7FA-0xE85E decodes to 61 instructions / 100 bytes ending RTS at 0xE85D; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 61 instructions / 100 bytes ending RTS at $E85D; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xE85E",
+      "kind": "function",
+      "name": "Bank02_Routine_E85E",
+      "mf": 0,
+      "xf": 0,
+      "window": 55,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 35 instructions / 55 bytes, ends RTS at $E894.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A119 JSR",
+        "EN ROM body 0xE85E-0xE895 decodes to 35 instructions / 55 bytes ending RTS at 0xE894; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 35 instructions / 55 bytes ending RTS at $E894; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xE895",
       "kind": "function",
       "name": "Bank02_Routine_E895",
@@ -5877,6 +6897,21 @@
     },
     {
       "bank": 2,
+      "address": "0xE98F",
+      "kind": "function",
+      "name": "Bank02_Routine_E98F",
+      "mf": 0,
+      "xf": 0,
+      "window": 107,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 55 instructions / 107 bytes, ends RTS at $E9F9.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02EDA0 JSR",
+        "EN ROM body 0xE98F-0xE9FA decodes to 55 instructions / 107 bytes ending RTS at 0xE9F9; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 55 instructions / 107 bytes ending RTS at $E9F9; MF=1 gives identical rows; XF=1 changes the decode to 43 instructions ending RTS, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xE9FA",
       "kind": "function",
       "name": "Bank02_Routine_E9FA",
@@ -5926,6 +6961,21 @@
     },
     {
       "bank": 2,
+      "address": "0xEA83",
+      "kind": "function",
+      "name": "Bank02_Routine_EA83",
+      "mf": 0,
+      "xf": 0,
+      "window": 90,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 50 instructions / 90 bytes, ends RTS at $EADC.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02ED69 JSR",
+        "EN ROM body 0xEA83-0xEADD decodes to 50 instructions / 90 bytes ending RTS at 0xEADC; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 50 instructions / 90 bytes ending RTS at $EADC; MF=1 gives identical rows; XF=1 changes the decode to 50 instructions ending RTS, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xEADD",
       "kind": "function",
       "name": "Bank02_Routine_EADD",
@@ -5938,6 +6988,186 @@
         "First index-sensitive instruction at 0xEAF2: A0 10 00 = LDY #$1000",
         "XF=0 body ends RTS at 0xEAFD after 21 instructions; XF=1 desyncs at 0xEAF2 and ends 0xEAF6 after 18",
         "Execution log, 4,000 battle frames: 2 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xEAFD",
+      "kind": "function",
+      "name": "Bank02_Routine_EAFD",
+      "mf": 0,
+      "xf": 0,
+      "window": 77,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 49 instructions / 77 bytes, ends RTS at $EB49.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02EC45 JSR",
+        "EN ROM body 0xEAFD-0xEB4A decodes to 49 instructions / 77 bytes ending RTS at 0xEB49; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 49 instructions / 77 bytes ending RTS at $EB49; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xEB4A",
+      "kind": "function",
+      "name": "Bank02_Routine_EB4A",
+      "mf": 0,
+      "xf": 0,
+      "window": 109,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 65 instructions / 109 bytes, ends RTS at $EBB6.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02ECCF JSR",
+        "EN ROM body 0xEB4A-0xEBB7 decodes to 65 instructions / 109 bytes ending RTS at 0xEBB6; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 65 instructions / 109 bytes ending RTS at $EBB6; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xEBB7",
+      "kind": "function",
+      "name": "Bank02_Routine_EBB7",
+      "mf": 0,
+      "xf": 0,
+      "window": 97,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 58 instructions / 97 bytes, ends RTS at $EC17.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02ECE0 JSR",
+        "EN ROM body 0xEBB7-0xEC18 decodes to 58 instructions / 97 bytes ending RTS at 0xEC17; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 58 instructions / 97 bytes ending RTS at $EC17; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xEC18",
+      "kind": "function",
+      "name": "Bank02_Routine_EC18",
+      "mf": 0,
+      "xf": 0,
+      "window": 257,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 136 instructions / 257 bytes, ends RTS at $ED18.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02ED79 JSR",
+        "EN ROM body 0xEC18-0xED19 decodes to 136 instructions / 257 bytes ending RTS at 0xED18; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 136 instructions / 257 bytes ending RTS at $ED18; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xED19",
+      "kind": "function",
+      "name": "Bank02_Routine_ED19",
+      "mf": 0,
+      "xf": 0,
+      "window": 156,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 78 instructions / 156 bytes, ends RTS at $EDB4.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02F4FD JSR",
+        "EN ROM body 0xED19-0xEDB5 decodes to 78 instructions / 156 bytes ending RTS at 0xEDB4; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 78 instructions / 156 bytes ending RTS at $EDB4; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xEDB5",
+      "kind": "function",
+      "name": "Bank02_Routine_EDB5",
+      "mf": 0,
+      "xf": 0,
+      "window": 142,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 78 instructions / 142 bytes, ends RTS at $EE42.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02F502 JSR",
+        "EN ROM body 0xEDB5-0xEE43 decodes to 78 instructions / 142 bytes ending RTS at 0xEE42; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 78 instructions / 142 bytes ending RTS at $EE42; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xEECD",
+      "kind": "function",
+      "name": "Bank02_Routine_EECD",
+      "mf": 0,
+      "xf": 0,
+      "window": 228,
+      "note": "Bank-2 routine boundary from 7 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 111 instructions / 228 bytes, ends RTS at $EFB0.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02F4C9 JSR, 0x02F58F JSR, 0x02F5F6 JSR, 0x02F64D JSR, 0x02F6A3 JSR, 0x02FD65 JSR, 0x02FECA JSR",
+        "EN ROM body 0xEECD-0xEFB1 decodes to 111 instructions / 228 bytes ending RTS at 0xEFB0; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 111 instructions / 228 bytes ending RTS at $EFB0; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xEFB1",
+      "kind": "function",
+      "name": "Bank02_Routine_EFB1",
+      "mf": 0,
+      "xf": 0,
+      "window": 38,
+      "note": "Bank-2 routine boundary from 7 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 23 instructions / 38 bytes, ends RTS at $EFD6.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02F4CE JSR, 0x02F594 JSR, 0x02F5FB JSR, 0x02F652 JSR, 0x02F6A8 JSR, 0x02FD6A JSR, 0x02FECF JSR",
+        "EN ROM body 0xEFB1-0xEFD7 decodes to 23 instructions / 38 bytes ending RTS at 0xEFD6; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 23 instructions / 38 bytes ending RTS at $EFD6; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xEFD7",
+      "kind": "function",
+      "name": "Bank02_Routine_EFD7",
+      "mf": 0,
+      "xf": 0,
+      "window": 47,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 29 instructions / 47 bytes, ends RTS at $F005.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02F1C9 JSR, 0x02F1FD JSR",
+        "EN ROM body 0xEFD7-0xF006 decodes to 29 instructions / 47 bytes ending RTS at 0xF005; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 29 instructions / 47 bytes ending RTS at $F005; MF=1 gives identical rows; XF=1 changes the decode to 14 instructions ending BRL $F0A8, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF006",
+      "kind": "function",
+      "name": "Bank02_Routine_F006",
+      "mf": 0,
+      "xf": 0,
+      "window": 33,
+      "note": "Bank-2 routine boundary from 6 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 23 instructions / 33 bytes, ends RTS at $F026.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02F062 JSR, 0x02F072 JSR, 0x02F0A5 JSR, 0x02F113 JSR, 0x02F125 JSR, 0x02F15C JSR",
+        "EN ROM body 0xF006-0xF027 decodes to 23 instructions / 33 bytes ending RTS at 0xF026; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 23 instructions / 33 bytes ending RTS at $F026; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF027",
+      "kind": "function",
+      "name": "Bank02_Routine_F027",
+      "mf": 0,
+      "xf": 0,
+      "window": 177,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 98 instructions / 177 bytes, ends RTS at $F0D7.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02EC05 JSR",
+        "EN ROM body 0xF027-0xF0D8 decodes to 98 instructions / 177 bytes ending RTS at 0xF0D7; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 98 instructions / 177 bytes ending RTS at $F0D7; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF0D8",
+      "kind": "function",
+      "name": "Bank02_Routine_F0D8",
+      "mf": 0,
+      "xf": 0,
+      "window": 191,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 104 instructions / 191 bytes, ends RTS at $F196.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02EC0C JSR",
+        "EN ROM body 0xF0D8-0xF197 decodes to 104 instructions / 191 bytes ending RTS at 0xF196; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 104 instructions / 191 bytes ending RTS at $F196; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
       ]
     },
     {
@@ -5958,6 +7188,96 @@
     },
     {
       "bank": 2,
+      "address": "0xF1AE",
+      "kind": "function",
+      "name": "Bank02_Routine_F1AE",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 33 instructions / 52 bytes, ends RTS at $F1E1.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A659 JSR, 0x02A682 JSR",
+        "EN ROM body 0xF1AE-0xF1E2 decodes to 33 instructions / 52 bytes ending RTS at 0xF1E1; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 33 instructions / 52 bytes ending RTS at $F1E1; MF=1 gives identical rows; XF=1 changes the decode to 29 instructions ending RTS, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF1E2",
+      "kind": "function",
+      "name": "Bank02_Routine_F1E2",
+      "mf": 0,
+      "xf": 0,
+      "window": 52,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 33 instructions / 52 bytes, ends RTS at $F215.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A633 JSR",
+        "EN ROM body 0xF1E2-0xF216 decodes to 33 instructions / 52 bytes ending RTS at 0xF215; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 33 instructions / 52 bytes ending RTS at $F215; MF=1 gives identical rows; XF=1 changes the decode to 29 instructions ending RTS, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF216",
+      "kind": "function",
+      "name": "Bank02_Routine_F216",
+      "mf": 0,
+      "xf": 0,
+      "window": 53,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 34 instructions / 53 bytes, ends RTS at $F24A.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02F1C2 JSR, 0x02F1F6 JSR",
+        "EN ROM body 0xF216-0xF24B decodes to 34 instructions / 53 bytes ending RTS at 0xF24A; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 34 instructions / 53 bytes ending RTS at $F24A; MF=1 gives identical rows; XF=1 changes the decode to 15 instructions ending BRL $CBBA, and every bank-2 call site enters with XF=0"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF24B",
+      "kind": "function",
+      "name": "Bank02_Routine_F24B",
+      "mf": 0,
+      "xf": 0,
+      "window": 99,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 61 instructions / 99 bytes, ends RTS at $F2AD.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A5BA JSR",
+        "EN ROM body 0xF24B-0xF2AE decodes to 61 instructions / 99 bytes ending RTS at 0xF2AD; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 61 instructions / 99 bytes ending RTS at $F2AD; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF2AE",
+      "kind": "function",
+      "name": "Bank02_Routine_F2AE",
+      "mf": 0,
+      "xf": 0,
+      "window": 25,
+      "note": "Bank-2 routine boundary from 12 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 17 instructions / 25 bytes, ends RTS at $F2C6.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02F563 JSR, 0x02F582 JSR, 0x02F5CB JSR, 0x02F5EA JSR, 0x02F632 JSR, 0x02F640 JSR, 0x02F689 JSR, 0x02F697 JSR, 0x02F6DA JSR, 0x02F6F9 JSR, 0x02F732 JSR, 0x02F751 JSR",
+        "EN ROM body 0xF2AE-0xF2C7 decodes to 17 instructions / 25 bytes ending RTS at 0xF2C6; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 17 instructions / 25 bytes ending RTS at $F2C6; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF2C7",
+      "kind": "function",
+      "name": "Bank02_Routine_F2C7",
+      "mf": 0,
+      "xf": 0,
+      "window": 34,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 24 instructions / 34 bytes, ends RTS at $F2E8.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02F4C6 JSR, 0x02F4F6 JSR",
+        "EN ROM body 0xF2C7-0xF2E9 decodes to 24 instructions / 34 bytes ending RTS at 0xF2E8; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 24 instructions / 34 bytes ending RTS at $F2E8; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xF2E9",
       "kind": "function",
       "name": "Bank02_Routine_F2E9",
@@ -5970,6 +7290,231 @@
         "First index-sensitive instruction at 0xF316: A2 1C 82 = LDX #$1C82",
         "XF=0 body ends RTS at 0xF355 after 59 instructions; XF=1 desyncs at 0xF316 and ends 0xF31B after 28",
         "Execution log, 4,000 battle frames: 4 hits; P = $20 at every logged hit, so the index flag (bit 4) is clear and X is 16-bit"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF48A",
+      "kind": "function",
+      "name": "Bank02_Routine_F48A",
+      "mf": 0,
+      "xf": 0,
+      "window": 37,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 27 instructions / 37 bytes, ends RTS at $F4AE.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A5DA JSR, 0x02F4EF JSR",
+        "EN ROM body 0xF48A-0xF4AF decodes to 27 instructions / 37 bytes ending RTS at 0xF4AE; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 27 instructions / 37 bytes ending RTS at $F4AE; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF4AF",
+      "kind": "function",
+      "name": "Bank02_Routine_F4AF",
+      "mf": 0,
+      "xf": 0,
+      "window": 43,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 30 instructions / 43 bytes, ends RTS at $F4D9.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A606 JSR, 0x02A6D4 JSR",
+        "EN ROM body 0xF4AF-0xF4DA decodes to 30 instructions / 43 bytes ending RTS at 0xF4D9; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 30 instructions / 43 bytes ending RTS at $F4D9; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF4DA",
+      "kind": "function",
+      "name": "Bank02_Routine_F4DA",
+      "mf": 0,
+      "xf": 0,
+      "window": 54,
+      "note": "Bank-2 routine boundary from 5 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 31 instructions / 54 bytes, ends RTS at $F50F.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02F52E JSR, 0x02F55E JSR, 0x02F5C6 JSR, 0x02F62D JSR, 0x02F684 JSR",
+        "EN ROM body 0xF4DA-0xF510 decodes to 31 instructions / 54 bytes ending RTS at 0xF50F; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 31 instructions / 54 bytes ending RTS at $F50F; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF510",
+      "kind": "function",
+      "name": "Bank02_Routine_F510",
+      "mf": 0,
+      "xf": 0,
+      "window": 47,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 33 instructions / 47 bytes, ends RTS at $F53E.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A6F9 JSR",
+        "EN ROM body 0xF510-0xF53F decodes to 33 instructions / 47 bytes ending RTS at 0xF53E; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 33 instructions / 47 bytes ending RTS at $F53E; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF53F",
+      "kind": "function",
+      "name": "Bank02_Routine_F53F",
+      "mf": 0,
+      "xf": 0,
+      "window": 104,
+      "note": "Bank-2 routine boundary from 4 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 58 instructions / 104 bytes, ends RTS at $F5A6.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029952 JSR, 0x02A740 JSR, 0x02A864 JSR, 0x02A905 JSR",
+        "EN ROM body 0xF53F-0xF5A7 decodes to 58 instructions / 104 bytes ending RTS at 0xF5A6; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 58 instructions / 104 bytes ending RTS at $F5A6; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF5A7",
+      "kind": "function",
+      "name": "Bank02_Routine_F5A7",
+      "mf": 0,
+      "xf": 0,
+      "window": 103,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 57 instructions / 103 bytes, ends RTS at $F60D.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A787 JSR",
+        "EN ROM body 0xF5A7-0xF60E decodes to 57 instructions / 103 bytes ending RTS at 0xF60D; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 57 instructions / 103 bytes ending RTS at $F60D; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF60E",
+      "kind": "function",
+      "name": "Bank02_Routine_F60E",
+      "mf": 0,
+      "xf": 0,
+      "window": 87,
+      "note": "Bank-2 routine boundary from 3 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 49 instructions / 87 bytes, ends RTS at $F664.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A7CE JSR, 0x02A8B3 JSR, 0x02A957 JSR",
+        "EN ROM body 0xF60E-0xF665 decodes to 49 instructions / 87 bytes ending RTS at 0xF664; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 49 instructions / 87 bytes ending RTS at $F664; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF665",
+      "kind": "function",
+      "name": "Bank02_Routine_F665",
+      "mf": 0,
+      "xf": 0,
+      "window": 86,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 48 instructions / 86 bytes, ends RTS at $F6BA.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A815 JSR",
+        "EN ROM body 0xF665-0xF6BB decodes to 48 instructions / 86 bytes ending RTS at 0xF6BA; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 48 instructions / 86 bytes ending RTS at $F6BA; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF6BB",
+      "kind": "function",
+      "name": "Bank02_Routine_F6BB",
+      "mf": 0,
+      "xf": 0,
+      "window": 88,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 52 instructions / 88 bytes, ends RTS at $F712.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x0292D7 JSR",
+        "EN ROM body 0xF6BB-0xF713 decodes to 52 instructions / 88 bytes ending RTS at 0xF712; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 52 instructions / 88 bytes ending RTS at $F712; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xF713",
+      "kind": "function",
+      "name": "Bank02_Routine_F713",
+      "mf": 0,
+      "xf": 0,
+      "window": 87,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 51 instructions / 87 bytes, ends RTS at $F769.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02933D JSR, 0x0293DC JSR",
+        "EN ROM body 0xF713-0xF76A decodes to 51 instructions / 87 bytes ending RTS at 0xF769; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 51 instructions / 87 bytes ending RTS at $F769; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFD20",
+      "kind": "function",
+      "name": "Bank02_Routine_FD20",
+      "mf": 0,
+      "xf": 0,
+      "window": 85,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 51 instructions / 85 bytes, ends RTS at $FD74.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A6AC JSR",
+        "EN ROM body 0xFD20-0xFD75 decodes to 51 instructions / 85 bytes ending RTS at 0xFD74; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 51 instructions / 85 bytes ending RTS at $FD74; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFD75",
+      "kind": "function",
+      "name": "Bank02_Routine_FD75",
+      "mf": 0,
+      "xf": 0,
+      "window": 373,
+      "note": "Bank-2 routine boundary from 1 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 194 instructions / 373 bytes, ends RTS at $FEE9.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x028FEF JSR",
+        "EN ROM body 0xFD75-0xFEEA decodes to 194 instructions / 373 bytes ending RTS at 0xFEE9; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 194 instructions / 373 bytes ending RTS at $FEE9; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFF0E",
+      "kind": "function",
+      "name": "Bank02_Routine_FF0E",
+      "mf": 0,
+      "xf": 0,
+      "window": 41,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 28 instructions / 41 bytes, ends RTS at $FF36.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A98B JSR, 0x02A9D6 JSR",
+        "EN ROM body 0xFF0E-0xFF37 decodes to 28 instructions / 41 bytes ending RTS at 0xFF36; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 28 instructions / 41 bytes ending RTS at $FF36; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFF37",
+      "kind": "function",
+      "name": "Bank02_Routine_FF37",
+      "mf": 0,
+      "xf": 0,
+      "window": 36,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 25 instructions / 36 bytes, ends RTS at $FF5A.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A97B JSR, 0x02A9C6 JSR",
+        "EN ROM body 0xFF37-0xFF5B decodes to 25 instructions / 36 bytes ending RTS at 0xFF5A; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 25 instructions / 36 bytes ending RTS at $FF5A; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFF5B",
+      "kind": "function",
+      "name": "Bank02_Routine_FF5B",
+      "mf": 0,
+      "xf": 0,
+      "window": 41,
+      "note": "Bank-2 routine boundary from 2 direct JSR call site(s) in the EN index; shared PHD / PHP / REP #$20 prologue; 28 instructions / 41 bytes, ends RTS at $FF83.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02A9A0 JSR, 0x02A9EB JSR",
+        "EN ROM body 0xFF5B-0xFF84 decodes to 28 instructions / 41 bytes ending RTS at 0xFF83; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 28 instructions / 41 bytes ending RTS at $FF83; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
       ]
     },
     {
@@ -6146,6 +7691,21 @@
     },
     {
       "bank": 2,
+      "address": "0xFFC0",
+      "kind": "function",
+      "name": "Bank02_FarCall_F513",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 13 F5 09 60 is JSL $09:F513; RTS. Bank 2 reaches the bank-9 body at $F513 through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x02912B JSR, 0x029190 JSR, 0x029234 JSR",
+        "EN ROM body 0xFFC0-0xFFC5 decodes to 2 instructions / 5 bytes ending RTS at 0xFFC4; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $FFC4; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
+      ]
+    },
+    {
+      "bank": 2,
       "address": "0xFFC5",
       "kind": "function",
       "name": "Bank02_FarCall_F53C",
@@ -6159,6 +7719,21 @@
         "JSR $02:B2A0 in Bank02_Routine_B25B",
         "Entry bytes: 22 3C F5 09 60",
         "Target $09:F53C is the declared Bank09_Thunk_F53C, a 4-byte JSR/RTL thunk over FUN_00f540"
+      ]
+    },
+    {
+      "bank": 2,
+      "address": "0xFFCA",
+      "kind": "function",
+      "name": "Bank02_FarCall_F55D",
+      "mf": 0,
+      "xf": 0,
+      "window": 5,
+      "note": "5-byte far-call wrapper: 22 5D F5 09 60 is JSL $09:F55D; RTS. Bank 2 reaches the bank-9 body at $F55D through it.",
+      "evidence": [
+        "Direct JSR caller(s) in data/en/code/index.json: 0x029CF9 JSR",
+        "EN ROM body 0xFFCA-0xFFCF decodes to 2 instructions / 5 bytes ending RTS at 0xFFCE; bank 2 is byte-identical to JP in the transfer comparison",
+        "MF=0 XF=0 decodes 2 instructions / 5 bytes ending RTS at $FFCE; MF=1 gives identical rows, and XF=0 matches every bank-2 call site (all enter with XF=0)"
       ]
     },
     {
@@ -10911,5 +12486,9 @@
         "Body $F561-$F57A, 26 bytes; window stops at the next entry so it never claims a neighbour's bytes; no later bank-9 entry; compressed/data bytes start at $F57C"
       ]
     }
-  ]
+  ],
+  "independent": {
+    "entries": 105,
+    "note": "Independently reviewed EN records: 69 bank-2 routines (shared PHD/PHP/REP #$20 prologue), 35 bank-2 five-byte JSL/RTS far-call wrappers, and the bank-0 $8003 JMP slot. Each was confirmed from direct EN callers in data/en/code/index.json and EN ROM decoding; MF=0 XF=0 matches the existing Bank02 table convention, MF=1 produces identical rows for all 104 bank-2 entries, and every bank-2 call site enters with XF=0. The $8003 slot forwards to en-b00-88f3 (MF=1 XF=0)."
+  }
 }

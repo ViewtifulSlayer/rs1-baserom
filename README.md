@@ -160,7 +160,7 @@ JP adds twenty-three more:
 
 **Code index.**
 
-- The general code-index exporter renders all 1,617 JP entries (48,566 instructions) to `data/jp/code/code-asm.json` and `work/artifacts/dump/jp-code.asm`, and the refreshed 792-entry EN transfer (24,317 instructions) to `data/en/code/code-asm.json` and `work/artifacts/dump/en-code.asm` using the EN entry-point seed in `tools/ghidra/entry-points-en.json`.
+- The general code-index exporter renders all 1,617 JP entries (48,566 instructions) to `data/jp/code/code-asm.json` and `work/artifacts/dump/jp-code.asm`, and the refreshed 792-entry EN transfer (24,317 instructions) to `data/en/code/code-asm.json` and `work/artifacts/dump/en-code.asm` using the EN entry-point table in `tools/ghidra/entry-points-en.json` (687 JP-seeded records plus 105 independent EN records; all 792 EN entries confirmed).
 - The bank-1 `$87ED-$8929` gap is indexed: four complete MF=1 routines (130 instructions / 316 bytes), the four `$8680-$86B3` `$809F` dispatch stubs (27 instructions / 67 bytes) and their 15-instruction helper `$877D` (27 bytes) add nine entries and 172 instructions / 410 bytes. `$86B3` indexes its 16-byte body (`$86B3-$86C2`); the slot trailing `$86C3` byte is an unreachable RTS after `BRL $88EC`.
 - `$88E0` is the reachable `JSR $89FE` inside `jp-b01-8897`, recorded as a call site rather than an entry point; `jp-b01-89fe` lists it among its callers.
 
@@ -249,7 +249,7 @@ Per-bank routine-body coverage (denominator: one 32 KiB bank; a dash means no ro
 - The tables are the finished axis; code and RAM remain partial.
 - ROM byte naming is the laggard: only six banks per ROM carry a code span and most banks are still unmapped.
 - Routine-body rows show how much of each inventoried bank is covered by indexed routine bodies, not just how many banks have a row.
-- The EN code index is a transfer from JP and does not represent independent EN analysis.
+- The EN code index is a transfer from JP for byte-identical banks and external targets, with 105 independent EN entry-point records layered on top; it is still not a full independent EN analysis (EN-only banks remain undecoded).
 - In the per-bank table, each coverage cell also carries a ten-cell bar; a sliver marks nonzero coverage below one bar cell (about 1.3%).
 
 **Regenerating and checking.**
