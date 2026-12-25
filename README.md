@@ -121,7 +121,7 @@ Full format and field notes are in [RUNBOOK.md](RUNBOOK.md) section 5.25.
 
 | Tier | State | What exists |
 |---|---|---|
-| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character table, 28 JP / 5 EN registered data tables, 1,617-entry JP / 792-entry EN routine index, 120-entry RAM map per ROM, 98-page Tiger manifest, 41-entry patch inventory |
+| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character table, 28 JP / 5 EN registered data tables, 1,617-entry JP / 838-entry EN routine index, 120-entry RAM map per ROM, 98-page Tiger manifest, 41-entry patch inventory |
 | 2 Bugfix | Contract only | `modules/fixes`, acceptance criteria, no patches |
 | 3 QoL | Contract only | `modules/qol`, optional Fated-parity randomizer contract |
 | 4 SFC Restoration | Contract only | Core, world and magic module contracts |
@@ -160,14 +160,14 @@ JP adds twenty-three more:
 
 **Code index.**
 
-- The general code-index exporter renders all 1,617 JP entries (48,566 instructions) to `data/jp/code/code-asm.json` and `work/artifacts/dump/jp-code.asm`, and the refreshed 792-entry EN transfer (24,317 instructions) to `data/en/code/code-asm.json` and `work/artifacts/dump/en-code.asm` using the EN entry-point table in `tools/ghidra/entry-points-en.json` (687 JP-seeded records plus 105 independent EN records; all 792 EN entries confirmed).
+- The general code-index exporter renders all 1,617 JP entries (48,566 instructions) to `data/jp/code/code-asm.json` and `work/artifacts/dump/jp-code.asm`, and the 838-entry EN transfer (26,027 instructions) to `data/en/code/code-asm.json` and `work/artifacts/dump/en-code.asm` using the EN entry-point table in `tools/ghidra/entry-points-en.json` (687 JP-seeded records, 105 independent EN records and 46 reviewed differing-body records; all 838 EN entries confirmed).
 - The bank-1 `$87ED-$8929` gap is indexed: four complete MF=1 routines (130 instructions / 316 bytes), the four `$8680-$86B3` `$809F` dispatch stubs (27 instructions / 67 bytes) and their 15-instruction helper `$877D` (27 bytes) add nine entries and 172 instructions / 410 bytes. `$86B3` indexes its 16-byte body (`$86B3-$86C2`); the slot trailing `$86C3` byte is an unreachable RTS after `BRL $88EC`.
 - `$88E0` is the reachable `JSR $89FE` inside `jp-b01-8897`, recorded as a call site rather than an entry point; `jp-b01-89fe` lists it among its callers.
 
 **Code and RAM limits.** The code and RAM maps are the partial surface:
 
 - the JP code index covers 8 of 32 banks (6 with routine inventories, 2 classified as non-code),
-- the EN index covers 6 of 48 and is transferred from JP rather than independently decoded,
+- the EN index covers 7 of 48 and is mostly transferred from JP rather than independently decoded; the 46 JP entries whose EN bodies differ were reviewed and recorded with EN boundaries,
 - each 120-entry RAM map still carries three mapping-debt questions (`gold_reader`, `event_rank_consumer`, `doradol_page_entry`).
 
 **Magic layout.**
@@ -224,8 +224,8 @@ Tiers 2-5 have contracts but no implementation, so there is no honest single com
 |---|---|---|---|
 | ROM bytes inside a named region | 86.9% (910,866 / 1,048,576) | 8.8% (137,911 / 1,572,864) | every ROM byte; the rest is unmapped bank debt |
 | Bytes fully mapped, not partial | 8.3% (87,494) | 0.96% (15,040) | every ROM byte; code spans are named but partial |
-| Code banks inventoried | 25% (8 / 32) | 12.5% (6 / 48) | LoROM banks of 32 KiB |
-| Routine-body coverage, banks with routines | 52.1% (102,472 / 196,608) | 25.9% (42,395 / 163,840) | union of routine bodies over banks that have routines |
+| Code banks inventoried | 25% (8 / 32) | 14.6% (7 / 48) | LoROM banks of 32 KiB |
+| Routine-body coverage, banks with routines | 52.1% (102,472 / 196,608) | 23.6% (46,480 / 196,608) | union of routine bodies over banks that have routines |
 | Call sites resolved | 100% (3,003 / 3,003) | 100% (1,295 / 1,295) | sites inside inventoried banks only |
 | RAM map entries confirmed | 28.3% (34 / 120) | 23.3% (28 / 120) | entries in that ROM's RAM map |
 | Registered data tables | 28 | 5 | the table registry; the true table count is unknown |
@@ -235,10 +235,10 @@ Per-bank routine-body coverage (denominator: one 32 KiB bank; a dash means no ro
 
 | Bank | JP routines | JP body bytes | JP coverage | EN routines | EN body bytes | EN coverage |
 |---|---|---|---|---|---|---|
-| 0x00 | 519 | 25,243 | 77% ███████▊░░ | 4 | 143 | 0.44% ▏░░░░░░░░░ |
-| 0x01 | 223 | 28,024 | 85.5% ████████▌░ | - | - | - |
+| 0x00 | 519 | 25,243 | 77% ███████▊░░ | 44 | 3,342 | 10.2% █░░░░░░░░░ |
+| 0x01 | 223 | 28,024 | 85.5% ████████▌░ | 1 | 183 | 0.56% ▏░░░░░░░░░ |
 | 0x02 | 490 | 27,412 | 83.7% ████████▍░ | 490 | 27,412 | 83.7% ████████▍░ |
-| 0x03 | 88 | 6,956 | 21.2% ██▏░░░░░░░ | 1 | 3 | 0.01% ▏░░░░░░░░░ |
+| 0x03 | 88 | 6,956 | 21.2% ██▏░░░░░░░ | 6 | 706 | 2.15% ▎░░░░░░░░░ |
 | 0x04 | 6 | 1,226 | 3.74% ▍░░░░░░░░░ | 6 | 1,226 | 3.74% ▍░░░░░░░░░ |
 | 0x09 | 291 | 13,611 | 41.5% ████▏░░░░░ | 291 | 13,611 | 41.5% ████▏░░░░░ |
 <!-- progress:end -->
@@ -249,7 +249,7 @@ Per-bank routine-body coverage (denominator: one 32 KiB bank; a dash means no ro
 - The tables are the finished axis; code and RAM remain partial.
 - ROM byte naming is the laggard: only six banks per ROM carry a code span and most banks are still unmapped.
 - Routine-body rows show how much of each inventoried bank is covered by indexed routine bodies, not just how many banks have a row.
-- The EN code index is a transfer from JP for byte-identical banks and external targets, with 105 independent EN entry-point records layered on top; it is still not a full independent EN analysis (EN-only banks remain undecoded).
+- The EN code index is a transfer from JP for byte-identical banks and external targets, with 105 independent EN entry-point records and 46 reviewed differing-body entry points layered on top; it is still not a full independent EN analysis (EN-only banks remain undecoded).
 - In the per-bank table, each coverage cell also carries a ten-cell bar; a sliver marks nonzero coverage below one bar cell (about 1.3%).
 
 **Regenerating and checking.**

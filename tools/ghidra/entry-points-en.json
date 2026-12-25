@@ -5,9 +5,9 @@
     "from": "tools/ghidra/entry-points.json",
     "match": "bank and address present in data/en/code/index.json",
     "entries": 687,
-    "note": "EN entry-point seed. The EN code index is transferred from JP for byte-identical banks and byte-identical external target bodies, so these JP entry modes and function windows apply unchanged at these addresses. bodyRepair overrides are not copied. Add independent EN entry points here as EN-only banks are decoded; never apply a JP entry to a differing EN body. The 105 records not in the seed are independent EN records documented in the independent block; they are not copied from the JP table."
+    "note": "EN entry-point seed. The EN code index is transferred from JP for byte-identical banks and byte-identical external target bodies, so these JP entry modes and function windows apply unchanged at these addresses. bodyRepair overrides are not copied. Add independent EN entry points here as EN-only banks are decoded; never apply a JP entry to a differing EN body. The 105 records not in the seed are independent EN records documented in the independent block; the 46 differing-body records are documented in the differingBodies block and are the only skipped-bank entries imported with a reviewed EN bodyRepair."
   },
-  "description": "Entry points for the EN DDSTranslation v1.2 ROM. 687 records are seeded from the JP table for EN code-index entries in byte-identical banks or byte-identical external target bodies; notes and evidence retain JP provenance and bodyRepair overrides are not copied. 105 further records are independent EN entry points confirmed from direct EN callers and EN ROM decoding rather than copied from JP. Each record gives the 65816 processor mode the routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. No EN code-index entry is left without a record.",
+  "description": "Entry points for the EN DDSTranslation v1.2 ROM. 687 records are seeded from the JP table for EN code-index entries in byte-identical banks or byte-identical external target bodies; notes and evidence retain JP provenance and bodyRepair overrides are not copied. 105 further records are independent EN entry points confirmed from direct EN callers and EN ROM decoding rather than copied from JP. 46 records are JP entry points whose body bytes differ in EN (bank 0: 40, bank 1: 1, bank 3: 5); each was reviewed against the EN ROM and carries a bodyRepair with the EN boundary and instruction count (40 keep the JP span, six trim the EN body at a JMP/JML tail, and one keeps a sparse CFG walk). Each record gives the 65816 processor mode the routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. No EN code-index entry is left without a record.",
   "modes": {
     "mf": "Accumulator width: 1 = 8-bit (M=1), 0 = 16-bit (M=0).",
     "xf": "Index width: 1 = 8-bit (X=1), 0 = 16-bit (X=0).",
@@ -28,6 +28,54 @@
         "Direct JSL caller in the EN index: 0x02BCB8 JSL; the call resolves through this trampoline to en-b00-88f3",
         "EN code-ASM: 1 instruction / 3 bytes, JMP $88F3; JMP ends the entry"
       ]
+    },
+    {
+      "bank": 0,
+      "address": "0x856E",
+      "kind": "function",
+      "name": "Clock_Tick",
+      "mf": 1,
+      "xf": 0,
+      "window": 192,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $856E-$862E applies unchanged. The EN CFG walk ends at JMP $85CC at $85C4 (48 instructions / 105 bytes) because it does not follow the intra-body JMP; EN linear disassembly reaches JMP $857E at $862B over the full 192-byte body (79 instructions), so the JP end still applies.",
+      "evidence": [
+        "JP entry point record: Clock_Tick (function), MF=1 XF=0, JP body $856E-$862E (77 instructions). EN ROM differs at 25 of 192 body bytes ($85AE-$85C6).",
+        "EN ROM body $856E-$862E under MF=1 XF=0: 48 CFG instructions / 105 decoded bytes, last row 861C:1:RTS; body span 192 bytes. The CFG walk leaves 87 of 192 body bytes uncovered.",
+        "EN linear disassembly $856E-$862E: 79 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $857E at $862B.",
+        "JP start/end $856E-$862E applies unchanged. The EN CFG walk ends at JMP $85CC at $85C4 (48 instructions / 105 bytes) because it does not follow the intra-body JMP; EN linear disassembly reaches JMP $857E at $862B over the full 192-byte body (79 instructions), so the JP end still applies."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0x856E",
+          "0x862E"
+        ],
+        "instructions": 48,
+        "reason": "JP start/end $856E-$862E applies unchanged. The EN CFG walk ends at JMP $85CC at $85C4 (48 instructions / 105 bytes) because it does not follow the intra-body JMP; EN linear disassembly reaches JMP $857E at $862B over the full 192-byte body (79 instructions), so the JP end still applies."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0x862E",
+      "kind": "function",
+      "name": "Bank00_Routine_862E",
+      "mf": 1,
+      "xf": 0,
+      "window": 36,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $862E-$8652 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 14 instructions / 36 bytes ending 8651:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_862E (function), MF=1 XF=0, JP body $862E-$8652 (15 instructions). EN ROM differs at 4 of 36 body bytes ($862E-$8631).",
+        "EN ROM body $862E-$8652 under MF=1 XF=0: 14 CFG instructions / 36 decoded bytes, last row 8651:1:RTS; body span 36 bytes.",
+        "EN linear disassembly $862E-$8652: 14 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $8651.",
+        "JP start/end $862E-$8652 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 14 instructions / 36 bytes ending 8651:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0x862E",
+          "0x8652"
+        ],
+        "instructions": 14,
+        "reason": "JP start/end $862E-$8652 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 14 instructions / 36 bytes ending 8651:1:RTS."
+      }
     },
     {
       "bank": 0,
@@ -73,6 +121,942 @@
         "JSL $00:980C from bank 1 at $01:8232",
         "24 three-byte JMPs; the run ends at $9848 where 20 5E 9A (JSR $9A5E) begins"
       ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9F47",
+      "kind": "function",
+      "name": "Bank00_Routine_9F47",
+      "mf": 1,
+      "xf": 0,
+      "window": 109,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $9F47-$9FB4 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 49 instructions / 109 bytes ending 9FB3:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_9F47 (function), MF=1 XF=0, JP body $9F47-$9FB4 (49 instructions). EN ROM differs at 5 of 109 body bytes ($9FA1-$9FA5).",
+        "EN ROM body $9F47-$9FB4 under MF=1 XF=0: 49 CFG instructions / 109 decoded bytes, last row 9FB3:1:RTS; body span 109 bytes.",
+        "EN linear disassembly $9F47-$9FB4: 49 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $9FB3.",
+        "JP start/end $9F47-$9FB4 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 49 instructions / 109 bytes ending 9FB3:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0x9F47",
+          "0x9FB4"
+        ],
+        "instructions": 49,
+        "reason": "JP start/end $9F47-$9FB4 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 49 instructions / 109 bytes ending 9FB3:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xA01A",
+      "kind": "function",
+      "name": "Bank00_Routine_A01A",
+      "mf": 1,
+      "xf": 0,
+      "window": 139,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $A01A-$A0A5 applies unchanged. The EN CFG walk ends at JMP $A0A3 at $A096 (32 instructions / 70 bytes) because it does not follow the JMP; the target $A0A3-$A0A4 is inside the body and EN linear disassembly covers the full 139-byte span (62 instructions) ending RTS at $A0A4. Marked sparse because the tracked walker covers 70 of 139 bytes.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_A01A (function), MF=1 XF=0, JP body $A01A-$A0A5 (62 instructions). EN ROM differs at 44 of 139 body bytes ($A030-$A03E, $A05D-$A063, $A071-$A07A, $A07D-$A07D, $A08C-$A08C, $A092-$A098, $A09D-$A09F).",
+        "EN ROM body $A01A-$A0A5 under MF=1 XF=0: 32 CFG instructions / 70 decoded bytes, last row A096:3:JMP $A0A3; body span 139 bytes. The CFG walk leaves 69 of 139 body bytes uncovered.",
+        "EN linear disassembly $A01A-$A0A5: 62 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $A0A4.",
+        "JP start/end $A01A-$A0A5 applies unchanged. The EN CFG walk ends at JMP $A0A3 at $A096 (32 instructions / 70 bytes) because it does not follow the JMP; the target $A0A3-$A0A4 is inside the body and EN linear disassembly covers the full 139-byte span (62 instructions) ending RTS at $A0A4. Marked sparse because the tracked walker covers 70 of 139 bytes."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xA01A",
+          "0xA0A5"
+        ],
+        "instructions": 32,
+        "reason": "JP start/end $A01A-$A0A5 applies unchanged. The EN CFG walk ends at JMP $A0A3 at $A096 (32 instructions / 70 bytes) because it does not follow the JMP; the target $A0A3-$A0A4 is inside the body and EN linear disassembly covers the full 139-byte span (62 instructions) ending RTS at $A0A4. Marked sparse because the tracked walker covers 70 of 139 bytes."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xA0A5",
+      "kind": "function",
+      "name": "Bank00_Routine_A0A5",
+      "mf": 1,
+      "xf": 0,
+      "window": 198,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $A0A5-$A16B applies unchanged. The EN CFG walk matches JP's 70 instructions / 157 bytes over the 198-byte span; the uncovered 41 bytes are the same JMP-target tail JP already leaves outside the walk.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_A0A5 (function), MF=1 XF=0, JP body $A0A5-$A16B (70 instructions). EN ROM differs at 2 of 198 body bytes ($A0D8-$A0D9).",
+        "EN ROM body $A0A5-$A16B under MF=1 XF=0: 70 CFG instructions / 157 decoded bytes, last row A168:3:JMP $A0A5; body span 198 bytes. The CFG walk leaves 41 of 198 body bytes uncovered.",
+        "EN linear disassembly $A0A5-$A16B: 87 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0A5 at $A168.",
+        "JP start/end $A0A5-$A16B applies unchanged. The EN CFG walk matches JP's 70 instructions / 157 bytes over the 198-byte span; the uncovered 41 bytes are the same JMP-target tail JP already leaves outside the walk."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xA0A5",
+          "0xA16B"
+        ],
+        "instructions": 70,
+        "reason": "JP start/end $A0A5-$A16B applies unchanged. The EN CFG walk matches JP's 70 instructions / 157 bytes over the 198-byte span; the uncovered 41 bytes are the same JMP-target tail JP already leaves outside the walk."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xA4B9",
+      "kind": "function",
+      "name": "Bank00_Routine_A4B9",
+      "mf": 1,
+      "xf": 0,
+      "window": 105,
+      "note": "Reviewed EN boundary for differing JP entry: EN boundary repaired from JP $A544 to $A522. EN JMP $A544 at $A51F tail-transfers to the next routine at $A544; the 34 bytes $A522-$A543 are rewritten/dead JP tail and are excluded. EN body decodes to 52 instructions / 105 bytes ending JMP $A544 at $A51F.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_A4B9 (function), MF=1 XF=0, JP body $A4B9-$A544 (68 instructions). EN ROM differs at 51 of 139 body bytes ($A4C5-$A4C8, $A4EB-$A4F5, $A518-$A53B).",
+        "EN ROM body $A4B9-$A522 under MF=1 XF=0: 52 CFG instructions / 105 decoded bytes, last row A51F:3:JMP $A544; body span 105 bytes.",
+        "EN linear disassembly $A4B9-$A522: 52 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A544 at $A51F.",
+        "EN boundary repaired from JP $A544 to $A522. EN JMP $A544 at $A51F tail-transfers to the next routine at $A544; the 34 bytes $A522-$A543 are rewritten/dead JP tail and are excluded. EN body decodes to 52 instructions / 105 bytes ending JMP $A544 at $A51F."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xA4B9",
+          "0xA522"
+        ],
+        "instructions": 52,
+        "reason": "EN boundary repaired from JP $A544 to $A522. EN JMP $A544 at $A51F tail-transfers to the next routine at $A544; the 34 bytes $A522-$A543 are rewritten/dead JP tail and are excluded. EN body decodes to 52 instructions / 105 bytes ending JMP $A544 at $A51F."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xA544",
+      "kind": "function",
+      "name": "Bank00_Routine_A544",
+      "mf": 1,
+      "xf": 0,
+      "window": 10,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $A544-$A54E applies unchanged. EN body differs at 2 bytes and its CFG walk covers 5 instructions / 10 bytes ending A54C:2:BRA $A555.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_A544 (function), MF=1 XF=0, JP body $A544-$A54E (5 instructions). EN ROM differs at 2 of 10 body bytes ($A547-$A548).",
+        "EN ROM body $A544-$A54E under MF=1 XF=0: 5 CFG instructions / 10 decoded bytes, last row A54C:2:BRA $A555; body span 10 bytes.",
+        "EN linear disassembly $A544-$A54E: 5 instructions, reaches the boundary with no BRK/COP/WDM, ending BRA $A555 at $A54C.",
+        "JP start/end $A544-$A54E applies unchanged. EN body differs at 2 bytes and its CFG walk covers 5 instructions / 10 bytes ending A54C:2:BRA $A555."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xA544",
+          "0xA54E"
+        ],
+        "instructions": 5,
+        "reason": "JP start/end $A544-$A54E applies unchanged. EN body differs at 2 bytes and its CFG walk covers 5 instructions / 10 bytes ending A54C:2:BRA $A555."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xAB0C",
+      "kind": "function",
+      "name": "Bank00_Routine_AB0C",
+      "mf": 1,
+      "xf": 0,
+      "window": 37,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $AB0C-$AB31 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 18 instructions / 37 bytes ending AB2E:3:JMP $A0D2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_AB0C (function), MF=1 XF=0, JP body $AB0C-$AB31 (19 instructions). EN ROM differs at 5 of 37 body bytes ($AB1D-$AB20, $AB26-$AB26).",
+        "EN ROM body $AB0C-$AB31 under MF=1 XF=0: 18 CFG instructions / 37 decoded bytes, last row AB2E:3:JMP $A0D2; body span 37 bytes.",
+        "EN linear disassembly $AB0C-$AB31: 18 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $AB2E.",
+        "JP start/end $AB0C-$AB31 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 18 instructions / 37 bytes ending AB2E:3:JMP $A0D2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xAB0C",
+          "0xAB31"
+        ],
+        "instructions": 18,
+        "reason": "JP start/end $AB0C-$AB31 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 18 instructions / 37 bytes ending AB2E:3:JMP $A0D2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xAB8F",
+      "kind": "function",
+      "name": "Bank00_Routine_AB8F",
+      "mf": 1,
+      "xf": 0,
+      "window": 37,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $AB8F-$ABB4 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 18 instructions / 37 bytes ending ABB1:3:JMP $A0D2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_AB8F (function), MF=1 XF=0, JP body $AB8F-$ABB4 (19 instructions). EN ROM differs at 5 of 37 body bytes ($AB9B-$AB9E, $ABA4-$ABA4).",
+        "EN ROM body $AB8F-$ABB4 under MF=1 XF=0: 18 CFG instructions / 37 decoded bytes, last row ABB1:3:JMP $A0D2; body span 37 bytes.",
+        "EN linear disassembly $AB8F-$ABB4: 18 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $ABB1.",
+        "JP start/end $AB8F-$ABB4 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 18 instructions / 37 bytes ending ABB1:3:JMP $A0D2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xAB8F",
+          "0xABB4"
+        ],
+        "instructions": 18,
+        "reason": "JP start/end $AB8F-$ABB4 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 18 instructions / 37 bytes ending ABB1:3:JMP $A0D2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xABB4",
+      "kind": "function",
+      "name": "Bank00_Routine_ABB4",
+      "mf": 1,
+      "xf": 0,
+      "window": 51,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $ABB4-$ABE7 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 25 instructions / 51 bytes ending ABE4:3:JMP $A0D2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_ABB4 (function), MF=1 XF=0, JP body $ABB4-$ABE7 (25 instructions). EN ROM differs at 5 of 51 body bytes ($ABCA-$ABCB, $ABD1-$ABD2, $ABD6-$ABD6).",
+        "EN ROM body $ABB4-$ABE7 under MF=1 XF=0: 25 CFG instructions / 51 decoded bytes, last row ABE4:3:JMP $A0D2; body span 51 bytes.",
+        "EN linear disassembly $ABB4-$ABE7: 25 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $ABE4.",
+        "JP start/end $ABB4-$ABE7 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 25 instructions / 51 bytes ending ABE4:3:JMP $A0D2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xABB4",
+          "0xABE7"
+        ],
+        "instructions": 25,
+        "reason": "JP start/end $ABB4-$ABE7 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 25 instructions / 51 bytes ending ABE4:3:JMP $A0D2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xABE7",
+      "kind": "function",
+      "name": "Bank00_Routine_ABE7",
+      "mf": 1,
+      "xf": 0,
+      "window": 51,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $ABE7-$AC1A applies unchanged. EN body differs at 5 bytes and its CFG walk covers 25 instructions / 51 bytes ending AC17:3:JMP $A0D2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_ABE7 (function), MF=1 XF=0, JP body $ABE7-$AC1A (25 instructions). EN ROM differs at 5 of 51 body bytes ($ABFD-$ABFE, $AC04-$AC05, $AC09-$AC09).",
+        "EN ROM body $ABE7-$AC1A under MF=1 XF=0: 25 CFG instructions / 51 decoded bytes, last row AC17:3:JMP $A0D2; body span 51 bytes.",
+        "EN linear disassembly $ABE7-$AC1A: 25 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $AC17.",
+        "JP start/end $ABE7-$AC1A applies unchanged. EN body differs at 5 bytes and its CFG walk covers 25 instructions / 51 bytes ending AC17:3:JMP $A0D2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xABE7",
+          "0xAC1A"
+        ],
+        "instructions": 25,
+        "reason": "JP start/end $ABE7-$AC1A applies unchanged. EN body differs at 5 bytes and its CFG walk covers 25 instructions / 51 bytes ending AC17:3:JMP $A0D2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xAC1A",
+      "kind": "function",
+      "name": "Bank00_Routine_AC1A",
+      "mf": 1,
+      "xf": 0,
+      "window": 51,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $AC1A-$AC4D applies unchanged. EN body differs at 5 bytes and its CFG walk covers 26 instructions / 51 bytes ending AC4A:3:JMP $A0D2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_AC1A (function), MF=1 XF=0, JP body $AC1A-$AC4D (27 instructions). EN ROM differs at 5 of 51 body bytes ($AC33-$AC36, $AC3C-$AC3C).",
+        "EN ROM body $AC1A-$AC4D under MF=1 XF=0: 26 CFG instructions / 51 decoded bytes, last row AC4A:3:JMP $A0D2; body span 51 bytes.",
+        "EN linear disassembly $AC1A-$AC4D: 26 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $AC4A.",
+        "JP start/end $AC1A-$AC4D applies unchanged. EN body differs at 5 bytes and its CFG walk covers 26 instructions / 51 bytes ending AC4A:3:JMP $A0D2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xAC1A",
+          "0xAC4D"
+        ],
+        "instructions": 26,
+        "reason": "JP start/end $AC1A-$AC4D applies unchanged. EN body differs at 5 bytes and its CFG walk covers 26 instructions / 51 bytes ending AC4A:3:JMP $A0D2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xAD66",
+      "kind": "function",
+      "name": "Bank00_Routine_AD66",
+      "mf": 1,
+      "xf": 0,
+      "window": 69,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $AD66-$ADAB applies unchanged. EN body differs at 3 bytes and its CFG walk covers 34 instructions / 69 bytes ending ADA9:2:BRA $AD96.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_AD66 (function), MF=1 XF=0, JP body $AD66-$ADAB (34 instructions). EN ROM differs at 3 of 69 body bytes ($AD9A-$AD9B, $ADA1-$ADA1).",
+        "EN ROM body $AD66-$ADAB under MF=1 XF=0: 34 CFG instructions / 69 decoded bytes, last row ADA9:2:BRA $AD96; body span 69 bytes.",
+        "EN linear disassembly $AD66-$ADAB: 35 instructions, reaches the boundary with no BRK/COP/WDM, ending BRA $AD96 at $ADA9.",
+        "JP start/end $AD66-$ADAB applies unchanged. EN body differs at 3 bytes and its CFG walk covers 34 instructions / 69 bytes ending ADA9:2:BRA $AD96."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xAD66",
+          "0xADAB"
+        ],
+        "instructions": 34,
+        "reason": "JP start/end $AD66-$ADAB applies unchanged. EN body differs at 3 bytes and its CFG walk covers 34 instructions / 69 bytes ending ADA9:2:BRA $AD96."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xAFD4",
+      "kind": "function",
+      "name": "Bank00_Routine_AFD4",
+      "mf": 1,
+      "xf": 0,
+      "window": 51,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $AFD4-$B007 applies unchanged. EN body differs at 2 bytes and its CFG walk covers 24 instructions / 51 bytes ending B004:3:JMP $A0D2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_AFD4 (function), MF=1 XF=0, JP body $AFD4-$B007 (24 instructions). EN ROM differs at 2 of 51 body bytes ($AFD6-$AFD7).",
+        "EN ROM body $AFD4-$B007 under MF=1 XF=0: 24 CFG instructions / 51 decoded bytes, last row B004:3:JMP $A0D2; body span 51 bytes.",
+        "EN linear disassembly $AFD4-$B007: 24 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $B004.",
+        "JP start/end $AFD4-$B007 applies unchanged. EN body differs at 2 bytes and its CFG walk covers 24 instructions / 51 bytes ending B004:3:JMP $A0D2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xAFD4",
+          "0xB007"
+        ],
+        "instructions": 24,
+        "reason": "JP start/end $AFD4-$B007 applies unchanged. EN body differs at 2 bytes and its CFG walk covers 24 instructions / 51 bytes ending B004:3:JMP $A0D2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xB2FB",
+      "kind": "function",
+      "name": "Bank00_Routine_B2FB",
+      "mf": 1,
+      "xf": 0,
+      "window": 138,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $B2FB-$B385 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 70 instructions / 138 bytes ending B382:3:JMP $A0A5.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_B2FB (function), MF=1 XF=0, JP body $B2FB-$B385 (68 instructions). EN ROM differs at 5 of 138 body bytes ($B310-$B310, $B317-$B317, $B359-$B35B).",
+        "EN ROM body $B2FB-$B385 under MF=1 XF=0: 70 CFG instructions / 138 decoded bytes, last row B382:3:JMP $A0A5; body span 138 bytes.",
+        "EN linear disassembly $B2FB-$B385: 70 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0A5 at $B382.",
+        "JP start/end $B2FB-$B385 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 70 instructions / 138 bytes ending B382:3:JMP $A0A5."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xB2FB",
+          "0xB385"
+        ],
+        "instructions": 70,
+        "reason": "JP start/end $B2FB-$B385 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 70 instructions / 138 bytes ending B382:3:JMP $A0A5."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xB4BC",
+      "kind": "function",
+      "name": "Bank00_Routine_B4BC",
+      "mf": 1,
+      "xf": 0,
+      "window": 32,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $B4BC-$B4DC applies unchanged. EN body differs at 1 bytes and its CFG walk covers 16 instructions / 32 bytes ending B4D9:3:JMP $A0D2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_B4BC (function), MF=1 XF=0, JP body $B4BC-$B4DC (16 instructions). EN ROM differs at 1 of 32 body bytes ($B4D1-$B4D1).",
+        "EN ROM body $B4BC-$B4DC under MF=1 XF=0: 16 CFG instructions / 32 decoded bytes, last row B4D9:3:JMP $A0D2; body span 32 bytes.",
+        "EN linear disassembly $B4BC-$B4DC: 16 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $B4D9.",
+        "JP start/end $B4BC-$B4DC applies unchanged. EN body differs at 1 bytes and its CFG walk covers 16 instructions / 32 bytes ending B4D9:3:JMP $A0D2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xB4BC",
+          "0xB4DC"
+        ],
+        "instructions": 16,
+        "reason": "JP start/end $B4BC-$B4DC applies unchanged. EN body differs at 1 bytes and its CFG walk covers 16 instructions / 32 bytes ending B4D9:3:JMP $A0D2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xB54E",
+      "kind": "function",
+      "name": "Bank00_Routine_B54E",
+      "mf": 1,
+      "xf": 0,
+      "window": 70,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $B54E-$B594 applies unchanged. The EN JSL $20:85C0 hook at $B582 is followed by JMP $B590 at $B586; 7 old JP bytes $B589-$B58F are a dead island, so the CFG walk covers 27 instructions / 63 bytes and still ends JMP $A0D2 at $B591 on the JP end.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_B54E (function), MF=1 XF=0, JP body $B54E-$B594 (31 instructions). EN ROM differs at 6 of 70 body bytes ($B582-$B585, $B587-$B588).",
+        "EN ROM body $B54E-$B594 under MF=1 XF=0: 27 CFG instructions / 63 decoded bytes, last row B591:3:JMP $A0D2; body span 70 bytes. The CFG walk leaves 7 of 70 body bytes uncovered.",
+        "EN linear disassembly $B54E-$B594: 30 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $B591.",
+        "JP start/end $B54E-$B594 applies unchanged. The EN JSL $20:85C0 hook at $B582 is followed by JMP $B590 at $B586; 7 old JP bytes $B589-$B58F are a dead island, so the CFG walk covers 27 instructions / 63 bytes and still ends JMP $A0D2 at $B591 on the JP end."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xB54E",
+          "0xB594"
+        ],
+        "instructions": 27,
+        "reason": "JP start/end $B54E-$B594 applies unchanged. The EN JSL $20:85C0 hook at $B582 is followed by JMP $B590 at $B586; 7 old JP bytes $B589-$B58F are a dead island, so the CFG walk covers 27 instructions / 63 bytes and still ends JMP $A0D2 at $B591 on the JP end."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xB59B",
+      "kind": "function",
+      "name": "Bank00_Routine_B59B",
+      "mf": 1,
+      "xf": 0,
+      "window": 120,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $B59B-$B613 applies unchanged. The EN edit at $B5BC jumps back to $B5AE, leaving 17 old JP bytes $B5C1-$B5D1 as a dead island; the CFG walk covers 47 instructions / 103 bytes and ends BRA $B5D2 at $B611 on the JP end.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_B59B (function), MF=1 XF=0, JP body $B59B-$B613 (53 instructions). EN ROM differs at 6 of 120 body bytes ($B5BC-$B5C1).",
+        "EN ROM body $B59B-$B613 under MF=1 XF=0: 47 CFG instructions / 103 decoded bytes, last row B611:2:BRA $B5D2; body span 120 bytes. The CFG walk leaves 17 of 120 body bytes uncovered.",
+        "EN linear disassembly $B59B-$B613: 54 instructions, reaches the boundary with no BRK/COP/WDM, ending BRA $B5D2 at $B611.",
+        "JP start/end $B59B-$B613 applies unchanged. The EN edit at $B5BC jumps back to $B5AE, leaving 17 old JP bytes $B5C1-$B5D1 as a dead island; the CFG walk covers 47 instructions / 103 bytes and ends BRA $B5D2 at $B611 on the JP end."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xB59B",
+          "0xB613"
+        ],
+        "instructions": 47,
+        "reason": "JP start/end $B59B-$B613 applies unchanged. The EN edit at $B5BC jumps back to $B5AE, leaving 17 old JP bytes $B5C1-$B5D1 as a dead island; the CFG walk covers 47 instructions / 103 bytes and ends BRA $B5D2 at $B611 on the JP end."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xB947",
+      "kind": "function",
+      "name": "Bank00_Routine_B947",
+      "mf": 1,
+      "xf": 0,
+      "window": 73,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $B947-$B990 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 33 instructions / 73 bytes ending B98F:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_B947 (function), MF=1 XF=0, JP body $B947-$B990 (33 instructions). EN ROM differs at 5 of 73 body bytes ($B965-$B969).",
+        "EN ROM body $B947-$B990 under MF=1 XF=0: 33 CFG instructions / 73 decoded bytes, last row B98F:1:RTS; body span 73 bytes.",
+        "EN linear disassembly $B947-$B990: 33 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $B98F.",
+        "JP start/end $B947-$B990 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 33 instructions / 73 bytes ending B98F:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xB947",
+          "0xB990"
+        ],
+        "instructions": 33,
+        "reason": "JP start/end $B947-$B990 applies unchanged. EN body differs at 5 bytes and its CFG walk covers 33 instructions / 73 bytes ending B98F:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xB990",
+      "kind": "function",
+      "name": "Bank00_Routine_B990",
+      "mf": 1,
+      "xf": 0,
+      "window": 25,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $B990-$B9A9 applies unchanged. EN body differs at 2 bytes and its CFG walk covers 10 instructions / 25 bytes ending B9A6:3:JMP $A0D2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_B990 (function), MF=1 XF=0, JP body $B990-$B9A9 (10 instructions). EN ROM differs at 2 of 25 body bytes ($B992-$B993).",
+        "EN ROM body $B990-$B9A9 under MF=1 XF=0: 10 CFG instructions / 25 decoded bytes, last row B9A6:3:JMP $A0D2; body span 25 bytes.",
+        "EN linear disassembly $B990-$B9A9: 10 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $B9A6.",
+        "JP start/end $B990-$B9A9 applies unchanged. EN body differs at 2 bytes and its CFG walk covers 10 instructions / 25 bytes ending B9A6:3:JMP $A0D2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xB990",
+          "0xB9A9"
+        ],
+        "instructions": 10,
+        "reason": "JP start/end $B990-$B9A9 applies unchanged. EN body differs at 2 bytes and its CFG walk covers 10 instructions / 25 bytes ending B9A6:3:JMP $A0D2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xB9A9",
+      "kind": "function",
+      "name": "Bank00_Routine_B9A9",
+      "mf": 1,
+      "xf": 0,
+      "window": 18,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $B9A9-$B9BB applies unchanged. EN body differs at 2 bytes and its CFG walk covers 7 instructions / 18 bytes ending B9B8:3:JMP $A0D2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_B9A9 (function), MF=1 XF=0, JP body $B9A9-$B9BB (7 instructions). EN ROM differs at 2 of 18 body bytes ($B9AB-$B9AC).",
+        "EN ROM body $B9A9-$B9BB under MF=1 XF=0: 7 CFG instructions / 18 decoded bytes, last row B9B8:3:JMP $A0D2; body span 18 bytes.",
+        "EN linear disassembly $B9A9-$B9BB: 7 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $B9B8.",
+        "JP start/end $B9A9-$B9BB applies unchanged. EN body differs at 2 bytes and its CFG walk covers 7 instructions / 18 bytes ending B9B8:3:JMP $A0D2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xB9A9",
+          "0xB9BB"
+        ],
+        "instructions": 7,
+        "reason": "JP start/end $B9A9-$B9BB applies unchanged. EN body differs at 2 bytes and its CFG walk covers 7 instructions / 18 bytes ending B9B8:3:JMP $A0D2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xBDD2",
+      "kind": "function",
+      "name": "Bank00_Routine_BDD2",
+      "mf": 1,
+      "xf": 0,
+      "window": 143,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $BDD2-$BE61 applies unchanged. EN body differs at 1 bytes and its CFG walk covers 58 instructions / 143 bytes ending BE5E:3:JMP $BDD2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_BDD2 (function), MF=1 XF=0, JP body $BDD2-$BE61 (58 instructions). EN ROM differs at 1 of 143 body bytes ($BE23-$BE23).",
+        "EN ROM body $BDD2-$BE61 under MF=1 XF=0: 58 CFG instructions / 143 decoded bytes, last row BE5E:3:JMP $BDD2; body span 143 bytes.",
+        "EN linear disassembly $BDD2-$BE61: 58 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $BDD2 at $BE5E.",
+        "JP start/end $BDD2-$BE61 applies unchanged. EN body differs at 1 bytes and its CFG walk covers 58 instructions / 143 bytes ending BE5E:3:JMP $BDD2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xBDD2",
+          "0xBE61"
+        ],
+        "instructions": 58,
+        "reason": "JP start/end $BDD2-$BE61 applies unchanged. EN body differs at 1 bytes and its CFG walk covers 58 instructions / 143 bytes ending BE5E:3:JMP $BDD2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xBEA3",
+      "kind": "function",
+      "name": "Bank00_Routine_BEA3",
+      "mf": 1,
+      "xf": 0,
+      "window": 5,
+      "note": "Reviewed EN boundary for differing JP entry: EN boundary repaired from JP $BEBD to $BEA8. EN PLX; JML $20:8450 at $BEA4 is an unconditional far jump that leaves bank 0; the JP tail $BEA8-$BEBC is dead in EN and excluded. EN body decodes to 2 instructions / 5 bytes ending JML $20:8450 at $BEA4.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_BEA3 (function), MF=1 XF=0, JP body $BEA3-$BEBD (12 instructions). EN ROM differs at 4 of 26 body bytes ($BEA4-$BEA7).",
+        "EN ROM body $BEA3-$BEA8 under MF=1 XF=0: 2 CFG instructions / 5 decoded bytes, last row BEA4:4:JML $20:8450; body span 5 bytes.",
+        "EN linear disassembly $BEA3-$BEA8: 2 instructions, reaches the boundary with no BRK/COP/WDM, ending JML $20:8450 at $BEA4.",
+        "EN boundary repaired from JP $BEBD to $BEA8. EN PLX; JML $20:8450 at $BEA4 is an unconditional far jump that leaves bank 0; the JP tail $BEA8-$BEBC is dead in EN and excluded. EN body decodes to 2 instructions / 5 bytes ending JML $20:8450 at $BEA4."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xBEA3",
+          "0xBEA8"
+        ],
+        "instructions": 2,
+        "reason": "EN boundary repaired from JP $BEBD to $BEA8. EN PLX; JML $20:8450 at $BEA4 is an unconditional far jump that leaves bank 0; the JP tail $BEA8-$BEBC is dead in EN and excluded. EN body decodes to 2 instructions / 5 bytes ending JML $20:8450 at $BEA4."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xBEBD",
+      "kind": "function",
+      "name": "Bank00_Routine_BEBD",
+      "mf": 1,
+      "xf": 0,
+      "window": 5,
+      "note": "Reviewed EN boundary for differing JP entry: EN boundary repaired from JP $BEDC to $BEC2. EN PLX; JML $20:8FD0 at $BEBE is an unconditional far jump that leaves bank 0; the JP tail $BEC2-$BEDB is dead in EN and excluded. EN body decodes to 2 instructions / 5 bytes ending JML $20:8FD0 at $BEBE.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_BEBD (function), MF=1 XF=0, JP body $BEBD-$BEDC (14 instructions). EN ROM differs at 4 of 31 body bytes ($BEBE-$BEC1).",
+        "EN ROM body $BEBD-$BEC2 under MF=1 XF=0: 2 CFG instructions / 5 decoded bytes, last row BEBE:4:JML $20:8FD0; body span 5 bytes.",
+        "EN linear disassembly $BEBD-$BEC2: 2 instructions, reaches the boundary with no BRK/COP/WDM, ending JML $20:8FD0 at $BEBE.",
+        "EN boundary repaired from JP $BEDC to $BEC2. EN PLX; JML $20:8FD0 at $BEBE is an unconditional far jump that leaves bank 0; the JP tail $BEC2-$BEDB is dead in EN and excluded. EN body decodes to 2 instructions / 5 bytes ending JML $20:8FD0 at $BEBE."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xBEBD",
+          "0xBEC2"
+        ],
+        "instructions": 2,
+        "reason": "EN boundary repaired from JP $BEDC to $BEC2. EN PLX; JML $20:8FD0 at $BEBE is an unconditional far jump that leaves bank 0; the JP tail $BEC2-$BEDB is dead in EN and excluded. EN body decodes to 2 instructions / 5 bytes ending JML $20:8FD0 at $BEBE."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xC634",
+      "kind": "function",
+      "name": "Bank00_Routine_C634",
+      "mf": 1,
+      "xf": 0,
+      "window": 50,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $C634-$C666 applies unchanged. EN body differs at 2 bytes and its CFG walk covers 25 instructions / 50 bytes ending C663:3:JMP $A0D2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_C634 (function), MF=1 XF=0, JP body $C634-$C666 (25 instructions). EN ROM differs at 2 of 50 body bytes ($C638-$C639).",
+        "EN ROM body $C634-$C666 under MF=1 XF=0: 25 CFG instructions / 50 decoded bytes, last row C663:3:JMP $A0D2; body span 50 bytes.",
+        "EN linear disassembly $C634-$C666: 25 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $C663.",
+        "JP start/end $C634-$C666 applies unchanged. EN body differs at 2 bytes and its CFG walk covers 25 instructions / 50 bytes ending C663:3:JMP $A0D2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xC634",
+          "0xC666"
+        ],
+        "instructions": 25,
+        "reason": "JP start/end $C634-$C666 applies unchanged. EN body differs at 2 bytes and its CFG walk covers 25 instructions / 50 bytes ending C663:3:JMP $A0D2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xC6DB",
+      "kind": "function",
+      "name": "Bank00_Routine_C6DB",
+      "mf": 1,
+      "xf": 0,
+      "window": 4,
+      "note": "Reviewed EN boundary for differing JP entry: EN boundary repaired from JP $C708 to $C6DF. EN JML $20:8CD0 at $C6DB is an unconditional far jump that leaves bank 0; the padding NOP at $C6DF and the JP tail $C6E0-$C707 are excluded. EN body decodes to 1 instruction / 4 bytes ending JML $20:8CD0 at $C6DB.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_C6DB (function), MF=1 XF=0, JP body $C6DB-$C708 (18 instructions). EN ROM differs at 5 of 45 body bytes ($C6DB-$C6DF).",
+        "EN ROM body $C6DB-$C6DF under MF=1 XF=0: 1 CFG instructions / 4 decoded bytes, last row C6DB:4:JML $20:8CD0; body span 4 bytes.",
+        "EN linear disassembly $C6DB-$C6DF: 1 instructions, reaches the boundary with no BRK/COP/WDM, ending JML $20:8CD0 at $C6DB.",
+        "EN boundary repaired from JP $C708 to $C6DF. EN JML $20:8CD0 at $C6DB is an unconditional far jump that leaves bank 0; the padding NOP at $C6DF and the JP tail $C6E0-$C707 are excluded. EN body decodes to 1 instruction / 4 bytes ending JML $20:8CD0 at $C6DB."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xC6DB",
+          "0xC6DF"
+        ],
+        "instructions": 1,
+        "reason": "EN boundary repaired from JP $C708 to $C6DF. EN JML $20:8CD0 at $C6DB is an unconditional far jump that leaves bank 0; the padding NOP at $C6DF and the JP tail $C6E0-$C707 are excluded. EN body decodes to 1 instruction / 4 bytes ending JML $20:8CD0 at $C6DB."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xC728",
+      "kind": "function",
+      "name": "Bank00_Routine_C728",
+      "mf": 1,
+      "xf": 0,
+      "window": 28,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $C728-$C744 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 14 instructions / 28 bytes ending C743:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_C728 (function), MF=1 XF=0, JP body $C728-$C744 (14 instructions). EN ROM differs at 4 of 28 body bytes ($C72A-$C72D).",
+        "EN ROM body $C728-$C744 under MF=1 XF=0: 14 CFG instructions / 28 decoded bytes, last row C743:1:RTS; body span 28 bytes.",
+        "EN linear disassembly $C728-$C744: 14 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $C743.",
+        "JP start/end $C728-$C744 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 14 instructions / 28 bytes ending C743:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xC728",
+          "0xC744"
+        ],
+        "instructions": 14,
+        "reason": "JP start/end $C728-$C744 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 14 instructions / 28 bytes ending C743:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xC744",
+      "kind": "function",
+      "name": "Bank00_Routine_C744",
+      "mf": 1,
+      "xf": 0,
+      "window": 96,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $C744-$C7A4 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 42 instructions / 96 bytes ending C7A3:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_C744 (function), MF=1 XF=0, JP body $C744-$C7A4 (43 instructions). EN ROM differs at 4 of 96 body bytes ($C744-$C747).",
+        "EN ROM body $C744-$C7A4 under MF=1 XF=0: 42 CFG instructions / 96 decoded bytes, last row C7A3:1:RTS; body span 96 bytes.",
+        "EN linear disassembly $C744-$C7A4: 42 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $C7A3.",
+        "JP start/end $C744-$C7A4 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 42 instructions / 96 bytes ending C7A3:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xC744",
+          "0xC7A4"
+        ],
+        "instructions": 42,
+        "reason": "JP start/end $C744-$C7A4 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 42 instructions / 96 bytes ending C7A3:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xC7E9",
+      "kind": "function",
+      "name": "Bank00_Routine_C7E9",
+      "mf": 1,
+      "xf": 0,
+      "window": 9,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $C7E9-$C7F2 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 3 instructions / 9 bytes ending C7F0:2:BRA $C7F9.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_C7E9 (function), MF=1 XF=0, JP body $C7E9-$C7F2 (4 instructions). EN ROM differs at 4 of 9 body bytes ($C7EC-$C7EF).",
+        "EN ROM body $C7E9-$C7F2 under MF=1 XF=0: 3 CFG instructions / 9 decoded bytes, last row C7F0:2:BRA $C7F9; body span 9 bytes.",
+        "EN linear disassembly $C7E9-$C7F2: 3 instructions, reaches the boundary with no BRK/COP/WDM, ending BRA $C7F9 at $C7F0.",
+        "JP start/end $C7E9-$C7F2 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 3 instructions / 9 bytes ending C7F0:2:BRA $C7F9."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xC7E9",
+          "0xC7F2"
+        ],
+        "instructions": 3,
+        "reason": "JP start/end $C7E9-$C7F2 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 3 instructions / 9 bytes ending C7F0:2:BRA $C7F9."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xC7F2",
+      "kind": "function",
+      "name": "Bank00_Routine_C7F2",
+      "mf": 1,
+      "xf": 0,
+      "window": 61,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $C7F2-$C82F applies unchanged. EN body differs at 12 bytes and its CFG walk covers 30 instructions / 61 bytes ending C82E:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_C7F2 (function), MF=1 XF=0, JP body $C7F2-$C82F (34 instructions). EN ROM differs at 12 of 61 body bytes ($C7F5-$C7F8, $C803-$C806, $C820-$C823).",
+        "EN ROM body $C7F2-$C82F under MF=1 XF=0: 30 CFG instructions / 61 decoded bytes, last row C82E:1:RTS; body span 61 bytes.",
+        "EN linear disassembly $C7F2-$C82F: 30 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $C82E.",
+        "JP start/end $C7F2-$C82F applies unchanged. EN body differs at 12 bytes and its CFG walk covers 30 instructions / 61 bytes ending C82E:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xC7F2",
+          "0xC82F"
+        ],
+        "instructions": 30,
+        "reason": "JP start/end $C7F2-$C82F applies unchanged. EN body differs at 12 bytes and its CFG walk covers 30 instructions / 61 bytes ending C82E:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xCC97",
+      "kind": "function",
+      "name": "Bank00_Routine_CC97",
+      "mf": 1,
+      "xf": 0,
+      "window": 18,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $CC97-$CCA9 applies unchanged. EN body differs at 3 bytes and its CFG walk covers 9 instructions / 18 bytes ending CCA8:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_CC97 (function), MF=1 XF=0, JP body $CC97-$CCA9 (9 instructions). EN ROM differs at 3 of 18 body bytes ($CC9E-$CC9F, $CCA5-$CCA5).",
+        "EN ROM body $CC97-$CCA9 under MF=1 XF=0: 9 CFG instructions / 18 decoded bytes, last row CCA8:1:RTS; body span 18 bytes.",
+        "EN linear disassembly $CC97-$CCA9: 9 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $CCA8.",
+        "JP start/end $CC97-$CCA9 applies unchanged. EN body differs at 3 bytes and its CFG walk covers 9 instructions / 18 bytes ending CCA8:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xCC97",
+          "0xCCA9"
+        ],
+        "instructions": 9,
+        "reason": "JP start/end $CC97-$CCA9 applies unchanged. EN body differs at 3 bytes and its CFG walk covers 9 instructions / 18 bytes ending CCA8:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xCCA9",
+      "kind": "function",
+      "name": "Bank00_Routine_CCA9",
+      "mf": 1,
+      "xf": 0,
+      "window": 18,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $CCA9-$CCBB applies unchanged. EN body differs at 4 bytes and its CFG walk covers 13 instructions / 18 bytes ending CCBA:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_CCA9 (function), MF=1 XF=0, JP body $CCA9-$CCBB (11 instructions). EN ROM differs at 4 of 18 body bytes ($CCAF-$CCB0, $CCB4-$CCB5).",
+        "EN ROM body $CCA9-$CCBB under MF=1 XF=0: 13 CFG instructions / 18 decoded bytes, last row CCBA:1:RTS; body span 18 bytes.",
+        "EN linear disassembly $CCA9-$CCBB: 13 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $CCBA.",
+        "JP start/end $CCA9-$CCBB applies unchanged. EN body differs at 4 bytes and its CFG walk covers 13 instructions / 18 bytes ending CCBA:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xCCA9",
+          "0xCCBB"
+        ],
+        "instructions": 13,
+        "reason": "JP start/end $CCA9-$CCBB applies unchanged. EN body differs at 4 bytes and its CFG walk covers 13 instructions / 18 bytes ending CCBA:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xD01F",
+      "kind": "function",
+      "name": "Bank00_Routine_D01F",
+      "mf": 1,
+      "xf": 0,
+      "window": 144,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $D01F-$D0AF applies unchanged. EN body differs at 1 bytes and its CFG walk covers 61 instructions / 144 bytes ending D0AE:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_D01F (function), MF=1 XF=0, JP body $D01F-$D0AF (61 instructions). EN ROM differs at 1 of 144 body bytes ($D095-$D095).",
+        "EN ROM body $D01F-$D0AF under MF=1 XF=0: 61 CFG instructions / 144 decoded bytes, last row D0AE:1:RTS; body span 144 bytes.",
+        "EN linear disassembly $D01F-$D0AF: 61 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $D0AE.",
+        "JP start/end $D01F-$D0AF applies unchanged. EN body differs at 1 bytes and its CFG walk covers 61 instructions / 144 bytes ending D0AE:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xD01F",
+          "0xD0AF"
+        ],
+        "instructions": 61,
+        "reason": "JP start/end $D01F-$D0AF applies unchanged. EN body differs at 1 bytes and its CFG walk covers 61 instructions / 144 bytes ending D0AE:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xD0CD",
+      "kind": "function",
+      "name": "Bank00_Routine_D0CD",
+      "mf": 0,
+      "xf": 0,
+      "window": 142,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $D0CD-$D15B applies unchanged. EN body differs at 5 bytes and its CFG walk covers 63 instructions / 142 bytes ending D15A:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_D0CD (function), MF=0 XF=0, JP body $D0CD-$D15B (64 instructions). EN ROM differs at 5 of 142 body bytes ($D0CF-$D0D2, $D0DA-$D0DA).",
+        "EN ROM body $D0CD-$D15B under MF=0 XF=0: 63 CFG instructions / 142 decoded bytes, last row D15A:1:RTS; body span 142 bytes.",
+        "EN linear disassembly $D0CD-$D15B: 63 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $D15A.",
+        "JP start/end $D0CD-$D15B applies unchanged. EN body differs at 5 bytes and its CFG walk covers 63 instructions / 142 bytes ending D15A:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xD0CD",
+          "0xD15B"
+        ],
+        "instructions": 63,
+        "reason": "JP start/end $D0CD-$D15B applies unchanged. EN body differs at 5 bytes and its CFG walk covers 63 instructions / 142 bytes ending D15A:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xD579",
+      "kind": "function",
+      "name": "Bank00_Routine_D579",
+      "mf": 1,
+      "xf": 0,
+      "window": 140,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $D579-$D605 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 62 instructions / 140 bytes ending D602:3:JMP $A0D2.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_D579 (function), MF=1 XF=0, JP body $D579-$D605 (63 instructions). EN ROM differs at 4 of 140 body bytes ($D5E1-$D5E4).",
+        "EN ROM body $D579-$D605 under MF=1 XF=0: 62 CFG instructions / 140 decoded bytes, last row D602:3:JMP $A0D2; body span 140 bytes.",
+        "EN linear disassembly $D579-$D605: 62 instructions, reaches the boundary with no BRK/COP/WDM, ending JMP $A0D2 at $D602.",
+        "JP start/end $D579-$D605 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 62 instructions / 140 bytes ending D602:3:JMP $A0D2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xD579",
+          "0xD605"
+        ],
+        "instructions": 62,
+        "reason": "JP start/end $D579-$D605 applies unchanged. EN body differs at 4 bytes and its CFG walk covers 62 instructions / 140 bytes ending D602:3:JMP $A0D2."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xD686",
+      "kind": "function",
+      "name": "Bank00_Routine_D686",
+      "mf": 1,
+      "xf": 0,
+      "window": 273,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $D686-$D797 applies unchanged. EN body differs at 6 bytes and its CFG walk covers 124 instructions / 273 bytes ending D796:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_D686 (function), MF=1 XF=0, JP body $D686-$D797 (124 instructions). EN ROM differs at 6 of 273 body bytes ($D6B2-$D6B7).",
+        "EN ROM body $D686-$D797 under MF=1 XF=0: 124 CFG instructions / 273 decoded bytes, last row D796:1:RTS; body span 273 bytes.",
+        "EN linear disassembly $D686-$D797: 124 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $D796.",
+        "JP start/end $D686-$D797 applies unchanged. EN body differs at 6 bytes and its CFG walk covers 124 instructions / 273 bytes ending D796:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xD686",
+          "0xD797"
+        ],
+        "instructions": 124,
+        "reason": "JP start/end $D686-$D797 applies unchanged. EN body differs at 6 bytes and its CFG walk covers 124 instructions / 273 bytes ending D796:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xD7E3",
+      "kind": "function",
+      "name": "Bank00_Routine_D7E3",
+      "mf": 1,
+      "xf": 0,
+      "window": 113,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $D7E3-$D854 applies unchanged. EN body differs at 8 bytes and its CFG walk covers 53 instructions / 113 bytes ending D853:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_D7E3 (function), MF=1 XF=0, JP body $D7E3-$D854 (51 instructions). EN ROM differs at 8 of 113 body bytes ($D7E7-$D7E9, $D7EB-$D7EC, $D7EE-$D7EF, $D83A-$D83A).",
+        "EN ROM body $D7E3-$D854 under MF=1 XF=0: 53 CFG instructions / 113 decoded bytes, last row D853:1:RTS; body span 113 bytes.",
+        "EN linear disassembly $D7E3-$D854: 53 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $D853.",
+        "JP start/end $D7E3-$D854 applies unchanged. EN body differs at 8 bytes and its CFG walk covers 53 instructions / 113 bytes ending D853:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xD7E3",
+          "0xD854"
+        ],
+        "instructions": 53,
+        "reason": "JP start/end $D7E3-$D854 applies unchanged. EN body differs at 8 bytes and its CFG walk covers 53 instructions / 113 bytes ending D853:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xD854",
+      "kind": "function",
+      "name": "Bank00_Routine_D854",
+      "mf": 1,
+      "xf": 0,
+      "window": 106,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $D854-$D8BE applies unchanged. EN body differs at 7 bytes and its CFG walk covers 50 instructions / 106 bytes ending D8BD:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_D854 (function), MF=1 XF=0, JP body $D854-$D8BE (51 instructions). EN ROM differs at 7 of 106 body bytes ($D858-$D859, $D861-$D861, $D86A-$D86D).",
+        "EN ROM body $D854-$D8BE under MF=1 XF=0: 50 CFG instructions / 106 decoded bytes, last row D8BD:1:RTS; body span 106 bytes.",
+        "EN linear disassembly $D854-$D8BE: 50 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $D8BD.",
+        "JP start/end $D854-$D8BE applies unchanged. EN body differs at 7 bytes and its CFG walk covers 50 instructions / 106 bytes ending D8BD:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xD854",
+          "0xD8BE"
+        ],
+        "instructions": 50,
+        "reason": "JP start/end $D854-$D8BE applies unchanged. EN body differs at 7 bytes and its CFG walk covers 50 instructions / 106 bytes ending D8BD:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xDB90",
+      "kind": "function",
+      "name": "Bank00_Routine_DB90",
+      "mf": 1,
+      "xf": 0,
+      "window": 186,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $DB90-$DC4A applies unchanged. EN body differs at 4 bytes and its CFG walk covers 87 instructions / 186 bytes ending DC49:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank00_Routine_DB90 (function), MF=1 XF=0, JP body $DB90-$DC4A (87 instructions). EN ROM differs at 4 of 186 body bytes ($DBDA-$DBDD).",
+        "EN ROM body $DB90-$DC4A under MF=1 XF=0: 87 CFG instructions / 186 decoded bytes, last row DC49:1:RTS; body span 186 bytes.",
+        "EN linear disassembly $DB90-$DC4A: 87 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $DC49.",
+        "JP start/end $DB90-$DC4A applies unchanged. EN body differs at 4 bytes and its CFG walk covers 87 instructions / 186 bytes ending DC49:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xDB90",
+          "0xDC4A"
+        ],
+        "instructions": 87,
+        "reason": "JP start/end $DB90-$DC4A applies unchanged. EN body differs at 4 bytes and its CFG walk covers 87 instructions / 186 bytes ending DC49:1:RTS."
+      }
+    },
+    {
+      "bank": 0,
+      "address": "0xED5A",
+      "kind": "function",
+      "name": "WriteTownString",
+      "mf": 1,
+      "xf": 0,
+      "window": 46,
+      "note": "Reviewed EN boundary for differing JP entry: EN boundary repaired from JP $EDEE to $ED88. EN JML $20:9100 at $ED84 is an unconditional far jump that leaves bank 0; the JP tail $ED88-$EDED is dead in EN and excluded. EN body decodes to 25 instructions / 46 bytes ending JML $20:9100 at $ED84.",
+      "evidence": [
+        "JP entry point record: WriteTownString (function), MF=1 XF=0, JP body $ED5A-$EDEE (81 instructions). EN ROM differs at 3 of 148 body bytes ($ED84-$ED84, $ED86-$ED87).",
+        "EN ROM body $ED5A-$ED88 under MF=1 XF=0: 25 CFG instructions / 46 decoded bytes, last row ED84:4:JML $20:9100; body span 46 bytes.",
+        "EN linear disassembly $ED5A-$ED88: 25 instructions, reaches the boundary with no BRK/COP/WDM, ending JML $20:9100 at $ED84.",
+        "EN boundary repaired from JP $EDEE to $ED88. EN JML $20:9100 at $ED84 is an unconditional far jump that leaves bank 0; the JP tail $ED88-$EDED is dead in EN and excluded. EN body decodes to 25 instructions / 46 bytes ending JML $20:9100 at $ED84."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xED5A",
+          "0xED88"
+        ],
+        "instructions": 25,
+        "reason": "EN boundary repaired from JP $EDEE to $ED88. EN JML $20:9100 at $ED84 is an unconditional far jump that leaves bank 0; the JP tail $ED88-$EDED is dead in EN and excluded. EN body decodes to 25 instructions / 46 bytes ending JML $20:9100 at $ED84."
+      }
+    },
+    {
+      "bank": 1,
+      "address": "0xED74",
+      "kind": "function",
+      "name": "Bank01_Routine_ED74",
+      "mf": 0,
+      "xf": 0,
+      "window": 183,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $ED74-$EE2B applies unchanged. EN body differs at 3 bytes and its CFG walk covers 98 instructions / 183 bytes ending EE2A:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank01_Routine_ED74 (function), MF=0 XF=0, JP body $ED74-$EE2B (98 instructions). EN ROM differs at 3 of 183 body bytes ($ED8A-$ED8C).",
+        "EN ROM body $ED74-$EE2B under MF=0 XF=0: 98 CFG instructions / 183 decoded bytes, last row EE2A:1:RTS; body span 183 bytes.",
+        "EN linear disassembly $ED74-$EE2B: 98 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $EE2A.",
+        "JP start/end $ED74-$EE2B applies unchanged. EN body differs at 3 bytes and its CFG walk covers 98 instructions / 183 bytes ending EE2A:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xED74",
+          "0xEE2B"
+        ],
+        "instructions": 98,
+        "reason": "JP start/end $ED74-$EE2B applies unchanged. EN body differs at 3 bytes and its CFG walk covers 98 instructions / 183 bytes ending EE2A:1:RTS."
+      }
     },
     {
       "bank": 2,
@@ -7738,6 +8722,54 @@
     },
     {
       "bank": 3,
+      "address": "0x892C",
+      "kind": "function",
+      "name": "Bank03_Routine_892C",
+      "mf": 1,
+      "xf": 0,
+      "window": 439,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $892C-$8AE3 applies unchanged. The EN JMP $8A55 at $8A48 replaces the old $8A48-$8A54 loop and targets an internal label; the CFG walk ends at that JMP (114 instructions / 287 bytes), while EN linear disassembly covers the full 439-byte span (174 instructions) ending RTS at $8AE2.",
+      "evidence": [
+        "JP entry point record: Bank03_Routine_892C (function), MF=1 XF=0, JP body $892C-$8AE3 (173 instructions). EN ROM differs at 15 of 439 body bytes ($894C-$894C, $8A2D-$8A32, $8A37-$8A37, $8A3A-$8A3C, $8A48-$8A4A, $8A57-$8A57).",
+        "EN ROM body $892C-$8AE3 under MF=1 XF=0: 114 CFG instructions / 287 decoded bytes, last row 8A48:3:JMP $8A55; body span 439 bytes. The CFG walk leaves 152 of 439 body bytes uncovered.",
+        "EN linear disassembly $892C-$8AE3: 174 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $8AE2.",
+        "JP start/end $892C-$8AE3 applies unchanged. The EN JMP $8A55 at $8A48 replaces the old $8A48-$8A54 loop and targets an internal label; the CFG walk ends at that JMP (114 instructions / 287 bytes), while EN linear disassembly covers the full 439-byte span (174 instructions) ending RTS at $8AE2."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0x892C",
+          "0x8AE3"
+        ],
+        "instructions": 114,
+        "reason": "JP start/end $892C-$8AE3 applies unchanged. The EN JMP $8A55 at $8A48 replaces the old $8A48-$8A54 loop and targets an internal label; the CFG walk ends at that JMP (114 instructions / 287 bytes), while EN linear disassembly covers the full 439-byte span (174 instructions) ending RTS at $8AE2."
+      }
+    },
+    {
+      "bank": 3,
+      "address": "0x8AE3",
+      "kind": "function",
+      "name": "Bank03_Routine_8AE3",
+      "mf": 1,
+      "xf": 0,
+      "window": 24,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $8AE3-$8AFB applies unchanged. EN body differs at 4 bytes and its CFG walk covers 11 instructions / 24 bytes ending 8AFA:1:RTS.",
+      "evidence": [
+        "JP entry point record: Bank03_Routine_8AE3 (function), MF=1 XF=0, JP body $8AE3-$8AFB (12 instructions). EN ROM differs at 4 of 24 body bytes ($8AE7-$8AEA).",
+        "EN ROM body $8AE3-$8AFB under MF=1 XF=0: 11 CFG instructions / 24 decoded bytes, last row 8AFA:1:RTS; body span 24 bytes.",
+        "EN linear disassembly $8AE3-$8AFB: 11 instructions, reaches the boundary with no BRK/COP/WDM, ending RTS at $8AFA.",
+        "JP start/end $8AE3-$8AFB applies unchanged. EN body differs at 4 bytes and its CFG walk covers 11 instructions / 24 bytes ending 8AFA:1:RTS."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0x8AE3",
+          "0x8AFB"
+        ],
+        "instructions": 11,
+        "reason": "JP start/end $8AE3-$8AFB applies unchanged. EN body differs at 4 bytes and its CFG walk covers 11 instructions / 24 bytes ending 8AFA:1:RTS."
+      }
+    },
+    {
+      "bank": 3,
       "address": "0xB800",
       "kind": "function",
       "name": "Bank03_Slot_B800",
@@ -7749,6 +8781,78 @@
         "JSL $03:B800 at $09F50B, inside bank 9 code indexed this pass",
         "Entry bytes: 4C 24 B8"
       ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB980",
+      "kind": "function",
+      "name": "Bank03_Routine_B980",
+      "mf": 1,
+      "xf": 0,
+      "window": 49,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $B980-$B9B1 applies unchanged. EN body differs at 3 bytes and its CFG walk covers 20 instructions / 49 bytes ending B9B0:1:RTL.",
+      "evidence": [
+        "JP entry point record: Bank03_Routine_B980 (function), MF=1 XF=0, JP body $B980-$B9B1 (20 instructions). EN ROM differs at 3 of 49 body bytes ($B984-$B986).",
+        "EN ROM body $B980-$B9B1 under MF=1 XF=0: 20 CFG instructions / 49 decoded bytes, last row B9B0:1:RTL; body span 49 bytes.",
+        "EN linear disassembly $B980-$B9B1: 20 instructions, reaches the boundary with no BRK/COP/WDM, ending RTL at $B9B0.",
+        "JP start/end $B980-$B9B1 applies unchanged. EN body differs at 3 bytes and its CFG walk covers 20 instructions / 49 bytes ending B9B0:1:RTL."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xB980",
+          "0xB9B1"
+        ],
+        "instructions": 20,
+        "reason": "JP start/end $B980-$B9B1 applies unchanged. EN body differs at 3 bytes and its CFG walk covers 20 instructions / 49 bytes ending B9B0:1:RTL."
+      }
+    },
+    {
+      "bank": 3,
+      "address": "0xBB3E",
+      "kind": "function",
+      "name": "Bank03_Routine_BB3E",
+      "mf": 0,
+      "xf": 0,
+      "window": 158,
+      "note": "Reviewed EN boundary for differing JP entry: JP start/end $BB3E-$BBDC applies unchanged. EN body differs at 4 bytes and its CFG walk covers 75 instructions / 158 bytes ending BBDB:1:RTL.",
+      "evidence": [
+        "JP entry point record: Bank03_Routine_BB3E (function), MF=0 XF=0, JP body $BB3E-$BBDC (75 instructions). EN ROM differs at 4 of 158 body bytes ($BB5D-$BB5D, $BB84-$BB84, $BB92-$BB92, $BBA9-$BBA9).",
+        "EN ROM body $BB3E-$BBDC under MF=0 XF=0: 75 CFG instructions / 158 decoded bytes, last row BBDB:1:RTL; body span 158 bytes.",
+        "EN linear disassembly $BB3E-$BBDC: 75 instructions, reaches the boundary with no BRK/COP/WDM, ending RTL at $BBDB.",
+        "JP start/end $BB3E-$BBDC applies unchanged. EN body differs at 4 bytes and its CFG walk covers 75 instructions / 158 bytes ending BBDB:1:RTL."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xBB3E",
+          "0xBBDC"
+        ],
+        "instructions": 75,
+        "reason": "JP start/end $BB3E-$BBDC applies unchanged. EN body differs at 4 bytes and its CFG walk covers 75 instructions / 158 bytes ending BBDB:1:RTL."
+      }
+    },
+    {
+      "bank": 3,
+      "address": "0xBBDC",
+      "kind": "function",
+      "name": "Bank03_Routine_BBDC",
+      "mf": 0,
+      "xf": 0,
+      "window": 33,
+      "note": "Reviewed EN boundary for differing JP entry: EN boundary repaired from JP $BC41 to $BBFD. EN changes LDA #$06 at $BBF5 to LDA #$08 and installs JML $20:8F00 at $BBF9, an unconditional far jump that leaves bank 3; the JP tail $BBFD-$BC40 is dead in EN and excluded. EN body decodes to 18 instructions / 33 bytes ending JML $20:8F00 at $BBF9.",
+      "evidence": [
+        "JP entry point record: Bank03_Routine_BBDC (function), MF=0 XF=0, JP body $BBDC-$BC41 (56 instructions). EN ROM differs at 5 of 101 body bytes ($BBF6-$BBF6, $BBF9-$BBFC).",
+        "EN ROM body $BBDC-$BBFD under MF=0 XF=0: 18 CFG instructions / 33 decoded bytes, last row BBF9:4:JML $20:8F00; body span 33 bytes.",
+        "EN linear disassembly $BBDC-$BBFD: 18 instructions, reaches the boundary with no BRK/COP/WDM, ending JML $20:8F00 at $BBF9.",
+        "EN boundary repaired from JP $BC41 to $BBFD. EN changes LDA #$06 at $BBF5 to LDA #$08 and installs JML $20:8F00 at $BBF9, an unconditional far jump that leaves bank 3; the JP tail $BBFD-$BC40 is dead in EN and excluded. EN body decodes to 18 instructions / 33 bytes ending JML $20:8F00 at $BBF9."
+      ],
+      "bodyRepair": {
+        "body": [
+          "0xBBDC",
+          "0xBBFD"
+        ],
+        "instructions": 18,
+        "reason": "EN boundary repaired from JP $BC41 to $BBFD. EN changes LDA #$06 at $BBF5 to LDA #$08 and installs JML $20:8F00 at $BBF9, an unconditional far jump that leaves bank 3; the JP tail $BBFD-$BC40 is dead in EN and excluded. EN body decodes to 18 instructions / 33 bytes ending JML $20:8F00 at $BBF9."
+      }
     },
     {
       "bank": 4,
@@ -12490,5 +13594,9 @@
   "independent": {
     "entries": 105,
     "note": "Independently reviewed EN records: 69 bank-2 routines (shared PHD/PHP/REP #$20 prologue), 35 bank-2 five-byte JSL/RTS far-call wrappers, and the bank-0 $8003 JMP slot. Each was confirmed from direct EN callers in data/en/code/index.json and EN ROM decoding; MF=0 XF=0 matches the existing Bank02 table convention, MF=1 produces identical rows for all 104 bank-2 entries, and every bank-2 call site enters with XF=0. The $8003 slot forwards to en-b00-88f3 (MF=1 XF=0)."
+  },
+  "differingBodies": {
+    "entries": 46,
+    "note": "Reviewed EN boundaries for the 46 JP code-index entries whose body bytes differ in the EN ROM (bank 0: 40, bank 1: 1, bank 3: 5). All 46 keep the JP start address. Forty keep the JP end boundary unchanged; six trim the EN end at a JMP/JML tail or hook (a4b9 to $A522, bea3 to $BEA8, bebd to $BEC2, c6db to $C6DF, ed5a to $ED88, b03-bbdc to $BBFD); a01a keeps the JP $A0A5 end with a sparse CFG walk because its JMP target stays inside the body. Each record carries bodyRepair with the reviewed EN body and instruction count so the transfer can import it without opening the rest of the differing bank."
   }
 }

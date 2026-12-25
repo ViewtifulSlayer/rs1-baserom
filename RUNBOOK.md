@@ -193,8 +193,9 @@ JP declares semantic regions inside the full bank partition, and EN declares its
 own region set for the expanded ROM. JP's routine inventory covers the indexed
 code banks, with data-bank rows for banks 18 and 25; the latter carries the
 town/symbol structures. EN's code index is transferred from JP for the
-byte-identical banks (2, 4, 9 and 18), with partial rows for banks 0 and 3
-carrying the byte-identical external call targets. The EN town-block family sits
+byte-identical banks (2, 4, 9 and 18), with partial rows for banks 0, 1 and 3
+carrying the byte-identical external call targets and the 46 reviewed differing
+bodies. The EN town-block family sits
 at the JP pointer table and block offsets, and every label decodes from the
 patch's two-line font page; the country/town-symbol family sits at the identical
 pointer table, with byte-identical symbol records and English country labels
@@ -1172,8 +1173,8 @@ Rules:
 - `entry-points.json` is the JP table and `entry-points-en.json` is the EN table. `bank.mjs`
   selects the table for the target and warns only when the table's declared target does not
   match; `inventory.mjs` honors `bodyRepair` only when the table targets the chosen ROM. The
-  EN table adds 105 independent records to its JP-derived seed (all 792 EN code-index entries
-  now have a record).
+  EN table adds 105 independent records and 46 reviewed differing-body records to its
+  JP-derived seed (all 838 EN code-index entries now have a record).
 - Decompilation is unreliable upstream. Use this for instruction boundaries, `codeRefs`
   and disassembly, not for C output.
 
@@ -1240,14 +1241,26 @@ The transfer also applies records from the destination target's entry-point tabl
 (`entry-points-en.json` for EN). A matching record adds `entry` to `sources`, sets
 `nameSource` to `entry-point`, confirms the entry and takes the declared name;
 `transfer.targetEntryPoints` records the table and matched count. All 105 EN observed entries
-now have independent EN records, so the EN index is all confirmed.
+have independent EN records, so the EN index is all confirmed.
 
-`data/en/code/index.json` now covers banks 2, 4, 9 and 18 in full, plus partial bank 0 (4 routines)
-and partial bank 3 (1 routine): 792 routines, all confirmed, 1,295 call sites and 0 unresolved
-edges (refreshed from the 1,617-entry JP index on 2026-12-24; the earlier transfer had 354
-routines). Banks 0, 1 and 3 remain byte-different (638, 3 and 42 bytes), so their full inventories
-are not transferred. The index records the transfer basis, skipped banks, external targets and
-applied target entry points under `transfer`.
+A skipped-bank JP entry whose EN body differs cannot use the byte-identical body copy.
+When its destination entry-point record carries a reviewed `bodyRepair`, the transfer imports
+that one boundary with the repaired EN body and instruction count, marks it `partial`, and
+records `bodySource: "entry-point-review"`; the rest of the bank is not opened.
+`transfer.reviewedEntryPoints` records the count and the six trimmed boundaries. All 46
+differing JP entries (bank 0: 40, bank 1: 1, bank 3: 5) were reviewed against EN: 40 keep the
+JP start/end span, six trim the EN end at a tail JMP/JML or bank-20 hook (`a4b9` to `$A522`,
+`bea3` to `$BEA8`, `bebd` to `$BEC2`, `c6db` to `$C6DF`, `ed5a` to `$ED88`, `b03-bbdc` to
+`$BBFD`), and `a01a` keeps its JP span as a sparse CFG walk because its intra-body JMP target
+remains inside the body.
+
+`data/en/code/index.json` now covers banks 2, 4, 9 and 18 in full, plus partial bank 0 (44
+routines), bank 1 (1 routine) and bank 3 (6 routines): 838 routines, all confirmed, 1,295 call
+sites and 0 unresolved edges (refreshed from the 1,617-entry JP index on 2026-12-24; the earlier
+transfer had 354 routines). Banks 0, 1 and 3 remain byte-different (638, 3 and 42 bytes), so
+their full inventories are not transferred. The index records the transfer basis, skipped banks,
+external targets, reviewed differing entry points and applied target entry points under
+`transfer`.
 
 Banks 0, 1, 2, 3, 4, 9 and 18 on JP v1.1: 531 routines (150 confirmed, 23 stubs, 21 sparse)
 and 850 call sites - 790 on an entry, 41 through a jump, 16 inside a routine, 1 into work
@@ -2397,8 +2410,8 @@ table, which no map record dispatches.
 
 The running totals above are chronological. The authoritative counts are in
 `data/jp/code/index.json`: 1,617 routines (1,502 confirmed, 115 observed), 3,003 call sites, 289
-cross-bank edges and 0 unresolved, with EN at 792 routines (all confirmed; 105 entry points
-independently confirmed) and 1,295 call sites. The JP entry table
+cross-bank edges and 0 unresolved, with EN at 838 routines (all confirmed; 105 entry points
+independently confirmed and 46 differing JP bodies reviewed) and 1,295 call sites. The JP entry table
 adds the 37 bank-9 scroll and tile-row gap entries (`$09:C7E2-$09:CB13`), three named tile-row
 helpers (`$DFB9`, `$E020`, `$E04A`), the 18 hidden bank-2 far-call stubs (`$02:AA4A-$02:AA9F`,
 bodies ending at `$02:AAA3`), the 14 `Bank02_DisplayObject_*` wrapper handlers
@@ -5977,11 +5990,11 @@ renders them in the repository instruction syntax used by the command-handler in
 |---|---|
 | `src/lib/code-asm.mjs` | Full 256-opcode 65816 decoder, target-aware entry-point mode lookup with default M=0 X=0, CFG body walk over the indexed span, row-index builder, validator and ASCII renderer for JP and EN. |
 | `src/commands/code.mjs` | `npm run code`, `code --write`, `code --asm`, `code --check`, `code --entry=ID`, `--target=jp|en` (default `jp`), `--json`. |
-| `tools/ghidra/entry-points-en.json` | EN entry-point table (792 records, 596 KB): 687 JP-seeded records (JP notes/evidence retained and `bodyRepair` overrides not copied) plus 105 independent EN records (69 bank-2 routines, 35 bank-2 JSL/RTS far-call wrappers, bank-0 `$8003` JMP slot) with EN caller and ROM evidence; all 792 EN code-index entries have a record. |
+| `tools/ghidra/entry-points-en.json` | EN entry-point table (838 records, 661 KB): 687 JP-seeded records (JP notes/evidence retained and `bodyRepair` overrides not copied), 105 independent EN records (69 bank-2 routines, 35 bank-2 JSL/RTS far-call wrappers, bank-0 `$8003` JMP slot) with EN caller and ROM evidence, and 46 reviewed differing-body records (each with `bodyRepair`); all 838 EN code-index entries have a record. |
 | `data/jp/code/code-asm.json` | Tracked JP index (1.9 MB): one entry per code-index entry with `id`, `bank`, `address`, `cpuAddress`, `name`, `kind`, `stub`, `evidenceStatus`, `sparse`, `body`, `mf`, `xf`, `modeSource`, `instructions`, `bytes` and `rows` as `ADDR:LENGTH:TEXT` tokens. |
-| `data/en/code/code-asm.json` | Tracked EN index (970 KB): the same shape for the 792-entry transferred EN code index. |
+| `data/en/code/code-asm.json` | Tracked EN index (1.04 MB): the same shape for the 838-entry transferred EN code index. |
 | `work/artifacts/dump/jp-code.asm` | Generated JP dump (2.02 MB, 60,929 lines, gitignored, ASCII-only): 6 bank headers, 1,617 `code_bXX_XXXX:` labels, 2,582 `loc_bXX_xxxx:` local branch labels and 1,617 entry headers. |
-| `work/artifacts/dump/en-code.asm` | Generated EN dump (1.03 MB, 29,987 lines, gitignored, ASCII-only): 5 bank headers, 792 `code_bXX_XXXX:` labels, 887 `loc_bXX_xxxx:` local branch labels and 792 entry headers. |
+| `work/artifacts/dump/en-code.asm` | Generated EN dump (1.10 MB, 32,101 lines, gitignored, ASCII-only): 6 bank headers, 838 `code_bXX_XXXX:` labels, 1,005 `loc_bXX_xxxx:` local branch labels and 838 entry headers. |
 | `src/tests/code-asm.test.mjs` | JP and EN decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI check and `--entry`. |
 
 **Modes and counts.** The code index has 1,617 entries: 1,502 match records in
@@ -5994,17 +6007,20 @@ the code index instruction count for every entry (1,617 / 1,617). By bank: `$00`
 entries / 11,788 instructions / 25,084 bytes; `$01` 223 / 9,470 / 19,773; `$02` 490 /
 15,669 / 27,325; `$03` 88 / 3,069 / 6,888; `$04` 6 / 598 / 1,223; `$09` 291 / 7,972 / 13,579.
 
-The EN index has 792 entries, all 792 matching records in `tools/ghidra/entry-points-en.json`
-(790 MF=0 XF=0 and 2 MF=1 XF=0). Of these, 687 are seeded from the JP table for EN entries
+The EN index has 838 entries, all 838 matching records in `tools/ghidra/entry-points-en.json`
+(794 MF=0 XF=0 and 44 MF=1 XF=0). Of these, 687 are seeded from the JP table for EN entries
 that sit in byte-identical banks or byte-identical external target bodies; their notes and
-evidence retain JP provenance and `bodyRepair` overrides are not copied. The other 105 are
+evidence retain JP provenance and `bodyRepair` overrides are not copied. Another 105 are
 independent EN records confirmed from direct EN callers and EN ROM decoding: 69 bank-2
 routines (shared PHD/PHP/REP #$20 prologue), 35 five-byte JSL/RTS bank-2 far-call wrappers
-and the bank-0 `$8003` JMP slot. The EN index records 792 confirmed entries, 0 observed, 3
-stubs and 0 sparse entries. Across all entries the rows cover 24,317 instructions and 42,273
-decoded bytes, matching the EN code index instruction count for every entry (792 / 792).
-By bank: `$00` 4 entries / 77 instructions / 143 bytes; `$02` 490 / 15,669 / 27,325; `$03`
-1 / 1 / 3; `$04` 6 / 598 / 1,223; `$09` 291 / 7,972 / 13,579.
+and the bank-0 `$8003` JMP slot. The remaining 46 are JP entry points whose body bytes differ in
+EN, each carrying a reviewed EN `bodyRepair` (40 keep the JP span, six trim it at a tail
+JMP/JML or hook, and `a01a` keeps the JP span as the one sparse walk). The EN index records
+838 confirmed entries, 0 observed, 3 stubs and 1 sparse entry. Across all entries the rows cover
+26,027 instructions and 45,985 decoded bytes, matching the EN code index instruction count for
+every entry (838 / 838). By bank: `$00` 44 entries / 1,451 instructions / 3,121 bytes; `$01`
+1 / 98 / 183; `$02` 490 / 15,669 / 27,325; `$03` 6 / 239 / 554; `$04` 6 / 598 / 1,223; `$09`
+291 / 7,972 / 13,579.
 
 **Walk rules.** From each entry address, the walk stays inside `[body[0], body[1])` and
 follows conditional branches plus `BRA`/`BRL` targets and fallthrough; `JMP`/`JML` end the
@@ -6015,15 +6031,18 @@ branch join. Bytes inside another declared `function` window from the target's e
 table (`entry-points.json` or `entry-points-en.json`) are masked (`label` and `jumptable`
 records do not mask), a row that crosses the body end is dropped, and the first mode
 reached at a branch reconvergence wins deterministically. This reproduces the indexed
-instruction count for all 1,617 JP and 792 EN entries.
+instruction count for all 1,617 JP and 838 EN entries.
 
 Reviewed `bodyRepair` extents in `tools/ghidra/entry-points.json` keep three extents stable:
 `jp-b09-cda2` at `[$CDA2, $CE24)` (69 instructions / 130 bytes, `RTS` at `$CE23`),
 `jp-b01-866f` at `[0x866F, 0xAF0D)` (355 instructions, sparse, `RTS` at `$AF0C`), and
 `jp-b01-88ec` at `[0x88EC, 0x8929)` (25 instructions / 61 bytes, `RTS` at `$8928`). The
 first two repairs date from 2026-12-19; the 88EC extent and the refreshed 866F extent come
-from the 2026-12-23 `$87ED-$8929` indexing pass (see the audit below and 5.15). No entry in
-the current index contains a `BRK`, `COP` or `WDM` terminal row.
+from the 2026-12-23 `$87ED-$8929` indexing pass (see the audit below and 5.15).
+`tools/ghidra/entry-points-en.json` adds 46 EN `bodyRepair` records for the differing JP
+entries (2026-12-24): 40 keep the JP body span with EN instruction counts, six trim the EN
+end at a tail JMP/JML or bank-20 hook, and `en-b00-a01a` keeps its JP span as the one sparse
+EN walk. No entry in the current index contains a `BRK`, `COP` or `WDM` terminal row.
 
 **Body-span audit and repair (2026-12-19): `jp-b01-866f` and `jp-b09-cda2`.** The two
 terminal rows came from different failures and both are now repaired. The 866F probe also
@@ -6174,7 +6193,7 @@ validates the EN index: schema, target-specific ids/addresses, sorting, row synt
 spans, instruction/byte totals and summary/bank totals, cross-checking the source code
 index and target entry-point modes when present. `check` runs both validators and prints
 `JP code asm: 1617 entries (1502 confirmed, 115 observed), 48566 instructions, 93872 bytes, 19 sparse`
-and `EN code asm: 792 entries (792 confirmed, 0 observed), 24317 instructions, 42273 bytes, 0 sparse`.
+and `EN code asm: 838 entries (838 confirmed, 0 observed), 26027 instructions, 45985 bytes, 1 sparse`.
 `npm run code:write` regenerates the JP index, `node src/cli.mjs code --write --target=en`
 regenerates the EN index, `npm run code:asm` regenerates the JP dump, `node src/cli.mjs code --asm --target=en`
 regenerates the EN dump, and `code --entry=jp-b00-e612` or `code --target=en --entry=en-b00-8003`

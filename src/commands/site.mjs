@@ -43,7 +43,7 @@ export function renderSiteMetrics(metrics) {
       'Indexed routines',
       commas(jp.routines),
       commas(en.routines),
-      `${commas(jp.routinesConfirmed)} JP / ${commas(en.routinesConfirmed)} EN confirmed; EN banks are transferred where byte-identical.`
+      `${commas(jp.routinesConfirmed)} JP / ${commas(en.routinesConfirmed)} EN confirmed; EN banks are transferred where byte-identical, with reviewed differing bodies layered on top.`
     ),
     metricCard(
       'Call sites resolved',

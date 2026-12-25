@@ -128,6 +128,11 @@ const entries = [];
 const byKey = new Map();
 const idMap = new Map();
 const sourceEntries = new Map();
+const sourceByKey = new Map();
+for (const entry of source.entries ?? []) {
+  const addr = parseNumber(entry.address);
+  sourceByKey.set(`${Number(entry.bank)}:${addr}`, entry);
+}
 for (const entry of source.entries ?? []) {
   if (!transferBanks.has(entry.bank)) continue;
   const addr = parseNumber(entry.address);
@@ -202,6 +207,7 @@ for (const call of source.calls ?? []) {
 // partial so it is never mistaken for a full inventory.
 const resolvedExternals = [];
 const externalEntries = new Map();
+const reviewedEntries = [];
 const sourceEntriesById = new Map((source.entries ?? []).map((entry) => [entry.id, entry]));
 const sourceCallsByKey = new Map(
   (source.calls ?? []).map((call) => [`${call.from}|${call.op}|${call.target}`, call])
@@ -283,6 +289,67 @@ for (const [sourceId, copy] of externalEntries) {
     ? idMap.get(sourceEntry.forwardsTo) ?? externalEntries.get(sourceEntry.forwardsTo)?.id
     : null;
   if (targetId) copy.forwardsTo = targetId;
+}
+
+// A JP entry whose body bytes differ in EN cannot use the whole-bank transfer.
+// Its destination entry-point record carries a reviewed bodyRepair with the EN
+// boundary and instruction count; copy that boundary without claiming the rest
+// of the skipped bank. Only records that explicitly repair the body opt in.
+function addReviewedEntry(sourceEntry, record) {
+  const id = idFor(sourceEntry.bank, parseNumber(sourceEntry.address));
+  if (entryById.has(id)) return entryById.get(id);
+  const repair = record.bodyRepair;
+  if (!repair || !Array.isArray(repair.body) || repair.body.length !== 2
+    || !Number.isInteger(repair.instructions) || repair.instructions < 1) {
+    fail(`entry ${record.bank}:${record.address} has an invalid bodyRepair; expected body[2] and instructions.`);
+  }
+  const addr = parseNumber(sourceEntry.address);
+  const bodyStart = parseNumber(String(repair.body[0]));
+  const bodyEnd = parseNumber(String(repair.body[1]));
+  if (!sourceEntry.body || bodyStart !== addr || bodyEnd <= bodyStart || bodyStart < 0x8000 || bodyEnd > 0x10000) {
+    fail(`entry ${record.bank}:${record.address} bodyRepair does not name a valid EN body for ${sourceEntry.id}.`);
+  }
+  const copy = {
+    id,
+    bank: sourceEntry.bank,
+    address: hex(addr, 4),
+    cpuAddress: hex((sourceEntry.bank << 16) | addr, 6),
+    fileOffset: hex(sourceEntry.bank * BANK_SIZE + (addr - 0x8000), 6),
+    name: record.name ?? sourceEntry.name ?? null,
+    nameSource: 'entry-point',
+    kind: sourceEntry.kind ?? 'routine',
+    stub: Boolean(sourceEntry.stub),
+    evidenceStatus: 'confirmed',
+    sources: ['entry', ...(sourceEntry.sources ?? []).filter((value) => value !== 'entry')],
+    instructions: repair.instructions,
+    body: [hex(bodyStart, 4), hex(bodyEnd, 4)],
+    sparse: Boolean((bodyEnd - bodyStart) > repair.instructions * 4),
+    callers: [],
+    callees: [],
+    partial: true,
+    transferredFrom: sourceEntry.id,
+    bodySource: 'entry-point-review'
+  };
+  entries.push(copy);
+  entryById.set(id, copy);
+  reviewedEntries.push({
+    entryId: id,
+    sourceId: sourceEntry.id,
+    jpBody: [...sourceEntry.body],
+    enBody: [...copy.body],
+    instructions: repair.instructions
+  });
+  return copy;
+}
+
+for (const record of targetEntries.values()) {
+  if (!record.bodyRepair) continue;
+  const bank = Number(record.bank);
+  if (transferBanks.has(bank)) continue;
+  const addr = parseNumber(String(record.address));
+  const sourceEntry = sourceByKey.get(`${bank}:${addr}`);
+  if (!sourceEntry) continue;
+  addReviewedEntry(sourceEntry, record);
 }
 
 const declaredEntryIds = [];
@@ -390,7 +457,7 @@ for (const bank of partialBanks) {
     crossBankCalls: 0,
     unresolvedCalls: 0,
     partial: true,
-    note: 'Only the byte-identical external call targets are present; this is not a full bank inventory.'
+    note: 'Only byte-identical external call targets and reviewed differing entry points are present; this is not a full bank inventory.'
   });
 }
 banks.sort((a, b) => a.bank - b.bank);
@@ -406,7 +473,9 @@ const index = {
     'incoming calls from banks that were not transferred are omitted, because those banks differ ' +
     'between the targets and a source-side call site there is not evidence for this image. Where ' +
     'such a call names a source routine whose bytes are identical in the target ROM, that entry ' +
-    'boundary is copied and marked partial; the bank row says the inventory is not complete.',
+    'boundary is copied and marked partial; a skipped-bank source entry whose destination entry ' +
+    'point carries a reviewed bodyRepair for a differing EN body is copied the same way with its ' +
+    'reviewed EN boundary and instruction count. The bank row says the inventory is not complete.',
   rom: {
     label: targetRom.label ?? null,
     sha256: targetRom.sha256,
@@ -425,6 +494,13 @@ const index = {
     banks: [...transferBanks].sort((a, b) => a - b).map((bank) => ({ bank, differingBytes: 0 })),
     skipped,
     externalTargets: resolvedExternals,
+    reviewedEntryPoints: {
+      entries: reviewedEntries.length,
+      note: 'JP entries in skipped banks whose differing EN bodies were reviewed; the destination entry-point bodyRepair supplies the EN boundary and instruction count.',
+      boundaries: reviewedEntries
+        .filter((row) => JSON.stringify(row.jpBody) !== JSON.stringify(row.enBody))
+        .map(({ entryId, jpBody, enBody, instructions }) => ({ entryId, jpBody, enBody, instructions }))
+    },
     targetEntryPoints: {
       path: exists(targetEntriesPath) ? rel(targetEntriesPath) : null,
       applied: declaredEntryIds.length
