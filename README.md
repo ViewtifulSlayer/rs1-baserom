@@ -198,7 +198,7 @@ JP adds twenty-three more:
 
 **Map screen.** The map-screen layer is now recorded as well.
 
-- The 16 four-byte records at `$19:8000` make maps 5-7 three more fake Ligaus alongside map 10: maps 5, 6, 7 and 10 all reuse Ligau's layout pointer `$A0B7`, carry `$198002` word zero and point to empty `$FF` label chains.
+- The 16 four-byte records at `$19:8000` make maps 5-7 three more fake Ligaus alongside map 10: maps 5, 6, 7 and 10 all reuse Ligau's layout pointer `$A0B7`, carry `$198002` word zero and point to empty `$FF` label chains. These are world-map region records (indexed by `$1681`), distinct from the field-map records at `$19:E800` (`$7E:1009-$100A`); the field-map table has 200 zero entries in four free runs (`$05F4-$05FF`, `$071C-$071F`, `$07CE-$07FF`, `$0876-$08FB`) and both ROMs leave area-name IDs `$45-$4C` blank. Bank `$18` map records and bank `$19` layouts are packed, so four new locations need relocation/expander work as well as pointer edits; RUNBOOK 5.38 has the detailed mapping and minimum package.
 - `$198002` is the map-screen compass placement word, read once at `$00:EBD1`; map 15's `$0A05` places the 12-sprite cluster at X=72, Y=104, matching the live OAM shadow.
 - `$7E:1681` is the active map id and Select-map page byte (`$00:E7CE` leaves the last viewed page in place), and `$7E:100B`/`$7E:100C` are the global map X/Y coordinates, confirmed by rightward and downward walks.
 - The `$7E:109F = $0A` seen in early Frontier saves is a Weston + New Road state, not a safe mask.

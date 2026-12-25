@@ -6459,6 +6459,150 @@ node src/cli.mjs fonts --en-vram=work/artifacts/rs1-en-itemmenu-vram-20261211.bi
 Without the optional capture flags the command still renders both ROM-derived map pages
 and reports the skipped capture pages. `--json` prints the manifest summary.
 
+### 5.38 Dormant map slots, area bits and formation storage (assessment)
+
+This note classifies the "empty" spots that look reusable for new locations. They fall
+into four different cases: pointer aliases, absent records, broken content and
+engine-managed placeholders. See 5.10 for the map-screen tables, 5.23 for the area and
+region bits, 5.26 for the field-map word and vehicle records, and 5.28 for formation
+state.
+
+**Fake Ligau map IDs 5, 6, 7 and 10 are aliases, not free map data.** The map-screen
+record table at `$19:8000` is 16 four-byte records, byte-identical in JP and EN. Real
+Ligau (map 4) is `B7 A0 04 11` (layout pointer `$A0B7`, compass word `$1104`). Maps 5, 6,
+7 and 10 hold `B7 A0 00 00`: they reuse map 4's layout pointer and have a zero compass.
+Their `$198040` town-label pointers are `$85CC`, `$85CE`, `$85D0` and `$8205`; their
+`$198060` country pointers are `$85CD`, `$85CF`, `$85D1` and `$8206`; every target starts
+with `$FF` (empty chain). Region bits 5-7 are `$109D` bits 5-7, and map 10 is `$109E`
+bit `$0400`; the safe PAR `$109D=$1F`, `$109E=$FB` excludes them, while the all-maps
+form `$109E=$FF` includes map 10. The Select viewer skips the slots because their label
+lists are empty, and no normal progression sets bits 5-7.
+
+These four IDs are the cleanest **region-slot hooks**, but `$19:8000` is the world-map
+screen record table (indexed by `$1681`), not the field-map table. Actual field maps use
+the 16-bit word at `$7E:1009-$100A` and the 4-byte records at `$19:E800-$19:F7FF`
+(indexed from word `$0500`; 5.26). Turning the four fake-Ligau slots into unique tier
+locations requires rewriting each four-byte record and label chain, adding the new
+world-map layout data, and supplying matching field-map/town-block/event records and
+free ROM space; repurposing the slots does not create the map payload itself, and the
+shared `$A0B7` layout pointer stays load-bearing for real Ligau.
+
+**Field-map table against the four region IDs.** The field-map table at
+`$19:E800-$19:F7FF` (file `0xCE800-0xCF7FF`) is 1,024 four-byte entries for words
+`$0500-$08FF`, byte-identical in JP and EN. `FieldCmd_Map` reads word 0 at `$01:BB2E`
+into `$15E0` and word 1 at `$01:BB53` into `$100B`: word 0 is
+`(flags << 12) | record_index` and word 1 is the starting X/Y pair (low byte X, high
+byte Y). The loader masks the low 12 bits (`$01:BBB4-$01:BBC0`), multiplies by two and
+indexes the 276-word map-record pointer table at `$18:8000-$18:8227`. Of the 1,024
+entries, 824 are nonzero: 812 appear in the Gaialabs `data/gaia/jp/groups.json` scene
+map-id lists, while 12 entries at `$0854-$085F` are not scene-grouped and name record
+indices `$114-$11F`
+beyond the 276-entry table, so they are stale/dummy data. The remaining 200 entries are
+`00 00 00 00` in four free runs: `$05F4-$05FF` (12), `$071C-$071F` (4), `$07CE-$07FF`
+(50) and `$0876-$08FB` (134). Do not use `$08FE`/`$08FF` (handler sentinels: `$01:BAFA`
+and `$01:BB02` restore the previous map; `$08FE` also sets bit 1 of `$04` and increments
+Y) or `$0800`/`$08FC` (both resolve to Melvir record index `$112` at X=0, Y=0; `$0800`
+is the unused-vehicle sentinel).
+
+There is no existing field-map entry for region IDs 5, 6, 7 or 10. The region ID and the
+field-map word are independent namespaces (`$1681` versus `$1009/$100A`): Crystal City
+is `$0612` with `$1681 = 0F`, the Frontier states are `$0762/$080C` with `$1681 = 08`,
+and Valhalland is `$07A3/$081D` with `$1681 = 0C`. Four new locations therefore need four
+free field-map words chosen independently, then event/transition code to write each
+word when entering and to set the matching region bit.
+
+**Field-map record storage.** The 276-word pointer table at `$18:8000-$18:8227` is
+nondecreasing, starts at `$8228` and ends at `$FD75`; it has 230 distinct targets and
+all 276 slots are populated. Record data begins at `$18:8228`, the last pointer is
+`$FD75`, and the bytes `$18:FD75-$18:FDFF` contain 128 nonzero of 139; the only zero runs
+of at least 16 bytes in bank `$18` are 31 bytes at `$18:9001-$18:901F` and 16 bytes at
+`$18:D1E0-$18:D1EF`.
+Twenty-five pointer indices (`$60-$62`, `$79-$7A`, `$7C-$7D`, `$81-$83`, `$D2-$D5`,
+`$D7-$DB`, `$106-$10B`) are unreferenced by any nonzero field-map entry, but every one
+aliases a record also shared with a live index, so they are duplicate pointers rather
+than spare records. Four distinct field-map records need new storage (for example in
+expanded ROM banks) plus either a relocated/extended pointer table or overwrite of
+existing data.
+
+**World-map layout and label storage.** The 12 unique world-map layouts occupy
+`$19:85D2-$19:A316` (7,493 bytes; each block is 409-773 bytes, and map 4's `$A0B7` block
+is 608 bytes ending at `$19:A316`). Bank `$19` has an 80-byte zero gap at
+`$19:8080-$19:80CF` before the town-label data (`$19:80D0-$19:85BF`, 65 label blocks plus
+country/terminator data), and no contiguous free run of 608 bytes or more before the
+field-map table. Four unique map screens therefore need roughly 2.4-3.1 KB of new
+layout data relocated to expanded ROM
+and reached through a loader patch (the layout pointers are 16-bit bank-$19 addresses),
+or equivalent repacking. The town-label and country-symbol pointer tables are 16-word
+tables at `$19:8040` and `$19:8060`; every fake-Ligau target is a single `$FF` byte.
+New label and country-symbol chains must be supplied; the 80-byte gap can hold four
+16-byte town blocks, but country-symbol data and longer labels need more room.
+
+**Area-name slots.** Both ROMs leave eight save-screen area-name slots blank at IDs
+`$45-$4C`: JP `$1C:ED40 + id * 8` (file `0xE6D40`, 8-byte rows) and EN
+`$21:B400 + id * 16` (file `0x10B400`, 16-byte rows). Four new tier locations can take
+four of these IDs; the chosen ID still has to be placed in each new map record's
+area-name byte, which `$01:BC13` copies to `$11A3` for the `$66` save-screen label.
+
+**Minimum package for four new tier locations.** A provisional allocation (not present
+in the ROM) pairs the four region slots with the largest free field-map run and four
+blank area-name IDs:
+
+| Fake-Ligau world-map ID | Region bit | Field-map word candidate | Current field entry | Area-name ID candidate |
+|---|---|---|---|---|
+| 5 | `$109D` bit 5 (`$0020`) | `$0876` | `00 00 00 00` | `$45` |
+| 6 | `$109D` bit 6 (`$0040`) | `$0877` | `00 00 00 00` | `$46` |
+| 7 | `$109D` bit 7 (`$0080`) | `$0878` | `00 00 00 00` | `$47` |
+| 10 | `$109E` bit 10 (`$0400`) | `$0879` | `00 00 00 00` | `$48` |
+
+The actual work for each slot is: (1) rewrite its `$19:8000` four-byte record to a new
+layout pointer and compass word; (2) repoint its `$19:8040`/`$19:8060` words to real
+town and country label chains; (3) fill the chosen `$19:E800` field-map entry with
+`(flags << 12) | record_index` and a start X/Y word, then add the corresponding map
+record (streams A/B, tileset, palette, area-name byte, objects and triggers); (4) add
+entry wiring through a kind-`$0D` town record or event script that sets the region bit
+and field-map word; and (5) keep `$A0B7` intact for real map 4. The existing save-editor
+labels and safe presets still treat bits 5-7 and map 10 as fake-Ligau aliases, so those
+metadata notes would also need updating if the slots become real locations.
+
+**Empty area bits are absent records.** Bits such as `$10A0` low `0x08`, `$10A8` low
+`0x01`-`0x08`, and the unnamed high bits in `$10A2`/`$10A3`/`$10A5`/`$10A6`/`$10A7`
+are read by the area-bit machinery but have no matching town-block record. The 2026-12-14
+single-bit sweep (5.23) drew nothing for 15 bits for exactly that reason; they are not
+blank-named records. Using one requires adding a town-block record with the matching
+country id and condition mask (plus its label, map and script data). Setting an empty
+bit alone does not create a location.
+
+**Doradol, Iron Rock and Kant Isle are broken content, not blank slots.** They have real
+records and scripts:
+
+| Place | Area bit | Town-block record | Script result |
+|---|---|---|---|
+| Doradol | `$10A0` `0x40` | map 9 block 2 at `$19:819A`: `06 04 04 04 83 8E 91 80 83 8E 8B FF FF FF 80 06` (kind `$06`, parameter `$80`) | script 6; its page table is inert, so entering black-screens/softlocks |
+| Iron Rock | `$10A6` `0x20` | map 1 block 5: `12 02 05 14 88 91 8E 8D 9C 91 8E 82 8A FF 77 02` (kind `$02`, parameter `$77`) | script 2 has no destination; external reports say entering starts Barbara's ending |
+| Kant Isle | `$10A7` `0x10` | map 2 block 4: `14 01 04 12 8A 80 8D 93 9C 88 92 8B 84 FF 04 07` (kind `$07`, parameter `$04`) | script 7 is a literal ``$2100 = $13:07`` (INIDISP) screen-off stub |
+
+Copper Pass is the contrast: it has real records (map 9 block 3 and map 11 block 0) and a
+dedicated map per external sources, but no reachable access. Only town-record kind `$0D`
+reads its parameter as a destination (`$1681 = param & 0x0F`, entry index `param >> 4`).
+Converting any of these into a working location means deliberately changing or hooking
+its record/script path and adding the map/event content; it is the reverse of using a
+blank slot.
+
+**Formation slots are engine-managed placeholders.** `$7E:1000-$1005` (saved at
+`slot+0x800..0x805`, the editor's `world.formation`) holds six formation-cell bytes, one
+per active party member. `$C378` inserts using the first unused cell from
+`[0,3,6,1,4,7,2,5,8]` at `$1000 + ($119D & 0x0F)`; `$C2CB` shifts and clears on remove.
+With fewer than six members, trailing bytes are placeholders the roster code rewrites,
+not spare flag storage. The three unused cells of the 3x3 grid are valid placement cells,
+and the pending cells at `$7E:1687-$168C` (`0x50`-`0x58`) are unaudited runtime state;
+neither is a safe home for persistent tier flags.
+
+**Ship/Coral Sea note.** A ship vehicle already exists in the engine: `$7E:10FC` value
+`03` is the ship, with four vehicle records at `$7E:100D-$101C`; `hawk-complete.srm`
+slot 3 holds a ship record at field-map word `$06E5`, and the RUNBOOK records two Coral
+Sea ship captures (5.26). Whether normal play can reach Coral Sea or Kant Isle by ship
+is a route/event question, not evidence that the vehicle system is missing.
+
 ## 6. Tier 2: Bugfix
 
 ### 6.1 Definition
