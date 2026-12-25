@@ -264,6 +264,13 @@ function walkEntryRows(data, bank, start, end, mf, xf, ownerMap) {
     .sort((a, b) => a.address - b.address);
 }
 
+// Expose the same CFG walk used by the code-ASM decoder so other tools can
+// decode an independently declared entry body with the identical row rules.
+export function decodeBodyRows(data, bank, start, end, mf, xf, entryPoints = null) {
+  const ownerMap = entryPoints ? buildWindowOwners(entryPoints).get(Number(bank)) ?? null : null;
+  return walkEntryRows(data, bank, start, end, mf, xf, ownerMap);
+}
+
 function entryRows(entry, ep, data, ownerMap) {
   const start = parseHex(entry.body?.[0] ?? entry.address);
   const end = parseHex(entry.body?.[1]);

@@ -16,6 +16,7 @@ import {
   exists, hex, parseArgs, parseNumber, readJson, rel, ROOT, targetDir, writeJson
 } from '../../src/lib/io.mjs';
 import { loadTarget } from '../../src/lib/rom.mjs';
+import { decodeBodyRows } from '../../src/lib/code-asm.mjs';
 
 const BANK_SIZE = 0x8000;
 const RESOLVED = new Set(['entry', 'jumptable', 'inside-entry', 'trampoline', 'runtime']);
@@ -84,6 +85,7 @@ const targetRom = loadTarget(target, flags);
 
 const indexed = (source.banks ?? []).map((bank) => Number(bank.bank)).sort((a, b) => a - b);
 if (indexed.length === 0) fail(`${rel(sourcePath)} declares no banks.`);
+const sourceBanks = new Set(indexed);
 
 const requested = flags.banks
   ? String(flags.banks).split(',').map((value) => value.trim()).filter(Boolean).map((value) => parseNumber(value, 'bank'))
@@ -122,7 +124,7 @@ if (flags.banks && skipped.length > 0) {
 }
 if (transferBanks.size === 0) fail('no bank is byte-identical; nothing to transfer.');
 
-const idFor = (bank, addr) => `${target}-b${String(bank).padStart(2, '0')}-${addr.toString(16).padStart(4, '0')}`;
+const idFor = (bank, addr) => `${target}-b${Number(bank).toString(16).padStart(2, '0')}-${Number(addr).toString(16).padStart(4, '0')}`;
 
 const entries = [];
 const byKey = new Map();
@@ -352,6 +354,65 @@ for (const record of targetEntries.values()) {
   addReviewedEntry(sourceEntry, record);
 }
 
+// A bank the source index does not cover cannot be transferred at all. Its
+// entry points are decoded directly from the target ROM using the destination
+// entry-point table: `window` is the exact body span and the declared mode is
+// the entry mode. Only body boundaries and calls proven by the target bytes
+// are added; JP records for skipped source banks are never pulled in here.
+const independentEntries = [];
+const independentRows = new Map();
+for (const record of targetEntries.values()) {
+  const bank = Number(record.bank);
+  const addr = parseNumber(String(record.address));
+  if (!Number.isInteger(bank) || !Number.isFinite(addr)) continue;
+  if (sourceBanks.has(bank)) continue;
+  if (bank < 0 || bank > 0x7F || addr < 0x8000 || addr > 0xFFFF) {
+    fail(`entry-point ${record.bank}:${record.address} is outside the ROM bank range.`);
+  }
+  const id = idFor(bank, addr);
+  if (entryById.has(id)) continue;
+  const mf = Number(record.mf);
+  const xf = Number(record.xf);
+  if (![0, 1].includes(mf) || ![0, 1].includes(xf)) {
+    fail(`entry ${record.bank}:${record.address} has an invalid mode; expected mf and xf in {0,1}.`);
+  }
+  const window = Number(record.window);
+  if (!Number.isInteger(window) || window < 1 || addr + window > 0x10000) {
+    fail(`entry ${record.bank}:${record.address} needs a positive window inside the bank.`);
+  }
+  const end = addr + window;
+  const rows = decodeBodyRows(targetRom.data, bank, addr, end, mf, xf, targetEntrySpec);
+  if (rows.length === 0 || rows[0].address !== addr) {
+    fail(`entry ${record.bank}:${record.address} did not decode from its declared address.`);
+  }
+  const maxEnd = rows.reduce((max, row) => Math.max(max, row.address + row.length), addr);
+  if (maxEnd !== end) {
+    fail(`entry ${record.bank}:${record.address} window ends at ${hex(end, 4)}, but its CFG reaches ${hex(maxEnd, 4)}.`);
+  }
+  const copy = {
+    id,
+    bank,
+    address: hex(addr, 4),
+    cpuAddress: hex((bank << 16) | addr, 6),
+    fileOffset: hex(bank * BANK_SIZE + (addr - 0x8000), 6),
+    name: record.name ?? null,
+    nameSource: 'entry-point',
+    kind: record.kind === 'jumptable' ? 'jumptable' : 'routine',
+    stub: Boolean(record.stub),
+    evidenceStatus: 'confirmed',
+    sources: ['entry'],
+    instructions: rows.length,
+    body: [hex(addr, 4), hex(end, 4)],
+    sparse: Boolean((end - addr) > rows.length * 4),
+    callers: [],
+    callees: []
+  };
+  entries.push(copy);
+  entryById.set(id, copy);
+  independentEntries.push(copy);
+  independentRows.set(id, rows);
+}
+
 const declaredEntryIds = [];
 for (const entry of entries) {
   const record = targetEntries.get(`${entry.bank}:${parseNumber(entry.address)}`);
@@ -387,6 +448,45 @@ function containingEntry(bank, addr) {
   }
   return found;
 }
+
+// Calls made by independently decoded entries. Resolve them against the final
+// entry set; a target outside every indexed entry is kept as an unresolved
+// edge rather than dropped.
+const allEntryByKey = new Map(entries.map((entry) => [`${entry.bank}:${parseNumber(entry.address)}`, entry]));
+const coveredCodeBanks = new Set(entries.map((entry) => entry.bank));
+for (const [independentId, rows] of independentRows) {
+  const entry = entryById.get(independentId);
+  for (const row of rows) {
+    if (!['JSR', 'JSL', 'JML'].includes(row.mn) || row.target === null) continue;
+    const targetBank = row.mn === 'JSR' ? entry.bank : (row.target >> 16) & 0xFF;
+    const targetAddr = row.target & 0xFFFF;
+    const targetEntry = allEntryByKey.get(`${targetBank}:${targetAddr}`) ?? null;
+    let resolution = 'unindexed';
+    let entryId = null;
+    if (targetEntry) {
+      resolution = 'entry';
+      entryId = targetEntry.id;
+    } else {
+      const container = containingEntry(targetBank, targetAddr);
+      if (container) {
+        resolution = 'inside-entry';
+        entryId = container.id;
+      } else if (!coveredCodeBanks.has(targetBank)) {
+        resolution = 'outside-indexed-banks';
+      }
+    }
+    calls.push({
+      from: hex((entry.bank << 16) | row.address, 6),
+      fromBank: entry.bank,
+      op: row.mn,
+      target: hex((targetBank << 16) | targetAddr, 6),
+      targetBank,
+      resolution,
+      entryId
+    });
+  }
+}
+calls.sort((a, b) => parseNumber(a.from) - parseNumber(b.from) || parseNumber(a.target) - parseNumber(b.target));
 
 const entriesById = entryById;
 for (const call of calls) {
@@ -460,6 +560,57 @@ for (const bank of partialBanks) {
     note: 'Only byte-identical external call targets and reviewed differing entry points are present; this is not a full bank inventory.'
   });
 }
+
+const independentBanks = [...new Set(independentEntries.map((entry) => entry.bank))].sort((a, b) => a - b);
+for (const bank of independentBanks) {
+  if (banks.some((row) => row.bank === bank)) continue;
+  const routines = entries.filter((entry) => entry.bank === bank);
+  const edges = calls.filter((call) => call.fromBank === bank);
+  banks.push({
+    bank,
+    cpuBank: hex(bank, 2),
+    fileOffsetStart: hex(bank * BANK_SIZE, 6),
+    fileOffsetEnd: hex(bank * BANK_SIZE + BANK_SIZE - 1, 6),
+    entryPoints: routines.length,
+    cdlSeeds: 0,
+    cdlCodeBytes: 0,
+    instructionCount: sum(routines, (entry) => entry.instructions),
+    routines: routines.length,
+    stubs: routines.filter((entry) => entry.stub).length,
+    confirmed: routines.filter((entry) => entry.evidenceStatus === 'confirmed').length,
+    callSites: edges.length,
+    crossBankCalls: edges.filter((call) => call.targetBank !== bank).length,
+    unresolvedCalls: edges.filter((call) => !RESOLVED.has(call.resolution)).length,
+    independent: true,
+    note: 'EN-only bank decoded independently from the destination entry-point table; its confirmed entry points are indexed, with calls outside indexed entries left unresolved.'
+  });
+}
+
+const dataBankRows = (targetEntrySpec.dataBanks ?? [])
+  .filter((row) => !row.target || String(row.target) === target);
+for (const row of dataBankRows) {
+  const bank = Number(row.bank);
+  if (!Number.isInteger(bank) || banks.some((candidate) => candidate.bank === bank)) continue;
+  banks.push({
+    bank,
+    cpuBank: hex(bank, 2),
+    fileOffsetStart: hex(bank * BANK_SIZE, 6),
+    fileOffsetEnd: hex(bank * BANK_SIZE + BANK_SIZE - 1, 6),
+    entryPoints: 0,
+    cdlSeeds: 0,
+    cdlCodeBytes: 0,
+    instructionCount: 0,
+    routines: 0,
+    stubs: 0,
+    confirmed: 0,
+    callSites: 0,
+    crossBankCalls: 0,
+    unresolvedCalls: 0,
+    dataOnly: true,
+    note: row.note ?? null,
+    dataStructures: row.dataStructures ?? []
+  });
+}
 banks.sort((a, b) => a.bank - b.bank);
 
 const crossBank = calls.filter((call) => call.targetBank !== call.fromBank);
@@ -475,7 +626,11 @@ const index = {
     'such a call names a source routine whose bytes are identical in the target ROM, that entry ' +
     'boundary is copied and marked partial; a skipped-bank source entry whose destination entry ' +
     'point carries a reviewed bodyRepair for a differing EN body is copied the same way with its ' +
-    'reviewed EN boundary and instruction count. The bank row says the inventory is not complete.',
+    'reviewed EN boundary and instruction count. Destination-only banks absent from the source ' +
+    'index are decoded independently from the destination entry-point table; their confirmed ' +
+    'entry points are added with target-ROM CFG boundaries and calls, and banks classified in ' +
+    'that table\'s dataBanks block are listed as data-only rows. The bank row says the inventory ' +
+    'is not complete.',
   rom: {
     label: targetRom.label ?? null,
     sha256: targetRom.sha256,
@@ -500,6 +655,16 @@ const index = {
       boundaries: reviewedEntries
         .filter((row) => JSON.stringify(row.jpBody) !== JSON.stringify(row.enBody))
         .map(({ entryId, jpBody, enBody, instructions }) => ({ entryId, jpBody, enBody, instructions }))
+    },
+    independentEntryPoints: {
+      entries: independentEntries.length,
+      banks: independentBanks,
+      note: 'Destination-only banks absent from the source index; entry points come from the destination entry-point table and are decoded from the target ROM with the same CFG rules as code-ASM.'
+    },
+    dataBanks: {
+      rows: dataBankRows.length,
+      banks: dataBankRows.map((row) => Number(row.bank)).filter(Number.isInteger).sort((a, b) => a - b),
+      note: 'Destination-only banks classified as non-code in the destination entry-point table.'
     },
     targetEntryPoints: {
       path: exists(targetEntriesPath) ? rel(targetEntriesPath) : null,
@@ -541,7 +706,13 @@ for (const bank of banks) {
 for (const row of skipped) {
   console.log(`  skipped bank ${row.bank}: ${row.differingBytes} differing bytes`);
 }
+if (independentEntries.length > 0) {
+  console.log(`  independent entry points: ${independentEntries.length} in bank(s) ${independentBanks.join(', ')}`);
+}
+if (dataBankRows.length > 0) {
+  console.log(`  data-only banks: ${dataBankRows.length}`);
+}
 console.log(
   `  total   ${index.summary.routines} routines, ${index.summary.callSites} call sites, ` +
-    `${index.summary.crossBank} cross-bank, ${index.summary.unresolved} outside-indexed-banks`
+    `${index.summary.crossBank} cross-bank, ${index.summary.unresolved} unresolved`
 );

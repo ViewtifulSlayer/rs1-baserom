@@ -5,9 +5,9 @@
     "from": "tools/ghidra/entry-points.json",
     "match": "bank and address present in data/en/code/index.json",
     "entries": 687,
-    "note": "EN entry-point seed. The EN code index is transferred from JP for byte-identical banks and byte-identical external target bodies, so these JP entry modes and function windows apply unchanged at these addresses. bodyRepair overrides are not copied. Add independent EN entry points here as EN-only banks are decoded; never apply a JP entry to a differing EN body. The 105 records not in the seed are independent EN records documented in the independent block; the 46 differing-body records are documented in the differingBodies block and are the only skipped-bank entries imported with a reviewed EN bodyRepair."
+    "note": "EN entry-point seed. The EN code index is transferred from JP for byte-identical banks and byte-identical external target bodies, so these JP entry modes and function windows apply unchanged at these addresses. bodyRepair overrides are not copied. Add independent EN entry points here as EN-only banks are decoded; never apply a JP entry to a differing EN body. The 147 records not in the seed are independent EN records documented in the independent block; the 46 differing-body records are documented in the differingBodies block and are the only skipped-bank entries imported with a reviewed EN bodyRepair."
   },
-  "description": "Entry points for the EN DDSTranslation v1.2 ROM. 687 records are seeded from the JP table for EN code-index entries in byte-identical banks or byte-identical external target bodies; notes and evidence retain JP provenance and bodyRepair overrides are not copied. 105 further records are independent EN entry points confirmed from direct EN callers and EN ROM decoding rather than copied from JP. 46 records are JP entry points whose body bytes differ in EN (bank 0: 40, bank 1: 1, bank 3: 5); each was reviewed against the EN ROM and carries a bodyRepair with the EN boundary and instruction count (40 keep the JP span, six trim the EN body at a JMP/JML tail, and one keeps a sparse CFG walk). Each record gives the 65816 processor mode the routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. No EN code-index entry is left without a record.",
+  "description": "Entry points for the EN DDSTranslation v1.2 ROM. 687 records are seeded from the JP table for EN code-index entries in byte-identical banks or byte-identical external target bodies; notes and evidence retain JP provenance and bodyRepair overrides are not copied. 147 further records are independent EN entry points confirmed from direct EN callers and EN ROM decoding rather than copied from JP: 69 bank-2 routines, 35 bank-2 five-byte JSL/RTS far-call wrappers, the bank-0 $8003 JMP slot, and 42 bank-0x20 routines in the EN-only expansion bank (36 direct caller targets and 6 internal helpers). 46 records are JP entry points whose body bytes differ in EN (bank 0: 40, bank 1: 1, bank 3: 5); each was reviewed against the EN ROM and carries a bodyRepair with the EN boundary and instruction count (40 keep the JP span, six trim the EN body at a JMP/JML tail, and one keeps a sparse CFG walk). Each record gives the 65816 processor mode the routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. No EN code-index entry is left without a record. Banks 0x21-0x2F are recorded in dataBanks as non-code expansion banks.",
   "modes": {
     "mf": "Accumulator width: 1 = 8-bit (M=1), 0 = 16-bit (M=0).",
     "xf": "Index width: 1 = 8-bit (X=1), 0 = 16-bit (X=0).",
@@ -13589,14 +13589,733 @@
         "MF=0 XF=0 is the entry mode: 21 instructions with no BRK/COP, ending RTS at $F57A; MF=0 XF=1 agrees exactly",
         "Body $F561-$F57A, 26 bytes; window stops at the next entry so it never claims a neighbour's bytes; no later bank-9 entry; compressed/data bytes start at $F57C"
       ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8100",
+      "kind": "function",
+      "name": "Bank20_Routine_8100",
+      "mf": 1,
+      "xf": 0,
+      "window": 267,
+      "note": "EN-only bank 0x20 routine. Internal EN call: $20:8951 JSL $20:8100 in Bank20_Routine_8920 (caller mode M=1 X=0). Body $8100-$820B is 123 instructions / 267 decoded bytes over a 267-byte span.",
+      "evidence": [
+        "Internal EN call: $20:8951 JSL $20:8100 in Bank20_Routine_8920 (caller mode M=1 X=0).",
+        "EN ROM body $20:8100-820B (267 bytes) was CFG-decoded from the target bytes; max row extent $20:820B, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 123 instructions / 267 bytes ending RTL at $820A; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8240",
+      "kind": "function",
+      "name": "Bank20_Routine_8240",
+      "mf": 0,
+      "xf": 0,
+      "window": 56,
+      "note": "EN-only bank 0x20 routine. Direct EN callers are the bank-0 wrappers $00:FF00 and $00:FF20 (JSL $20:8240), which are called in mixed modes; the routine starts with REP #$20, so MF=0 XF=0 is mode-independent. Body $8240-$8278 is 24 instructions / 56 decoded bytes over a 56-byte span.",
+      "evidence": [
+        "Direct EN callers are the bank-0 wrappers $00:FF00 and $00:FF20 (JSL $20:8240), which are called in mixed modes; the routine starts with REP #$20, so MF=0 XF=0 is mode-independent.",
+        "EN ROM body $20:8240-8278 (56 bytes) was CFG-decoded from the target bytes; max row extent $20:8278, no BRK/COP/WDM rows.",
+        "MF=0 XF=0 decodes 24 instructions / 56 bytes ending RTL at $8277; MF=1 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x82D0",
+      "kind": "function",
+      "name": "Bank20_Routine_82D0",
+      "mf": 1,
+      "xf": 0,
+      "window": 35,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_C744 at $00:C744 (JSL $20:82D0, caller mode M=1 X=0). Body $82D0-$82F3 is 15 instructions / 35 decoded bytes over a 35-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_C744 at $00:C744 (JSL $20:82D0, caller mode M=1 X=0).",
+        "EN ROM body $20:82D0-82F3 (35 bytes) was CFG-decoded from the target bytes; max row extent $20:82F3, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 15 instructions / 35 bytes ending RTL at $82F2; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8350",
+      "kind": "function",
+      "name": "Bank20_Routine_8350",
+      "mf": 1,
+      "xf": 0,
+      "window": 30,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_A01A at $00:A05D (JSL $20:8350, caller mode M=1 X=0; reached through JMP $A04F from $A035). Body $8350-$836E is 13 instructions / 30 decoded bytes over a 30-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_A01A at $00:A05D (JSL $20:8350, caller mode M=1 X=0; reached through JMP $A04F from $A035).",
+        "EN ROM body $20:8350-836E (30 bytes) was CFG-decoded from the target bytes; max row extent $20:836E, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 13 instructions / 30 bytes ending RTL at $836D; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x83E0",
+      "kind": "function",
+      "name": "Bank20_Routine_83E0",
+      "mf": 1,
+      "xf": 0,
+      "window": 27,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_A01A at $00:A030 (JSL $20:83E0, caller mode M=1 X=0). Body $83E0-$83FB is 14 instructions / 27 decoded bytes over a 27-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_A01A at $00:A030 (JSL $20:83E0, caller mode M=1 X=0).",
+        "EN ROM body $20:83E0-83FB (27 bytes) was CFG-decoded from the target bytes; max row extent $20:83FB, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 14 instructions / 27 bytes ending RTL at $83FA; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8410",
+      "kind": "function",
+      "name": "Bank20_Routine_8410",
+      "mf": 0,
+      "xf": 0,
+      "window": 61,
+      "note": "EN-only bank 0x20 routine. Direct EN caller is the bank-0 wrapper $00:FF10 (JSL $20:8410), which is called in mixed modes; the routine starts with REP #$20, so MF=0 XF=0 is mode-independent. Body $8410-$844D is 26 instructions / 61 decoded bytes over a 61-byte span.",
+      "evidence": [
+        "Direct EN caller is the bank-0 wrapper $00:FF10 (JSL $20:8410), which is called in mixed modes; the routine starts with REP #$20, so MF=0 XF=0 is mode-independent.",
+        "EN ROM body $20:8410-844D (61 bytes) was CFG-decoded from the target bytes; max row extent $20:844D, no BRK/COP/WDM rows.",
+        "MF=0 XF=0 decodes 26 instructions / 61 bytes ending RTL at $844C; MF=1 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8450",
+      "kind": "function",
+      "name": "Bank20_Routine_8450",
+      "mf": 1,
+      "xf": 0,
+      "window": 67,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_BEA3 at $00:BEA4 (JML $20:8450, caller mode M=1 X=0). Body $8450-$8493 is 27 instructions / 67 decoded bytes over a 67-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_BEA3 at $00:BEA4 (JML $20:8450, caller mode M=1 X=0).",
+        "EN ROM body $20:8450-8493 (67 bytes) was CFG-decoded from the target bytes; max row extent $20:8493, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 27 instructions / 67 bytes ending JML at $848F; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x84A0",
+      "kind": "function",
+      "name": "Bank20_Routine_84A0",
+      "mf": 1,
+      "xf": 0,
+      "window": 13,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_A01A at $00:A071 (JSL $20:84A0, caller mode M=1 X=0). Body $84A0-$84AD is 5 instructions / 13 decoded bytes over a 13-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_A01A at $00:A071 (JSL $20:84A0, caller mode M=1 X=0).",
+        "EN ROM body $20:84A0-84AD (13 bytes) was CFG-decoded from the target bytes; max row extent $20:84AD, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 5 instructions / 13 bytes ending RTL at $84AC; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x84C0",
+      "kind": "function",
+      "name": "Bank20_Routine_84C0",
+      "mf": 1,
+      "xf": 0,
+      "window": 18,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_A01A at $00:A092 (JSL $20:84C0, caller mode M=1 X=0). Body $84C0-$84D2 is 7 instructions / 18 decoded bytes over a 18-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_A01A at $00:A092 (JSL $20:84C0, caller mode M=1 X=0).",
+        "EN ROM body $20:84C0-84D2 (18 bytes) was CFG-decoded from the target bytes; max row extent $20:84D2, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 7 instructions / 18 bytes ending RTL at $84D1; MF=0 XF=0 decodes 6 instructions / 18 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x84F0",
+      "kind": "function",
+      "name": "Bank20_Routine_84F0",
+      "mf": 1,
+      "xf": 0,
+      "window": 65,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_A4B9 at $00:A4C5 (JSL $20:84F0, caller mode M=1 X=0). Body $84F0-$8531 is 28 instructions / 65 decoded bytes over a 65-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_A4B9 at $00:A4C5 (JSL $20:84F0, caller mode M=1 X=0).",
+        "EN ROM body $20:84F0-8531 (65 bytes) was CFG-decoded from the target bytes; max row extent $20:8531, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 28 instructions / 65 bytes ending RTL at $8530; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8590",
+      "kind": "function",
+      "name": "Bank20_Routine_8590",
+      "mf": 1,
+      "xf": 0,
+      "window": 28,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_C7F2 at $00:C7F5 (JSL $20:8590, caller mode M=1 X=0). Body $8590-$85AC is 13 instructions / 28 decoded bytes over a 28-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_C7F2 at $00:C7F5 (JSL $20:8590, caller mode M=1 X=0).",
+        "EN ROM body $20:8590-85AC (28 bytes) was CFG-decoded from the target bytes; max row extent $20:85AC, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 13 instructions / 28 bytes ending RTL at $85AB; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x85C0",
+      "kind": "function",
+      "name": "Bank20_Routine_85C0",
+      "mf": 1,
+      "xf": 0,
+      "window": 61,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_B54E at $00:B582 (JSL $20:85C0, caller mode M=1 X=0). Body $85C0-$85FD is 36 instructions / 61 decoded bytes over a 61-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_B54E at $00:B582 (JSL $20:85C0, caller mode M=1 X=0).",
+        "EN ROM body $20:85C0-85FD (61 bytes) was CFG-decoded from the target bytes; max row extent $20:85FD, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 36 instructions / 61 bytes ending RTL at $85FC; MF=0 XF=0 decodes 25 instructions / 44 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8610",
+      "kind": "function",
+      "name": "Bank20_Routine_8610",
+      "mf": 0,
+      "xf": 0,
+      "window": 6,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_AB8F at $00:AB9B (JSL $20:8610, caller mode M=0 X=0). Body $8610-$8616 is 4 instructions / 6 decoded bytes over a 6-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_AB8F at $00:AB9B (JSL $20:8610, caller mode M=0 X=0).",
+        "EN ROM body $20:8610-8616 (6 bytes) was CFG-decoded from the target bytes; max row extent $20:8616, no BRK/COP/WDM rows.",
+        "MF=0 XF=0 decodes 4 instructions / 6 bytes ending RTL at $8615; MF=1 XF=0 decodes 3 instructions / 4 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8690",
+      "kind": "function",
+      "name": "Bank20_Routine_8690",
+      "mf": 1,
+      "xf": 0,
+      "window": 218,
+      "note": "EN-only bank 0x20 routine. Internal EN call: $20:8959 JSL $20:8690 in Bank20_Routine_8920 (caller mode M=1 X=0). Body $8690-$876A is 108 instructions / 218 decoded bytes over a 218-byte span.",
+      "evidence": [
+        "Internal EN call: $20:8959 JSL $20:8690 in Bank20_Routine_8920 (caller mode M=1 X=0).",
+        "EN ROM body $20:8690-876A (218 bytes) was CFG-decoded from the target bytes; max row extent $20:876A, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 108 instructions / 218 bytes ending RTL at $8769; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x87E0",
+      "kind": "function",
+      "name": "Bank20_Routine_87E0",
+      "mf": 0,
+      "xf": 0,
+      "window": 25,
+      "note": "EN-only bank 0x20 routine. Internal EN calls: $20:8735 JSL $20:87E0 in Bank20_Routine_8690 and $20:896D/$20:89B1 JSL $20:87E0 in Bank20_Routine_8920 (all M=0 X=0). Body $87E0-$87F9 is 14 instructions / 25 decoded bytes over a 25-byte span.",
+      "evidence": [
+        "Internal EN calls: $20:8735 JSL $20:87E0 in Bank20_Routine_8690 and $20:896D/$20:89B1 JSL $20:87E0 in Bank20_Routine_8920 (all M=0 X=0).",
+        "EN ROM body $20:87E0-87F9 (25 bytes) was CFG-decoded from the target bytes; max row extent $20:87F9, no BRK/COP/WDM rows.",
+        "MF=0 XF=0 decodes 14 instructions / 25 bytes ending RTL at $87F8; MF=1 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8810",
+      "kind": "function",
+      "name": "Bank20_Routine_8810",
+      "mf": 1,
+      "xf": 0,
+      "window": 65,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_C728 at $00:C72A (JSL $20:8810, caller mode M=1 X=0). Body $8810-$8851 is 25 instructions / 65 decoded bytes over a 65-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_C728 at $00:C72A (JSL $20:8810, caller mode M=1 X=0).",
+        "EN ROM body $20:8810-8851 (65 bytes) was CFG-decoded from the target bytes; max row extent $20:8851, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 25 instructions / 65 bytes ending RTL at $8850; MF=0 XF=0 decodes 25 instructions / 65 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8860",
+      "kind": "function",
+      "name": "Bank20_Routine_8860",
+      "mf": 0,
+      "xf": 0,
+      "window": 6,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_AC1A at $00:AC33 (JSL $20:8860, caller mode M=0 X=0). Body $8860-$8866 is 4 instructions / 6 decoded bytes over a 6-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_AC1A at $00:AC33 (JSL $20:8860, caller mode M=0 X=0).",
+        "EN ROM body $20:8860-8866 (6 bytes) was CFG-decoded from the target bytes; max row extent $20:8866, no BRK/COP/WDM rows.",
+        "MF=0 XF=0 decodes 4 instructions / 6 bytes ending RTL at $8865; MF=1 XF=0 decodes 5 instructions / 6 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8920",
+      "kind": "function",
+      "name": "Bank20_Routine_8920",
+      "mf": 1,
+      "xf": 0,
+      "window": 185,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_A4B9 at $00:A4EB (JSL $20:8920, caller mode M=1 X=0). Body $8920-$89D9 is 85 instructions / 185 decoded bytes over a 185-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_A4B9 at $00:A4EB (JSL $20:8920, caller mode M=1 X=0).",
+        "EN ROM body $20:8920-89D9 (185 bytes) was CFG-decoded from the target bytes; max row extent $20:89D9, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 85 instructions / 185 bytes ending RTL at $89D8; MF=0 XF=0 decodes 48 instructions / 107 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8A80",
+      "kind": "function",
+      "name": "Bank20_Routine_8A80",
+      "mf": 0,
+      "xf": 0,
+      "window": 22,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_A4B9 at $00:A518 (JSL $20:8A80, caller mode M=0 X=0). Body $8A80-$8A96 is 12 instructions / 22 decoded bytes over a 22-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_A4B9 at $00:A518 (JSL $20:8A80, caller mode M=0 X=0).",
+        "EN ROM body $20:8A80-8A96 (22 bytes) was CFG-decoded from the target bytes; max row extent $20:8A96, no BRK/COP/WDM rows.",
+        "MF=0 XF=0 decodes 12 instructions / 22 bytes ending RTL at $8A95; MF=1 XF=0 decodes 13 instructions / 22 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8AC0",
+      "kind": "function",
+      "name": "Bank20_Routine_8AC0",
+      "mf": 0,
+      "xf": 0,
+      "window": 6,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_AB0C at $00:AB1D (JSL $20:8AC0, caller mode M=0 X=0). Body $8AC0-$8AC6 is 4 instructions / 6 decoded bytes over a 6-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_AB0C at $00:AB1D (JSL $20:8AC0, caller mode M=0 X=0).",
+        "EN ROM body $20:8AC0-8AC6 (6 bytes) was CFG-decoded from the target bytes; max row extent $20:8AC6, no BRK/COP/WDM rows.",
+        "MF=0 XF=0 decodes 4 instructions / 6 bytes ending RTL at $8AC5; MF=1 XF=0 decodes 4 instructions / 6 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8AE0",
+      "kind": "function",
+      "name": "Bank20_Routine_8AE0",
+      "mf": 1,
+      "xf": 0,
+      "window": 286,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_862E at $00:862E (JSL $20:8AE0, caller mode M=1 X=0). Body $8AE0-$8BFE is 122 instructions / 286 decoded bytes over a 286-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_862E at $00:862E (JSL $20:8AE0, caller mode M=1 X=0).",
+        "EN ROM body $20:8AE0-8BFE (286 bytes) was CFG-decoded from the target bytes; max row extent $20:8BFE, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 122 instructions / 286 bytes ending RTL at $8BFD; MF=0 XF=0 decodes 4 instructions / 9 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8C00",
+      "kind": "function",
+      "name": "Bank20_Routine_8C00",
+      "mf": 0,
+      "xf": 0,
+      "window": 86,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_C7F2 at $00:C820 (JSL $20:8C00, caller mode M=0 X=0). Body $8C00-$8C56 is 39 instructions / 86 decoded bytes over a 86-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_C7F2 at $00:C820 (JSL $20:8C00, caller mode M=0 X=0).",
+        "EN ROM body $20:8C00-8C56 (86 bytes) was CFG-decoded from the target bytes; max row extent $20:8C56, no BRK/COP/WDM rows.",
+        "MF=0 XF=0 decodes 39 instructions / 86 bytes ending RTL at $8C55; MF=1 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8C60",
+      "kind": "function",
+      "name": "Bank20_Routine_8C60",
+      "mf": 1,
+      "xf": 0,
+      "window": 25,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_B947 at $00:B965 (JSL $20:8C60, caller mode M=1 X=0). Body $8C60-$8C79 is 10 instructions / 25 decoded bytes over a 25-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_B947 at $00:B965 (JSL $20:8C60, caller mode M=1 X=0).",
+        "EN ROM body $20:8C60-8C79 (25 bytes) was CFG-decoded from the target bytes; max row extent $20:8C79, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 10 instructions / 25 bytes ending RTL at $8C78; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8C90",
+      "kind": "function",
+      "name": "Bank20_Routine_8C90",
+      "mf": 1,
+      "xf": 0,
+      "window": 35,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_DB90 at $00:DBDA (JSL $20:8C90, caller mode M=1 X=0). Body $8C90-$8CB3 is 18 instructions / 35 decoded bytes over a 35-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_DB90 at $00:DBDA (JSL $20:8C90, caller mode M=1 X=0).",
+        "EN ROM body $20:8C90-8CB3 (35 bytes) was CFG-decoded from the target bytes; max row extent $20:8CB3, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 18 instructions / 35 bytes ending RTL at $8CB2; MF=0 XF=0 decodes 18 instructions / 35 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8CD0",
+      "kind": "function",
+      "name": "Bank20_Routine_8CD0",
+      "mf": 1,
+      "xf": 0,
+      "window": 47,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_C6DB at $00:C6DB (JML $20:8CD0, caller mode M=1 X=0). Body $8CD0-$8CFF is 16 instructions / 47 decoded bytes over a 47-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_C6DB at $00:C6DB (JML $20:8CD0, caller mode M=1 X=0).",
+        "EN ROM body $20:8CD0-8CFF (47 bytes) was CFG-decoded from the target bytes; max row extent $20:8CFF, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 16 instructions / 47 bytes ending JML at $8CFB; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8D20",
+      "kind": "function",
+      "name": "Bank20_Routine_8D20",
+      "mf": 1,
+      "xf": 0,
+      "window": 52,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_9F47 at $00:9FA1 (JSL $20:8D20, caller mode M=1 X=0). Body $8D20-$8D54 is 20 instructions / 52 decoded bytes over a 52-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_9F47 at $00:9FA1 (JSL $20:8D20, caller mode M=1 X=0).",
+        "EN ROM body $20:8D20-8D54 (52 bytes) was CFG-decoded from the target bytes; max row extent $20:8D54, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 20 instructions / 52 bytes ending RTL at $8D53; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8D70",
+      "kind": "function",
+      "name": "Bank20_Routine_8D70",
+      "mf": 1,
+      "xf": 0,
+      "window": 60,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_C7F2 at $00:C803 (JML $20:8D70, caller mode M=1 X=0). Body $8D70-$8DAC is 23 instructions / 60 decoded bytes over a 60-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_C7F2 at $00:C803 (JML $20:8D70, caller mode M=1 X=0).",
+        "EN ROM body $20:8D70-8DAC (60 bytes) was CFG-decoded from the target bytes; max row extent $20:8DAC, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 23 instructions / 60 bytes ending JML at $8DA8; MF=0 XF=0 decodes 21 instructions / 52 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8DC0",
+      "kind": "function",
+      "name": "Bank20_Routine_8DC0",
+      "mf": 1,
+      "xf": 0,
+      "window": 67,
+      "note": "EN-only bank 0x20 routine. Internal EN call: $20:8B1A JSL $20:8DC0 in Bank20_Routine_8AE0 (caller mode M=1 X=0). Body $8DC0-$8E03 is 29 instructions / 67 decoded bytes over a 67-byte span.",
+      "evidence": [
+        "Internal EN call: $20:8B1A JSL $20:8DC0 in Bank20_Routine_8AE0 (caller mode M=1 X=0).",
+        "EN ROM body $20:8DC0-8E03 (67 bytes) was CFG-decoded from the target bytes; max row extent $20:8E03, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 29 instructions / 67 bytes ending RTL at $8E02; MF=0 XF=0 decodes 25 instructions / 62 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8E80",
+      "kind": "function",
+      "name": "Bank20_Routine_8E80",
+      "mf": 1,
+      "xf": 0,
+      "window": 83,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank03_Routine_B980 at $03:B983 (JSL $20:8E80, caller mode M=1 X=0). Body $8E80-$8ED3 is 32 instructions / 83 decoded bytes over a 83-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank03_Routine_B980 at $03:B983 (JSL $20:8E80, caller mode M=1 X=0).",
+        "EN ROM body $20:8E80-8ED3 (83 bytes) was CFG-decoded from the target bytes; max row extent $20:8ED3, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 32 instructions / 83 bytes ending RTL at $8ED2; MF=0 XF=0 decodes 40 instructions / 99 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8F00",
+      "kind": "function",
+      "name": "Bank20_Routine_8F00",
+      "mf": 1,
+      "xf": 0,
+      "window": 59,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank03_Routine_BBDC at $03:BBF9 (JML $20:8F00, caller mode M=1 X=0). Body $8F00-$8F3B is 27 instructions / 59 decoded bytes over a 59-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank03_Routine_BBDC at $03:BBF9 (JML $20:8F00, caller mode M=1 X=0).",
+        "EN ROM body $20:8F00-8F3B (59 bytes) was CFG-decoded from the target bytes; max row extent $20:8F3B, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 27 instructions / 59 bytes ending JML at $8F37; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x8FD0",
+      "kind": "function",
+      "name": "Bank20_Routine_8FD0",
+      "mf": 1,
+      "xf": 0,
+      "window": 37,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_BEBD at $00:BEBE (JML $20:8FD0, caller mode M=1 X=0). Body $8FD0-$8FF5 is 14 instructions / 37 decoded bytes over a 37-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_BEBD at $00:BEBE (JML $20:8FD0, caller mode M=1 X=0).",
+        "EN ROM body $20:8FD0-8FF5 (37 bytes) was CFG-decoded from the target bytes; max row extent $20:8FF5, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 14 instructions / 37 bytes ending JML at $8FF1; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x9040",
+      "kind": "function",
+      "name": "Bank20_Routine_9040",
+      "mf": 0,
+      "xf": 0,
+      "window": 25,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_D7E3 at $00:D7E7 (JSL $20:9040, caller mode M=0 X=0). Body $9040-$9059 is 20 instructions / 25 decoded bytes over a 25-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_D7E3 at $00:D7E7 (JSL $20:9040, caller mode M=0 X=0).",
+        "EN ROM body $20:9040-9059 (25 bytes) was CFG-decoded from the target bytes; max row extent $20:9059, no BRK/COP/WDM rows.",
+        "MF=0 XF=0 decodes 20 instructions / 25 bytes ending RTL at $9058; MF=1 XF=0 decodes 2 instructions / 4 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x90B0",
+      "kind": "function",
+      "name": "Bank20_Routine_90B0",
+      "mf": 0,
+      "xf": 0,
+      "window": 29,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_D0CD at $00:D0CF (JSL $20:90B0, caller mode M=0 X=0). Body $90B0-$90CD is 19 instructions / 29 decoded bytes over a 29-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_D0CD at $00:D0CF (JSL $20:90B0, caller mode M=0 X=0).",
+        "EN ROM body $20:90B0-90CD (29 bytes) was CFG-decoded from the target bytes; max row extent $20:90CD, no BRK/COP/WDM rows.",
+        "MF=0 XF=0 decodes 19 instructions / 29 bytes ending RTL at $90CC; MF=1 XF=0 decodes 9 instructions / 15 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x9100",
+      "kind": "function",
+      "name": "Bank20_Routine_9100",
+      "mf": 1,
+      "xf": 0,
+      "window": 70,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_ED5A at $00:ED84 (JML $20:9100, caller mode M=1 X=0). Body $9100-$9146 is 31 instructions / 70 decoded bytes over a 70-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_ED5A at $00:ED84 (JML $20:9100, caller mode M=1 X=0).",
+        "EN ROM body $20:9100-9146 (70 bytes) was CFG-decoded from the target bytes; max row extent $20:9146, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 31 instructions / 70 bytes ending JML at $9142; MF=0 XF=0 decodes 8 instructions / 22 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x9180",
+      "kind": "function",
+      "name": "Bank20_Routine_9180",
+      "mf": 1,
+      "xf": 0,
+      "window": 98,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank03_Routine_8AE3 at $03:8AE7 (JSL $20:9180, caller mode M=1 X=0). Body $9180-$91E2 is 48 instructions / 98 decoded bytes over a 98-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank03_Routine_8AE3 at $03:8AE7 (JSL $20:9180, caller mode M=1 X=0).",
+        "EN ROM body $20:9180-91E2 (98 bytes) was CFG-decoded from the target bytes; max row extent $20:91E2, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 48 instructions / 98 bytes ending RTL at $91E1; MF=0 XF=0 decodes 47 instructions / 98 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x9240",
+      "kind": "function",
+      "name": "Bank20_Routine_9240",
+      "mf": 0,
+      "xf": 0,
+      "window": 16,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank03_Routine_892C at $03:8A2D (JSL $20:9240, caller mode M=0 X=0). Body $9240-$9250 is 6 instructions / 16 decoded bytes over a 16-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank03_Routine_892C at $03:8A2D (JSL $20:9240, caller mode M=0 X=0).",
+        "EN ROM body $20:9240-9250 (16 bytes) was CFG-decoded from the target bytes; max row extent $20:9250, no BRK/COP/WDM rows.",
+        "MF=0 XF=0 decodes 6 instructions / 16 bytes ending RTL at $924F; MF=1 XF=0 decodes 2 instructions / 4 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x9280",
+      "kind": "function",
+      "name": "Bank20_Routine_9280",
+      "mf": 1,
+      "xf": 0,
+      "window": 24,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_D579 at $00:D5E1 (JSL $20:9280, caller mode M=1 X=0). Body $9280-$9298 is 10 instructions / 24 decoded bytes over a 24-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_D579 at $00:D5E1 (JSL $20:9280, caller mode M=1 X=0).",
+        "EN ROM body $20:9280-9298 (24 bytes) was CFG-decoded from the target bytes; max row extent $20:9298, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 10 instructions / 24 bytes ending RTL at $9297; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x92E0",
+      "kind": "function",
+      "name": "Bank20_Routine_92E0",
+      "mf": 1,
+      "xf": 0,
+      "window": 11,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_D686 at $00:D6B2 (JSL $20:92E0, caller mode M=1 X=0). Body $92E0-$92EB is 7 instructions / 11 decoded bytes over a 11-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_D686 at $00:D6B2 (JSL $20:92E0, caller mode M=1 X=0).",
+        "EN ROM body $20:92E0-92EB (11 bytes) was CFG-decoded from the target bytes; max row extent $20:92EB, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 7 instructions / 11 bytes ending RTL at $92EA; MF=0 XF=0 decodes 5 instructions / 11 bytes with a different row set, so the caller mode pins the decode."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x9330",
+      "kind": "function",
+      "name": "Bank20_Routine_9330",
+      "mf": 1,
+      "xf": 0,
+      "window": 51,
+      "note": "EN-only bank 0x20 routine. Internal EN call: $20:9380 JSL $20:9330 in Bank20_Routine_9380 (caller mode M=1 X=0). Body $9330-$9363 is 23 instructions / 51 decoded bytes over a 51-byte span.",
+      "evidence": [
+        "Internal EN call: $20:9380 JSL $20:9330 in Bank20_Routine_9380 (caller mode M=1 X=0).",
+        "EN ROM body $20:9330-9363 (51 bytes) was CFG-decoded from the target bytes; max row extent $20:9363, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 23 instructions / 51 bytes ending RTL at $9362; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x9380",
+      "kind": "function",
+      "name": "Bank20_Routine_9380",
+      "mf": 1,
+      "xf": 0,
+      "window": 9,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_D854 at $00:D86A (JSL $20:9380, caller mode M=1 X=0). Body $9380-$9389 is 4 instructions / 9 decoded bytes over a 9-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_D854 at $00:D86A (JSL $20:9380, caller mode M=1 X=0).",
+        "EN ROM body $20:9380-9389 (9 bytes) was CFG-decoded from the target bytes; max row extent $20:9389, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 4 instructions / 9 bytes ending RTL at $9388; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x93A0",
+      "kind": "function",
+      "name": "Bank20_Routine_93A0",
+      "mf": 1,
+      "xf": 0,
+      "window": 21,
+      "note": "EN-only bank 0x20 routine. Direct EN caller: Bank00_Routine_C7E9 at $00:C7EC (JSL $20:93A0, caller mode M=1 X=0). Body $93A0-$93B5 is 11 instructions / 21 decoded bytes over a 21-byte span.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_C7E9 at $00:C7EC (JSL $20:93A0, caller mode M=1 X=0).",
+        "EN ROM body $20:93A0-93B5 (21 bytes) was CFG-decoded from the target bytes; max row extent $20:93B5, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 11 instructions / 21 bytes ending RTL at $93B4; MF=0 XF=0 gives identical rows (mode-independent body)."
+      ]
+    },
+    {
+      "bank": 32,
+      "address": "0x9480",
+      "kind": "function",
+      "name": "Bank20_Routine_9480",
+      "mf": 1,
+      "xf": 0,
+      "window": 75,
+      "note": "EN-only bank 0x20 routine. Internal EN call: $20:8ECE JSL $20:9480 in Bank20_Routine_8E80 (caller mode M=1 X=0). Body $9480-$94CB is 30 instructions / 75 decoded bytes over a 75-byte span.",
+      "evidence": [
+        "Internal EN call: $20:8ECE JSL $20:9480 in Bank20_Routine_8E80 (caller mode M=1 X=0).",
+        "EN ROM body $20:9480-94CB (75 bytes) was CFG-decoded from the target bytes; max row extent $20:94CB, no BRK/COP/WDM rows.",
+        "MF=1 XF=0 decodes 30 instructions / 75 bytes ending RTL at $94CA; MF=0 XF=0 decodes 18 instructions / 50 bytes with a different row set, so the caller mode pins the decode."
+      ]
     }
   ],
   "independent": {
-    "entries": 105,
-    "note": "Independently reviewed EN records: 69 bank-2 routines (shared PHD/PHP/REP #$20 prologue), 35 bank-2 five-byte JSL/RTS far-call wrappers, and the bank-0 $8003 JMP slot. Each was confirmed from direct EN callers in data/en/code/index.json and EN ROM decoding; MF=0 XF=0 matches the existing Bank02 table convention, MF=1 produces identical rows for all 104 bank-2 entries, and every bank-2 call site enters with XF=0. The $8003 slot forwards to en-b00-88f3 (MF=1 XF=0)."
+    "entries": 147,
+    "note": "Independently reviewed EN records: 69 bank-2 routines (shared PHD/PHP/REP #$20 prologue), 35 bank-2 five-byte JSL/RTS far-call wrappers, the bank-0 $8003 JMP slot, and 42 bank-0x20 routines from the EN-only expansion bank (36 direct caller targets and 6 internal helpers: $8100, $8690, $87E0, $8DC0, $9330, $9480). Every record was confirmed from direct EN callers, internal call sites or EN ROM decoding. The bank-2 entries use MF=0 XF=0 with identical MF=1 rows; the bank-0x20 entries record the caller mode at entry (MF=0 for mixed-caller mode-independent routines) and XF=0. Every bank-0x20 body ends at a CFG boundary with no BRK/COP/WDM rows. Banks 0x21-0x2F are recorded in dataBanks as non-code expansion banks."
   },
   "differingBodies": {
     "entries": 46,
     "note": "Reviewed EN boundaries for the 46 JP code-index entries whose body bytes differ in the EN ROM (bank 0: 40, bank 1: 1, bank 3: 5). All 46 keep the JP start address. Forty keep the JP end boundary unchanged; six trim the EN end at a JMP/JML tail or hook (a4b9 to $A522, bea3 to $BEA8, bebd to $BEC2, c6db to $C6DF, ed5a to $ED88, b03-bbdc to $BBFD); a01a keeps the JP $A0A5 end with a sparse CFG walk because its JMP target stays inside the body. Each record carries bodyRepair with the reviewed EN body and instruction count so the transfer can import it without opening the rest of the differing bank."
-  }
+  },
+  "dataBanks": [
+    {
+      "target": "en",
+      "bank": 33,
+      "note": "Data-only EN expansion bank. Holds the mapped item/technique name table (504 x 16-byte slots at 0x108000-0x109F80) and monster name table (192 x 16-byte slots at 0x10A400-0x10B000), plus further non-code data through $CEF7 followed by $FF padding. No routine entry points or direct callers.",
+      "dataStructures": [
+        "0x108000-0x109F80: 504-slot item/technique name table (16 bytes per slot, 471 non-empty; data/en/text.json family en-item-technique-names).",
+        "0x10A400-0x10B000: 192-slot monster name table (16 bytes per slot; data/en/text.json family en-monster-names).",
+        "$8000-$CEF7: non-FF data bytes beyond the mapped name tables; $CEF8-$FFFF is $FF padding."
+      ]
+    },
+    {
+      "target": "en",
+      "bank": 34,
+      "note": "Data-only EN expansion bank. A 149-entry table of 3-byte little-endian 24-bit pointers at $8000-$81BF points into this bank text/script blocks; pointer targets decode as text/script data, not 65816 instructions. No routine entry points or callers.",
+      "dataStructures": [
+        "$8000-$81BF: 149-entry 3-byte little-endian pointer table (first entry points to $22:8C03).",
+        "$81BE-$FFFF: text/script data blocks referenced by the pointer table."
+      ]
+    },
+    {
+      "target": "en",
+      "bank": 35,
+      "note": "Data-only EN expansion bank holding relocated English text/script data; no routine entry points or direct callers."
+    },
+    {
+      "target": "en",
+      "bank": 36,
+      "note": "Data-only EN expansion bank holding relocated English text/script data; no routine entry points or direct callers."
+    },
+    {
+      "target": "en",
+      "bank": 37,
+      "note": "Data-only EN expansion bank holding relocated English text/script data; no routine entry points or direct callers."
+    },
+    {
+      "target": "en",
+      "bank": 38,
+      "note": "Data-only EN expansion bank, mostly $FF padding with relocated English text/script data at $8000-$8CD6; no routine entry points or direct callers."
+    },
+    {
+      "target": "en",
+      "bank": 39,
+      "note": "Unused EN expansion bank filled entirely with $FF; no data structures, entry points or callers."
+    },
+    {
+      "target": "en",
+      "bank": 40,
+      "note": "Data-only EN expansion bank containing in-bank pointer and data blocks at $8000-$8F86 followed by $FF padding; no routine entry points or direct callers."
+    },
+    {
+      "target": "en",
+      "bank": 41,
+      "note": "Data-only EN expansion bank; $FF padding except the 512-byte ASCII credits block at $FE00-$FFFF; no routine entry points or direct callers.",
+      "dataStructures": [
+        "$FE00-$FFFF: 512-byte ASCII translation/credits text block."
+      ]
+    },
+    {
+      "target": "en",
+      "bank": 42,
+      "note": "Unused EN expansion bank filled entirely with $FF; no data structures, entry points or callers."
+    },
+    {
+      "target": "en",
+      "bank": 43,
+      "note": "Unused EN expansion bank filled entirely with $FF; no data structures, entry points or callers."
+    },
+    {
+      "target": "en",
+      "bank": 44,
+      "note": "Unused EN expansion bank filled entirely with $FF; no data structures, entry points or callers."
+    },
+    {
+      "target": "en",
+      "bank": 45,
+      "note": "Unused EN expansion bank filled entirely with $FF; no data structures, entry points or callers."
+    },
+    {
+      "target": "en",
+      "bank": 46,
+      "note": "Unused EN expansion bank filled entirely with $FF; no data structures, entry points or callers."
+    },
+    {
+      "target": "en",
+      "bank": 47,
+      "note": "Unused EN expansion bank filled entirely with $FF; no data structures, entry points or callers."
+    }
+  ]
 }

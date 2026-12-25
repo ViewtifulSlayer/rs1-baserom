@@ -1237,10 +1237,13 @@ test('every page-$13 operand resolves through the variable table', {
   assert.deepEqual(built.table, variables, 'tracked script-variables.json is current');
 });
 
-test('EN code index keeps the three former external calls resolved', () => {
+test('EN code index keeps the three former external calls resolved and records bank-20 continuations as unindexed', () => {
   const index = readJson(join(ROOT, 'data/en', 'code', 'index.json'));
   assert.equal(index.target, 'en');
-  assert.equal(index.summary.unresolved, 0);
+  assert.equal(index.summary.unresolved, 16);
+  const pending = index.calls.filter((call) => ['unindexed', 'no-instruction', 'outside-indexed-banks'].includes(call.resolution));
+  assert.equal(pending.length, 16);
+  assert.ok(pending.every((call) => call.fromBank === 32 && call.resolution === 'unindexed'));
 
   const cases = [
     {

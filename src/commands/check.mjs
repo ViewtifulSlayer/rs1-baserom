@@ -1064,7 +1064,7 @@ function checkCodeIndex(index, target) {
     byId.set(id, entry);
     const addr = parseNumber(entry.address, `${id}.address`);
     if (addr < 0x8000 || addr > 0xFFFF) errors.push(`Code entry "${id}" is outside $8000-$FFFF.`);
-    const expectedId = `${target}-b${String(entry.bank).padStart(2, '0')}-${addr.toString(16).padStart(4, '0')}`;
+    const expectedId = `${target}-b${Number(entry.bank).toString(16).padStart(2, '0')}-${addr.toString(16).padStart(4, '0')}`;
     if (id !== expectedId) errors.push(`Code entry "${id}" does not match its bank and address; expected "${expectedId}".`);
     if (parseNumber(entry.cpuAddress, `${id}.cpuAddress`) !== (entry.bank << 16) + addr) {
       errors.push(`Code entry "${id}" cpuAddress does not match bank ${entry.bank} and address ${entry.address}.`);

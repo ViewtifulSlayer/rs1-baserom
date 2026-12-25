@@ -183,7 +183,7 @@ const byKey = new Map();
 for (const { bank, report } of reports) {
   for (const routine of report.routines ?? []) {
     const addr = parseNumber(String(routine.address));
-    const id = `${target}-b${String(bank).padStart(2, '0')}-${addr.toString(16).padStart(4, '0')}`;
+    const id = `${target}-b${Number(bank).toString(16).padStart(2, '0')}-${addr.toString(16).padStart(4, '0')}`;
     const sources = [...new Set(routine.sources ?? [])];
     // bodyRepair belongs to the entry-point table's target; never apply a JP
     // review override while building the transferred EN inventory.

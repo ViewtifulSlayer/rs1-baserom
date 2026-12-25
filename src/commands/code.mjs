@@ -23,7 +23,7 @@ function codePaths(target) {
 }
 
 function bankHex(bank) {
-  return String(Number(bank)).padStart(2, '0').toUpperCase();
+  return Number(bank).toString(16).padStart(2, '0').toUpperCase();
 }
 
 function summaryLines(index) {

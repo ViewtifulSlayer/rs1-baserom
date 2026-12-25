@@ -69,13 +69,13 @@ test('site metrics render the cards, both targets and the bank chart', () => {
   assert.match(html, new RegExp(`Character \\(${metrics.jp.characterSlots} slots\\)`));
   assert.match(html, new RegExp(`<dt>JP</dt><dd>${commas(metrics.jp.routines)}</dd>`));
   assert.match(html, new RegExp(`<dt>EN</dt><dd>${commas(metrics.en.routines)}</dd>`));
-  for (const bank of ['0x00', '0x01', '0x02', '0x03', '0x04', '0x09']) {
+  for (const bank of ['0x00', '0x01', '0x02', '0x03', '0x04', '0x09', '0x20']) {
     assert.match(html, new RegExp(`<span class="bank-name">${bank}<\\/span>`));
   }
   const bank2 = metrics.jp.bankRows.find((row) => row.bank === 2);
   assert.ok(html.includes(`${percent(bank2.bodyBytes, 0x8000)}%`));
   assert.match(html, /class="bar" aria-hidden="true"/);
-  assert.doesNotMatch(html, /bank-empty/);
+  assert.equal((html.match(/bank-empty/g) ?? []).length, 1);
   const sparse = JSON.parse(JSON.stringify(metrics));
   sparse.en.bankRows = sparse.en.bankRows.filter((row) => row.bank !== 1);
   assert.match(renderSiteMetrics(sparse), /bank-empty/);
