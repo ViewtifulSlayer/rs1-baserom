@@ -1240,12 +1240,16 @@ test('every page-$13 operand resolves through the variable table', {
 test('EN code index resolves the bank-20 continuation calls and the expanded partial-bank transfer', () => {
   const index = readJson(join(ROOT, 'data/en', 'code', 'index.json'));
   assert.equal(index.target, 'en');
-  assert.equal(index.summary.routines, 1673);
-  assert.equal(index.summary.callSites, 2887);
+  assert.equal(index.summary.routines, 1676);
+  assert.equal(index.summary.callSites, 3046);
   assert.equal(index.summary.unresolved, 0);
-  assert.equal(index.summary.resolvedToEntry, 2746);
-  assert.equal(index.summary.resolvedInsideEntry, 16);
-  assert.equal(index.summary.resolvedThroughTrampoline, 124);
+  assert.equal(index.summary.resolvedToEntry, 2893);
+  assert.equal(index.summary.resolvedInsideEntry, 23);
+  assert.equal(index.summary.resolvedThroughTrampoline, 129);
+  assert.equal(index.transfer.reviewedEntryPoints.calls, 159);
+  assert.deepEqual(index.transfer.reviewedEntryPoints.resolutions, {
+    entry: 147, jumptable: 0, insideEntry: 7, trampoline: 5, runtime: 0, unresolved: 0
+  });
   const pending = index.calls.filter((call) => ['unindexed', 'no-instruction', 'outside-indexed-banks'].includes(call.resolution));
   assert.equal(pending.length, 0);
   const identical = index.entries.filter((entry) => entry.bodySource === 'byte-identical-body');
@@ -1271,9 +1275,9 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
   assert.equal(slotCall.entryId, 'en-b00-8312');
   assert.equal(slotCall.through, 'en-b00-8006');
   for (const [bank, routines, stubs, callSites, crossBankCalls, instructionCount] of [
-    [0, 531, 19, 909, 26, 11694],
-    [1, 223, 4, 496, 21, 9470],
-    [3, 90, 8, 161, 55, 2986]
+    [0, 534, 19, 1048, 56, 11703],
+    [1, 223, 4, 497, 21, 9470],
+    [3, 90, 8, 180, 64, 2986]
   ]) {
     const row = index.banks.find((candidate) => candidate.bank === bank);
     assert.equal(row.routines, routines, `bank ${bank} routines`);
@@ -1284,6 +1288,43 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
     assert.equal(row.partial, true, `bank ${bank} partial`);
     assert.equal(row.unresolvedCalls, 0, `bank ${bank} unresolved`);
   }
+  const wrapperCallers = new Map([
+    ['en-b00-ff00', ['0x00C637']],
+    ['en-b00-ff10', ['0x00A0D7', '0x00B991', '0x00B9AA']],
+    ['en-b00-ff20', ['0x00AFD5']]
+  ]);
+  for (const [id, callers] of wrapperCallers) {
+    const entry = index.entries.find((candidate) => candidate.id === id);
+    assert.ok(entry, `missing wrapper ${id}`);
+    assert.equal(entry.bodySource, 'entry-point-continuation');
+    assert.equal(entry.partial, true);
+    assert.equal(entry.instructions, 3);
+    assert.deepEqual(entry.callers.map((caller) => caller.from).sort(), [...callers].sort());
+    for (const from of callers) {
+      const call = index.calls.find((candidate) => candidate.from === from);
+      assert.ok(call, `missing wrapper call from ${from}`);
+      assert.equal(call.target, `0x00${entry.address.slice(2)}`);
+      assert.equal(call.resolution, 'entry');
+      assert.equal(call.entryId, id);
+    }
+  }
+  for (const [from, target, resolution, entryId, through] of [
+    ['0x00A05D', '0x208350', 'entry', 'en-b20-8350', null],
+    ['0x038A71', '0x038CE8', 'entry', 'en-b03-8ce8', null],
+    ['0x038A9A', '0x00983C', 'trampoline', 'en-b00-944a', 'en-b00-9800'],
+    ['0x038AB3', '0x008024', 'trampoline', 'en-b00-897b', 'en-b00-8000'],
+    ['0x038ACF', '0x008003', 'trampoline', 'en-b00-88f3', 'en-b00-8003'],
+    ['0x00A163', '0x00A3E4', 'inside-entry', 'en-b00-a3d3', null]
+  ]) {
+    const call = index.calls.find((candidate) => candidate.from === from);
+    assert.ok(call, `missing reviewed-body call from ${from}`);
+    assert.equal(call.target, target);
+    assert.equal(call.resolution, resolution);
+    assert.equal(call.entryId, entryId);
+    if (through) assert.equal(call.through, through);
+    else assert.equal(call.through, undefined);
+  }
+
   const continuationCalls = [
     ['0x20848B', '0x00BEA8', 'en-b00-bea8'],
     ['0x20848F', '0x00BEAD', 'en-b00-bead'],

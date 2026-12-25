@@ -12,28 +12,28 @@
     "entryPoints": "tools/ghidra/entry-points-en.json"
   },
   "summary": {
-    "entries": 1673,
-    "confirmed": 1673,
+    "entries": 1676,
+    "confirmed": 1676,
     "observed": 0,
     "stubs": 31,
     "sparse": 20,
-    "instructions": 49535,
-    "bytes": 95990,
+    "instructions": 49544,
+    "bytes": 96014,
     "modeSources": {
-      "entryPoint": 1673,
+      "entryPoint": 1676,
       "default": 0
     },
     "modeCounts": {
       "mf0": 1025,
-      "mf1": 648,
-      "xf0": 1673,
+      "mf1": 651,
+      "xf0": 1676,
       "xf1": 0
     },
     "byBank": {
       "0": {
-        "entries": 531,
-        "instructions": 11694,
-        "bytes": 24874
+        "entries": 534,
+        "instructions": 11703,
+        "bytes": 24898
       },
       "1": {
         "entries": 223,
@@ -23408,6 +23408,81 @@
         "EE2A:2:BNE $EE26",
         "EE2C:2:SEP #$20",
         "EE2E:1:RTS"
+      ]
+    },
+    {
+      "id": "en-b00-ff00",
+      "bank": 0,
+      "address": "0xFF00",
+      "cpuAddress": "0x00FF00",
+      "name": "Bank00_Routine_FF00",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xFF00",
+        "0xFF08"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 3,
+      "bytes": 8,
+      "rows": [
+        "FF00:4:JSL $20:8240",
+        "FF04:3:JSR $A334",
+        "FF07:1:RTS"
+      ]
+    },
+    {
+      "id": "en-b00-ff10",
+      "bank": 0,
+      "address": "0xFF10",
+      "cpuAddress": "0x00FF10",
+      "name": "Bank00_Routine_FF10",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xFF10",
+        "0xFF18"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 3,
+      "bytes": 8,
+      "rows": [
+        "FF10:4:JSL $20:8410",
+        "FF14:3:JSR $A334",
+        "FF17:1:RTS"
+      ]
+    },
+    {
+      "id": "en-b00-ff20",
+      "bank": 0,
+      "address": "0xFF20",
+      "cpuAddress": "0x00FF20",
+      "name": "Bank00_Routine_FF20",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xFF20",
+        "0xFF28"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 3,
+      "bytes": 8,
+      "rows": [
+        "FF20:4:JSL $20:8240",
+        "FF24:3:JSR $A16B",
+        "FF27:1:RTS"
       ]
     },
     {

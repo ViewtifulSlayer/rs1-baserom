@@ -619,6 +619,140 @@ for (const independent of independentEntries) {
     });
   }
 }
+
+// Calls from reviewed differing-body entries are decoded from the EN ROM after
+// the final entry set exists. The CFG walk covers each reviewed body; an
+// intra-body JMP/JML tail target is also followed for its call sites, with the
+// mode carried across the jump, because the reviewed boundary extends past it.
+const reviewedCalls = [];
+const reviewedCallResolutions = {
+  entry: 0, jumptable: 0, insideEntry: 0, trampoline: 0, runtime: 0, unresolved: 0
+};
+const runtimeStubs = (targetEntrySpec.runtime ?? [])
+  .filter((stub) => !stub.target || String(stub.target) === target);
+const runtimeKeys = new Set(runtimeStubs.map((stub) => `${Number(stub.bank)}:${parseNumber(String(stub.address))}`));
+const reviewedJumptables = (targetEntrySpec.entries ?? [])
+  .filter((record) => String(record.kind) === 'jumptable')
+  .map((record) => {
+    const bank = Number(record.bank);
+    const start = parseNumber(String(record.address));
+    return { bank, start, stop: start + Number(record.window ?? 0x80) };
+  });
+function jumptableFor(bank, addr) {
+  return reviewedJumptables.find((table) => table.bank === bank && addr >= table.start && addr < table.stop) ?? null;
+}
+function targetRomAt(bank, addr, count) {
+  const offset = bank * BANK_SIZE + (addr - 0x8000);
+  if (offset < 0 || offset + count > targetRom.data.length) return null;
+  return targetRom.data.subarray(offset, offset + count);
+}
+function targetJumpAt(bank, addr) {
+  const bytes = targetRomAt(bank, addr, 4);
+  if (!bytes) return null;
+  if (bytes[0] === 0x4c) return { bank, addr: bytes[1] | (bytes[2] << 8) };
+  if (bytes[0] === 0x5c) return { bank: bytes[3], addr: bytes[1] | (bytes[2] << 8) };
+  return null;
+}
+function reviewedTrampoline(bank, addr) {
+  let throughId = null;
+  let cursor = { bank, addr };
+  for (let hop = 0; hop < 4; hop += 1) {
+    const entry = allEntryByKey.get(`${cursor.bank}:${cursor.addr}`) ?? null;
+    if (entry) {
+      const jump = entry.instructions === 1 && entry.stub ? targetJumpAt(entry.bank, cursor.addr) : null;
+      if (!jump) return throughId ? { entry, throughId } : null;
+      throughId ??= entry.id;
+      cursor = jump;
+    } else {
+      const table = jumptableFor(cursor.bank, cursor.addr);
+      const jump = table ? targetJumpAt(cursor.bank, cursor.addr) : null;
+      if (!jump) return null;
+      throughId ??= allEntryByKey.get(`${table.bank}:${table.start}`)?.id ?? null;
+      cursor = jump;
+    }
+  }
+  return null;
+}
+function collectReviewedCallRows(entry, record) {
+  const mf = Number(record.mf);
+  const xf = Number(record.xf);
+  if (![0, 1].includes(mf) || ![0, 1].includes(xf)) {
+    fail(`reviewed entry ${entry.id} has an invalid mode; expected mf and xf in {0,1}.`);
+  }
+  const start = parseNumber(entry.body[0]);
+  const end = parseNumber(entry.body[1]);
+  const pending = [{ addr: start, mf, xf, start }];
+  const seen = new Set([start]);
+  const callsByAddress = new Map();
+  while (pending.length > 0) {
+    const item = pending.shift();
+    const rows = decodeBodyRows(
+      targetRom.data, entry.bank, item.addr, end, item.mf, item.xf,
+      item.start === start ? targetEntrySpec : null
+    );
+    for (const row of rows) {
+      if (['JSR', 'JSL', 'JML'].includes(row.mn) && row.target !== null) {
+        callsByAddress.set(row.address, row);
+      }
+      if ((row.mn === 'JMP' || row.mn === 'JML') && row.target !== null) {
+        const targetBank = row.mn === 'JML' ? (row.target >> 16) & 0xFF : entry.bank;
+        const targetAddr = row.target & 0xFFFF;
+        if (targetBank === entry.bank && targetAddr >= start && targetAddr < end && !seen.has(targetAddr)) {
+          seen.add(targetAddr);
+          pending.push({ addr: targetAddr, mf: row.nextMf, xf: row.nextXf, start: targetAddr });
+        }
+      }
+    }
+  }
+  return [...callsByAddress.values()].sort((a, b) => a.address - b.address);
+}
+for (const reviewed of reviewedEntries) {
+  const entry = entryById.get(reviewed.entryId);
+  const record = entry ? targetEntries.get(`${entry.bank}:${parseNumber(entry.address)}`) : null;
+  if (!entry || !record?.bodyRepair) fail(`reviewed entry ${reviewed.entryId} is missing its bodyRepair record.`);
+  for (const row of collectReviewedCallRows(entry, record)) {
+    const targetBank = row.mn === 'JSR' ? entry.bank : (row.target >> 16) & 0xFF;
+    const targetAddr = row.target & 0xFFFF;
+    const targetEntry = allEntryByKey.get(`${targetBank}:${targetAddr}`) ?? null;
+    const table = targetEntry ? null : jumptableFor(targetBank, targetAddr);
+    const tableId = table ? allEntryByKey.get(`${table.bank}:${table.start}`)?.id ?? null : null;
+    const container = targetEntry ? null : containingEntry(targetBank, targetAddr);
+    const runtime = runtimeKeys.has(`${targetBank}:${targetAddr}`);
+    let resolution;
+    if (runtime) resolution = 'runtime';
+    else if (targetEntry) resolution = 'entry';
+    else if (tableId) resolution = 'jumptable';
+    else if (container) resolution = 'inside-entry';
+    else if (targetBank === entry.bank || coveredCodeBanks.has(targetBank)) resolution = 'unindexed';
+    else resolution = 'outside-indexed-banks';
+    const walk = runtime ? null : reviewedTrampoline(targetBank, targetAddr);
+    let entryId = walk?.entry.id ?? targetEntry?.id ?? tableId ?? container?.id ?? null;
+    let through = walk?.throughId ?? null;
+    if (walk) resolution = 'trampoline';
+    if (runtime || ['unindexed', 'outside-indexed-banks'].includes(resolution)) {
+      entryId = null;
+      through = null;
+    }
+    const call = {
+      from: hex((entry.bank << 16) | row.address, 6),
+      fromBank: entry.bank,
+      op: row.mn,
+      target: hex((targetBank << 16) | targetAddr, 6),
+      targetBank,
+      resolution,
+      entryId
+    };
+    if (through) call.through = through;
+    reviewedCalls.push(call);
+    if (resolution === 'entry') reviewedCallResolutions.entry += 1;
+    else if (resolution === 'jumptable') reviewedCallResolutions.jumptable += 1;
+    else if (resolution === 'inside-entry') reviewedCallResolutions.insideEntry += 1;
+    else if (resolution === 'trampoline') reviewedCallResolutions.trampoline += 1;
+    else if (resolution === 'runtime') reviewedCallResolutions.runtime += 1;
+    else reviewedCallResolutions.unresolved += 1;
+    calls.push(call);
+  }
+}
 calls.sort((a, b) => parseNumber(a.from) - parseNumber(b.from) || parseNumber(a.target) - parseNumber(b.target));
 
 const entriesById = entryById;
@@ -691,7 +825,7 @@ for (const bank of partialBanks) {
     crossBankCalls: edges.filter((call) => call.targetBank !== bank).length,
     unresolvedCalls: edges.filter((call) => !RESOLVED.has(call.resolution)).length,
     partial: true,
-    note: 'Byte-different source bank: every JP entry is present (byte-identical bodies copied as bodySource byte-identical-body, differing bodies imported from reviewed bodyRepair records) plus reviewed continuation entries; call edges are recorded from the byte-identical bodies only.'
+    note: 'Byte-different source bank: every JP entry is present (byte-identical bodies copied as bodySource byte-identical-body, differing bodies imported from reviewed bodyRepair records) plus reviewed continuation entries; call edges come from the byte-identical bodies and the reviewed differing-body entries (decoded from the EN ROM); continuation entries add no call edges.'
   });
 }
 
@@ -760,7 +894,9 @@ const index = {
     'such a call names a source routine whose bytes are identical in the target ROM, that entry ' +
     'boundary is copied and marked partial; a skipped-bank source entry whose destination entry ' +
     'point carries a reviewed bodyRepair for a differing EN body is copied the same way with its ' +
-    'reviewed EN boundary and instruction count. Every other source entry in a skipped bank whose ' +
+    'reviewed EN boundary and instruction count, and its call sites are decoded from the target ' +
+    'ROM (including intra-body JMP/JML tail targets) and resolved against the destination index. ' +
+    'Every other source entry in a skipped bank whose ' +
     'body span is byte-identical in the target ROM is likewise copied as a partial entry with ' +
     'bodySource byte-identical-body, and its source call sites are transferred with target ' +
     'references mapped to the destination index. Destination-only banks absent from the source ' +
@@ -790,7 +926,9 @@ const index = {
     externalTargets: resolvedExternals,
     reviewedEntryPoints: {
       entries: reviewedEntries.length,
-      note: 'JP entries in skipped banks whose differing EN bodies were reviewed; the destination entry-point bodyRepair supplies the EN boundary and instruction count.',
+      calls: reviewedCalls.length,
+      resolutions: reviewedCallResolutions,
+      note: 'JP entries in skipped banks whose differing EN bodies were reviewed; the destination entry-point bodyRepair supplies the EN boundary and instruction count, and their call sites are decoded from the target ROM, including intra-body JMP/JML tail targets, and resolved against the final destination index.',
       boundaries: reviewedEntries
         .filter((row) => JSON.stringify(row.jpBody) !== JSON.stringify(row.enBody))
         .map(({ entryId, jpBody, enBody, instructions }) => ({ entryId, jpBody, enBody, instructions }))

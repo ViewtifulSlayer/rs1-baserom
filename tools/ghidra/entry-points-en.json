@@ -5,9 +5,9 @@
     "from": "tools/ghidra/entry-points.json",
     "match": "bank and address present in data/en/code/index.json",
     "entries": 1452,
-    "note": "EN entry-point seed. The EN code index is transferred from JP for byte-identical banks, byte-identical external target bodies and byte-identical JP bodies inside the byte-different banks 0, 1 and 3, so these JP entry modes and function windows apply unchanged at these addresses. bodyRepair overrides are not copied. Add independent EN entry points here as EN-only banks are decoded; never apply a JP entry to a differing EN body. The 157 records not in the seed are independent EN records documented in the independent block; the 46 differing-body records are documented in the differingBodies block and are the only skipped-bank entries imported with a reviewed EN bodyRepair; the 18 continuation records are documented in the continuations block; the 775 byte-identical partial-bank records (765 seeded here, 10 independent) are documented in the identicalBodies block."
+    "note": "EN entry-point seed. The EN code index is transferred from JP for byte-identical banks, byte-identical external target bodies and byte-identical JP bodies inside the byte-different banks 0, 1 and 3, so these JP entry modes and function windows apply unchanged at these addresses. bodyRepair overrides are not copied. Add independent EN entry points here as EN-only banks are decoded; never apply a JP entry to a differing EN body. The 157 records not in the seed are independent EN records documented in the independent block; the 46 differing-body records are documented in the differingBodies block and are the only skipped-bank entries imported with a reviewed EN bodyRepair; the 21 continuation records are documented in the continuations block; the 775 byte-identical partial-bank records (765 seeded here, 10 independent) are documented in the identicalBodies block."
   },
-  "description": "Entry points for the EN DDSTranslation v1.2 ROM. 1,452 records are seeded from the JP table for EN code-index entries in byte-identical banks, byte-identical external target bodies, and byte-identical bodies inside the byte-different banks 0, 1 and 3; notes and evidence retain JP provenance and bodyRepair overrides are not copied. 157 further records are independent EN entry points confirmed from direct EN callers and EN ROM decoding rather than copied from JP: 69 bank-2 routines, 35 bank-2 five-byte JSL/RTS far-call wrappers, the bank-0 $8003 JMP slot, 42 bank-0x20 routines in the EN-only expansion bank (36 direct caller targets and 6 internal helpers), nine bank-0 single-instruction JMP slots in the partial bank ($8006, $8009, $800C, $800F, $8018, $801E, $9803, $9806, $981B) and the bank-1 MF=1 helper $AE35. 46 records are JP entry points whose body bytes differ in EN (bank 0: 40, bank 1: 1, bank 3: 5); each was reviewed against the EN ROM and carries a bodyRepair with the EN boundary and instruction count (40 keep the JP span, six trim the EN body at a JMP/JML tail, and one keeps a sparse CFG walk). Each record gives the 65816 processor mode the routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. 18 further records are continuation entries in partial banks 0 and 3 added for the bank-0x20 target addresses (13 in bank 0 and 5 in bank 3); they are decoded directly from the EN ROM and marked continuation: true, and they complete the hook tails and bank-3 slots/tail left outside the 46 differing-body repairs. 775 further records cover JP entries in the partial banks 0, 1 and 3 whose EN body bytes are identical to JP (bank 0: 474, bank 1: 222, bank 3: 79): 765 are seeded JP entry-point records and 10 are independent reviews (nine bank-0 slots and bank-1 $AE35), documented in the identicalBodies block. No EN code-index entry is left without a record. Banks 0x21-0x2F are recorded in dataBanks as non-code expansion banks.",
+  "description": "Entry points for the EN DDSTranslation v1.2 ROM. 1,452 records are seeded from the JP table for EN code-index entries in byte-identical banks, byte-identical external target bodies, and byte-identical bodies inside the byte-different banks 0, 1 and 3; notes and evidence retain JP provenance and bodyRepair overrides are not copied. 157 further records are independent EN entry points confirmed from direct EN callers and EN ROM decoding rather than copied from JP: 69 bank-2 routines, 35 bank-2 five-byte JSL/RTS far-call wrappers, the bank-0 $8003 JMP slot, 42 bank-0x20 routines in the EN-only expansion bank (36 direct caller targets and 6 internal helpers), nine bank-0 single-instruction JMP slots in the partial bank ($8006, $8009, $800C, $800F, $8018, $801E, $9803, $9806, $981B) and the bank-1 MF=1 helper $AE35. 46 records are JP entry points whose body bytes differ in EN (bank 0: 40, bank 1: 1, bank 3: 5); each was reviewed against the EN ROM and carries a bodyRepair with the EN boundary and instruction count (40 keep the JP span, six trim the EN body at a JMP/JML tail, and one keeps a sparse CFG walk). Each record gives the 65816 processor mode the routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. 21 further records are continuation entries in partial banks 0 and 3 (16 in bank 0 and 5 in bank 3); they are decoded directly from the EN ROM and marked continuation: true, and they complete the bank-0x20 hook tails, the bank-3 slots/tails left outside the 46 differing-body repairs, and the three EN-only bank-0 wrappers ($FF00, $FF10, $FF20) called by reviewed differing-body entries. Call sites in the 46 differing bodies are decoded from the EN ROM, including intra-body JMP/JML tail targets, and resolved against the final EN index. 775 further records cover JP entries in the partial banks 0, 1 and 3 whose EN body bytes are identical to JP (bank 0: 474, bank 1: 222, bank 3: 79): 765 are seeded JP entry-point records and 10 are independent reviews (nine bank-0 slots and bank-1 $AE35), documented in the identicalBodies block. No EN code-index entry is left without a record. Banks 0x21-0x2F are recorded in dataBanks as non-code expansion banks.",
   "modes": {
     "mf": "Accumulator width: 1 = 8-bit (M=1), 0 = 16-bit (M=0).",
     "xf": "Index width: 1 = 8-bit (X=1), 0 = 16-bit (X=0).",
@@ -9075,6 +9075,62 @@
         "Entry bytes: A9 80 8D 15 21 C2",
         "Execution log: P = $21 at the first entry in worldmap, so bit 5 is set (MF=1) and bit 4 is clear (XF=0)",
         "Body $EE13-$EE2E, 28 bytes"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xFF00",
+      "kind": "function",
+      "name": "Bank00_Routine_FF00",
+      "mf": 1,
+      "xf": 0,
+      "window": 8,
+      "continuation": true,
+      "note": "EN-only bank-0 wrapper called from reviewed differing body Bank00_Routine_C634 at $C637 (JSR $FF00; caller MF=1 XF=0). Bytes $FF00-$FF07 are 22 40 82 20 20 34 A3 60 = JSL $20:8240 / JSR $A334 / RTS. Decoded from the EN ROM as a continuation entry; it is a new target for the reviewed body call edge.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_C634 at $00:C637 JSR $FF00 (caller mode M=1 X=0); the call exists only in the EN body.",
+        "EN ROM bytes at $00:FF00-$00:FF07: 22 40 82 20 20 34 A3 60 = JSL $20:8240 / JSR $A334 / RTS.",
+        "EN ROM body $00:FF00-$00:FF08 (8 bytes) CFG-decoded under MF=1 XF=0: 3 instructions / 8 decoded bytes, max row extent $00:FF08, ending RTS at $FF07, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: FF00:4:JSL $20:8240 FF04:3:JSR $A334 FF07:1:RTS.",
+        "Continuation record (continuation: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource entry-point-continuation without adding call edges from the differing source bank."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xFF10",
+      "kind": "function",
+      "name": "Bank00_Routine_FF10",
+      "mf": 1,
+      "xf": 0,
+      "window": 8,
+      "continuation": true,
+      "note": "EN-only bank-0 wrapper called from reviewed differing bodies Bank00_Routine_A0A5 at $A0D7, Bank00_Routine_B990 at $B991 and Bank00_Routine_B9A9 at $B9AA (JSR $FF10; callers MF=1 XF=0). Bytes $FF10-$FF17 are 22 10 84 20 20 34 A3 60 = JSL $20:8410 / JSR $A334 / RTS. Decoded from the EN ROM as a continuation entry; it is a new target for the reviewed body call edges.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_A0A5 at $00:A0D7 JSR $FF10 (caller mode M=1 X=0).",
+        "Direct EN caller: Bank00_Routine_B990 at $00:B991 JSR $FF10 (caller mode M=1 X=0).",
+        "Direct EN caller: Bank00_Routine_B9A9 at $00:B9AA JSR $FF10 (caller mode M=1 X=0).",
+        "EN ROM bytes at $00:FF10-$00:FF17: 22 10 84 20 20 34 A3 60 = JSL $20:8410 / JSR $A334 / RTS.",
+        "EN ROM body $00:FF10-$00:FF18 (8 bytes) CFG-decoded under MF=1 XF=0: 3 instructions / 8 decoded bytes, max row extent $00:FF18, ending RTS at $FF17, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: FF10:4:JSL $20:8410 FF14:3:JSR $A334 FF17:1:RTS.",
+        "Continuation record (continuation: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource entry-point-continuation without adding call edges from the differing source bank."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0xFF20",
+      "kind": "function",
+      "name": "Bank00_Routine_FF20",
+      "mf": 1,
+      "xf": 0,
+      "window": 8,
+      "continuation": true,
+      "note": "EN-only bank-0 wrapper called from reviewed differing body Bank00_Routine_AFD4 at $AFD5 (JSR $FF20; caller MF=1 XF=0). Bytes $FF20-$FF27 are 22 40 82 20 20 6B A1 60 = JSL $20:8240 / JSR $A16B / RTS. Decoded from the EN ROM as a continuation entry; it is a new target for the reviewed body call edge.",
+      "evidence": [
+        "Direct EN caller: Bank00_Routine_AFD4 at $00:AFD5 JSR $FF20 (caller mode M=1 X=0).",
+        "EN ROM bytes at $00:FF20-$00:FF27: 22 40 82 20 20 6B A1 60 = JSL $20:8240 / JSR $A16B / RTS.",
+        "EN ROM body $00:FF20-$00:FF28 (8 bytes) CFG-decoded under MF=1 XF=0: 3 instructions / 8 decoded bytes, max row extent $00:FF28, ending RTS at $FF27, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: FF20:4:JSL $20:8240 FF24:3:JSR $A16B FF27:1:RTS.",
+        "Continuation record (continuation: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource entry-point-continuation without adding call edges from the differing source bank."
       ]
     },
     {
@@ -27209,7 +27265,7 @@
   ],
   "independent": {
     "entries": 157,
-    "note": "Independently reviewed EN records: 69 bank-2 routines (shared PHD/PHP/REP #$20 prologue), 35 bank-2 five-byte JSL/RTS far-call wrappers, the bank-0 $8003 JMP slot, 42 bank-0x20 routines from the EN-only expansion bank (36 direct caller targets and 6 internal helpers: $8100, $8690, $87E0, $8DC0, $9330, $9480), nine bank-0 single-instruction JMP slots in the partial bank ($8006, $8009, $800C, $800F, $8018, $801E, $9803, $9806, $981B) and the bank-1 helper $AE35 ($AE35-$AE6B, MF=1 DMA/HDMA setup called from Bank01_Routine_866F). Every record was confirmed from direct EN callers, EN call sites or EN ROM decoding. The bank-2 entries use MF=0 XF=0 with identical MF=1 rows; the bank-0x20 entries record the caller mode at entry (MF=0 for mixed-caller mode-independent routines) and XF=0. Every bank-0x20 body ends at a CFG boundary with no BRK/COP/WDM rows. Banks 0x21-0x2F are recorded in dataBanks as non-code expansion banks. The 18 continuation records in partial banks 0 and 3 are documented in the continuations block; the nine slots and $AE35 confirm byte-identical partial-bank entries documented in the identicalBodies block."
+    "note": "Independently reviewed EN records: 69 bank-2 routines (shared PHD/PHP/REP #$20 prologue), 35 bank-2 five-byte JSL/RTS far-call wrappers, the bank-0 $8003 JMP slot, 42 bank-0x20 routines from the EN-only expansion bank (36 direct caller targets and 6 internal helpers: $8100, $8690, $87E0, $8DC0, $9330, $9480), nine bank-0 single-instruction JMP slots in the partial bank ($8006, $8009, $800C, $800F, $8018, $801E, $9803, $9806, $981B) and the bank-1 helper $AE35 ($AE35-$AE6B, MF=1 DMA/HDMA setup called from Bank01_Routine_866F). Every record was confirmed from direct EN callers, EN call sites or EN ROM decoding. The bank-2 entries use MF=0 XF=0 with identical MF=1 rows; the bank-0x20 entries record the caller mode at entry (MF=0 for mixed-caller mode-independent routines) and XF=0. Every bank-0x20 body ends at a CFG boundary with no BRK/COP/WDM rows. Banks 0x21-0x2F are recorded in dataBanks as non-code expansion banks. The 21 continuation records in partial banks 0 and 3 are documented in the continuations block; the nine slots and $AE35 confirm byte-identical partial-bank entries documented in the identicalBodies block."
   },
   "identicalBodies": {
     "entries": 775,
@@ -27218,15 +27274,15 @@
       1,
       3
     ],
-    "note": "Byte-identical JP bodies in the byte-different source banks 0, 1 and 3: 775 JP code-index entries whose body spans match the EN ROM byte for byte (bank 0: 474, bank 1: 222, bank 3: 79) are present in the EN index beyond the 46 reviewed differing-body entries and 18 continuation entries. 765 carry seeded JP entry-point records and 10 are independent EN records (nine bank-0 JMP slots at $8006-$981B and bank-1 $AE35). tools/ghidra/transfer.mjs copies them as partial entries with bodySource byte-identical-body and transferredFrom, and transfers their JP call sites with target resolution mapped to the EN index (1,566 call sites); call edges from reviewed differing-body and continuation entries stay omitted. Nine other byte-identical JP entries already existed in EN before this expansion: four bank-0 external targets ($8003, $88F3, $9432, $9800), the bank-0 continuation $CAC5, the bank-3 external target $B800 and the bank-3 continuation slots $8000, $8009 and $8012."
+    "note": "Byte-identical JP bodies in the byte-different source banks 0, 1 and 3: 775 JP code-index entries whose body spans match the EN ROM byte for byte (bank 0: 474, bank 1: 222, bank 3: 79) are present in the EN index beyond the 46 reviewed differing-body entries and 21 continuation entries. 765 carry seeded JP entry-point records and 10 are independent EN records (nine bank-0 JMP slots at $8006-$981B and bank-1 $AE35). tools/ghidra/transfer.mjs copies them as partial entries with bodySource byte-identical-body and transferredFrom, and transfers their JP call sites with target resolution mapped to the EN index (1,566 call sites); call edges from reviewed differing-body entries are decoded from the EN ROM and added by transfer.mjs; call edges from continuation entries stay omitted. Nine other byte-identical JP entries already existed in EN before this expansion: four bank-0 external targets ($8003, $88F3, $9432, $9800), the bank-0 continuation $CAC5, the bank-3 external target $B800 and the bank-3 continuation slots $8000, $8009 and $8012."
   },
   "differingBodies": {
     "entries": 46,
-    "note": "Reviewed EN boundaries for the 46 JP code-index entries whose body bytes differ in the EN ROM (bank 0: 40, bank 1: 1, bank 3: 5). All 46 keep the JP start address. Forty keep the JP end boundary unchanged; six trim the EN end at a JMP/JML tail or hook (a4b9 to $A522, bea3 to $BEA8, bebd to $BEC2, c6db to $C6DF, ed5a to $ED88, b03-bbdc to $BBFD); a01a keeps the JP $A0A5 end with a sparse CFG walk because its JMP target stays inside the body. Five trimmed hook tails continue through bank-0 or bank-3 continuation entries listed in the continuations block. Each record carries bodyRepair with the reviewed EN body and instruction count so the transfer can import it without opening the rest of the differing bank."
+    "note": "Reviewed EN boundaries for the 46 JP code-index entries whose body bytes differ in the EN ROM (bank 0: 40, bank 1: 1, bank 3: 5). All 46 keep the JP start address. Forty keep the JP end boundary unchanged; six trim the EN end at a JMP/JML tail or hook (a4b9 to $A522, bea3 to $BEA8, bebd to $BEC2, c6db to $C6DF, ed5a to $ED88, b03-bbdc to $BBFD); a01a keeps the JP $A0A5 end with a sparse CFG walk because its JMP target stays inside the body. Five trimmed hook tails continue through bank-0 or bank-3 continuation entries listed in the continuations block. Each record carries bodyRepair with the reviewed EN body and instruction count so the transfer can import it without opening the rest of the differing bank. Call sites in these 46 EN bodies were reviewed and are decoded from the EN ROM by tools/ghidra/transfer.mjs (159 sites: 153 CFG rows plus six on intra-body JMP tails), resolving 147 entry, 5 trampoline and 7 inside-entry edges with 0 unresolved."
   },
   "continuations": {
-    "entries": 18,
-    "note": "Reviewed continuation entries (continuation: true) in partial source banks, added to cover the bank-0x20 hook tails and bank-3 targets: 13 bank-0 entries (6 bank-0x20 hook return targets, 5 WriteTownString continuation pieces, the byte-identical JP routine $CAC5 and the EN-only routine $FF30) and 5 bank-3 entries (JSL slots $8000/$8009/$8012 and tail blocks $BC2C/$BC3C). Each record gives the exact window and mode; tools/ghidra/transfer.mjs decodes it directly from the EN ROM with the same CFG rules as code-ASM, marks it partial with bodySource entry-point-continuation, and adds no call edges from the differing source bank."
+    "entries": 21,
+    "note": "Reviewed continuation entries (continuation: true) in partial source banks, added to cover the bank-0x20 hook tails and bank-3 targets: 16 bank-0 entries (6 bank-0x20 hook return targets, 5 WriteTownString continuation pieces, the byte-identical JP routine $CAC5, the EN-only routine $FF30 and the three EN-only bank-0 wrappers $FF00/$FF10/$FF20 called by reviewed differing-body entries) and 5 bank-3 entries (JSL slots $8000/$8009/$8012 and tail blocks $BC2C/$BC3C). Each record gives the exact window and mode; tools/ghidra/transfer.mjs decodes it directly from the EN ROM with the same CFG rules as code-ASM, marks it partial with bodySource entry-point-continuation, and adds no call edges from the differing source bank."
   },
   "dataBanks": [
     {

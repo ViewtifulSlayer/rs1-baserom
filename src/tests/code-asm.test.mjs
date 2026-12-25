@@ -138,17 +138,17 @@ test('tracked EN code-ASM index is current and valid', () => {
   assert.equal(index.target, 'en');
   assert.deepEqual(index.source, codeAsmSpec('en').source);
   assert.deepEqual(index.summary, {
-    entries: 1673,
-    confirmed: 1673,
+    entries: 1676,
+    confirmed: 1676,
     observed: 0,
     stubs: 31,
     sparse: 20,
-    instructions: 49535,
-    bytes: 95990,
-    modeSources: { entryPoint: 1673, default: 0 },
-    modeCounts: { mf0: 1025, mf1: 648, xf0: 1673, xf1: 0 },
+    instructions: 49544,
+    bytes: 96014,
+    modeSources: { entryPoint: 1676, default: 0 },
+    modeCounts: { mf0: 1025, mf1: 651, xf0: 1676, xf1: 0 },
     byBank: {
-      0: { entries: 531, instructions: 11694, bytes: 24874 },
+      0: { entries: 534, instructions: 11703, bytes: 24898 },
       1: { entries: 223, instructions: 9470, bytes: 19773 },
       2: { entries: 490, instructions: 15669, bytes: 27325 },
       3: { entries: 90, instructions: 2986, bytes: 6689 },
@@ -158,17 +158,17 @@ test('tracked EN code-ASM index is current and valid', () => {
     }
   });
 
-  assert.equal(index.entries.length, 1673);
+  assert.equal(index.entries.length, 1676);
   assert.equal(entryPoints.target, 'en');
-  assert.equal(entryPoints.entries.length, 1673);
+  assert.equal(entryPoints.entries.length, 1676);
   assert.equal(entryPoints.seed.entries, 1452);
   assert.equal(entryPoints.independent.entries, 157);
   assert.equal(entryPoints.differingBodies.entries, 46);
-  assert.equal(entryPoints.continuations.entries, 18);
+  assert.equal(entryPoints.continuations.entries, 21);
   assert.equal(entryPoints.identicalBodies.entries, 775);
   assert.deepEqual(entryPoints.identicalBodies.banks, [0, 1, 3]);
-  assert.equal(entryPoints.entries.filter((ep) => ep.continuation === true).length, 18);
-  assert.equal(codeIndex.transfer.continuationEntryPoints.entries, 18);
+  assert.equal(entryPoints.entries.filter((ep) => ep.continuation === true).length, 21);
+  assert.equal(codeIndex.transfer.continuationEntryPoints.entries, 21);
   assert.deepEqual(codeIndex.transfer.continuationEntryPoints.banks, [0, 3]);
   assert.equal(codeIndex.transfer.identicalBodyEntryPoints.entries, 775);
   assert.deepEqual(codeIndex.transfer.identicalBodyEntryPoints.banks, [0, 1, 3]);
@@ -199,6 +199,10 @@ test('tracked EN code-ASM index is current and valid', () => {
     codeIndex.transfer.reviewedEntryPoints.boundaries.map((row) => row.entryId),
     ['en-b00-a4b9', 'en-b00-bea3', 'en-b00-bebd', 'en-b00-c6db', 'en-b00-ed5a', 'en-b03-bbdc']
   );
+  assert.equal(codeIndex.transfer.reviewedEntryPoints.calls, 159);
+  assert.deepEqual(codeIndex.transfer.reviewedEntryPoints.resolutions, {
+    entry: 147, jumptable: 0, insideEntry: 7, trampoline: 5, runtime: 0, unresolved: 0
+  });
   const identicalIndexEntries = codeIndex.entries.filter((entry) => entry.bodySource === 'byte-identical-body');
   assert.equal(identicalIndexEntries.length, 775);
   assert.deepEqual([...new Set(identicalIndexEntries.map((entry) => entry.bank))].sort((a, b) => a - b), [0, 1, 3]);
@@ -211,7 +215,7 @@ test('tracked EN code-ASM index is current and valid', () => {
     assert.equal(entry.instructions, asmEntry.instructions, `${entry.id} byte-identical instruction count`);
   }
   const continuationIndexEntries = codeIndex.entries.filter((entry) => entry.bodySource === 'entry-point-continuation');
-  assert.equal(continuationIndexEntries.length, 18);
+  assert.equal(continuationIndexEntries.length, 21);
   for (const entry of continuationIndexEntries) {
     const ep = entryPointByKey.get(`${entry.bank}:${parseInt(entry.address, 16)}`);
     assert.equal(ep?.continuation, true, `${entry.id} is missing its continuation record`);
@@ -308,6 +312,21 @@ test('tracked EN code-ASM index is current and valid', () => {
   assert.deepEqual(hookTail.body, ['0xBEA8', '0xBEAD']);
   assert.equal(hookTail.instructions, 2);
   assert.deepEqual(hookTail.rows, ['BEA8:3:JSR $C744', 'BEAB:2:BRA $BEB3']);
+
+  const ffWrappers = [
+    ['en-b00-ff00', ['FF00:4:JSL $20:8240', 'FF04:3:JSR $A334', 'FF07:1:RTS']],
+    ['en-b00-ff10', ['FF10:4:JSL $20:8410', 'FF14:3:JSR $A334', 'FF17:1:RTS']],
+    ['en-b00-ff20', ['FF20:4:JSL $20:8240', 'FF24:3:JSR $A16B', 'FF27:1:RTS']]
+  ];
+  for (const [id, rows] of ffWrappers) {
+    const ff = index.entries.find((entry) => entry.id === id);
+    assert.ok(ff, `${id} wrapper missing`);
+    const source = codeIndex.entries.find((entry) => entry.id === id);
+    assert.equal(source?.partial, true);
+    assert.equal(source?.bodySource, 'entry-point-continuation');
+    assert.equal(ff.instructions, 3);
+    assert.deepEqual(ff.rows, rows);
+  }
 
   const ff30 = index.entries.find((entry) => entry.id === 'en-b00-ff30');
   assert.equal(ff30.name, 'Bank00_Routine_FF30');
@@ -414,16 +433,22 @@ test('EN code-ASM decoder reproduces the tracked index and renders ASCII ASM', {
   assert.doesNotMatch(asm, /[^\x00-\x7F]/, 'ASM output must be ASCII-only');
   assert.match(asm, /^; Romancing SaGa \(EN\) code-index disassembly$/m);
   assert.match(asm, /^; Generated by npm run code:asm from data\/en\/code\/code-asm\.json$/m);
-  assert.match(asm, /^; 1673 entries \(1673 confirmed, 0 observed\), 31 stubs, 20 sparse, 49535 instructions, 95990 decoded bytes$/m);
-  assert.match(asm, /^; Mode: MF=0 XF=0 1025, MF=1 XF=0 648 \(XF=0 1673, XF=1 0\); 1673 entry-point modes, 0 default M=0 X=0$/m);
-  assert.match(asm, /^; Bank \$00: 531 entries, 11694 instructions, 24874 bytes$/m);
+  assert.match(asm, /^; 1676 entries \(1676 confirmed, 0 observed\), 31 stubs, 20 sparse, 49544 instructions, 96014 decoded bytes$/m);
+  assert.match(asm, /^; Mode: MF=0 XF=0 1025, MF=1 XF=0 651 \(XF=0 1676, XF=1 0\); 1676 entry-point modes, 0 default M=0 X=0$/m);
+  assert.match(asm, /^; Bank \$00: 534 entries, 11703 instructions, 24898 bytes$/m);
   assert.match(asm, /^; Bank \$01: 223 entries, 9470 instructions, 19773 bytes$/m);
   assert.match(asm, /^; Bank \$03: 90 entries, 2986 instructions, 6689 bytes$/m);
   assert.match(asm, /^; Bank \$09: 291 entries, 7972 instructions, 13579 bytes$/m);
   assert.match(asm, /^; Bank \$20: 42 entries, 1146 instructions, 2527 bytes$/m);
-  assert.equal((asm.match(/^code_b[0-9a-f]{2}_[0-9a-f]{4}:$/gm) ?? []).length, 1673);
+  assert.equal((asm.match(/^code_b[0-9a-f]{2}_[0-9a-f]{4}:$/gm) ?? []).length, 1676);
   assert.equal((asm.match(/^loc_b[0-9a-f]{2}_[0-9a-f]{4}:$/gm) ?? []).length, 2656);
-  assert.equal((asm.match(/^; en-b[0-9a-f]{2}-[0-9a-f]{4} /gm) ?? []).length, 1673);
+  assert.equal((asm.match(/^; en-b[0-9a-f]{2}-[0-9a-f]{4} /gm) ?? []).length, 1676);
+  assert.match(asm, /^; en-b00-ff00 Bank00_Routine_FF00 {2}0x00:FF00-0x00:FF08 \(3 instructions, 8 bytes; span 8\)$/m);
+  assert.match(asm, /^  0xFF00 {2}22 40 82 20 +JSL \$20:8240 {2}; -> code_b20_8240 Bank20_Routine_8240$/m);
+  assert.match(asm, /^; en-b00-ff10 Bank00_Routine_FF10 {2}0x00:FF10-0x00:FF18 \(3 instructions, 8 bytes; span 8\)$/m);
+  assert.match(asm, /^  0xFF14 {2}20 34 A3 +JSR \$A334 {2}; -> code_b00_a334 Bank00_Routine_A334$/m);
+  assert.match(asm, /^; en-b00-ff20 Bank00_Routine_FF20 {2}0x00:FF20-0x00:FF28 \(3 instructions, 8 bytes; span 8\)$/m);
+  assert.match(asm, /^  0xFF24 {2}20 6B A1 +JSR \$A16B {2}; -> code_b00_a16b Bank00_Routine_A16B$/m);
   assert.match(asm, /^; en-b00-8003 Bank00_Slot_8003 {2}0x00:8003-0x00:8006 \(1 instructions, 3 bytes; span 3\)$/m);
   assert.match(asm, /^code_b00_8003:$/m);
   assert.match(asm, /^  0x8003 {2}4C F3 88 +JMP \$88F3 {2}; -> code_b00_88f3 Bank00_Routine_88F3$/m);
@@ -549,10 +574,10 @@ test('code --check validates both tracked indexes and rejects bad targets and id
   assert.equal(enCheck.status, 0, enCheck.stdout);
   const enParsed = JSON.parse(enCheck.stdout);
   assert.equal(enParsed.ok, true);
-  assert.equal(enParsed.summary.entries, 1673);
-  assert.equal(enParsed.summary.instructions, 49535);
-  assert.equal(enParsed.summary.bytes, 95990);
-  assert.equal(enParsed.summary.modeSources.entryPoint, 1673);
+  assert.equal(enParsed.summary.entries, 1676);
+  assert.equal(enParsed.summary.instructions, 49544);
+  assert.equal(enParsed.summary.bytes, 96014);
+  assert.equal(enParsed.summary.modeSources.entryPoint, 1676);
   assert.equal(enParsed.summary.modeSources.default, 0);
 
   const unknown = runCli(['--target=xx']);
