@@ -1240,13 +1240,13 @@ test('every page-$13 operand resolves through the variable table', {
 test('EN code index resolves the bank-20 continuation calls and the expanded partial-bank transfer', () => {
   const index = readJson(join(ROOT, 'data/en', 'code', 'index.json'));
   assert.equal(index.target, 'en');
-  assert.equal(index.summary.routines, 1768);
-  assert.equal(index.summary.callSites, 3179);
+  assert.equal(index.summary.routines, 1774);
+  assert.equal(index.summary.callSites, 3192);
   assert.equal(index.summary.unresolved, 0);
-  assert.equal(index.summary.resolvedToEntry, 3024);
+  assert.equal(index.summary.resolvedToEntry, 3040);
   assert.equal(index.summary.resolvedInsideEntry, 25);
-  assert.equal(index.summary.resolvedThroughTrampoline, 129);
-  assert.equal(index.summary.crossBank, 361);
+  assert.equal(index.summary.resolvedThroughTrampoline, 126);
+  assert.equal(index.summary.crossBank, 366);
   assert.equal(index.transfer.reviewedEntryPoints.calls, 159);
   assert.deepEqual(index.transfer.reviewedEntryPoints.resolutions, {
     entry: 147, jumptable: 0, insideEntry: 7, trampoline: 5, runtime: 0, unresolved: 0
@@ -1261,7 +1261,7 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
   assert.equal(identical.length, 775);
   assert.equal(index.transfer.identicalBodyEntryPoints.entries, 775);
   assert.deepEqual(index.transfer.identicalBodyEntryPoints.banks, [0, 1, 3]);
-  assert.equal(index.transfer.independentEntryPoints.entries, 134);
+  assert.equal(index.transfer.independentEntryPoints.entries, 140);
   assert.deepEqual(index.transfer.independentEntryPoints.banks, [0, 1, 3, 32]);
   for (const entry of identical) {
     assert.equal(entry.evidenceStatus, 'confirmed', `${entry.id} evidence`);
@@ -1269,11 +1269,11 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
     assert.equal(entry.transferredFrom, entry.id.replace(/^en-/, 'jp-'), `${entry.id} origin`);
   }
   const independent = index.entries.filter((entry) => entry.bodySource === 'independent-decode');
-  assert.equal(independent.length, 92);
+  assert.equal(independent.length, 98);
   assert.deepEqual([...new Set(independent.map((entry) => entry.bank))].sort((a, b) => a - b), [0, 1, 3]);
   assert.deepEqual(
     Object.fromEntries([0, 1, 3].map((bank) => [bank, independent.filter((entry) => entry.bank === bank).length])),
-    { 0: 26, 1: 31, 3: 35 }
+    { 0: 26, 1: 34, 3: 38 }
   );
   const deeperDriver = index.entries.find((entry) => entry.id === 'en-b03-80d4');
   assert.equal(deeperDriver.bodySource, 'independent-decode');
@@ -1293,7 +1293,10 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
     ['0x03833C', 'JSR', '0x038362', 'entry', 'en-b03-8362'],
     ['0x03B815', 'JSR', '0x03B83D', 'entry', 'en-b03-b83d'],
     ['0x03B833', 'JSR', '0x03B867', 'entry', 'en-b03-b867'],
-    ['0x018011', 'JSR', '0x01C137', 'inside-entry', 'en-b01-823b'],
+    ['0x018011', 'JSR', '0x01C137', 'entry', 'en-b01-c137'],
+    ['0x01BFFB', 'JSR', '0x0182E2', 'entry', 'en-b01-82e2'],
+    ['0x01C15E', 'JSR', '0x01C164', 'inside-entry', 'en-b01-823b'],
+    ['0x038304', 'JSL', '0x00800C', 'entry', 'en-b00-800c'],
     ['0x0380D5', 'JSR', '0x038B15', 'entry', 'en-b03-8b15'],
     ['0x038149', 'JSR', '0x038255', 'entry', 'en-b03-8255'],
     ['0x03820C', 'JML', '0x009842', 'entry', 'en-b00-9842']
@@ -1324,8 +1327,8 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
   assert.equal(slotCall.through, 'en-b00-8006');
   for (const [bank, routines, stubs, callSites, crossBankCalls, instructionCount] of [
     [0, 560, 45, 1065, 59, 11729],
-    [1, 254, 4, 542, 21, 11022],
-    [3, 125, 11, 251, 82, 3781]
+    [1, 257, 4, 554, 25, 11144],
+    [3, 128, 12, 252, 83, 3794]
   ]) {
     const row = index.banks.find((candidate) => candidate.bank === bank);
     assert.equal(row.routines, routines, `bank ${bank} routines`);
@@ -1336,6 +1339,25 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
     assert.equal(row.partial, true, `bank ${bank} partial`);
     assert.equal(row.unresolvedCalls, 0, `bank ${bank} unresolved`);
   }
+  const uncoveredGapChecks = [
+    ['en-b01-82e2', 71, 18],
+    ['en-b01-bff4', 29, 11],
+    ['en-b01-c137', 22, 1],
+    ['en-b03-821a', 2, 0],
+    ['en-b03-8301', 1, 0],
+    ['en-b03-8304', 10, 1]
+  ];
+  for (const [id, instructionCount, calleeCount] of uncoveredGapChecks) {
+    const entry = index.entries.find((candidate) => candidate.id === id);
+    assert.ok(entry, `missing uncovered-gap entry ${id}`);
+    assert.equal(entry.bodySource, 'independent-decode', `${id} bodySource`);
+    assert.equal(entry.instructions, instructionCount, `${id} instructions`);
+    assert.equal(entry.callees.length, calleeCount, `${id} callees`);
+  }
+  const helper82e2 = index.entries.find((entry) => entry.id === 'en-b01-82e2');
+  assert.deepEqual(helper82e2.callers, [{ from: '0x01BFFB', fromBank: 1, op: 'JSR' }]);
+  assert.equal(index.entries.find((entry) => entry.id === 'en-b03-8301').stub, true);
+  assert.equal(index.calls.filter((call) => call.from === '0x018311').length, 1);
   const wrapperCallers = new Map([
     ['en-b00-ff00', ['0x00C637']],
     ['en-b00-ff10', ['0x00A0D7', '0x00B991', '0x00B9AA']],

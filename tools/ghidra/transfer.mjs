@@ -510,7 +510,20 @@ function mapSourceEntryId(sourceId) {
 }
 for (const call of source.calls ?? []) {
   if (transferBanks.has(call.fromBank)) continue;
-  const fromEntry = sourceContainingEntry(Number(call.fromBank), parseNumber(call.from) & 0xFFFF);
+  const callAddr = parseNumber(call.from) & 0xFFFF;
+  // A nested independent or continuation entry decodes its own call sites from
+  // the target ROM. If such an entry now owns this address (for example an
+  // uncovered block inside a sparse byte-identical body), skip the stale
+  // source call instead of duplicating it against the fresh EN decode.
+  const targetDecodedOwner = entries.find((entry) => (
+    entry.bank === Number(call.fromBank)
+    && (entry.bodySource === 'independent-decode' || entry.bodySource === 'entry-point-continuation')
+    && entry.body
+    && callAddr >= parseNumber(entry.body[0])
+    && callAddr < parseNumber(entry.body[1])
+  ));
+  if (targetDecodedOwner) continue;
+  const fromEntry = sourceContainingEntry(Number(call.fromBank), callAddr);
   if (!fromEntry || !identicalSourceEntries.has(fromEntry.id)) continue;
   const enEntry = entryById.get(idFor(fromEntry.bank, parseNumber(fromEntry.address)));
   if (!enEntry || enEntry.bodySource === 'entry-point-continuation') continue;
