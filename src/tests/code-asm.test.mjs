@@ -170,6 +170,10 @@ test('tracked EN code-ASM index is current and valid', () => {
   assert.equal(entryPoints.entries.filter((ep) => ep.continuation === true).length, 21);
   assert.equal(codeIndex.transfer.continuationEntryPoints.entries, 21);
   assert.deepEqual(codeIndex.transfer.continuationEntryPoints.banks, [0, 3]);
+  assert.equal(codeIndex.transfer.continuationEntryPoints.calls, 17);
+  assert.deepEqual(codeIndex.transfer.continuationEntryPoints.resolutions, {
+    entry: 17, jumptable: 0, insideEntry: 0, trampoline: 0, runtime: 0, unresolved: 0
+  });
   assert.equal(codeIndex.transfer.identicalBodyEntryPoints.entries, 775);
   assert.deepEqual(codeIndex.transfer.identicalBodyEntryPoints.banks, [0, 1, 3]);
   assert.equal(entryPoints.dataBanks.length, 15);

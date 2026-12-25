@@ -518,7 +518,7 @@ a:hover { color: var(--teal); }
         <article class="card">
           <p class="card-kicker">Code index</p>
           <h3>Closed call graph</h3>
-          <p>Every indexed call site resolves, with zero unresolved in both targets; one JP edge lands in a runtime-written work-RAM stub. The EN index is a transfer for byte-identical banks plus partial rows for banks 0, 1 and 3 carrying all 775 byte-identical JP bodies, the 46 reviewed differing bodies (with 159 decoded call edges), the independently decoded bank-0x20 routines and 21 continuation entries, not a full independent decode. The JP command-pool export appends all 171 bank-<code>$00</code> command handlers to the <code>.asm</code> dump; the general <code>code</code> export renders all 1,617 JP code-index entries (48,566 instructions) and all 1,676 EN entries (49,544 instructions), and the <code>events</code> export covers the 13 bank-<code>$1D</code> event scripts and locates the dialogue pool inline in the bank-<code>$1A-$1C</code> streams.</p>
+          <p>Every indexed call site resolves, with zero unresolved in both targets; one JP edge lands in a runtime-written work-RAM stub. The EN index is a transfer for byte-identical banks plus partial rows for banks 0, 1 and 3 carrying all 775 byte-identical JP bodies, the 46 reviewed differing bodies (with 159 decoded call edges), the independently decoded bank-0x20 routines and 21 continuation entries (with 17 decoded call edges), not a full independent decode. The JP command-pool export appends all 171 bank-<code>$00</code> command handlers to the <code>.asm</code> dump; the general <code>code</code> export renders all 1,617 JP code-index entries (48,566 instructions) and all 1,676 EN entries (49,544 instructions), and the <code>events</code> export covers the 13 bank-<code>$1D</code> event scripts and locates the dialogue pool inline in the bank-<code>$1A-$1C</code> streams.</p>
         </article>
         <article class="card">
           <p class="card-kicker">Gate</p>
@@ -552,7 +552,7 @@ a:hover { color: var(--teal); }
         <div><dt>JP</dt><dd>100%</dd></div>
         <div><dt>EN</dt><dd>100%</dd></div>
       </dl>
-      <p class="metric-note">3,003 JP / 3,046 EN sites; unresolved: 0 JP / 0 EN.</p>
+      <p class="metric-note">3,003 JP / 3,063 EN sites; unresolved: 0 JP / 0 EN.</p>
     </article>
     <article class="metric">
       <h3>RAM map confirmed</h3>

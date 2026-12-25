@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "target": "en",
-  "description": "Routine inventory transferred from the JP index for banks whose bytes are identical in both ROMs. An entry is a routine boundary, not a verified symbol. A call that leaves the transferred banks is kept and marked outside-indexed-banks rather than guessed; incoming calls from banks that were not transferred are omitted, because those banks differ between the targets and a source-side call site there is not evidence for this image. Where such a call names a source routine whose bytes are identical in the target ROM, that entry boundary is copied and marked partial; a skipped-bank source entry whose destination entry point carries a reviewed bodyRepair for a differing EN body is copied the same way with its reviewed EN boundary and instruction count, and its call sites are decoded from the target ROM (including intra-body JMP/JML tail targets) and resolved against the destination index. Every other source entry in a skipped bank whose body span is byte-identical in the target ROM is likewise copied as a partial entry with bodySource byte-identical-body, and its source call sites are transferred with target references mapped to the destination index. Destination-only banks absent from the source index are decoded independently from the destination entry-point table; their confirmed entry points are added with target-ROM CFG boundaries and calls. Reviewed continuation records in that table (continuation: true) are likewise decoded from the target ROM into the partial source banks without adding call edges from those differing banks. Banks classified in that table's dataBanks block are listed as data-only rows. The bank row says the inventory is not complete.",
+  "description": "Routine inventory transferred from the JP index for banks whose bytes are identical in both ROMs. An entry is a routine boundary, not a verified symbol. A call that leaves the transferred banks is kept and marked outside-indexed-banks rather than guessed; incoming calls from banks that were not transferred are omitted, because those banks differ between the targets and a source-side call site there is not evidence for this image. Where such a call names a source routine whose bytes are identical in the target ROM, that entry boundary is copied and marked partial; a skipped-bank source entry whose destination entry point carries a reviewed bodyRepair for a differing EN body is copied the same way with its reviewed EN boundary and instruction count, and its call sites are decoded from the target ROM (including intra-body JMP/JML tail targets) and resolved against the destination index. Every other source entry in a skipped bank whose body span is byte-identical in the target ROM is likewise copied as a partial entry with bodySource byte-identical-body, and its source call sites are transferred with target references mapped to the destination index. Destination-only banks absent from the source index are decoded independently from the destination entry-point table; their confirmed entry points are added with target-ROM CFG boundaries and calls. Reviewed continuation records in that table (continuation: true) are likewise decoded from the target ROM into the partial source banks, and their call sites are decoded from the target ROM and resolved against the final destination index. Banks classified in that table's dataBanks block are listed as data-only rows. The bank row says the inventory is not complete.",
   "rom": {
     "label": "English-patched expanded Rev 1 (DDSTranslation v1.2)",
     "sha256": "e70f37fea7efa6bed6c4bd21ab3c3f0dbbcb06f15a727b53d642a015ee143066",
@@ -196,7 +196,16 @@
         0,
         3
       ],
-      "note": "Reviewed continuation entries (continuation: true) in partial source banks; decoded from the target ROM into the partial bank without adding call edges from the differing source banks."
+      "calls": 17,
+      "resolutions": {
+        "entry": 17,
+        "jumptable": 0,
+        "insideEntry": 0,
+        "trampoline": 0,
+        "runtime": 0,
+        "unresolved": 0
+      },
+      "note": "Reviewed continuation entries (continuation: true) in partial source banks; decoded from the target ROM into the partial bank, with their call sites decoded from the target ROM and resolved against the final destination index."
     },
     "dataBanks": {
       "rows": 15,
@@ -237,11 +246,11 @@
       "routines": 534,
       "stubs": 19,
       "confirmed": 534,
-      "callSites": 1048,
-      "crossBankCalls": 56,
+      "callSites": 1065,
+      "crossBankCalls": 59,
       "unresolvedCalls": 0,
       "partial": true,
-      "note": "Byte-different source bank: every JP entry is present (byte-identical bodies copied as bodySource byte-identical-body, differing bodies imported from reviewed bodyRepair records) plus reviewed continuation entries; call edges come from the byte-identical bodies and the reviewed differing-body entries (decoded from the EN ROM); continuation entries add no call edges."
+      "note": "Byte-different source bank: every JP entry is present (byte-identical bodies copied as bodySource byte-identical-body, differing bodies imported from reviewed bodyRepair records) plus reviewed continuation entries; call edges come from the byte-identical bodies, the reviewed differing-body entries and the continuation entries (decoded from the EN ROM)."
     },
     {
       "bank": 1,
@@ -259,7 +268,7 @@
       "crossBankCalls": 21,
       "unresolvedCalls": 0,
       "partial": true,
-      "note": "Byte-different source bank: every JP entry is present (byte-identical bodies copied as bodySource byte-identical-body, differing bodies imported from reviewed bodyRepair records) plus reviewed continuation entries; call edges come from the byte-identical bodies and the reviewed differing-body entries (decoded from the EN ROM); continuation entries add no call edges."
+      "note": "Byte-different source bank: every JP entry is present (byte-identical bodies copied as bodySource byte-identical-body, differing bodies imported from reviewed bodyRepair records) plus reviewed continuation entries; call edges come from the byte-identical bodies, the reviewed differing-body entries and the continuation entries (decoded from the EN ROM)."
     },
     {
       "bank": 2,
@@ -293,7 +302,7 @@
       "crossBankCalls": 64,
       "unresolvedCalls": 0,
       "partial": true,
-      "note": "Byte-different source bank: every JP entry is present (byte-identical bodies copied as bodySource byte-identical-body, differing bodies imported from reviewed bodyRepair records) plus reviewed continuation entries; call edges come from the byte-identical bodies and the reviewed differing-body entries (decoded from the EN ROM); continuation entries add no call edges."
+      "note": "Byte-different source bank: every JP entry is present (byte-identical bodies copied as bodySource byte-identical-body, differing bodies imported from reviewed bodyRepair records) plus reviewed continuation entries; call edges come from the byte-identical bodies, the reviewed differing-body entries and the continuation entries (decoded from the EN ROM)."
     },
     {
       "bank": 4,
@@ -664,12 +673,12 @@
     "stubs": 31,
     "sparse": 20,
     "instructions": 49544,
-    "callSites": 3046,
-    "resolvedToEntry": 2893,
+    "callSites": 3063,
+    "resolvedToEntry": 2910,
     "resolvedToJumptable": 0,
     "resolvedInsideEntry": 23,
     "resolvedThroughTrampoline": 129,
-    "crossBank": 340,
+    "crossBank": 343,
     "unresolved": 0
   },
   "entries": [
@@ -4014,6 +4023,11 @@
           "op": "JSR"
         },
         {
+          "from": "0x00C6E0",
+          "fromBank": 0,
+          "op": "JSR"
+        },
+        {
           "from": "0x00D9E5",
           "fromBank": 0,
           "op": "JSR"
@@ -5807,6 +5821,11 @@
           "from": "0x00C679",
           "fromBank": 0,
           "op": "JSR"
+        },
+        {
+          "from": "0x00C6F5",
+          "fromBank": 0,
+          "op": "JSR"
         }
       ],
       "callees": [
@@ -6823,6 +6842,11 @@
           "op": "JSR"
         },
         {
+          "from": "0x00C6F9",
+          "fromBank": 0,
+          "op": "JSR"
+        },
+        {
           "from": "0x00CE30",
           "fromBank": 0,
           "op": "JSR"
@@ -7547,6 +7571,11 @@
           "from": "0x00C90C",
           "fromBank": 0,
           "op": "JSR"
+        },
+        {
+          "from": "0x00FF24",
+          "fromBank": 0,
+          "op": "JSR"
         }
       ],
       "callees": [
@@ -7916,6 +7945,16 @@
           "op": "JSR"
         },
         {
+          "from": "0x00BEB3",
+          "fromBank": 0,
+          "op": "JSR"
+        },
+        {
+          "from": "0x00BECD",
+          "fromBank": 0,
+          "op": "JSR"
+        },
+        {
           "from": "0x00C5B8",
           "fromBank": 0,
           "op": "JSR"
@@ -7937,6 +7976,11 @@
         },
         {
           "from": "0x00C696",
+          "fromBank": 0,
+          "op": "JSR"
+        },
+        {
+          "from": "0x00C702",
           "fromBank": 0,
           "op": "JSR"
         },
@@ -7977,6 +8021,21 @@
         },
         {
           "from": "0x00DB63",
+          "fromBank": 0,
+          "op": "JSR"
+        },
+        {
+          "from": "0x00FF04",
+          "fromBank": 0,
+          "op": "JSR"
+        },
+        {
+          "from": "0x00FF14",
+          "fromBank": 0,
+          "op": "JSR"
+        },
+        {
+          "from": "0x00FF44",
           "fromBank": 0,
           "op": "JSR"
         }
@@ -16075,7 +16134,15 @@
           "op": "JML"
         }
       ],
-      "callees": [],
+      "callees": [
+        {
+          "to": "0x00C744",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-c744"
+        }
+      ],
       "partial": true,
       "bodySource": "entry-point-continuation"
     },
@@ -16106,7 +16173,15 @@
           "op": "JML"
         }
       ],
-      "callees": [],
+      "callees": [
+        {
+          "to": "0x00A334",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-a334"
+        }
+      ],
       "partial": true,
       "bodySource": "entry-point-continuation"
     },
@@ -16171,7 +16246,15 @@
           "op": "JML"
         }
       ],
-      "callees": [],
+      "callees": [
+        {
+          "to": "0x00C744",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-c744"
+        }
+      ],
       "partial": true,
       "bodySource": "entry-point-continuation"
     },
@@ -16202,7 +16285,15 @@
           "op": "JML"
         }
       ],
-      "callees": [],
+      "callees": [
+        {
+          "to": "0x00A334",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-a334"
+        }
+      ],
       "partial": true,
       "bodySource": "entry-point-continuation"
     },
@@ -18229,7 +18320,15 @@
           "op": "JML"
         }
       ],
-      "callees": [],
+      "callees": [
+        {
+          "to": "0x008C97",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-8c97"
+        }
+      ],
       "partial": true,
       "bodySource": "entry-point-continuation"
     },
@@ -18260,7 +18359,43 @@
           "op": "JML"
         }
       ],
-      "callees": [],
+      "callees": [
+        {
+          "to": "0x00986D",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-986d"
+        },
+        {
+          "to": "0x009FC1",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-9fc1"
+        },
+        {
+          "to": "0x00A334",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-a334"
+        },
+        {
+          "to": "0x00C708",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-c708"
+        },
+        {
+          "to": "0x00CA0B",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-ca0b"
+        }
+      ],
       "partial": true,
       "bodySource": "entry-point-continuation"
     },
@@ -18302,6 +18437,11 @@
         },
         {
           "from": "0x00AE10",
+          "fromBank": 0,
+          "op": "JSR"
+        },
+        {
+          "from": "0x00C6FC",
           "fromBank": 0,
           "op": "JSR"
         },
@@ -18432,6 +18572,16 @@
       ],
       "sparse": false,
       "callers": [
+        {
+          "from": "0x00BEA8",
+          "fromBank": 0,
+          "op": "JSR"
+        },
+        {
+          "from": "0x00BEC2",
+          "fromBank": 0,
+          "op": "JSR"
+        },
         {
           "from": "0x00C5B5",
           "fromBank": 0,
@@ -19499,6 +19649,11 @@
         },
         {
           "from": "0x00AE13",
+          "fromBank": 0,
+          "op": "JSR"
+        },
+        {
+          "from": "0x00C6FF",
           "fromBank": 0,
           "op": "JSR"
         },
@@ -28507,7 +28662,22 @@
           "op": "JSR"
         }
       ],
-      "callees": [],
+      "callees": [
+        {
+          "to": "0x00A334",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-a334"
+        },
+        {
+          "to": "0x208240",
+          "op": "JSL",
+          "targetBank": 32,
+          "resolution": "entry",
+          "entryId": "en-b20-8240"
+        }
+      ],
       "partial": true,
       "bodySource": "entry-point-continuation"
     },
@@ -28548,7 +28718,22 @@
           "op": "JSR"
         }
       ],
-      "callees": [],
+      "callees": [
+        {
+          "to": "0x00A334",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-a334"
+        },
+        {
+          "to": "0x208410",
+          "op": "JSL",
+          "targetBank": 32,
+          "resolution": "entry",
+          "entryId": "en-b20-8410"
+        }
+      ],
       "partial": true,
       "bodySource": "entry-point-continuation"
     },
@@ -28579,7 +28764,22 @@
           "op": "JSR"
         }
       ],
-      "callees": [],
+      "callees": [
+        {
+          "to": "0x00A16B",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-a16b"
+        },
+        {
+          "to": "0x208240",
+          "op": "JSL",
+          "targetBank": 32,
+          "resolution": "entry",
+          "entryId": "en-b20-8240"
+        }
+      ],
       "partial": true,
       "bodySource": "entry-point-continuation"
     },
@@ -28610,7 +28810,15 @@
           "op": "JSL"
         }
       ],
-      "callees": [],
+      "callees": [
+        {
+          "to": "0x00A334",
+          "op": "JSR",
+          "targetBank": 0,
+          "resolution": "entry",
+          "entryId": "en-b00-a334"
+        }
+      ],
       "partial": true,
       "bodySource": "entry-point-continuation"
     },
@@ -80331,7 +80539,18 @@
         "0x8278"
       ],
       "sparse": false,
-      "callers": [],
+      "callers": [
+        {
+          "from": "0x00FF00",
+          "fromBank": 0,
+          "op": "JSL"
+        },
+        {
+          "from": "0x00FF20",
+          "fromBank": 0,
+          "op": "JSL"
+        }
+      ],
       "callees": []
     },
     {
@@ -80441,7 +80660,13 @@
         "0x844D"
       ],
       "sparse": false,
-      "callers": [],
+      "callers": [
+        {
+          "from": "0x00FF10",
+          "fromBank": 0,
+          "op": "JSL"
+        }
+      ],
       "callees": []
     },
     {
@@ -86613,6 +86838,24 @@
       "entryId": "en-b20-8450"
     },
     {
+      "from": "0x00BEA8",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00C744",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-c744"
+    },
+    {
+      "from": "0x00BEB3",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00A334",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-a334"
+    },
+    {
       "from": "0x00BEBE",
       "fromBank": 0,
       "op": "JML",
@@ -86620,6 +86863,24 @@
       "targetBank": 32,
       "resolution": "entry",
       "entryId": "en-b20-8fd0"
+    },
+    {
+      "from": "0x00BEC2",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00C744",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-c744"
+    },
+    {
+      "from": "0x00BECD",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00A334",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-a334"
     },
     {
       "from": "0x00BF33",
@@ -87384,6 +87645,60 @@
       "targetBank": 32,
       "resolution": "entry",
       "entryId": "en-b20-8cd0"
+    },
+    {
+      "from": "0x00C6E0",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x008C97",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-8c97"
+    },
+    {
+      "from": "0x00C6F5",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00986D",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-986d"
+    },
+    {
+      "from": "0x00C6F9",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x009FC1",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-9fc1"
+    },
+    {
+      "from": "0x00C6FC",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00C708",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-c708"
+    },
+    {
+      "from": "0x00C6FF",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00CA0B",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-ca0b"
+    },
+    {
+      "from": "0x00C702",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00A334",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-a334"
     },
     {
       "from": "0x00C715",
@@ -91182,6 +91497,69 @@
       "targetBank": 32,
       "resolution": "entry",
       "entryId": "en-b20-9100"
+    },
+    {
+      "from": "0x00FF00",
+      "fromBank": 0,
+      "op": "JSL",
+      "target": "0x208240",
+      "targetBank": 32,
+      "resolution": "entry",
+      "entryId": "en-b20-8240"
+    },
+    {
+      "from": "0x00FF04",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00A334",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-a334"
+    },
+    {
+      "from": "0x00FF10",
+      "fromBank": 0,
+      "op": "JSL",
+      "target": "0x208410",
+      "targetBank": 32,
+      "resolution": "entry",
+      "entryId": "en-b20-8410"
+    },
+    {
+      "from": "0x00FF14",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00A334",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-a334"
+    },
+    {
+      "from": "0x00FF20",
+      "fromBank": 0,
+      "op": "JSL",
+      "target": "0x208240",
+      "targetBank": 32,
+      "resolution": "entry",
+      "entryId": "en-b20-8240"
+    },
+    {
+      "from": "0x00FF24",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00A16B",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-a16b"
+    },
+    {
+      "from": "0x00FF44",
+      "fromBank": 0,
+      "op": "JSR",
+      "target": "0x00A334",
+      "targetBank": 0,
+      "resolution": "entry",
+      "entryId": "en-b00-a334"
     },
     {
       "from": "0x018029",

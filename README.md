@@ -160,14 +160,14 @@ JP adds twenty-three more:
 
 **Code index.**
 
-- The general code-index exporter renders all 1,617 JP entries (48,566 instructions) to `data/jp/code/code-asm.json` and `work/artifacts/dump/jp-code.asm`, and the 1,676-entry EN index (49,544 instructions) to `data/en/code/code-asm.json` and `work/artifacts/dump/en-code.asm` using the EN entry-point table in `tools/ghidra/entry-points-en.json` (1,452 JP-seeded records, 157 independent EN records including 42 bank-0x20 routines and 10 byte-identical partial-bank entries, 46 reviewed differing-body records with 159 decoded call sites, and 21 continuation records in partial banks 0 and 3; all 1,676 EN entries confirmed, 3,046 call sites and 0 unresolved edges, with 775 byte-identical partial-bank bodies in `identicalBodies`).
+- The general code-index exporter renders all 1,617 JP entries (48,566 instructions) to `data/jp/code/code-asm.json` and `work/artifacts/dump/jp-code.asm`, and the 1,676-entry EN index (49,544 instructions) to `data/en/code/code-asm.json` and `work/artifacts/dump/en-code.asm` using the EN entry-point table in `tools/ghidra/entry-points-en.json` (1,452 JP-seeded records, 157 independent EN records including 42 bank-0x20 routines and 10 byte-identical partial-bank entries, 46 reviewed differing-body records with 159 decoded call sites, and 21 continuation records in partial banks 0 and 3 with 17 decoded call sites; all 1,676 EN entries confirmed, 3,063 call sites and 0 unresolved edges, with 775 byte-identical partial-bank bodies in `identicalBodies`).
 - The bank-1 `$87ED-$8929` gap is indexed: four complete MF=1 routines (130 instructions / 316 bytes), the four `$8680-$86B3` `$809F` dispatch stubs (27 instructions / 67 bytes) and their 15-instruction helper `$877D` (27 bytes) add nine entries and 172 instructions / 410 bytes. `$86B3` indexes its 16-byte body (`$86B3-$86C2`); the slot trailing `$86C3` byte is an unreachable RTS after `BRL $88EC`.
 - `$88E0` is the reachable `JSR $89FE` inside `jp-b01-8897`, recorded as a call site rather than an entry point; `jp-b01-89fe` lists it among its callers.
 
 **Code and RAM limits.** The code and RAM maps are the partial surface:
 
 - the JP code index covers 8 of 32 banks (6 with routine inventories, 2 classified as non-code),
-- the EN index covers 23 of 48 banks: 7 routine-bearing banks (including the independently decoded bank 0x20), 15 data-only expansion banks 0x21-0x2F and the empty bank-18 row; all 775 byte-identical JP bodies in the byte-different banks 0, 1 and 3 are transferred as partial entries, the 46 JP entries whose EN bodies differ were reviewed and recorded with EN boundaries and 159 decoded call sites, and 21 continuation entries in banks 0 and 3 cover the bank-0x20 hook tails, bank-3 targets and three EN-only wrappers,
+- the EN index covers 23 of 48 banks: 7 routine-bearing banks (including the independently decoded bank 0x20), 15 data-only expansion banks 0x21-0x2F and the empty bank-18 row; all 775 byte-identical JP bodies in the byte-different banks 0, 1 and 3 are transferred as partial entries, the 46 JP entries whose EN bodies differ were reviewed and recorded with EN boundaries and 159 decoded call sites, and 21 continuation entries in banks 0 and 3 cover the bank-0x20 hook tails, bank-3 targets and three EN-only wrappers with 17 decoded call sites,
 - each 120-entry RAM map still carries three mapping-debt questions (`gold_reader`, `event_rank_consumer`, `doradol_page_entry`).
 
 **Magic layout.**
@@ -226,7 +226,7 @@ Tiers 2-5 have contracts but no implementation, so there is no honest single com
 | Bytes fully mapped, not partial | 8.3% (87,494) | 0.96% (15,040) | every ROM byte; code spans are named but partial |
 | Code banks inventoried | 25% (8 / 32) | 47.9% (23 / 48) | LoROM banks of 32 KiB |
 | Routine-body coverage, banks with routines | 52.1% (102,472 / 196,608) | 45.8% (104,946 / 229,376) | union of routine bodies over banks that have routines |
-| Call sites resolved | 100% (3,003 / 3,003) | 100% (3,046 / 3,046) | sites inside inventoried banks only |
+| Call sites resolved | 100% (3,003 / 3,003) | 100% (3,063 / 3,063) | sites inside inventoried banks only |
 | RAM map entries confirmed | 28.3% (34 / 120) | 23.3% (28 / 120) | entries in that ROM's RAM map |
 | Registered data tables | 28 | 5 | the table registry; the true table count is unknown |
 | Text families round-tripping | 6 / 6 | 3 / 3 | families with matching round-trip hashes |
@@ -250,7 +250,7 @@ Per-bank routine-body coverage (denominator: one 32 KiB bank; a dash means no ro
 - The tables are the finished axis; code and RAM remain partial.
 - ROM byte naming is the laggard: only six JP and seven EN banks carry a code span, and most banks are still unmapped.
 - Routine-body rows show how much of each inventoried bank is covered by indexed routine bodies, not just how many banks have a row.
-- The EN code index is a transfer from JP for byte-identical banks and external targets, with the 775 byte-identical bodies in banks 0, 1 and 3 now transferred as partial entries alongside 46 reviewed differing-body entries (their 159 call edges decoded from the EN ROM) and 21 continuation entries; 157 independent EN entry-point records (including 42 bank-0x20 routines and 10 byte-identical partial-bank entries) complete the table, and banks 0x21-0x2F are data-only rows. All 3,046 EN call sites resolve; continuation entries add no call edges.
+- The EN code index is a transfer from JP for byte-identical banks and external targets, with the 775 byte-identical bodies in banks 0, 1 and 3 now transferred as partial entries alongside 46 reviewed differing-body entries (159 call edges decoded from the EN ROM) and 21 continuation entries (17 call edges decoded from the EN ROM); 157 independent EN entry-point records (including 42 bank-0x20 routines and 10 byte-identical partial-bank entries) complete the table, and banks 0x21-0x2F are data-only rows. All 3,063 EN call sites resolve.
 - In the per-bank table, each coverage cell also carries a ten-cell bar; a sliver marks nonzero coverage below one bar cell (about 1.3%).
 
 **Regenerating and checking.**

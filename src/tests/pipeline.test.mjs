@@ -1241,14 +1241,19 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
   const index = readJson(join(ROOT, 'data/en', 'code', 'index.json'));
   assert.equal(index.target, 'en');
   assert.equal(index.summary.routines, 1676);
-  assert.equal(index.summary.callSites, 3046);
+  assert.equal(index.summary.callSites, 3063);
   assert.equal(index.summary.unresolved, 0);
-  assert.equal(index.summary.resolvedToEntry, 2893);
+  assert.equal(index.summary.resolvedToEntry, 2910);
   assert.equal(index.summary.resolvedInsideEntry, 23);
   assert.equal(index.summary.resolvedThroughTrampoline, 129);
+  assert.equal(index.summary.crossBank, 343);
   assert.equal(index.transfer.reviewedEntryPoints.calls, 159);
   assert.deepEqual(index.transfer.reviewedEntryPoints.resolutions, {
     entry: 147, jumptable: 0, insideEntry: 7, trampoline: 5, runtime: 0, unresolved: 0
+  });
+  assert.equal(index.transfer.continuationEntryPoints.calls, 17);
+  assert.deepEqual(index.transfer.continuationEntryPoints.resolutions, {
+    entry: 17, jumptable: 0, insideEntry: 0, trampoline: 0, runtime: 0, unresolved: 0
   });
   const pending = index.calls.filter((call) => ['unindexed', 'no-instruction', 'outside-indexed-banks'].includes(call.resolution));
   assert.equal(pending.length, 0);
@@ -1275,7 +1280,7 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
   assert.equal(slotCall.entryId, 'en-b00-8312');
   assert.equal(slotCall.through, 'en-b00-8006');
   for (const [bank, routines, stubs, callSites, crossBankCalls, instructionCount] of [
-    [0, 534, 19, 1048, 56, 11703],
+    [0, 534, 19, 1065, 59, 11703],
     [1, 223, 4, 497, 21, 9470],
     [3, 90, 8, 180, 64, 2986]
   ]) {
@@ -1323,6 +1328,34 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
     assert.equal(call.entryId, entryId);
     if (through) assert.equal(call.through, through);
     else assert.equal(call.through, undefined);
+  }
+
+  const continuationEntryCalls = [
+    ['0x00BEA8', 'JSR', '0x00C744', 'en-b00-c744'],
+    ['0x00BEB3', 'JSR', '0x00A334', 'en-b00-a334'],
+    ['0x00BEC2', 'JSR', '0x00C744', 'en-b00-c744'],
+    ['0x00BECD', 'JSR', '0x00A334', 'en-b00-a334'],
+    ['0x00C6E0', 'JSR', '0x008C97', 'en-b00-8c97'],
+    ['0x00C6F5', 'JSR', '0x00986D', 'en-b00-986d'],
+    ['0x00C6F9', 'JSR', '0x009FC1', 'en-b00-9fc1'],
+    ['0x00C6FC', 'JSR', '0x00C708', 'en-b00-c708'],
+    ['0x00C6FF', 'JSR', '0x00CA0B', 'en-b00-ca0b'],
+    ['0x00C702', 'JSR', '0x00A334', 'en-b00-a334'],
+    ['0x00FF00', 'JSL', '0x208240', 'en-b20-8240'],
+    ['0x00FF04', 'JSR', '0x00A334', 'en-b00-a334'],
+    ['0x00FF10', 'JSL', '0x208410', 'en-b20-8410'],
+    ['0x00FF14', 'JSR', '0x00A334', 'en-b00-a334'],
+    ['0x00FF20', 'JSL', '0x208240', 'en-b20-8240'],
+    ['0x00FF24', 'JSR', '0x00A16B', 'en-b00-a16b'],
+    ['0x00FF44', 'JSR', '0x00A334', 'en-b00-a334']
+  ];
+  for (const [from, op, target, entryId] of continuationEntryCalls) {
+    const call = index.calls.find((candidate) => candidate.from === from);
+    assert.ok(call, `missing continuation-entry call at ${from}`);
+    assert.equal(call.op, op);
+    assert.equal(call.target, target);
+    assert.equal(call.resolution, 'entry');
+    assert.equal(call.entryId, entryId);
   }
 
   const continuationCalls = [
