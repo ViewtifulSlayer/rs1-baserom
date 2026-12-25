@@ -355,6 +355,7 @@ npm test
 | `objects` | Decode the JP bank-`$1E` display-object scripts |
 | `events` | Decode the JP bank-`$1D` event scripts |
 | `code` | Decode the JP or EN code index to 65816 rows |
+| `fonts` | Render source-labeled EN/JP font atlas pages from the ROM and optional VRAM captures |
 | `index:tigers` | Build the 98-page factual manifest (no article text, headings or local paths) |
 | `inventory` | Summarize the patch and claim inventory |
 | `progress` | Regenerate the progress table in `README.md`; `--check` verifies it is current |
@@ -370,6 +371,7 @@ npm test
 - `objects`: `--write` writes `data/jp/code/display-objects.json`; `--asm` renders `work/artifacts/dump/jp-display-objects.asm`; `--check` validates; `--id=XX` prints one object.
 - `events`: `--write` writes `data/jp/code/event-scripts.json`; `--asm` renders `work/artifacts/dump/jp-event-scripts.asm`; `--check` validates; `--entry=N` prints one script.
 - `code`: `--target=jp|en` selects the target (default `jp`); `--write` writes `data/<target>/code/code-asm.json`; `--asm` renders `work/artifacts/dump/<target>-code.asm`; `--check` validates; `--entry=ID` prints one entry. The EN target uses `tools/ghidra/entry-points-en.json`; `npm run code:check` remains the JP check, and `node src/cli.mjs code --check --target=en` checks EN.
+- `fonts`: writes `work/artifacts/fonts/` by default (`--out=<path>` alternate) with `en-map-font.png`, `jp-map-font.png`, a JSON `manifest.json`, and optional capture pages. The `0x180`-`0x19C` EN and `0x180`-`0x1BF` JP map font tiles come from each ROM at file offset `0x67000`; pass `--en-vram=<path>` for the EN item/menu page at byte `0x4000` and `--jp-vram=<path>` for the JP name-table page at byte `0x0000`. Use `--en-rom=<path>` / `--jp-rom=<path>` to override the ROMs for this command.
 
 Add `--json` for machine-readable output where supported. `npm run ghidra:bank|index|transfer` drive the Ghidra harvest; `ghidra:index` writes `data/<target>/code/index.json`.
 

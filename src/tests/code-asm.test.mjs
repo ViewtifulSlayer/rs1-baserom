@@ -496,6 +496,26 @@ test('every decoded EN JSR/JSL instruction has a matching call edge', () => {
   assert.equal(indirect.length, 13, `unexpected indirect JSR rows: ${indirect.join('; ')}`);
 });
 
+test('every EN inside-entry call target resolves to a decoded code-ASM row start', () => {
+  const asm = readJson(enCodeAsmIndexPath);
+  const codeIndex = readJson(enCodeIndexPath);
+  const byId = new Map(asm.entries.map((entry) => [entry.id, entry]));
+  const insideEntryCalls = codeIndex.calls.filter((call) => call.resolution === 'inside-entry');
+  assert.ok(insideEntryCalls.length > 0, 'expected EN inside-entry call edges');
+  for (const call of insideEntryCalls) {
+    const entry = byId.get(call.entryId);
+    assert.ok(entry, `${call.from} inside-entry call references missing entry ${call.entryId}`);
+    assert.equal(entry.bank, call.targetBank, `${call.from} inside-entry call target bank`);
+    const target = /^0x[0-9A-F]+$/i.test(call.target) ? parseInt(call.target, 16) : Number.NaN;
+    assert.ok(Number.isInteger(target), `${call.from} inside-entry target ${call.target} is not a hex address`);
+    const address = (target & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+    assert.ok(
+      entry.rows.some((row) => row.startsWith(`${address}:`)),
+      `${call.from} inside-entry target ${call.target} is not a decoded row start in ${call.entryId}`
+    );
+  }
+});
+
 test('code-ASM decoder reproduces the tracked index and renders ASCII ASM', {
   skip: hasRom ? false : 'local JP ROM not present'
 }, () => {

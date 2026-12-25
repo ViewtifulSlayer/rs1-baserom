@@ -6086,7 +6086,7 @@ renders them in the repository instruction syntax used by the command-handler in
 | `data/en/code/code-asm.json` | Tracked EN index (2.1 MB): the same shape for the 1,774-entry EN code index (775 byte-identical partial-bank entries plus 999 other entries). |
 | `work/artifacts/dump/jp-code.asm` | Generated JP dump (2.02 MB, 60,929 lines, gitignored, ASCII-only): 6 bank headers, 1,617 `code_bXX_XXXX:` labels, 2,582 `loc_bXX_xxxx:` local branch labels and 1,617 entry headers. |
 | `work/artifacts/dump/en-code.asm` | Generated EN dump (2.3 MB, 65,580 lines, gitignored, ASCII-only): 7 bank headers, 1,774 `code_bXX_XXXX:` labels, 2,797 `loc_bXX_xxxx:` local branch labels and 1,774 entry headers. |
-| `src/tests/code-asm.test.mjs` | JP and EN decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI check and `--entry`. |
+| `src/tests/code-asm.test.mjs` | JP and EN decode-vs-tracked equality, ASM determinism, validator tamper cases, CLI check and `--entry`, plus the EN JSR/JSL call-edge match and inside-entry target row-start invariants. |
 
 **Modes and counts.** The code index has 1,617 entries: 1,502 match records in
 `tools/ghidra/entry-points.json` (900 MF=0 XF=0 and 602 MF=1 XF=0), while the 115 observed
@@ -6330,6 +6330,12 @@ regenerates the EN index, `npm run code:asm` regenerates the JP dump, `node src/
 regenerates the EN dump, and `code --entry=jp-b00-e612` or `code --target=en --entry=en-b00-8003`
 prints one entry.
 
+`src/tests/code-asm.test.mjs` also enforces two EN call invariants. Every decoded EN
+`JSR`/`JSL` instruction must have a matching call edge in `data/en/code/index.json`
+(the 13 indirect `JSR ($xxxx,X)` rows are reviewed separately). Every `inside-entry`
+call edge must target a decoded code-ASM row start in its named entry; all 25 current
+inside-entry edges pass.
+
 ### 5.36 JP range map: the 24 outer banks
 
 The range map now partitions every byte of the 24 outer banks `$05-$08`, `$0A-$11`,
@@ -6415,6 +6421,43 @@ recorded in the region note. The open items are:
   unmapped bytes are still explicit bank debt; `$00-$04` and `$09` code interiors were
   partially named in earlier phases, and `$12`/`$19` keep their existing data-bank rows and
   town-block region.
+
+### 5.37 Source-labeled EN/JP font atlas renderer (non-gating)
+
+`node src/cli.mjs fonts` (or `npm run fonts`) renders a visual font atlas into
+`work/artifacts/fonts/` by default; `--out=<path>` selects another directory. It is a
+read-only proof generator: it reads the two ROMs (`--en-rom` / `--jp-rom` override the
+configured paths) and, when provided, two 64 KiB VRAM captures. Generated output stays
+under gitignored `work/` and is not committed. The tracked implementation is
+`src/lib/font-atlas.mjs` (planar tile decoder, dependency-free PNG encoder, bitmap labels)
+and `src/commands/fonts.mjs` (page definitions, labels, manifest, CLI reporting), with
+mandatory test coverage in `src/tests/font-atlas.test.mjs`.
+
+| Page | Source | Range | Layout |
+|---|---|---|---|
+| `en-map-font.png` | EN ROM file `0x67000` | tiles `0x180`-`0x19C` (29) | 4bpp, stride 32 |
+| `jp-map-font.png` | JP ROM file `0x67000` | tiles `0x180`-`0x1BF` (64) | 4bpp, stride 32; `0x1BE`/`0x1BF` are the handakuten/dakuten marks |
+| `en-item-font.png` | `--en-vram=<path>` capture | codes `0x80`-`0xDF` (96) | 2bpp, byte base `0x4000`, stride 16 |
+| `jp-name-font.png` | `--jp-vram=<path>` capture | codes `0x80`-`0xF7` (120) | 4bpp, byte base `0x0000`, stride 32; logical OBJ tile = code + `0x100` |
+
+Each page header prints the source, range and file SHA-256 short hash; every cell prints
+the tile or code hex plus its known ASCII label (map kanji/kana labels and the JP
+character identities live in `manifest.json` because the bitmap label font is ASCII-only).
+`manifest.json` records per-page dimensions, image SHA-256, full source metadata,
+address rules, notes and every tile's `code`, logical `tile`, `char`, `label` and exact
+`sourceOffset`. The EN item page maps `0x80`-`0x89` and `0xBE`-`0xC7` digits, `0x8A`-`0xA3`
+upper-case, `0xA4`-`0xBD` lower-case, punctuation and the `le`/`ll`/`in` ligatures. The JP name capture has no distinct tiles for the `rs1-kana-kanji` voiced-kana
+identities `0x4D`-`0x7F`; those rows are omitted and the limitation is recorded in the
+page notes, while `0xF3` remains blank because the identity map omits it as a duplicate of
+ヴ. Typical invocation on this checkout:
+
+```bash
+cd projects/current/rs1-baserom
+node src/cli.mjs fonts --en-vram=work/artifacts/rs1-en-itemmenu-vram-20261211.bin --jp-vram=work/artifacts/vram-nameentry.bin
+```
+
+Without the optional capture flags the command still renders both ROM-derived map pages
+and reports the skipped capture pages. `--json` prints the manifest summary.
 
 ## 6. Tier 2: Bugfix
 
@@ -6751,6 +6794,7 @@ Tier 5: each module is independently selectable, labeled `New` or `Reimagined`, 
 | `characters discover` | Yes | `work/artifacts/characters-discovery-<target>.json` |
 | `characters dump` | Yes | `work/artifacts/characters-<target>.json` |
 | `dump` | Yes | `work/artifacts/dump/` (JP and EN) |
+| `fonts` | Yes (both ROMs; optional captures) | `work/artifacts/fonts/` |
 | `index:tigers` | No | `data/references/tigers/index.json` |
 | `inventory` | No | Nothing |
 | `progress` | No | `README.md` (with `--write`) |

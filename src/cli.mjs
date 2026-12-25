@@ -14,6 +14,7 @@ import { runPool } from './commands/pool.mjs';
 import { runObjects } from './commands/objects.mjs';
 import { runEvents } from './commands/events.mjs';
 import { runCode } from './commands/code.mjs';
+import { runFonts } from './commands/fonts.mjs';
 import { runTigers } from './commands/tigers.mjs';
 import { runInventory } from './commands/inventory.mjs';
 import { runProgress } from './commands/progress.mjs';
@@ -45,6 +46,7 @@ Commands:
   objects              Decode the JP bank-$1E display-object scripts; --write/--asm/--id=XX
   events               Decode the JP bank-$1D event scripts; --write/--asm/--entry=N
   code                 Decode the JP or EN code index to 65816 rows (--target=jp|en); --write/--asm/--entry=ID
+  fonts                Render source-labeled EN/JP font atlas pages from the ROM and optional VRAM captures
   index:tigers         Index all 98 Tiger's Nest pages
   inventory            Summarize the patch/claim inventory
   progress             Print the README progress table; --write updates README.md
@@ -59,8 +61,12 @@ Targets:
 Options:
   --engine=native|gaia Engine for extract/rebuild/verify (default: native); Gaia is JP-only
   --rom=<path>         Override the ROM path for any ROM-reading command
-  --out=<path>         Output path for extract/rebuild/build/verify/site
+  --out=<path>         Output path for extract/rebuild/build/verify/site/fonts
   --in=<path>          Extraction directory for rebuild/verify
+  --en-rom=<path>      Override the EN ROM path for fonts
+  --jp-rom=<path>      Override the JP ROM path for fonts
+  --en-vram=<path>     EN item-menu VRAM capture for fonts
+  --jp-vram=<path>     JP name-table VRAM capture for fonts
   --preset=<name>      vanilla, fixes, qol, restoration, fated-parity, expansion, mastered
   --dry-run            Plan a build without reading or writing a ROM
   --with-copier-header Re-add a recorded 512-byte copier header on rebuild
@@ -156,6 +162,10 @@ async function main() {
   }
   if (command === 'code') {
     finish(runCode(flags));
+    return;
+  }
+  if (command === 'fonts') {
+    finish(runFonts(flags));
     return;
   }
   if (command === 'gate') {
