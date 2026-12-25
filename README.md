@@ -205,8 +205,12 @@ JP adds twenty-three more:
 
 **Map records.**
 
-- Doradol's map-9 block-2 record at `$19:819A` is resolved (`$80` parameter, kind `$06`), leaving how a kind-`$06` settlement is entered in normal play as the open `doradol_page_entry` question.
+- Doradol's map-9 block-2 record at `$19:819A` is resolved (`$80` parameter, kind `$06`), leaving how a kind-`$06` settlement is entered in normal play as the open `doradol_page_entry` question. Doradol, Iron Rock and Kant Isle all dispatch into shared kind handlers (scripts 2, 6 and 7), so the clean conversion point is each 16-byte town record or its map-chain pointer rather than the shared handler; only kind `$0D` reads its parameter as a destination. RUNBOOK 5.38 has the offsets and hook-point detail.
 - On the script side, entry 876 is the one confirmed map-record launch among the fifteen high-bank switch sources; the other fourteen have no proven launcher.
+
+**Vehicles and Coral Sea.**
+
+- The engine has the ordinary ship (`$10FC = 03`) and the scripted Lady Luck (`$10FC = 04`) with four vehicle records at `$100D-$101C`. The saved Coral Sea states use Lady Luck (`$10FB/$10FC = 00/04`), with vehicle record 4 at `$0806` (map record `$18:FCBF`, `coral_sea_01`); the ordinary ship in `hawk-complete.srm` is record 3 at `$06E5` (map record `$18:F3E5`, `isle_of_evil_01`). The Coral Sea captures keep `$10A6 = 06` and `$10A7 = 00` (Kant Isle and the sea exits closed), so no normal-play ship route to Coral Sea or Kant Isle is shown by the records or captures; RUNBOOK 5.38 has the evidence.
 
 **Field events.** The field event layer is also mapped:
 

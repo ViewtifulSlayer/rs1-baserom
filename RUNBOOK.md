@@ -6588,6 +6588,27 @@ Converting any of these into a working location means deliberately changing or h
 its record/script path and adding the map/event content; it is the reverse of using a
 blank slot.
 
+**Conversion hook points.** The clean insertion point for each place is its own town-block
+record, not the shared kind handler. The dispatch word is the record's kind byte (`+$0F`)
+and parameter byte (`+$0E`): Doradol `$80`/`$06` at `$19:81A8`/`$19:81A9`, Iron Rock
+`$77`/`$02` at `$19:84AA`/`$19:84AB`, Kant Isle `$04`/`$07` at `$19:8510`/`$19:8511` (the
+records sit at the same addresses with the same trailing parameter/kind bytes in JP and
+EN; only the label tiles differ). Those are the same words the Gaia walkthrough's `Map
+word` column lists (`$0680`, `$0277`, `$0704`): a map word is `(kind << 8) | parameter`,
+not a `$1009/$100A` field-map word (`$0C7F`, Crystal City, is kind `$0C` and parameter
+`$7F`). By comparison, scripts 2, 6 and 7 are the shared kind handlers for the 6, 13 and
+10 town records of kinds `$02`, `$06` and `$07`, so editing them in place would change
+every settlement of that kind. Redirect the record instead: edit its `+$0E`/`+$0F` bytes
+in place, or repoint the map's word at `$19:8040 + map*2` to a replacement chain whose
+matching 16-byte block carries new kind/parameter bytes (the three chains start at
+`$19:817A` for map 9, `$19:844C` for map 1 and `$19:84C2` for map 2). Kind `$0D` is the
+only kind whose parameter is read as a destination on the label-press path (`$1681 =
+parameter & 0x0F`, `$36 = parameter >> 4` at `$00:E7F7`), which points the world-map label
+at a map and entry index; a new kind-`$06`/`$02`/`$07` record needs a replacement handler
+body as well. In either case the destination map/event content still has to be supplied:
+kind `$0D` only writes `$1681` and `$36` on this path and does not write the
+`$1009/$100A` field-map word or load a field map by itself.
+
 **Formation slots are engine-managed placeholders.** `$7E:1000-$1005` (saved at
 `slot+0x800..0x805`, the editor's `world.formation`) holds six formation-cell bytes, one
 per active party member. `$C378` inserts using the first unused cell from
@@ -6597,11 +6618,27 @@ not spare flag storage. The three unused cells of the 3x3 grid are valid placeme
 and the pending cells at `$7E:1687-$168C` (`0x50`-`0x58`) are unaudited runtime state;
 neither is a safe home for persistent tier flags.
 
-**Ship/Coral Sea note.** A ship vehicle already exists in the engine: `$7E:10FC` value
-`03` is the ship, with four vehicle records at `$7E:100D-$101C`; `hawk-complete.srm`
-slot 3 holds a ship record at field-map word `$06E5`, and the RUNBOOK records two Coral
-Sea ship captures (5.26). Whether normal play can reach Coral Sea or Kant Isle by ship
-is a route/event question, not evidence that the vehicle system is missing.
+**Ship/Coral Sea finding.** The engine has both the ordinary ship (`$10FC = 03`) and the
+scripted Lady Luck (`$10FC = 04`) with four vehicle records at `$100D-$101C` (active
+record `(vehicle - 1) * 4`; 5.26); `$01:C056` clears the vehicle on `0F 90` and otherwise
+writes `$10FB/$10FC` from the operand low nibble, and queue handler `$01:844A` does the
+same for command `$94`. The saved Coral Sea states are not ordinary-ship states:
+`rs1-en-map-coral-sea-20261208.mss` and `rs1-jp-map-coral-sea-20261208.mss` (and the
+two Pirate Coast captures) hold `$10FB/$10FC = 00/04` (Lady Luck), with record 4 =
+`$0806` at `(0x5F,0x0F)` in the Coral Sea states. The field-map entry for `$0806` is
+`0D 91 45 34` (flags 9, record index `$10D` at `$18:FCBF`, the `coral_sea_01` map
+record). Their area bytes are `$10A6 = 06` (Pirate Coast and Coral Sea bits only) and
+`$10A7 = 00` (Kant Isle `$10`, To Melvir `$20` and To Ligau Isle `$40` all closed); the
+two Coral Sea captures also show the `$11A4/$11A8 = 37/02` display pair (5.26). By
+contrast `hawk-complete.srm` slot 3 stores the ordinary ship at record 3 = `$06E5` at
+`(0x32,0x59)`, with record 4 = `$0800` sentinel at `(0x7F,0x7F)` and current vehicle 0;
+`$06E5` is `F4 90 30 56` (flags 9, record index `$F4` at `$18:F3E5`, the `isle_of_evil_01`
+map record). The Coral Sea ship captures therefore come from the Hawk opening's scripted
+Lady Luck, not from an ordinary ship route: no record or captured state shows the ship
+(`03`) reaching Coral Sea or Kant Isle in normal play. Opening those sea bits (`$10A7`
+bit `$10` for Kant Isle) would still need an entry hook and map/event wiring; the
+save-editor bit check alone does not create a route or a map. This is a static
+record/capture conclusion, not a live trace of every script path.
 
 ## 6. Tier 2: Bugfix
 
