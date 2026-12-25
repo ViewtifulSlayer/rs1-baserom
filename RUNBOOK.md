@@ -90,7 +90,7 @@ Tiers are cumulative only through explicit presets. A Tier 5 build does not sile
 | `data/common/` | Tiers, presets, schemas, character seed, shared policy |
 | `data/jp/` | JP config, region map, character locator, text map, RAM map, `tables/index.json`, `code/index.json` |
 | `data/en/` | EN config, region map, character locator, text map, RAM map, table index and a code index transferred from JP |
-| `data/gaia/` | GaiaLabs JP mapping data (blocks, names, notes) for the optional Gaia engine |
+| `data/gaia/` | GaiaLabs JP mapping data from [GaiaLabsDev/gaia-games](https://github.com/GaiaLabsDev/gaia-games) `games/rs1` (blocks, names, notes) for the optional Gaia engine; see `NOTICE.md` |
 | `modules/` | One `module.json` contract per module |
 | `data/references/` | Reference tables (JP site tables, map tables, character blocks), Tiger manifest, patch inventory, Fated behavior log, offset leads |
 | `data/references/local/` | Local-only downloads, third-party captures and third-party tools; ignored through `.git/info/exclude` and never published |
@@ -472,7 +472,7 @@ The Tiger's Nest manifest is metadata only. Do not publish its source HTML, text
 
 Local reference captures, third-party patches and third-party tools stay in `data/references/local/`; that directory is ignored through `.git/info/exclude` and is never published. Temporary scratch scripts and experiments belong under `work/artifacts/scratch/`, which is already gitignored.
 
-Local clones under `data/references/local/` keep their own `node_modules`. The upstream `gaia-rs1-baserom` clone declares `@gaialabs/analysis` as the `file:../gaia-analysis` devDependency, which npm installs as a junction to the sibling clone. After moving either directory, run `npm install` in `gaia-rs1-baserom` (or retarget the junction) so `gaia-analysis` resolves to the sibling clone again.
+Local clones under `data/references/local/` keep their own `node_modules` and are never published. The canonical upstream map is [GaiaLabsDev/gaia-games](https://github.com/GaiaLabsDev/gaia-games) under `games/rs1`; `@gaialabs/core` and `@gaialabs/analysis` live in [GaiaLabsDev/gaia-kit](https://github.com/GaiaLabsDev/gaia-kit). The older `gaia-rs1-baserom` and `gaia-analysis` clones predate that split (the former uses a `file:../gaia-analysis` junction), are not runtime dependencies, and should not be treated as current; `npm run gaia` loads the installed `@gaialabs/core` package directly. The adoption assessment for `@gaialabs/analysis` is in Appendix E.
 
 ### 5.9 Tier 1 gate
 
@@ -6702,3 +6702,48 @@ Dependency order is resolved from `requires`; the order above is the intended re
 `reference-only`: WSC four saves, Fated SRAM and randomizer behavior, Beloved Schiele, unused sprites.
 `reject`: WSC inventory-check pattern, WSC "complete version" framing, the 24-entry table, the `0x00-0x17` protagonist range, Saruin/Elore attribution, Fated gold conversion and multipliers.
 `defer`: Minstrel new recruits, Gray duplicate fix.
+
+## Appendix E: GaiaLabs analysis migration assessment
+
+Status: draft assessment, not adopted (2026-12-25). The project keeps its existing map layout and native pipeline. This assessment covers adding `@gaialabs/analysis` 0.1.0 as a development-only tool against the current `data/gaia/` tree, without moving to game folders (`games/rs1/game.json`) or adopting the GaiaLabs kit layout yet.
+
+**Why consider it.** `@gaialabs/analysis` supplies four spec-driven commands:
+
+- `audit`: read-only coverage, fan-in and cross-file references.
+- `names`: add or rename labels and RAM names across names, notes and database files; `--check` validates.
+- `merge`: write block notes, part notes and inline comments; `--check` finds stale notes.
+- `blocks`: regroup, split, retype and rename blocks, verified by a scratch extract/rebuild and a byte-exact test.
+
+It is a development tool, not a runtime dependency. `@gaialabs/core` stays the only runtime dependency and the native pipeline remains unchanged. Package terms: `@gaialabs/analysis` is GPL-3.0-or-later, Node >=22.18, peer `@gaialabs/core` ^1.0.16; core 1.0.17 requires Node >=24. Existing CI workflows run Node 20 except release (Node 24), so any analysis command must stay out of Node 20 CI or those jobs must move to Node 24.
+
+**Current fit.**
+
+- The existing `data/gaia/` tree already matches the legacy baserom shape the analysis package expects: `data/gaia/jp/config.json` (`memoryMode: "Lo"`, `pinnedLayout: true`) with `blocks.json`, `files.json`, `names/bankNN.json`, and notes under `data/gaia/notes/{blockNotes,partNotes}`.
+- `npm run extract:gaia` already emits a tagged tree at `work/extracted/gaia/jp/` with `.extract-state.json` (`status: "complete"`, `mode: "tagged"`), which `merge --check` and `names` can read directly.
+- `src/engines/gaia.mjs` already builds the `DbGameRomModule` shape from the flat files in `loadGaiaDb(core)`; the existing JP round-trip test proves that module extracts and rebuilds byte-identically.
+- Legacy upstream config (local clone `data/references/local/gaia-rs1-baserom`) used `blocks.tolerantReferences: true` because its regroups compared references by address and required byte identity. That setting is needed for RS1 `blocks` work if an analysis migration is attempted.
+
+**Gaps without a map-layout move.**
+
+1. No `gaia.config.ts` / `gaia.config.mjs` project descriptor. `@gaialabs/analysis` resolves a baserom via `defineProject({ core, defaultRegion: 'jp', regions: { jp: { db: 'data/gaia/jp', notes: 'data/gaia/notes', extracted: 'work/extracted/gaia/jp', ... load: () => loadGaiaDb(core), rom: { env: 'RS1_ROM_JP', fallback: 'roms/romancing-saga-jp.sfc' } } }, ... }, blocks: { tolerantReferences: true } })`. A JavaScript config can avoid adding TypeScript just for the shim.
+2. No names index file. In a baserom project, `names --check` reads `namesIndex` (default `src/names.ts`) and fails when it is missing. Keeping `data/gaia/jp/names/` in place would require a tiny compatibility file that imports the 16 bank JSON files and exports the merged names map (or an analysis-visible equivalent) for `names --check`. This is a new bridge file, not a map move.
+3. No package script wiring or dependency. Adopting it means adding `@gaialabs/analysis` as a devDependency and `gaia:audit`, `gaia:names`, `gaia:merge`, `gaia:blocks` scripts (names not final), leaving `npm run gaia` and the native scripts untouched.
+4. Verification differs from the game-folder workflow. Analysis expects `blocks` to run the core byte-exact test via `project.byteExact` / `testByteExact`; our verification is currently wrapped in `src/tests/gaia.test.mjs` (`npm test`) and `npm run gaia`. Before trusting `blocks` with RS1, either expose a reusable `byteExact` entry point or run an audit/check-only pilot and defer `blocks`.
+5. Layout drift risk. Our `data/gaia/` is a flattened import with empty upstream files omitted; upstream `games/rs1` uses `regions/jp/` plus `notes/jp/`. `@gaialabs/analysis` can read the current layout through config, but future upstream syncs or game-folder features will still require an adapter or an eventual layout move.
+
+**Recommended staged path (no layout move in this phase).**
+
+1. Spike only: add the dependency and `gaia.config.mjs` in a scratch worktree/branch, point `db` at `data/gaia/jp`, `notes` at `data/gaia/notes`, `extracted` at `work/extracted/gaia/jp`, and `load` at `loadGaiaDb(core)`; run `audit` and `names --check` read-only against the existing extraction and record the output.
+2. Add the names index bridge only if `names --check` and `names` are in scope; keep `data/gaia/` untouched and prove repeated `--dry-run` plus check output matches the current files.
+3. Add `merge --check` using the tagged extraction. Expect existing notes/orphan findings; fix only what the check proves without changing map content. Add write scripts only after dry runs are clean.
+4. Use `blocks` last, with `tolerantReferences: true` and a verified byte-exact path. Until then, keep block changes as manual, reviewed map edits with the existing Gaia test. Do not use `blocks` to re-cut RS1 blocks before a baseline `audit`, `names --check` and `merge --check` are recorded.
+5. If the spike proves worthwhile, wire the four scripts and document the invocations in section 5.8 and Appendix A; otherwise leave only this assessment and remove the scratch config/dependency.
+
+**Decision triggers.**
+
+- Adopt the read-only commands now if coverage/fan-in audits and note checks are wanted without changing the data layout.
+- Adopt `names`/`merge` writing commands once a dry run on a branch shows no unintended rewrites of `data/gaia/notes` or `docs/`; keep `--local-only` until `relatedDirs` is reviewed.
+- Defer `blocks` until the byte-exact wrapper is explicit and the baseline checks pass.
+- Defer a `games/rs1` game-folder layout, `aliases.json` rename tracking and upstream sync changes to a separate migration; this project keeps its native map and code indexes as the source of truth for EN work.
+
+**Sources.** [gaia-kit analysis README](https://github.com/GaiaLabsDev/gaia-kit/blob/main/packages/analysis/README.md), [analysis AGENTS.md](https://github.com/GaiaLabsDev/gaia-kit/blob/main/packages/analysis/AGENTS.md), [migration guide](https://gaialabsdev.github.io/docs/mapping/migration/), [gaia-games RS1](https://github.com/GaiaLabsDev/gaia-games/tree/dd3a93b96fd36d5396f8a3250094fd95b816b2b6/games/rs1). Local reference: `data/references/local/gaia-rs1-baserom/gaia.config.ts` (legacy clone `0dc75f8`).

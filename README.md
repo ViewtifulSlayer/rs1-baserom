@@ -9,7 +9,7 @@
 Romancing SaGa (Super Famicom) base-ROM workspace: a five-tier extraction, rebuild, restoration and expansion toolchain.
 
 - Canonical targets: clean Japanese v1.1 and the English-patched expanded Rev 1. Both are equal build targets; neither is a byte source for the other.
-- The native pipeline has no runtime dependencies and supports Node 20 or newer. The optional Gaia engine uses `@gaialabs/core` 1.0.16 and requires Node 24 or newer.
+- The native pipeline has no runtime dependencies and supports Node 20 or newer. The optional Gaia engine uses `@gaialabs/core` 1.0.17 and requires Node 24 or newer.
 - ROM images are never committed, downloaded or redistributed.
 
 The full procedure is in [RUNBOOK.md](RUNBOOK.md). A human-readable overview, generated from the same maps, lives in [`docs/`](docs/); enable GitHub Pages from `/docs` on `main` to publish it at [viewtifulslayer.github.io/rs1-baserom](https://viewtifulslayer.github.io/rs1-baserom/).
@@ -373,7 +373,7 @@ npm test
 
 Add `--json` for machine-readable output where supported. `npm run ghidra:bank|index|transfer` drive the Ghidra harvest; `ghidra:index` writes `data/<target>/code/index.json`.
 
-**Gaia engine (optional).** `extract`, `rebuild` and `verify` accept `--engine=gaia` for the JP target. It lazily loads `@gaialabs/core` and reads the GaiaLabs JP mapping in `data/gaia/`; native remains the default. Its outputs stay separate under `work/extracted/gaia/jp/` and `work/rebuilt/gaia/jp/jp-vanilla.sfc`. Run `npm run gaia` for the standard Gaia flow: it runs `extract:gaia`, `rebuild:gaia` and `verify:gaia` in sequence, and the individual scripts remain available. `extract:gaia` emits line-tracking comments (`--linetracking`). Rebuild refuses a hash mismatch by default; pass `--allow-modified` to write an edited ROM.
+**Gaia engine (optional).** `extract`, `rebuild` and `verify` accept `--engine=gaia` for the JP target. It lazily loads `@gaialabs/core` and reads the GaiaLabs JP mapping in `data/gaia/`, which comes from [GaiaLabsDev/gaia-games](https://github.com/GaiaLabsDev/gaia-games) under `games/rs1` (provenance and license notes are in [NOTICE.md](NOTICE.md)); native remains the default. Its outputs stay separate under `work/extracted/gaia/jp/` and `work/rebuilt/gaia/jp/jp-vanilla.sfc`. Run `npm run gaia` for the standard Gaia flow: it runs `extract:gaia`, `rebuild:gaia` and `verify:gaia` in sequence, and the individual scripts remain available. The `@gaialabs/analysis` adoption assessment is in [RUNBOOK.md](RUNBOOK.md) Appendix E. `extract:gaia` emits line-tracking comments (`--linetracking`). Rebuild refuses a hash mismatch by default; pass `--allow-modified` to write an edited ROM.
 
 ## Layout
 
@@ -381,7 +381,7 @@ Add `--json` for machine-readable output where supported. `npm run ghidra:bank|i
 data/common/     tiers, presets, schemas, character seed
 data/jp/         JP config, region map, RAM map, tables, code index (incl. command-pool, command-handler, display-object, event-script and code-ASM indexes), character locator, text map
 data/en/         EN config, region map, RAM map, tables, code index and code-ASM index, character locator, text map
-data/gaia/       GaiaLabs JP mapping data (blocks, names, notes) for the optional Gaia engine
+data/gaia/       GaiaLabs JP mapping from GaiaLabsDev/gaia-games games/rs1 (blocks, names, notes) for the optional Gaia engine
 data/references/ Tiger manifest, patch inventory, Fated behavior log, offset leads, JP site tables, map tables, character blocks
 modules/         one contract per module; no module is implemented yet
 docs/            static GitHub Pages landing page with a generated metrics block
@@ -421,4 +421,4 @@ Third-party Japanese reference and modification-code pages used to cross-check t
 
 ## License
 
-The project is licensed under the [MIT License](LICENSE); third-party notices and rights are in [NOTICE.md](NOTICE.md). The imported GaiaLabs mapping data under `data/gaia/` carries its upstream GPLv3 terms in [`data/gaia/LICENSE`](data/gaia/LICENSE).
+The project is licensed under the [MIT License](LICENSE); third-party notices and rights are in [NOTICE.md](NOTICE.md). The imported GaiaLabs mapping data under `data/gaia/` carries its upstream MIT terms in [`data/gaia/LICENSE`](data/gaia/LICENSE).
