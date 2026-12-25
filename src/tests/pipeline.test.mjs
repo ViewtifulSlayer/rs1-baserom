@@ -1237,13 +1237,41 @@ test('every page-$13 operand resolves through the variable table', {
   assert.deepEqual(built.table, variables, 'tracked script-variables.json is current');
 });
 
-test('EN code index keeps the three former external calls resolved and records bank-20 continuations as unindexed', () => {
+test('EN code index resolves the bank-20 continuation calls and keeps the three former external calls resolved', () => {
   const index = readJson(join(ROOT, 'data/en', 'code', 'index.json'));
   assert.equal(index.target, 'en');
-  assert.equal(index.summary.unresolved, 16);
+  assert.equal(index.summary.unresolved, 0);
+  assert.equal(index.summary.resolvedToEntry, 1317);
   const pending = index.calls.filter((call) => ['unindexed', 'no-instruction', 'outside-indexed-banks'].includes(call.resolution));
-  assert.equal(pending.length, 16);
-  assert.ok(pending.every((call) => call.fromBank === 32 && call.resolution === 'unindexed'));
+  assert.equal(pending.length, 0);
+  const continuationCalls = [
+    ['0x20848B', '0x00BEA8', 'en-b00-bea8'],
+    ['0x20848F', '0x00BEAD', 'en-b00-bead'],
+    ['0x208FED', '0x00BEC2', 'en-b00-bec2'],
+    ['0x208FF1', '0x00BEC7', 'en-b00-bec7'],
+    ['0x208CF7', '0x00C6E0', 'en-b00-c6e0'],
+    ['0x208CFB', '0x00C6F0', 'en-b00-c6f0'],
+    ['0x208E80', '0x00CAC5', 'en-b00-cac5'],
+    ['0x20910E', '0x00ED92', 'en-b00-ed92'],
+    ['0x209142', '0x00ED96', 'en-b00-ed96'],
+    ['0x209112', '0x00EDBB', 'en-b00-edbb'],
+    ['0x208DA4', '0x00FF30', 'en-b00-ff30'],
+    ['0x208DD0', '0x038000', 'en-b03-8000'],
+    ['0x208DD5', '0x038009', 'en-b03-8009'],
+    ['0x208DDA', '0x038012', 'en-b03-8012'],
+    ['0x208F37', '0x03BC2C', 'en-b03-bc2c'],
+    ['0x208F06', '0x03BC3C', 'en-b03-bc3c']
+  ];
+  for (const [from, target, entryId] of continuationCalls) {
+    const call = index.calls.find((candidate) => candidate.from === from);
+    assert.ok(call, `missing bank-20 continuation call from ${from}`);
+    assert.equal(call.target, target);
+    assert.equal(call.resolution, 'entry');
+    assert.equal(call.entryId, entryId);
+    const entry = index.entries.find((candidate) => candidate.id === entryId);
+    assert.equal(entry?.bodySource, 'entry-point-continuation', `${entryId} is not a continuation entry`);
+    assert.ok(entry.callers.some((caller) => caller.from === from), `${entryId} is missing its caller ${from}`);
+  }
 
   const cases = [
     {

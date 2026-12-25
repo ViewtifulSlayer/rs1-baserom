@@ -12,28 +12,28 @@
     "entryPoints": "tools/ghidra/entry-points-en.json"
   },
   "summary": {
-    "entries": 880,
-    "confirmed": 880,
+    "entries": 898,
+    "confirmed": 898,
     "observed": 0,
-    "stubs": 3,
+    "stubs": 6,
     "sparse": 1,
-    "instructions": 27173,
-    "bytes": 48512,
+    "instructions": 27305,
+    "bytes": 48786,
     "modeSources": {
-      "entryPoint": 880,
+      "entryPoint": 898,
       "default": 0
     },
     "modeCounts": {
-      "mf0": 805,
-      "mf1": 75,
-      "xf0": 880,
+      "mf0": 808,
+      "mf1": 90,
+      "xf0": 898,
       "xf1": 0
     },
     "byBank": {
       "0": {
-        "entries": 44,
-        "instructions": 1451,
-        "bytes": 3121
+        "entries": 57,
+        "instructions": 1565,
+        "bytes": 3365
       },
       "1": {
         "entries": 1,
@@ -46,9 +46,9 @@
         "bytes": 27325
       },
       "3": {
-        "entries": 6,
-        "instructions": 239,
-        "bytes": 554
+        "entries": 11,
+        "instructions": 257,
+        "bytes": 584
       },
       "4": {
         "entries": 6,
@@ -1450,6 +1450,59 @@
       ]
     },
     {
+      "id": "en-b00-bea8",
+      "bank": 0,
+      "address": "0xBEA8",
+      "cpuAddress": "0x00BEA8",
+      "name": "Bank00_Routine_BEA8",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xBEA8",
+        "0xBEAD"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 2,
+      "bytes": 5,
+      "rows": [
+        "BEA8:3:JSR $C744",
+        "BEAB:2:BRA $BEB3"
+      ]
+    },
+    {
+      "id": "en-b00-bead",
+      "bank": 0,
+      "address": "0xBEAD",
+      "cpuAddress": "0x00BEAD",
+      "name": "Bank00_Routine_BEAD",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xBEAD",
+        "0xBEBD"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 7,
+      "bytes": 16,
+      "rows": [
+        "BEAD:2:LDA #$00",
+        "BEAF:2:STA $1A",
+        "BEB1:2:STA $1B",
+        "BEB3:3:JSR $A334",
+        "BEB6:2:STZ $8C",
+        "BEB8:3:LDY #$00",
+        "BEBB:2:BRA $BED7"
+      ]
+    },
+    {
       "id": "en-b00-bebd",
       "bank": 0,
       "address": "0xBEBD",
@@ -1471,6 +1524,61 @@
       "rows": [
         "BEBD:1:PLX",
         "BEBE:4:JML $20:8FD0"
+      ]
+    },
+    {
+      "id": "en-b00-bec2",
+      "bank": 0,
+      "address": "0xBEC2",
+      "cpuAddress": "0x00BEC2",
+      "name": "Bank00_Routine_BEC2",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xBEC2",
+        "0xBEC7"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 2,
+      "bytes": 5,
+      "rows": [
+        "BEC2:3:JSR $C744",
+        "BEC5:2:BRA $BECD"
+      ]
+    },
+    {
+      "id": "en-b00-bec7",
+      "bank": 0,
+      "address": "0xBEC7",
+      "cpuAddress": "0x00BEC7",
+      "name": "Bank00_Routine_BEC7",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xBEC7",
+        "0xBEDC"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 9,
+      "bytes": 21,
+      "rows": [
+        "BEC7:2:LDA #$00",
+        "BEC9:2:STA $1A",
+        "BECB:2:STA $1B",
+        "BECD:3:JSR $A334",
+        "BED0:2:LDA #$01",
+        "BED2:2:STA $8C",
+        "BED4:3:LDY #$20",
+        "BED7:2:STZ $8E",
+        "BED9:3:JMP $A0D2"
       ]
     },
     {
@@ -1541,6 +1649,66 @@
       "bytes": 4,
       "rows": [
         "C6DB:4:JML $20:8CD0"
+      ]
+    },
+    {
+      "id": "en-b00-c6e0",
+      "bank": 0,
+      "address": "0xC6E0",
+      "cpuAddress": "0x00C6E0",
+      "name": "Bank00_Routine_C6E0",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xC6E0",
+        "0xC6F0"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 6,
+      "bytes": 16,
+      "rows": [
+        "C6E0:3:JSR $8C97",
+        "C6E3:3:LDA $1600",
+        "C6E6:3:ORA $1620",
+        "C6E9:2:BNE $C6F0",
+        "C6EB:3:LDX #$00",
+        "C6EE:2:STX $E4"
+      ]
+    },
+    {
+      "id": "en-b00-c6f0",
+      "bank": 0,
+      "address": "0xC6F0",
+      "cpuAddress": "0x00C6F0",
+      "name": "Bank00_Routine_C6F0",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xC6F0",
+        "0xC708"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 10,
+      "bytes": 24,
+      "rows": [
+        "C6F0:1:PLX",
+        "C6F1:1:PHX",
+        "C6F2:3:LDA $128C",
+        "C6F5:3:JSR $986D",
+        "C6F8:1:PLX",
+        "C6F9:3:JSR $9FC1",
+        "C6FC:3:JSR $C708",
+        "C6FF:3:JSR $CA0B",
+        "C702:3:JSR $A334",
+        "C705:3:JMP $A0D2"
       ]
     },
     {
@@ -1718,6 +1886,49 @@
         "C82B:2:BRA $C7F9",
         "C82D:1:PLA",
         "C82E:1:RTS"
+      ]
+    },
+    {
+      "id": "en-b00-cac5",
+      "bank": 0,
+      "address": "0xCAC5",
+      "cpuAddress": "0x00CAC5",
+      "name": "Bank00_Routine_CAC5",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xCAC5",
+        "0xCAF7"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 21,
+      "bytes": 50,
+      "rows": [
+        "CAC5:2:LDA #$80",
+        "CAC7:3:STA $2115",
+        "CACA:3:STX $2116",
+        "CACD:3:LDX #$0400",
+        "CAD0:3:LDY #$08",
+        "CAD3:4:LDA $15:EFC0,X",
+        "CAD7:3:STA $2118",
+        "CADA:1:LSR A",
+        "CADB:4:ORA $15:EFC0,X",
+        "CADF:3:STA $2119",
+        "CAE2:1:INX",
+        "CAE3:1:DEY",
+        "CAE4:2:BNE $CAD3",
+        "CAE6:2:LDA #$08",
+        "CAE8:3:STZ $2118",
+        "CAEB:3:STZ $2119",
+        "CAEE:1:DEC A",
+        "CAEF:2:BNE $CAE8",
+        "CAF1:3:CPX #$0800",
+        "CAF4:2:BCC $CAD0",
+        "CAF6:1:RTL"
       ]
     },
     {
@@ -2485,6 +2696,195 @@
         "ED7F:3:STA $121F",
         "ED82:2:STZ $3A",
         "ED84:4:JML $20:9100"
+      ]
+    },
+    {
+      "id": "en-b00-ed92",
+      "bank": 0,
+      "address": "0xED92",
+      "cpuAddress": "0x00ED92",
+      "name": "Bank00_Routine_ED92",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xED92",
+        "0xED96"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 2,
+      "bytes": 4,
+      "rows": [
+        "ED92:2:CMP #$80",
+        "ED94:2:BCC $EDE2"
+      ]
+    },
+    {
+      "id": "en-b00-ed96",
+      "bank": 0,
+      "address": "0xED96",
+      "cpuAddress": "0x00ED96",
+      "name": "Bank00_Routine_ED96",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xED96",
+        "0xEDBB"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 19,
+      "bytes": 37,
+      "rows": [
+        "ED96:3:STA $0002,Y",
+        "ED99:2:LDA $1C",
+        "ED9B:3:STA $0000,Y",
+        "ED9E:2:LDA $1D",
+        "EDA0:3:STA $0001,Y",
+        "EDA3:2:LDA #$25",
+        "EDA5:3:STA $0003,Y",
+        "EDA8:1:INY",
+        "EDA9:1:INY",
+        "EDAA:1:INY",
+        "EDAB:1:INY",
+        "EDAC:2:LDA $1C",
+        "EDAE:1:CLC",
+        "EDAF:2:ADC #$08",
+        "EDB1:3:STA $121C",
+        "EDB4:1:INX",
+        "EDB5:2:INC $3A",
+        "EDB7:2:DEC $1F",
+        "EDB9:2:BNE $ED84"
+      ]
+    },
+    {
+      "id": "en-b00-edbb",
+      "bank": 0,
+      "address": "0xEDBB",
+      "cpuAddress": "0x00EDBB",
+      "name": "Bank00_Routine_EDBB",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xEDBB",
+        "0xEDBE"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 2,
+      "bytes": 3,
+      "rows": [
+        "EDBB:2:STY $3C",
+        "EDBD:1:RTS"
+      ]
+    },
+    {
+      "id": "en-b00-edc8",
+      "bank": 0,
+      "address": "0xEDC8",
+      "cpuAddress": "0x00EDC8",
+      "name": "Bank00_Routine_EDC8",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xEDC8",
+        "0xEDE2"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 15,
+      "bytes": 26,
+      "rows": [
+        "EDC8:1:PHA",
+        "EDC9:2:LDA $1C",
+        "EDCB:3:STA $0000,Y",
+        "EDCE:2:LDA $1D",
+        "EDD0:1:SEC",
+        "EDD1:2:SBC #$08",
+        "EDD3:3:STA $0001,Y",
+        "EDD6:2:LDA #$25",
+        "EDD8:3:STA $0003,Y",
+        "EDDB:1:PLA",
+        "EDDC:1:INY",
+        "EDDD:1:INY",
+        "EDDE:1:INY",
+        "EDDF:1:INY",
+        "EDE0:2:BRA $ED96"
+      ]
+    },
+    {
+      "id": "en-b00-ede2",
+      "bank": 0,
+      "address": "0xEDE2",
+      "cpuAddress": "0x00EDE2",
+      "name": "Bank00_Routine_EDE2",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xEDE2",
+        "0xEDEE"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 7,
+      "bytes": 12,
+      "rows": [
+        "EDE2:1:PHA",
+        "EDE3:2:LDA #$BE",
+        "EDE5:3:STA $0002,Y",
+        "EDE8:1:PLA",
+        "EDE9:1:CLC",
+        "EDEA:2:ADC #$40",
+        "EDEC:2:BRA $EDC8"
+      ]
+    },
+    {
+      "id": "en-b00-ff30",
+      "bank": 0,
+      "address": "0xFF30",
+      "cpuAddress": "0x00FF30",
+      "name": "Bank00_Routine_FF30",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xFF30",
+        "0xFF49"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 12,
+      "bytes": 25,
+      "rows": [
+        "FF30:1:PHP",
+        "FF31:2:SEP #$20",
+        "FF33:3:LDA $16C8",
+        "FF36:2:CMP #$C0",
+        "FF38:2:BEQ $FF47",
+        "FF3A:3:INC $0F2A",
+        "FF3D:3:LDA $0F2A",
+        "FF40:2:AND #$01",
+        "FF42:2:BEQ $FF47",
+        "FF44:3:JSR $A334",
+        "FF47:1:PLP",
+        "FF48:1:RTL"
       ]
     },
     {
@@ -29057,6 +29457,75 @@
       ]
     },
     {
+      "id": "en-b03-8000",
+      "bank": 3,
+      "address": "0x8000",
+      "cpuAddress": "0x038000",
+      "name": "Bank03_Slot_8000",
+      "kind": "routine",
+      "stub": true,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0x8000",
+        "0x8003"
+      ],
+      "mf": 0,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 1,
+      "bytes": 3,
+      "rows": [
+        "8000:3:JMP $8824"
+      ]
+    },
+    {
+      "id": "en-b03-8009",
+      "bank": 3,
+      "address": "0x8009",
+      "cpuAddress": "0x038009",
+      "name": "Bank03_Slot_8009",
+      "kind": "routine",
+      "stub": true,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0x8009",
+        "0x800C"
+      ],
+      "mf": 0,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 1,
+      "bytes": 3,
+      "rows": [
+        "8009:3:JMP $99CD"
+      ]
+    },
+    {
+      "id": "en-b03-8012",
+      "bank": 3,
+      "address": "0x8012",
+      "cpuAddress": "0x038012",
+      "name": "Bank03_Slot_8012",
+      "kind": "routine",
+      "stub": true,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0x8012",
+        "0x8015"
+      ],
+      "mf": 0,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 1,
+      "bytes": 3,
+      "rows": [
+        "8012:3:JMP $9A6E"
+      ]
+    },
+    {
       "id": "en-b03-892c",
       "bank": 3,
       "address": "0x892C",
@@ -29425,6 +29894,65 @@
         "BBF7:1:PHA",
         "BBF8:1:PHX",
         "BBF9:4:JML $20:8F00"
+      ]
+    },
+    {
+      "id": "en-b03-bc2c",
+      "bank": 3,
+      "address": "0xBC2C",
+      "cpuAddress": "0x03BC2C",
+      "name": "Bank03_Routine_BC2C",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xBC2C",
+        "0xBC3C"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 11,
+      "bytes": 16,
+      "rows": [
+        "BC2C:1:PLX",
+        "BC2D:1:INX",
+        "BC2E:2:LDA $1F",
+        "BC30:1:CLC",
+        "BC31:2:ADC #$08",
+        "BC33:2:STA $1F",
+        "BC35:1:PLA",
+        "BC36:1:DEC A",
+        "BC37:2:BNE $BBF7",
+        "BC39:2:REP #$20",
+        "BC3B:1:RTS"
+      ]
+    },
+    {
+      "id": "en-b03-bc3c",
+      "bank": 3,
+      "address": "0xBC3C",
+      "cpuAddress": "0x03BC3C",
+      "name": "Bank03_Routine_BC3C",
+      "kind": "routine",
+      "stub": false,
+      "evidenceStatus": "confirmed",
+      "sparse": false,
+      "body": [
+        "0xBC3C",
+        "0xBC41"
+      ],
+      "mf": 1,
+      "xf": 0,
+      "modeSource": "entry-point",
+      "instructions": 4,
+      "bytes": 5,
+      "rows": [
+        "BC3C:1:PLX",
+        "BC3D:1:PLA",
+        "BC3E:2:REP #$20",
+        "BC40:1:RTS"
       ]
     },
     {

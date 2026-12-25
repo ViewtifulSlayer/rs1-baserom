@@ -359,18 +359,25 @@ for (const record of targetEntries.values()) {
 // entry-point table: `window` is the exact body span and the declared mode is
 // the entry mode. Only body boundaries and calls proven by the target bytes
 // are added; JP records for skipped source banks are never pulled in here.
+// Records marked `continuation: true` use the same target-ROM decoding in a
+// partial source bank, without adding call edges from that differing bank.
 const independentEntries = [];
+const continuationEntries = [];
 const independentRows = new Map();
 for (const record of targetEntries.values()) {
   const bank = Number(record.bank);
   const addr = parseNumber(String(record.address));
   if (!Number.isInteger(bank) || !Number.isFinite(addr)) continue;
-  if (sourceBanks.has(bank)) continue;
+  const continuation = record.continuation === true;
+  if (!continuation && sourceBanks.has(bank)) continue;
   if (bank < 0 || bank > 0x7F || addr < 0x8000 || addr > 0xFFFF) {
     fail(`entry-point ${record.bank}:${record.address} is outside the ROM bank range.`);
   }
   const id = idFor(bank, addr);
-  if (entryById.has(id)) continue;
+  if (entryById.has(id)) {
+    if (continuation) fail(`continuation entry ${record.bank}:${record.address} duplicates an existing entry.`);
+    continue;
+  }
   const mf = Number(record.mf);
   const xf = Number(record.xf);
   if (![0, 1].includes(mf) || ![0, 1].includes(xf)) {
@@ -407,10 +414,17 @@ for (const record of targetEntries.values()) {
     callers: [],
     callees: []
   };
+  if (continuation) {
+    copy.partial = true;
+    copy.bodySource = 'entry-point-continuation';
+  }
   entries.push(copy);
   entryById.set(id, copy);
-  independentEntries.push(copy);
-  independentRows.set(id, rows);
+  if (continuation) continuationEntries.push(copy);
+  else {
+    independentEntries.push(copy);
+    independentRows.set(id, rows);
+  }
 }
 
 const declaredEntryIds = [];
@@ -454,8 +468,9 @@ function containingEntry(bank, addr) {
 // edge rather than dropped.
 const allEntryByKey = new Map(entries.map((entry) => [`${entry.bank}:${parseNumber(entry.address)}`, entry]));
 const coveredCodeBanks = new Set(entries.map((entry) => entry.bank));
-for (const [independentId, rows] of independentRows) {
-  const entry = entryById.get(independentId);
+for (const independent of independentEntries) {
+  const rows = independentRows.get(independent.id);
+  const entry = independent;
   for (const row of rows) {
     if (!['JSR', 'JSL', 'JML'].includes(row.mn) || row.target === null) continue;
     const targetBank = row.mn === 'JSR' ? entry.bank : (row.target >> 16) & 0xFF;
@@ -557,7 +572,7 @@ for (const bank of partialBanks) {
     crossBankCalls: 0,
     unresolvedCalls: 0,
     partial: true,
-    note: 'Only byte-identical external call targets and reviewed differing entry points are present; this is not a full bank inventory.'
+    note: 'Only byte-identical external call targets, reviewed differing entry points and reviewed continuation entries are present; this is not a full bank inventory.'
   });
 }
 
@@ -628,9 +643,11 @@ const index = {
     'point carries a reviewed bodyRepair for a differing EN body is copied the same way with its ' +
     'reviewed EN boundary and instruction count. Destination-only banks absent from the source ' +
     'index are decoded independently from the destination entry-point table; their confirmed ' +
-    'entry points are added with target-ROM CFG boundaries and calls, and banks classified in ' +
-    'that table\'s dataBanks block are listed as data-only rows. The bank row says the inventory ' +
-    'is not complete.',
+    'entry points are added with target-ROM CFG boundaries and calls. Reviewed continuation ' +
+    'records in that table (continuation: true) are likewise decoded from the target ROM into ' +
+    'the partial source banks without adding call edges from those differing banks. Banks ' +
+    'classified in that table\'s dataBanks block are listed as data-only rows. The bank row ' +
+    'says the inventory is not complete.',
   rom: {
     label: targetRom.label ?? null,
     sha256: targetRom.sha256,
@@ -660,6 +677,11 @@ const index = {
       entries: independentEntries.length,
       banks: independentBanks,
       note: 'Destination-only banks absent from the source index; entry points come from the destination entry-point table and are decoded from the target ROM with the same CFG rules as code-ASM.'
+    },
+    continuationEntryPoints: {
+      entries: continuationEntries.length,
+      banks: [...new Set(continuationEntries.map((entry) => entry.bank))].sort((a, b) => a - b),
+      note: 'Reviewed continuation entries (continuation: true) in partial source banks; decoded from the target ROM into the partial bank without adding call edges from the differing source banks.'
     },
     dataBanks: {
       rows: dataBankRows.length,
@@ -708,6 +730,10 @@ for (const row of skipped) {
 }
 if (independentEntries.length > 0) {
   console.log(`  independent entry points: ${independentEntries.length} in bank(s) ${independentBanks.join(', ')}`);
+}
+if (continuationEntries.length > 0) {
+  const continuationBanks = [...new Set(continuationEntries.map((entry) => entry.bank))].sort((a, b) => a - b);
+  console.log(`  continuation entry points: ${continuationEntries.length} in bank(s) ${continuationBanks.join(', ')}`);
 }
 if (dataBankRows.length > 0) {
   console.log(`  data-only banks: ${dataBankRows.length}`);
