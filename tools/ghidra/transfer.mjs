@@ -427,6 +427,124 @@ for (const record of targetEntries.values()) {
   }
 }
 
+// A single routine inside a skipped, byte-different bank can still match the
+// destination ROM byte for byte. Copy every such JP entry boundary (the body
+// span itself, not the surrounding bank) as a partial entry, just as an
+// external target is copied. Existing reviewed, continuation and external
+// entries already hold those addresses and are left untouched.
+const identicalEntries = [];
+const identicalSourceEntries = new Map();
+for (const sourceEntry of source.entries ?? []) {
+  const bank = Number(sourceEntry.bank);
+  if (transferBanks.has(bank) || !sourceBanks.has(bank)) continue;
+  if (!sourceEntry.body) continue;
+  if (!sameBytes(bank, parseNumber(sourceEntry.body[0]), parseNumber(sourceEntry.body[1]))) continue;
+  identicalSourceEntries.set(sourceEntry.id, sourceEntry);
+  const addr = parseNumber(sourceEntry.address);
+  const id = idFor(bank, addr);
+  if (entryById.has(id)) continue;
+  const copy = {
+    id,
+    bank,
+    address: hex(addr, 4),
+    cpuAddress: hex((bank << 16) | addr, 6),
+    fileOffset: hex(bank * BANK_SIZE + (addr - 0x8000), 6),
+    name: sourceEntry.name ?? null,
+    nameSource: sourceEntry.nameSource ?? (sourceEntry.sources?.includes('entry') ? 'entry-point' : 'ghidra'),
+    kind: sourceEntry.kind ?? 'routine',
+    stub: Boolean(sourceEntry.stub),
+    evidenceStatus: sourceEntry.evidenceStatus,
+    sources: [...(sourceEntry.sources ?? [])],
+    instructions: sourceEntry.instructions,
+    body: [...sourceEntry.body],
+    sparse: Boolean(sourceEntry.sparse),
+    callers: [],
+    callees: [],
+    partial: true,
+    transferredFrom: sourceEntry.id,
+    bodySource: 'byte-identical-body'
+  };
+  entries.push(copy);
+  entryById.set(id, copy);
+  identicalEntries.push(copy);
+}
+
+// Call sites from those byte-identical bodies are the same instruction bytes
+// in both ROMs, so transfer them and map every entry reference onto the final
+// destination index. Calls from reviewed differing bodies and continuation
+// entries stay omitted because those bytes differ or were decoded only for
+// the hook tails.
+const sourceEntriesByBank = new Map();
+for (const entry of source.entries ?? []) {
+  const bank = Number(entry.bank);
+  const list = sourceEntriesByBank.get(bank) ?? [];
+  list.push(entry);
+  sourceEntriesByBank.set(bank, list);
+}
+for (const list of sourceEntriesByBank.values()) {
+  list.sort((a, b) => parseNumber(a.address) - parseNumber(b.address));
+}
+function sourceContainingEntry(bank, addr) {
+  let found = null;
+  for (const entry of sourceEntriesByBank.get(bank) ?? []) {
+    const start = parseNumber(entry.address);
+    if (start > addr) break;
+    const end = entry.body ? parseNumber(entry.body[1]) : start + 1;
+    if (addr < end) found = entry;
+  }
+  return found;
+}
+function mapSourceEntryId(sourceId) {
+  if (!sourceId) return null;
+  const mapped = idMap.get(sourceId);
+  if (mapped && entryById.has(mapped)) return mapped;
+  const original = sourceEntriesById.get(sourceId);
+  if (!original) return null;
+  const candidate = idFor(original.bank, parseNumber(original.address));
+  return entryById.has(candidate) ? candidate : null;
+}
+for (const call of source.calls ?? []) {
+  if (transferBanks.has(call.fromBank)) continue;
+  const fromEntry = sourceContainingEntry(Number(call.fromBank), parseNumber(call.from) & 0xFFFF);
+  if (!fromEntry || !identicalSourceEntries.has(fromEntry.id)) continue;
+  const enEntry = entryById.get(idFor(fromEntry.bank, parseNumber(fromEntry.address)));
+  if (!enEntry || enEntry.bodySource === 'entry-point-continuation') continue;
+  const row = {
+    from: call.from,
+    fromBank: call.fromBank,
+    op: call.op,
+    target: call.target,
+    targetBank: call.targetBank,
+    resolution: call.resolution,
+    entryId: null
+  };
+  if (call.resolution !== 'runtime') {
+    row.entryId = mapSourceEntryId(call.entryId);
+    if (call.through) {
+      const through = mapSourceEntryId(call.through);
+      if (through) row.through = through;
+    }
+    if (call.resolution === 'inside-entry') {
+      const container = row.entryId ? entryById.get(row.entryId) : null;
+      const targetAddr = parseNumber(call.target) & 0xFFFF;
+      const inside = container?.body
+        && targetAddr >= parseNumber(container.body[0])
+        && targetAddr < parseNumber(container.body[1]);
+      if (!inside) {
+        row.resolution = 'unindexed';
+        row.entryId = null;
+      }
+    } else if (call.resolution === 'trampoline' && (!row.entryId || !row.through)) {
+      row.resolution = 'unindexed';
+      row.entryId = null;
+      delete row.through;
+    } else if (['entry', 'jumptable'].includes(call.resolution) && !row.entryId) {
+      row.resolution = 'unindexed';
+    }
+  }
+  calls.push(row);
+}
+
 const declaredEntryIds = [];
 for (const entry of entries) {
   const record = targetEntries.get(`${entry.bank}:${parseNumber(entry.address)}`);
@@ -556,6 +674,7 @@ const partialBanks = [...new Set(entries.filter((entry) => entry.partial).map((e
   .sort((a, b) => a - b);
 for (const bank of partialBanks) {
   const routines = entries.filter((entry) => entry.bank === bank);
+  const edges = calls.filter((call) => call.fromBank === bank);
   banks.push({
     bank,
     cpuBank: hex(bank, 2),
@@ -568,11 +687,11 @@ for (const bank of partialBanks) {
     routines: routines.length,
     stubs: routines.filter((entry) => entry.stub).length,
     confirmed: routines.filter((entry) => entry.evidenceStatus === 'confirmed').length,
-    callSites: 0,
-    crossBankCalls: 0,
-    unresolvedCalls: 0,
+    callSites: edges.length,
+    crossBankCalls: edges.filter((call) => call.targetBank !== bank).length,
+    unresolvedCalls: edges.filter((call) => !RESOLVED.has(call.resolution)).length,
     partial: true,
-    note: 'Only byte-identical external call targets, reviewed differing entry points and reviewed continuation entries are present; this is not a full bank inventory.'
+    note: 'Byte-different source bank: every JP entry is present (byte-identical bodies copied as bodySource byte-identical-body, differing bodies imported from reviewed bodyRepair records) plus reviewed continuation entries; call edges are recorded from the byte-identical bodies only.'
   });
 }
 
@@ -641,7 +760,10 @@ const index = {
     'such a call names a source routine whose bytes are identical in the target ROM, that entry ' +
     'boundary is copied and marked partial; a skipped-bank source entry whose destination entry ' +
     'point carries a reviewed bodyRepair for a differing EN body is copied the same way with its ' +
-    'reviewed EN boundary and instruction count. Destination-only banks absent from the source ' +
+    'reviewed EN boundary and instruction count. Every other source entry in a skipped bank whose ' +
+    'body span is byte-identical in the target ROM is likewise copied as a partial entry with ' +
+    'bodySource byte-identical-body, and its source call sites are transferred with target ' +
+    'references mapped to the destination index. Destination-only banks absent from the source ' +
     'index are decoded independently from the destination entry-point table; their confirmed ' +
     'entry points are added with target-ROM CFG boundaries and calls. Reviewed continuation ' +
     'records in that table (continuation: true) are likewise decoded from the target ROM into ' +
@@ -672,6 +794,11 @@ const index = {
       boundaries: reviewedEntries
         .filter((row) => JSON.stringify(row.jpBody) !== JSON.stringify(row.enBody))
         .map(({ entryId, jpBody, enBody, instructions }) => ({ entryId, jpBody, enBody, instructions }))
+    },
+    identicalBodyEntryPoints: {
+      entries: identicalEntries.length,
+      banks: [...new Set(identicalEntries.map((entry) => entry.bank))].sort((a, b) => a - b),
+      note: 'JP entries in byte-different source banks whose body spans match the destination ROM byte for byte; copied as partial entries with bodySource byte-identical-body and their JP call sites transferred with target references mapped to the destination index.'
     },
     independentEntryPoints: {
       entries: independentEntries.length,
@@ -734,6 +861,10 @@ if (independentEntries.length > 0) {
 if (continuationEntries.length > 0) {
   const continuationBanks = [...new Set(continuationEntries.map((entry) => entry.bank))].sort((a, b) => a - b);
   console.log(`  continuation entry points: ${continuationEntries.length} in bank(s) ${continuationBanks.join(', ')}`);
+}
+if (identicalEntries.length > 0) {
+  const identicalBanks = [...new Set(identicalEntries.map((entry) => entry.bank))].sort((a, b) => a - b);
+  console.log(`  byte-identical entry points: ${identicalEntries.length} in bank(s) ${identicalBanks.join(', ')}`);
 }
 if (dataBankRows.length > 0) {
   console.log(`  data-only banks: ${dataBankRows.length}`);

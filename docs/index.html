@@ -518,7 +518,7 @@ a:hover { color: var(--teal); }
         <article class="card">
           <p class="card-kicker">Code index</p>
           <h3>Closed call graph</h3>
-          <p>Every indexed call site resolves, with zero unresolved in both targets; one JP edge lands in a runtime-written work-RAM stub. The EN index is a transfer for byte-identical banks plus partial rows for byte-identical external call targets, reviewed differing bodies, the independently decoded bank-0x20 routines and 18 continuation entries in banks 0 and 3, not a full independent decode. The JP command-pool export appends all 171 bank-<code>$00</code> command handlers to the <code>.asm</code> dump; the general <code>code</code> export renders all 1,617 JP code-index entries (48,566 instructions) and all 898 EN entries (27,305 instructions), and the <code>events</code> export covers the 13 bank-<code>$1D</code> event scripts and locates the dialogue pool inline in the bank-<code>$1A-$1C</code> streams.</p>
+          <p>Every indexed call site resolves, with zero unresolved in both targets; one JP edge lands in a runtime-written work-RAM stub. The EN index is a transfer for byte-identical banks plus partial rows for banks 0, 1 and 3 carrying all 775 byte-identical JP bodies, the 46 reviewed differing bodies, the independently decoded bank-0x20 routines and 18 continuation entries, not a full independent decode. The JP command-pool export appends all 171 bank-<code>$00</code> command handlers to the <code>.asm</code> dump; the general <code>code</code> export renders all 1,617 JP code-index entries (48,566 instructions) and all 1,673 EN entries (49,535 instructions), and the <code>events</code> export covers the 13 bank-<code>$1D</code> event scripts and locates the dialogue pool inline in the bank-<code>$1A-$1C</code> streams.</p>
         </article>
         <article class="card">
           <p class="card-kicker">Gate</p>
@@ -542,9 +542,9 @@ a:hover { color: var(--teal); }
       <h3>Indexed routines</h3>
       <dl class="metric-values">
         <div><dt>JP</dt><dd>1,617</dd></div>
-        <div><dt>EN</dt><dd>898</dd></div>
+        <div><dt>EN</dt><dd>1,673</dd></div>
       </dl>
-      <p class="metric-note">1,502 JP / 898 EN confirmed; EN banks are transferred where byte-identical, with reviewed differing bodies layered on top.</p>
+      <p class="metric-note">1,502 JP / 1,673 EN confirmed; EN banks are transferred where byte-identical, with the 775 byte-identical partial-bank bodies, reviewed differing bodies and continuation entries layered on top.</p>
     </article>
     <article class="metric">
       <h3>Call sites resolved</h3>
@@ -552,7 +552,7 @@ a:hover { color: var(--teal); }
         <div><dt>JP</dt><dd>100%</dd></div>
         <div><dt>EN</dt><dd>100%</dd></div>
       </dl>
-      <p class="metric-note">3,003 JP / 1,321 EN sites; unresolved: 0 JP / 0 EN.</p>
+      <p class="metric-note">3,003 JP / 2,887 EN sites; unresolved: 0 JP / 0 EN.</p>
     </article>
     <article class="metric">
       <h3>RAM map confirmed</h3>
@@ -592,14 +592,14 @@ a:hover { color: var(--teal); }
       <span class="bank-name">0x00</span>
       <div class="bank-lines">
         <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">███████▊░░</span><span class="bank-pct">77%</span></div>
-        <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">█▏░░░░░░░░</span><span class="bank-pct">10.9%</span></div>
+        <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">███████▊░░</span><span class="bank-pct">76.9%</span></div>
       </div>
     </div>
     <div class="bank-row">
       <span class="bank-name">0x01</span>
       <div class="bank-lines">
         <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">████████▌░</span><span class="bank-pct">85.5%</span></div>
-        <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">▏░░░░░░░░░</span><span class="bank-pct">0.56%</span></div>
+        <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">████████▌░</span><span class="bank-pct">85.5%</span></div>
       </div>
     </div>
     <div class="bank-row">
@@ -613,7 +613,7 @@ a:hover { color: var(--teal); }
       <span class="bank-name">0x03</span>
       <div class="bank-lines">
         <div class="bank-line"><span class="bank-tag">JP</span><span class="bar" aria-hidden="true">██▏░░░░░░░</span><span class="bank-pct">21.2%</span></div>
-        <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">▎░░░░░░░░░</span><span class="bank-pct">2.25%</span></div>
+        <div class="bank-line"><span class="bank-tag">EN</span><span class="bar" aria-hidden="true">██▏░░░░░░░</span><span class="bank-pct">21.1%</span></div>
       </div>
     </div>
     <div class="bank-row">
