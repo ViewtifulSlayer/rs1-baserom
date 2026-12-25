@@ -1240,13 +1240,13 @@ test('every page-$13 operand resolves through the variable table', {
 test('EN code index resolves the bank-20 continuation calls and the expanded partial-bank transfer', () => {
   const index = readJson(join(ROOT, 'data/en', 'code', 'index.json'));
   assert.equal(index.target, 'en');
-  assert.equal(index.summary.routines, 1726);
-  assert.equal(index.summary.callSites, 3077);
+  assert.equal(index.summary.routines, 1768);
+  assert.equal(index.summary.callSites, 3179);
   assert.equal(index.summary.unresolved, 0);
-  assert.equal(index.summary.resolvedToEntry, 2923);
-  assert.equal(index.summary.resolvedInsideEntry, 24);
+  assert.equal(index.summary.resolvedToEntry, 3024);
+  assert.equal(index.summary.resolvedInsideEntry, 25);
   assert.equal(index.summary.resolvedThroughTrampoline, 129);
-  assert.equal(index.summary.crossBank, 343);
+  assert.equal(index.summary.crossBank, 361);
   assert.equal(index.transfer.reviewedEntryPoints.calls, 159);
   assert.deepEqual(index.transfer.reviewedEntryPoints.resolutions, {
     entry: 147, jumptable: 0, insideEntry: 7, trampoline: 5, runtime: 0, unresolved: 0
@@ -1261,7 +1261,7 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
   assert.equal(identical.length, 775);
   assert.equal(index.transfer.identicalBodyEntryPoints.entries, 775);
   assert.deepEqual(index.transfer.identicalBodyEntryPoints.banks, [0, 1, 3]);
-  assert.equal(index.transfer.independentEntryPoints.entries, 92);
+  assert.equal(index.transfer.independentEntryPoints.entries, 134);
   assert.deepEqual(index.transfer.independentEntryPoints.banks, [0, 1, 3, 32]);
   for (const entry of identical) {
     assert.equal(entry.evidenceStatus, 'confirmed', `${entry.id} evidence`);
@@ -1269,12 +1269,17 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
     assert.equal(entry.transferredFrom, entry.id.replace(/^en-/, 'jp-'), `${entry.id} origin`);
   }
   const independent = index.entries.filter((entry) => entry.bodySource === 'independent-decode');
-  assert.equal(independent.length, 50);
+  assert.equal(independent.length, 92);
   assert.deepEqual([...new Set(independent.map((entry) => entry.bank))].sort((a, b) => a - b), [0, 1, 3]);
   assert.deepEqual(
     Object.fromEntries([0, 1, 3].map((bank) => [bank, independent.filter((entry) => entry.bank === bank).length])),
-    { 0: 26, 1: 16, 3: 8 }
+    { 0: 26, 1: 31, 3: 35 }
   );
+  const deeperDriver = index.entries.find((entry) => entry.id === 'en-b03-80d4');
+  assert.equal(deeperDriver.bodySource, 'independent-decode');
+  assert.deepEqual(deeperDriver.body, ['0x80D4', '0x820C']);
+  assert.equal(deeperDriver.instructions, 119);
+  assert.equal(deeperDriver.callees.length, 35);
   for (const entry of independent) {
     assert.equal(entry.partial, true, `${entry.id} partial`);
     assert.equal(entry.evidenceStatus, 'confirmed', `${entry.id} evidence`);
@@ -1287,7 +1292,11 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
     ['0x01F515', 'JSR', '0x01F9DE', 'entry', 'en-b01-f9de'],
     ['0x03833C', 'JSR', '0x038362', 'entry', 'en-b03-8362'],
     ['0x03B815', 'JSR', '0x03B83D', 'entry', 'en-b03-b83d'],
-    ['0x03B833', 'JSR', '0x03B867', 'entry', 'en-b03-b867']
+    ['0x03B833', 'JSR', '0x03B867', 'entry', 'en-b03-b867'],
+    ['0x018011', 'JSR', '0x01C137', 'inside-entry', 'en-b01-823b'],
+    ['0x0380D5', 'JSR', '0x038B15', 'entry', 'en-b03-8b15'],
+    ['0x038149', 'JSR', '0x038255', 'entry', 'en-b03-8255'],
+    ['0x03820C', 'JML', '0x009842', 'entry', 'en-b00-9842']
   ]) {
     const call = index.calls.find((candidate) => candidate.from === from);
     assert.ok(call, `missing independent-entry call from ${from}`);
@@ -1315,8 +1324,8 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
   assert.equal(slotCall.through, 'en-b00-8006');
   for (const [bank, routines, stubs, callSites, crossBankCalls, instructionCount] of [
     [0, 560, 45, 1065, 59, 11729],
-    [1, 239, 4, 508, 21, 10164],
-    [3, 98, 9, 183, 64, 3058]
+    [1, 254, 4, 542, 21, 11022],
+    [3, 125, 11, 251, 82, 3781]
   ]) {
     const row = index.banks.find((candidate) => candidate.bank === bank);
     assert.equal(row.routines, routines, `bank ${bank} routines`);

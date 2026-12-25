@@ -43,7 +43,7 @@ export function renderSiteMetrics(metrics) {
       'Indexed routines',
       commas(jp.routines),
       commas(en.routines),
-      `${commas(jp.routinesConfirmed)} JP / ${commas(en.routinesConfirmed)} EN confirmed; EN banks are transferred where byte-identical, with the 775 byte-identical partial-bank bodies, reviewed differing bodies, continuation entries and 50 independently decoded entries layered on top.`
+      `${commas(jp.routinesConfirmed)} JP / ${commas(en.routinesConfirmed)} EN confirmed; EN banks are transferred where byte-identical, with the 775 byte-identical partial-bank bodies, reviewed differing bodies, continuation entries and 92 independently decoded entries layered on top.`
     ),
     metricCard(
       'Call sites resolved',
