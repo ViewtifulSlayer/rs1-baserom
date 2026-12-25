@@ -370,13 +370,15 @@ for (const record of targetEntries.values()) {
   const addr = parseNumber(String(record.address));
   if (!Number.isInteger(bank) || !Number.isFinite(addr)) continue;
   const continuation = record.continuation === true;
-  if (!continuation && sourceBanks.has(bank)) continue;
+  const independent = record.independent === true;
+  if (!continuation && !independent && sourceBanks.has(bank)) continue;
   if (bank < 0 || bank > 0x7F || addr < 0x8000 || addr > 0xFFFF) {
     fail(`entry-point ${record.bank}:${record.address} is outside the ROM bank range.`);
   }
   const id = idFor(bank, addr);
   if (entryById.has(id)) {
     if (continuation) fail(`continuation entry ${record.bank}:${record.address} duplicates an existing entry.`);
+    if (independent) fail(`independent entry ${record.bank}:${record.address} duplicates an existing entry.`);
     continue;
   }
   const mf = Number(record.mf);
@@ -418,6 +420,9 @@ for (const record of targetEntries.values()) {
   if (continuation) {
     copy.partial = true;
     copy.bodySource = 'entry-point-continuation';
+  } else if (independent) {
+    copy.partial = true;
+    copy.bodySource = 'independent-decode';
   }
   entries.push(copy);
   entryById.set(id, copy);
@@ -846,7 +851,7 @@ for (const bank of partialBanks) {
     crossBankCalls: edges.filter((call) => call.targetBank !== bank).length,
     unresolvedCalls: edges.filter((call) => !RESOLVED.has(call.resolution)).length,
     partial: true,
-    note: 'Byte-different source bank: every JP entry is present (byte-identical bodies copied as bodySource byte-identical-body, differing bodies imported from reviewed bodyRepair records) plus reviewed continuation entries; call edges come from the byte-identical bodies, the reviewed differing-body entries and the continuation entries (decoded from the EN ROM).'
+    note: 'Byte-different source bank: every JP entry is present (byte-identical bodies copied as bodySource byte-identical-body, differing bodies imported from reviewed bodyRepair records), plus reviewed continuation entries and independently decoded EN entries (bodySource independent-decode); call edges come from the byte-identical bodies, the reviewed differing-body entries, the continuation entries and the independent entries (decoded from the EN ROM).'
   });
 }
 
@@ -923,7 +928,8 @@ const index = {
     'references mapped to the destination index. Destination-only banks absent from the source ' +
     'index are decoded independently from the destination entry-point table; their confirmed ' +
     'entry points are added with target-ROM CFG boundaries and calls. Reviewed continuation ' +
-    'records in that table (continuation: true) are likewise decoded from the target ROM into ' +
+    'records in that table (continuation: true) and independently decoded EN records in the ' +
+    'partial source banks (independent: true) are likewise decoded from the target ROM into ' +
     'the partial source banks, and their call sites are decoded from the target ROM and ' +
     'resolved against the final destination index. Banks ' +
     'classified in that table\'s dataBanks block are listed as data-only rows. The bank row ' +
@@ -963,7 +969,7 @@ const index = {
     independentEntryPoints: {
       entries: independentEntries.length,
       banks: independentBanks,
-      note: 'Destination-only banks absent from the source index; entry points come from the destination entry-point table and are decoded from the target ROM with the same CFG rules as code-ASM.'
+      note: 'Entry points decoded from the target ROM with the same CFG rules as code-ASM: destination-only banks absent from the source index, plus independently decoded EN records (independent: true) in the partial source banks; their call sites are resolved against the final destination index.'
     },
     continuationEntryPoints: {
       entries: continuationEntries.length,

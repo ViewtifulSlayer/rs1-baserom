@@ -5,9 +5,9 @@
     "from": "tools/ghidra/entry-points.json",
     "match": "bank and address present in data/en/code/index.json",
     "entries": 1452,
-    "note": "EN entry-point seed. The EN code index is transferred from JP for byte-identical banks, byte-identical external target bodies and byte-identical JP bodies inside the byte-different banks 0, 1 and 3, so these JP entry modes and function windows apply unchanged at these addresses. bodyRepair overrides are not copied. Add independent EN entry points here as EN-only banks are decoded; never apply a JP entry to a differing EN body. The 157 records not in the seed are independent EN records documented in the independent block; the 46 differing-body records are documented in the differingBodies block and are the only skipped-bank entries imported with a reviewed EN bodyRepair; the 21 continuation records are documented in the continuations block; the 775 byte-identical partial-bank records (765 seeded here, 10 independent) are documented in the identicalBodies block."
+    "note": "EN entry-point seed. The EN code index is transferred from JP for byte-identical banks, byte-identical external target bodies and byte-identical JP bodies inside the byte-different banks 0, 1 and 3, so these JP entry modes and function windows apply unchanged at these addresses. bodyRepair overrides are not copied. Add independent EN entry points here as EN-only banks are decoded; never apply a JP entry to a differing EN body. The 207 records not in the seed are independent EN records documented in the independent block; the 46 differing-body records are documented in the differingBodies block and are the only skipped-bank entries imported with a reviewed EN bodyRepair; the 21 continuation records are documented in the continuations block; the 775 byte-identical partial-bank records (765 seeded here, 10 independent) are documented in the identicalBodies block."
   },
-  "description": "Entry points for the EN DDSTranslation v1.2 ROM. 1,452 records are seeded from the JP table for EN code-index entries in byte-identical banks, byte-identical external target bodies, and byte-identical bodies inside the byte-different banks 0, 1 and 3; notes and evidence retain JP provenance and bodyRepair overrides are not copied. 157 further records are independent EN entry points confirmed from direct EN callers and EN ROM decoding rather than copied from JP: 69 bank-2 routines, 35 bank-2 five-byte JSL/RTS far-call wrappers, the bank-0 $8003 JMP slot, 42 bank-0x20 routines in the EN-only expansion bank (36 direct caller targets and 6 internal helpers), nine bank-0 single-instruction JMP slots in the partial bank ($8006, $8009, $800C, $800F, $8018, $801E, $9803, $9806, $981B) and the bank-1 MF=1 helper $AE35. 46 records are JP entry points whose body bytes differ in EN (bank 0: 40, bank 1: 1, bank 3: 5); each was reviewed against the EN ROM and carries a bodyRepair with the EN boundary and instruction count (40 keep the JP span, six trim the EN body at a JMP/JML tail, and one keeps a sparse CFG walk). Each record gives the 65816 processor mode the routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. 21 further records are continuation entries in partial banks 0 and 3 (16 in bank 0 and 5 in bank 3); they are decoded directly from the EN ROM and marked continuation: true, and they complete the bank-0x20 hook tails, the bank-3 slots/tails left outside the 46 differing-body repairs, and the three EN-only bank-0 wrappers ($FF00, $FF10, $FF20) called by reviewed differing-body entries. Call sites in the 46 differing bodies are decoded from the EN ROM, including intra-body JMP/JML tail targets, and resolved against the final EN index; call sites in the 21 continuation entries are also decoded from the EN ROM and resolved against the final EN index (17 JSR/JSL sites, all resolved). 775 further records cover JP entries in the partial banks 0, 1 and 3 whose EN body bytes are identical to JP (bank 0: 474, bank 1: 222, bank 3: 79): 765 are seeded JP entry-point records and 10 are independent reviews (nine bank-0 slots and bank-1 $AE35), documented in the identicalBodies block. No EN code-index entry is left without a record. Banks 0x21-0x2F are recorded in dataBanks as non-code expansion banks.",
+  "description": "Entry points for the EN DDSTranslation v1.2 ROM. 1,452 records are seeded from the JP table for EN code-index entries in byte-identical banks, byte-identical external target bodies, and byte-identical bodies inside the byte-different banks 0, 1 and 3; notes and evidence retain JP provenance and bodyRepair overrides are not copied. 207 further records are independent EN entry points confirmed from direct EN callers and EN ROM decoding rather than copied from JP: 69 bank-2 routines, 35 bank-2 five-byte JSL/RTS far-call wrappers, the bank-0 $8003 JMP slot, 42 bank-0x20 routines in the EN-only expansion bank (36 direct caller targets and 6 internal helpers), nine bank-0 single-instruction JMP slots in the partial bank ($8006, $8009, $800C, $800F, $8018, $801E, $9803, $9806, $981B) the bank-1 MF=1 helper $AE35, 26 missing bank-0 JMP slots in the $8000 and $9800 dispatch tables, 11 bank-1 $C404 slot-block command handlers, five $EF58 dispatch targets ($EF78, $F2E2, $F425, $F5F6, $FA4C) and eight bank-3 entries ($8333, the four $8F68-$8F8C branch handlers and the $B803/$B806/$B824 dispatch run). 46 records are JP entry points whose body bytes differ in EN (bank 0: 40, bank 1: 1, bank 3: 5); each was reviewed against the EN ROM and carries a bodyRepair with the EN boundary and instruction count (40 keep the JP span, six trim the EN body at a JMP/JML tail, and one keeps a sparse CFG walk). Each record gives the 65816 processor mode the routine is entered in. Addresses are 16-bit CPU addresses in $8000-$FFFF; the bank is in the bank field. window is the byte range to clear and seed with MF/XF before disassembly. 21 further records are continuation entries in partial banks 0 and 3 (16 in bank 0 and 5 in bank 3); they are decoded directly from the EN ROM and marked continuation: true, and they complete the bank-0x20 hook tails, the bank-3 slots/tails left outside the 46 differing-body repairs, and the three EN-only bank-0 wrappers ($FF00, $FF10, $FF20) called by reviewed differing-body entries. Call sites in the 46 differing bodies are decoded from the EN ROM, including intra-body JMP/JML tail targets, and resolved against the final EN index; call sites in the 21 continuation entries are also decoded from the EN ROM and resolved against the final EN index (17 JSR/JSL sites, all resolved). 775 further records cover JP entries in the partial banks 0, 1 and 3 whose EN body bytes are identical to JP (bank 0: 474, bank 1: 222, bank 3: 79): 765 are seeded JP entry-point records and 10 are independent reviews (nine bank-0 slots and bank-1 $AE35), documented in the identicalBodies block. No EN code-index entry is left without a record. Banks 0x21-0x2F are recorded in dataBanks as non-code expansion banks.",
   "modes": {
     "mf": "Accumulator width: 1 = 8-bit (M=1), 0 = 16-bit (M=0).",
     "xf": "Index width: 1 = 8-bit (X=1), 0 = 16-bit (X=0).",
@@ -183,6 +183,126 @@
         "EN ROM bytes at $00:801E: 4C CB 81 = JMP $81CB",
         "JP code-index entry jp-b00-801e is observed (sources jsr), body $801E-$8021; EN bytes are byte-identical",
         "EN code-ASM: 1 instruction / 3 bytes, JMP $81CB; JMP ends the entry"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8021",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_8021",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_EntryJumps 17-slot bank-0 dispatch table (slots from $00:8000 through $00:8030, table end $00:8033). EN bytes at $00:8021 are JMP $8964; the slot forwards to Bank00_Routine_8964 (en-b00-8964). EN body covers $00:8021-8024 (3 bytes) in 1 instructions / 3 decoded bytes; last row 8021:3:JMP $8964.",
+      "evidence": [
+        "Bank-0 Bank00_EntryJumps is 17 consecutive 3-byte JMPs from $00:$8000 through $00:$8030 (end $00:$8033); slot 12 at $00:8021 was missing from the EN index.",
+        "JMP target $8964 is existing EN entry en-b00-8964 (Bank00_Routine_8964).",
+        "EN ROM bytes at $00:8021-8024: 4C 64 89.",
+        "EN ROM body $00:8021-8024 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:8024, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 8021:3:JMP $8964.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8024",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_8024",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_EntryJumps 17-slot bank-0 dispatch table (slots from $00:8000 through $00:8030, table end $00:8033). EN bytes at $00:8024 are JMP $897B; the slot forwards to Bank00_Thunk_897B (en-b00-897b). EN body covers $00:8024-8027 (3 bytes) in 1 instructions / 3 decoded bytes; last row 8024:3:JMP $897B.",
+      "evidence": [
+        "Bank-0 Bank00_EntryJumps is 17 consecutive 3-byte JMPs from $00:$8000 through $00:$8030 (end $00:$8033); slot 13 at $00:8024 was missing from the EN index.",
+        "JMP target $897B is existing EN entry en-b00-897b (Bank00_Thunk_897B).",
+        "EN ROM bytes at $00:8024-8027: 4C 7B 89.",
+        "EN ROM body $00:8024-8027 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:8027, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 8024:3:JMP $897B.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8027",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_8027",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_EntryJumps 17-slot bank-0 dispatch table (slots from $00:8000 through $00:8030, table end $00:8033). EN bytes at $00:8027 are JMP $897F; the slot forwards to Bank00_Thunk_897F (en-b00-897f). EN body covers $00:8027-802A (3 bytes) in 1 instructions / 3 decoded bytes; last row 8027:3:JMP $897F.",
+      "evidence": [
+        "Bank-0 Bank00_EntryJumps is 17 consecutive 3-byte JMPs from $00:$8000 through $00:$8030 (end $00:$8033); slot 14 at $00:8027 was missing from the EN index.",
+        "JMP target $897F is existing EN entry en-b00-897f (Bank00_Thunk_897F).",
+        "EN ROM bytes at $00:8027-802A: 4C 7F 89.",
+        "EN ROM body $00:8027-802A (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:802A, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 8027:3:JMP $897F.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x802A",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_802A",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_EntryJumps 17-slot bank-0 dispatch table (slots from $00:8000 through $00:8030, table end $00:8033). EN bytes at $00:802A are JMP $8983; the slot forwards to Bank00_Thunk_8983 (en-b00-8983). EN body covers $00:802A-802D (3 bytes) in 1 instructions / 3 decoded bytes; last row 802A:3:JMP $8983.",
+      "evidence": [
+        "Bank-0 Bank00_EntryJumps is 17 consecutive 3-byte JMPs from $00:$8000 through $00:$8030 (end $00:$8033); slot 15 at $00:802A was missing from the EN index.",
+        "JMP target $8983 is existing EN entry en-b00-8983 (Bank00_Thunk_8983).",
+        "EN ROM bytes at $00:802A-802D: 4C 83 89.",
+        "EN ROM body $00:802A-802D (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:802D, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 802A:3:JMP $8983.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x802D",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_802D",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_EntryJumps 17-slot bank-0 dispatch table (slots from $00:8000 through $00:8030, table end $00:8033). EN bytes at $00:802D are JMP $8987; the slot forwards to Bank00_Thunk_8987 (en-b00-8987). EN body covers $00:802D-8030 (3 bytes) in 1 instructions / 3 decoded bytes; last row 802D:3:JMP $8987.",
+      "evidence": [
+        "Bank-0 Bank00_EntryJumps is 17 consecutive 3-byte JMPs from $00:$8000 through $00:$8030 (end $00:$8033); slot 16 at $00:802D was missing from the EN index.",
+        "JMP target $8987 is existing EN entry en-b00-8987 (Bank00_Thunk_8987).",
+        "EN ROM bytes at $00:802D-8030: 4C 87 89.",
+        "EN ROM body $00:802D-8030 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:8030, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 802D:3:JMP $8987.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x8030",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_8030",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_EntryJumps 17-slot bank-0 dispatch table (slots from $00:8000 through $00:8030, table end $00:8033). EN bytes at $00:8030 are JMP $898B; the slot forwards to Bank00_Thunk_898B (en-b00-898b). EN body covers $00:8030-8033 (3 bytes) in 1 instructions / 3 decoded bytes; last row 8030:3:JMP $898B.",
+      "evidence": [
+        "Bank-0 Bank00_EntryJumps is 17 consecutive 3-byte JMPs from $00:$8000 through $00:$8030 (end $00:$8033); slot 17 at $00:8030 was missing from the EN index.",
+        "JMP target $898B is existing EN entry en-b00-898b (Bank00_Thunk_898B).",
+        "EN ROM bytes at $00:8030-8033: 4C 8B 89.",
+        "EN ROM body $00:8030-8033 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:8033, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 8030:3:JMP $898B.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
       ]
     },
     {
@@ -1499,6 +1619,126 @@
     },
     {
       "bank": 0,
+      "address": "0x9809",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9809",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9809 are JMP $9300; the slot forwards to Bank00_Routine_9300 (en-b00-9300). EN body covers $00:9809-980C (3 bytes) in 1 instructions / 3 decoded bytes; last row 9809:3:JMP $9300.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 4 at $00:9809 was missing from the EN index.",
+        "JMP target $9300 is existing EN entry en-b00-9300 (Bank00_Routine_9300).",
+        "EN ROM bytes at $00:9809-980C: 4C 00 93.",
+        "EN ROM body $00:9809-980C (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:980C, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9809:3:JMP $9300.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x980C",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_980C",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:980C are JMP $9345; the slot forwards to Bank00_Thunk_9345 (en-b00-9345). EN body covers $00:980C-980F (3 bytes) in 1 instructions / 3 decoded bytes; last row 980C:3:JMP $9345.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 5 at $00:980C was missing from the EN index.",
+        "JMP target $9345 is existing EN entry en-b00-9345 (Bank00_Thunk_9345).",
+        "EN ROM bytes at $00:980C-980F: 4C 45 93.",
+        "EN ROM body $00:980C-980F (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:980F, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 980C:3:JMP $9345.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x980F",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_980F",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:980F are JMP $9452; the slot forwards to Bank00_Thunk_9452 (en-b00-9452). EN body covers $00:980F-9812 (3 bytes) in 1 instructions / 3 decoded bytes; last row 980F:3:JMP $9452.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 6 at $00:980F was missing from the EN index.",
+        "JMP target $9452 is existing EN entry en-b00-9452 (Bank00_Thunk_9452).",
+        "EN ROM bytes at $00:980F-9812: 4C 52 94.",
+        "EN ROM body $00:980F-9812 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9812, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 980F:3:JMP $9452.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9812",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9812",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9812 are JMP $CAC5; the slot forwards to Bank00_Routine_CAC5 (en-b00-cac5). EN body covers $00:9812-9815 (3 bytes) in 1 instructions / 3 decoded bytes; last row 9812:3:JMP $CAC5.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 7 at $00:9812 was missing from the EN index.",
+        "JMP target $CAC5 is existing EN entry en-b00-cac5 (Bank00_Routine_CAC5).",
+        "EN ROM bytes at $00:9812-9815: 4C C5 CA.",
+        "EN ROM body $00:9812-9815 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9815, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9812:3:JMP $CAC5.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9815",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9815",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9815 are JMP $9356; the slot forwards to Bank00_Thunk_9356 (en-b00-9356). EN body covers $00:9815-9818 (3 bytes) in 1 instructions / 3 decoded bytes; last row 9815:3:JMP $9356.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 8 at $00:9815 was missing from the EN index.",
+        "JMP target $9356 is existing EN entry en-b00-9356 (Bank00_Thunk_9356).",
+        "EN ROM bytes at $00:9815-9818: 4C 56 93.",
+        "EN ROM body $00:9815-9818 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9818, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9815:3:JMP $9356.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9818",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9818",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9818 are JMP $9349; the slot forwards to Bank00_Routine_9349 (en-b00-9349). EN body covers $00:9818-981B (3 bytes) in 1 instructions / 3 decoded bytes; last row 9818:3:JMP $9349.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 9 at $00:9818 was missing from the EN index.",
+        "JMP target $9349 is existing EN entry en-b00-9349 (Bank00_Routine_9349).",
+        "EN ROM bytes at $00:9818-981B: 4C 49 93.",
+        "EN ROM body $00:9818-981B (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:981B, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9818:3:JMP $9349.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
       "address": "0x981B",
       "kind": "jumptable",
       "name": "Bank00_Slot_981B",
@@ -1510,6 +1750,286 @@
         "EN ROM bytes at $00:981B: 4C 7C DD = JMP $DD7C",
         "JP code-index entry jp-b00-981b is observed (sources jsr), body $981B-$981E; EN bytes are byte-identical",
         "EN code-ASM: 1 instruction / 3 bytes, JMP $DD7C; JMP ends the entry"
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x981E",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_981E",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:981E are JMP $9415; the slot forwards to Bank00_Shared_9415 (en-b00-9415). EN body covers $00:981E-9821 (3 bytes) in 1 instructions / 3 decoded bytes; last row 981E:3:JMP $9415.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 11 at $00:981E was missing from the EN index.",
+        "JMP target $9415 is existing EN entry en-b00-9415 (Bank00_Shared_9415).",
+        "EN ROM bytes at $00:981E-9821: 4C 15 94.",
+        "EN ROM body $00:981E-9821 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9821, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 981E:3:JMP $9415.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9821",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9821",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9821 are JMP $9416; the slot forwards to Bank00_Routine_9416 (en-b00-9416). EN body covers $00:9821-9824 (3 bytes) in 1 instructions / 3 decoded bytes; last row 9821:3:JMP $9416.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 12 at $00:9821 was missing from the EN index.",
+        "JMP target $9416 is existing EN entry en-b00-9416 (Bank00_Routine_9416).",
+        "EN ROM bytes at $00:9821-9824: 4C 16 94.",
+        "EN ROM body $00:9821-9824 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9824, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9821:3:JMP $9416.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9824",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9824",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9824 are JMP $9424; the slot forwards to Bank00_Routine_9424 (en-b00-9424). EN body covers $00:9824-9827 (3 bytes) in 1 instructions / 3 decoded bytes; last row 9824:3:JMP $9424.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 13 at $00:9824 was missing from the EN index.",
+        "JMP target $9424 is existing EN entry en-b00-9424 (Bank00_Routine_9424).",
+        "EN ROM bytes at $00:9824-9827: 4C 24 94.",
+        "EN ROM body $00:9824-9827 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9827, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9824:3:JMP $9424.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9827",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9827",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9827 are JMP $9432; the slot forwards to Bank00_Routine_9432 (en-b00-9432). EN body covers $00:9827-982A (3 bytes) in 1 instructions / 3 decoded bytes; last row 9827:3:JMP $9432.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 14 at $00:9827 was missing from the EN index.",
+        "JMP target $9432 is existing EN entry en-b00-9432 (Bank00_Routine_9432).",
+        "EN ROM bytes at $00:9827-982A: 4C 32 94.",
+        "EN ROM body $00:9827-982A (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:982A, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9827:3:JMP $9432.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x982A",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_982A",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:982A are JMP $93C9; the slot forwards to Bank00_Routine_93C9 (en-b00-93c9). EN body covers $00:982A-982D (3 bytes) in 1 instructions / 3 decoded bytes; last row 982A:3:JMP $93C9.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 15 at $00:982A was missing from the EN index.",
+        "JMP target $93C9 is existing EN entry en-b00-93c9 (Bank00_Routine_93C9).",
+        "EN ROM bytes at $00:982A-982D: 4C C9 93.",
+        "EN ROM body $00:982A-982D (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:982D, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 982A:3:JMP $93C9.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x982D",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_982D",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:982D are JMP $93E9; the slot forwards to Bank00_Routine_93E9 (en-b00-93e9). EN body covers $00:982D-9830 (3 bytes) in 1 instructions / 3 decoded bytes; last row 982D:3:JMP $93E9.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 16 at $00:982D was missing from the EN index.",
+        "JMP target $93E9 is existing EN entry en-b00-93e9 (Bank00_Routine_93E9).",
+        "EN ROM bytes at $00:982D-9830: 4C E9 93.",
+        "EN ROM body $00:982D-9830 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9830, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 982D:3:JMP $93E9.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9830",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9830",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9830 are JMP $93FF; the slot forwards to Bank00_Routine_93FF (en-b00-93ff). EN body covers $00:9830-9833 (3 bytes) in 1 instructions / 3 decoded bytes; last row 9830:3:JMP $93FF.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 17 at $00:9830 was missing from the EN index.",
+        "JMP target $93FF is existing EN entry en-b00-93ff (Bank00_Routine_93FF).",
+        "EN ROM bytes at $00:9830-9833: 4C FF 93.",
+        "EN ROM body $00:9830-9833 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9833, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9830:3:JMP $93FF.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9833",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9833",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9833 are JMP $9300; the slot forwards to Bank00_Routine_9300 (en-b00-9300). EN body covers $00:9833-9836 (3 bytes) in 1 instructions / 3 decoded bytes; last row 9833:3:JMP $9300.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 18 at $00:9833 was missing from the EN index.",
+        "JMP target $9300 is existing EN entry en-b00-9300 (Bank00_Routine_9300).",
+        "EN ROM bytes at $00:9833-9836: 4C 00 93.",
+        "EN ROM body $00:9833-9836 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9836, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9833:3:JMP $9300.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9836",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9836",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9836 are JMP $930E; the slot forwards to Bank00_Routine_930E (en-b00-930e). EN body covers $00:9836-9839 (3 bytes) in 1 instructions / 3 decoded bytes; last row 9836:3:JMP $930E.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 19 at $00:9836 was missing from the EN index.",
+        "JMP target $930E is existing EN entry en-b00-930e (Bank00_Routine_930E).",
+        "EN ROM bytes at $00:9836-9839: 4C 0E 93.",
+        "EN ROM body $00:9836-9839 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9839, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9836:3:JMP $930E.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9839",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9839",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9839 are JMP $9848; the slot forwards to Bank00_Sub_9848 (en-b00-9848). EN body covers $00:9839-983C (3 bytes) in 1 instructions / 3 decoded bytes; last row 9839:3:JMP $9848.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 20 at $00:9839 was missing from the EN index.",
+        "JMP target $9848 is existing EN entry en-b00-9848 (Bank00_Sub_9848).",
+        "EN ROM bytes at $00:9839-983C: 4C 48 98.",
+        "EN ROM body $00:9839-983C (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:983C, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9839:3:JMP $9848.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x983C",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_983C",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:983C are JMP $944A; the slot forwards to Bank00_Thunk_944A (en-b00-944a). EN body covers $00:983C-983F (3 bytes) in 1 instructions / 3 decoded bytes; last row 983C:3:JMP $944A.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 21 at $00:983C was missing from the EN index.",
+        "JMP target $944A is existing EN entry en-b00-944a (Bank00_Thunk_944A).",
+        "EN ROM bytes at $00:983C-983F: 4C 4A 94.",
+        "EN ROM body $00:983C-983F (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:983F, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 983C:3:JMP $944A.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x983F",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_983F",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:983F are JMP $944E; the slot forwards to Bank00_Thunk_944E (en-b00-944e). EN body covers $00:983F-9842 (3 bytes) in 1 instructions / 3 decoded bytes; last row 983F:3:JMP $944E.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 22 at $00:983F was missing from the EN index.",
+        "JMP target $944E is existing EN entry en-b00-944e (Bank00_Thunk_944E).",
+        "EN ROM bytes at $00:983F-9842: 4C 4E 94.",
+        "EN ROM body $00:983F-9842 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9842, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 983F:3:JMP $944E.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9842",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9842",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9842 are JMP $9337; the slot forwards to Bank00_Routine_9337 (en-b00-9337). EN body covers $00:9842-9845 (3 bytes) in 1 instructions / 3 decoded bytes; last row 9842:3:JMP $9337.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 23 at $00:9842 was missing from the EN index.",
+        "JMP target $9337 is existing EN entry en-b00-9337 (Bank00_Routine_9337).",
+        "EN ROM bytes at $00:9842-9845: 4C 37 93.",
+        "EN ROM body $00:9842-9845 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9845, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9842:3:JMP $9337.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 0,
+      "address": "0x9845",
+      "kind": "jumptable",
+      "name": "Bank00_Slot_9845",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "Missing single-slot entry in the Bank00_SecondJumps 24-slot bank-0 dispatch table (slots from $00:9800 through $00:9845, table end $00:9848). EN bytes at $00:9845 are JMP $935A; the slot forwards to Bank00_Thunk_935A (en-b00-935a). EN body covers $00:9845-9848 (3 bytes) in 1 instructions / 3 decoded bytes; last row 9845:3:JMP $935A.",
+      "evidence": [
+        "Bank-0 Bank00_SecondJumps is 24 consecutive 3-byte JMPs from $00:$9800 through $00:$9845 (end $00:$9848); slot 24 at $00:9845 was missing from the EN index.",
+        "JMP target $935A is existing EN entry en-b00-935a (Bank00_Thunk_935A).",
+        "EN ROM bytes at $00:9845-9848: 4C 5A 93.",
+        "EN ROM body $00:9845-9848 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $00:9848, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 9845:3:JMP $935A.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
       ]
     },
     {
@@ -11707,6 +12227,223 @@
     },
     {
       "bank": 1,
+      "address": "0xC424",
+      "kind": "function",
+      "name": "Bank01_Routine_C424",
+      "mf": 1,
+      "xf": 0,
+      "window": 1,
+      "independent": true,
+      "note": "$C404 slot-block command-table handler 9/B-E: no-op handler (high-nibble indices 9 and B-E): RTS returns without moving the cursor. The $C404-$C423 16-word table dispatches low-nibble/high-nibble commands from the $7E:A400 slot blocks. EN body covers $01:C424-C425 (1 bytes) in 1 instructions / 1 decoded bytes; last row C424:1:RTS.",
+      "evidence": [
+        "$01:C404-$01:C423 command table slot 9 holds $C424; RUNBOOK documents the 16-entry slot-block command table.",
+        "Dispatch site: en-b01-c3db row C3FC:3:JSR ($C404,X).",
+        "EN ROM bytes at $01:C424-C425: 60.",
+        "EN ROM body $01:C424-C425 (1 bytes) CFG-decoded under MF=1 XF=0: 1 instructions / 1 decoded bytes, max row extent $01:C425, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: C424:1:RTS.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xC425",
+      "kind": "function",
+      "name": "Bank01_Routine_C425",
+      "mf": 1,
+      "xf": 0,
+      "window": 49,
+      "independent": true,
+      "note": "$C404 slot-block command-table handler 0: command $02 X Y: reads the two bytes after the command, writes the tile X,Y word at $7E:1127 and advances the cursor by 3. The $C404-$C423 16-word table dispatches low-nibble/high-nibble commands from the $7E:A400 slot blocks. EN body covers $01:C425-C456 (49 bytes) in 26 instructions / 49 decoded bytes; last row C455:1:RTS.",
+      "evidence": [
+        "$01:C404-$01:C423 command table slot 0 holds $C425; RUNBOOK documents the 16-entry slot-block command table.",
+        "Dispatch site: en-b01-c3db row C3FC:3:JSR ($C404,X).",
+        "EN ROM bytes at $01:C425-C456: A5 CA C9 02 D0 2A A6 9C E8 C2 20 BF 00 A4 7E 48 A5 CE 0A AA 68 9D 27 11 A6 CE E2 20 BD 65 11 29 0F 1A 1A 1A 85 98 BD 65 11 29 F0 05 98 9D 65 11 60.",
+        "EN ROM body $01:C425-C456 (49 bytes) CFG-decoded under MF=1 XF=0: 26 instructions / 49 decoded bytes, max row extent $01:C456, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: C425:2:LDA $CA C427:2:CMP #$02 C429:2:BNE $C455 C42B:2:LDX $9C C42D:1:INX C42E:2:REP #$20 C430:4:LDA $7E:A400,X C434:1:PHA C435:2:LDA $CE C437:1:ASL A C438:1:TAX C439:1:PLA C43A:3:STA $1127,X C43D:2:LDX $CE C43F:2:SEP #$20 C441:3:LDA $1165,X C444:2:AND #$0F C446:1:INC A C447:1:INC A C448:1:INC A C449:2:STA $98 C44B:3:LDA $1165,X C44E:2:AND #$F0 C450:2:ORA $98 C452:3:STA $1165,X C455:1:RTS.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xC456",
+      "kind": "function",
+      "name": "Bank01_Routine_C456",
+      "mf": 1,
+      "xf": 0,
+      "window": 25,
+      "independent": true,
+      "note": "$C404 slot-block command-table handler A: resume-walk handler: reads the direction in $143E bits 0-1 and branches to move handlers 1-4 ($C46F/$C4DD/$C54D/$C5BD). The $C404-$C423 16-word table dispatches low-nibble/high-nibble commands from the $7E:A400 slot blocks. EN body covers $01:C456-C46F (25 bytes) in 11 instructions / 25 decoded bytes; last row C46C:3:BRL $C5BD.",
+      "evidence": [
+        "$01:C404-$01:C423 command table slot A holds $C456; RUNBOOK documents the 16-entry slot-block command table.",
+        "Dispatch site: en-b01-c3db row C3FC:3:JSR ($C404,X).",
+        "EN ROM bytes at $01:C456-C46F: A6 CE BD 3E 14 89 02 D0 06 89 01 D0 7A 80 0A 89 01 D0 03 82 E1 00 82 4E 01.",
+        "EN ROM body $01:C456-C46F (25 bytes) CFG-decoded under MF=1 XF=0: 11 instructions / 25 decoded bytes, max row extent $01:C46F, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: C456:2:LDX $CE C458:3:LDA $143E,X C45B:2:BIT #$02 C45D:2:BNE $C465 C45F:2:BIT #$01 C461:2:BNE $C4DD C463:2:BRA $C46F C465:2:BIT #$01 C467:2:BNE $C46C C469:3:BRL $C54D C46C:3:BRL $C5BD.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xC46F",
+      "kind": "function",
+      "name": "Bank01_Routine_C46F",
+      "mf": 1,
+      "xf": 0,
+      "window": 110,
+      "independent": true,
+      "note": "$C404 slot-block command-table handler 1: move Y+ n steps (command $1n), sets facing direction 00 and shares the completion tail at $C4C0. The $C404-$C423 16-word table dispatches low-nibble/high-nibble commands from the $7E:A400 slot blocks. EN body covers $01:C46F-C4DD (110 bytes) in 50 instructions / 110 decoded bytes; last row C4DC:1:RTS.",
+      "evidence": [
+        "$01:C404-$01:C423 command table slot 1 holds $C46F; RUNBOOK documents the 16-entry slot-block command table.",
+        "Dispatch site: en-b01-c3db row C3FC:3:JSR ($C404,X).",
+        "EN ROM bytes at $01:C46F-C4DD: A5 CA 29 0F F0 4B A5 CE C2 20 25 0D 0A AA E2 20 BD 28 11 C9 7F B0 3A 20 A6 CA B0 2A BD 28 11 85 92 1A 85 AC BD 27 11 85 90 85 AA BD 28 11 1A 9D 28 11 BD BB 14 18 69 10 9D BB 14 A6 9C BF 00 A4 7E 3A 9F 00 A4 7E A6 CE BD 3E 14 29 FC 9D 3E 14 60 A6 CE BD 3E 14 29 FC 9D 3E 14 BD 65 11 29 0F 1A 85 98 BD 65 11 29 F0 05 98 9D 65 11 60.",
+        "EN ROM body $01:C46F-C4DD (110 bytes) CFG-decoded under MF=1 XF=0: 50 instructions / 110 decoded bytes, max row extent $01:C4DD, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: C46F:2:LDA $CA C471:2:AND #$0F C473:2:BEQ $C4C0 C475:2:LDA $CE C477:2:REP #$20 C479:2:AND $0D C47B:1:ASL A C47C:1:TAX C47D:2:SEP #$20 C47F:3:LDA $1128,X C482:2:CMP #$7F C484:2:BCS $C4C0 C486:3:JSR $CAA6 C489:2:BCS $C4B5 C48B:3:LDA $1128,X C48E:2:STA $92 C490:1:INC A C491:2:STA $AC C493:3:LDA $1127,X C496:2:STA $90 C498:2:STA $AA C49A:3:LDA $1128,X C49D:1:INC A C49E:3:STA $1128,X C4A1:3:LDA $14BB,X C4A4:1:CLC C4A5:2:ADC #$10 C4A7:3:STA $14BB,X C4AA:2:LDX $9C C4AC:4:LDA $7E:A400,X C4B0:1:DEC A C4B1:4:STA $7E:A400,X C4B5:2:LDX $CE C4B7:3:LDA $143E,X C4BA:2:AND #$FC C4BC:3:STA $143E,X C4BF:1:RTS C4C0:2:LDX $CE C4C2:3:LDA $143E,X C4C5:2:AND #$FC C4C7:3:STA $143E,X C4CA:3:LDA $1165,X C4CD:2:AND #$0F C4CF:1:INC A C4D0:2:STA $98 C4D2:3:LDA $1165,X C4D5:2:AND #$F0 C4D7:2:ORA $98 C4D9:3:STA $1165,X C4DC:1:RTS.",
+        "Decoded call rows: C486 JSR $CAA6; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xC4DD",
+      "kind": "function",
+      "name": "Bank01_Routine_C4DD",
+      "mf": 1,
+      "xf": 0,
+      "window": 112,
+      "independent": true,
+      "note": "$C404 slot-block command-table handler 2: move Y- n steps (command $2n) and sets facing direction 01. The $C404-$C423 16-word table dispatches low-nibble/high-nibble commands from the $7E:A400 slot blocks. EN body covers $01:C4DD-C54D (112 bytes) in 51 instructions / 112 decoded bytes; last row C54C:1:RTS.",
+      "evidence": [
+        "$01:C404-$01:C423 command table slot 2 holds $C4DD; RUNBOOK documents the 16-entry slot-block command table.",
+        "Dispatch site: en-b01-c3db row C3FC:3:JSR ($C404,X).",
+        "EN ROM bytes at $01:C4DD-C54D: A5 CA 29 0F F0 4B A5 CE C2 20 25 0D 0A AA E2 20 BD 28 11 F0 3C 20 8B CA B0 2A BD 28 11 85 92 3A 85 AC BD 27 11 85 90 85 AA BD 28 11 3A 9D 28 11 BD BA 14 18 69 10 9D BA 14 A6 9C BF 00 A4 7E 3A 9F 00 A4 7E A6 CE BD 3E 14 29 FC 09 01 9D 3E 14 60 A6 CE BD 3E 14 29 FC 09 01 9D 3E 14 BD 65 11 29 0F 1A 85 98 BD 65 11 29 F0 05 98 9D 65 11 60.",
+        "EN ROM body $01:C4DD-C54D (112 bytes) CFG-decoded under MF=1 XF=0: 51 instructions / 112 decoded bytes, max row extent $01:C54D, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: C4DD:2:LDA $CA C4DF:2:AND #$0F C4E1:2:BEQ $C52E C4E3:2:LDA $CE C4E5:2:REP #$20 C4E7:2:AND $0D C4E9:1:ASL A C4EA:1:TAX C4EB:2:SEP #$20 C4ED:3:LDA $1128,X C4F0:2:BEQ $C52E C4F2:3:JSR $CA8B C4F5:2:BCS $C521 C4F7:3:LDA $1128,X C4FA:2:STA $92 C4FC:1:DEC A C4FD:2:STA $AC C4FF:3:LDA $1127,X C502:2:STA $90 C504:2:STA $AA C506:3:LDA $1128,X C509:1:DEC A C50A:3:STA $1128,X C50D:3:LDA $14BA,X C510:1:CLC C511:2:ADC #$10 C513:3:STA $14BA,X C516:2:LDX $9C C518:4:LDA $7E:A400,X C51C:1:DEC A C51D:4:STA $7E:A400,X C521:2:LDX $CE C523:3:LDA $143E,X C526:2:AND #$FC C528:2:ORA #$01 C52A:3:STA $143E,X C52D:1:RTS C52E:2:LDX $CE C530:3:LDA $143E,X C533:2:AND #$FC C535:2:ORA #$01 C537:3:STA $143E,X C53A:3:LDA $1165,X C53D:2:AND #$0F C53F:1:INC A C540:2:STA $98 C542:3:LDA $1165,X C545:2:AND #$F0 C547:2:ORA $98 C549:3:STA $1165,X C54C:1:RTS.",
+        "Decoded call rows: C4F2 JSR $CA8B; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xC54D",
+      "kind": "function",
+      "name": "Bank01_Routine_C54D",
+      "mf": 1,
+      "xf": 0,
+      "window": 112,
+      "independent": true,
+      "note": "$C404 slot-block command-table handler 3: move X- n steps (command $3n) and sets facing direction 10. The $C404-$C423 16-word table dispatches low-nibble/high-nibble commands from the $7E:A400 slot blocks. EN body covers $01:C54D-C5BD (112 bytes) in 51 instructions / 112 decoded bytes; last row C5BC:1:RTS.",
+      "evidence": [
+        "$01:C404-$01:C423 command table slot 3 holds $C54D; RUNBOOK documents the 16-entry slot-block command table.",
+        "Dispatch site: en-b01-c3db row C3FC:3:JSR ($C404,X).",
+        "EN ROM bytes at $01:C54D-C5BD: A5 CA 29 0F F0 4B A5 CE C2 20 25 0D 0A AA E2 20 BD 27 11 F0 3C 20 C1 CA B0 2A BD 27 11 85 90 3A 85 AA BD 28 11 85 92 85 AC BD 27 11 3A 9D 27 11 BD F8 14 18 69 10 9D F8 14 A6 9C BF 00 A4 7E 3A 9F 00 A4 7E A6 CE BD 3E 14 29 FC 09 02 9D 3E 14 60 A6 CE BD 3E 14 29 FC 09 02 9D 3E 14 BD 65 11 29 0F 1A 85 98 BD 65 11 29 F0 05 98 9D 65 11 60.",
+        "EN ROM body $01:C54D-C5BD (112 bytes) CFG-decoded under MF=1 XF=0: 51 instructions / 112 decoded bytes, max row extent $01:C5BD, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: C54D:2:LDA $CA C54F:2:AND #$0F C551:2:BEQ $C59E C553:2:LDA $CE C555:2:REP #$20 C557:2:AND $0D C559:1:ASL A C55A:1:TAX C55B:2:SEP #$20 C55D:3:LDA $1127,X C560:2:BEQ $C59E C562:3:JSR $CAC1 C565:2:BCS $C591 C567:3:LDA $1127,X C56A:2:STA $90 C56C:1:DEC A C56D:2:STA $AA C56F:3:LDA $1128,X C572:2:STA $92 C574:2:STA $AC C576:3:LDA $1127,X C579:1:DEC A C57A:3:STA $1127,X C57D:3:LDA $14F8,X C580:1:CLC C581:2:ADC #$10 C583:3:STA $14F8,X C586:2:LDX $9C C588:4:LDA $7E:A400,X C58C:1:DEC A C58D:4:STA $7E:A400,X C591:2:LDX $CE C593:3:LDA $143E,X C596:2:AND #$FC C598:2:ORA #$02 C59A:3:STA $143E,X C59D:1:RTS C59E:2:LDX $CE C5A0:3:LDA $143E,X C5A3:2:AND #$FC C5A5:2:ORA #$02 C5A7:3:STA $143E,X C5AA:3:LDA $1165,X C5AD:2:AND #$0F C5AF:1:INC A C5B0:2:STA $98 C5B2:3:LDA $1165,X C5B5:2:AND #$F0 C5B7:2:ORA $98 C5B9:3:STA $1165,X C5BC:1:RTS.",
+        "Decoded call rows: C562 JSR $CAC1; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xC5BD",
+      "kind": "function",
+      "name": "Bank01_Routine_C5BD",
+      "mf": 1,
+      "xf": 0,
+      "window": 110,
+      "independent": true,
+      "note": "$C404 slot-block command-table handler 4: move X+ n steps (command $4n) and sets facing direction 11. The $C404-$C423 16-word table dispatches low-nibble/high-nibble commands from the $7E:A400 slot blocks. EN body covers $01:C5BD-C62B (110 bytes) in 50 instructions / 110 decoded bytes; last row C62A:1:RTS.",
+      "evidence": [
+        "$01:C404-$01:C423 command table slot 4 holds $C5BD; RUNBOOK documents the 16-entry slot-block command table.",
+        "Dispatch site: en-b01-c3db row C3FC:3:JSR ($C404,X).",
+        "EN ROM bytes at $01:C5BD-C62B: A5 CA 29 0F F0 4B A5 CE C2 20 25 0D 0A AA E2 20 BD 27 11 C9 7F B0 3A 20 DC CA B0 2A BD 27 11 85 90 1A 85 AA BD 28 11 85 92 85 AC BD 27 11 1A 9D 27 11 BD F9 14 18 69 10 9D F9 14 A6 9C BF 00 A4 7E 3A 9F 00 A4 7E A6 CE BD 3E 14 09 03 9D 3E 14 60 A6 CE BD 3E 14 09 03 9D 3E 14 BD 65 11 29 0F 1A 85 98 BD 65 11 29 F0 05 98 9D 65 11 60.",
+        "EN ROM body $01:C5BD-C62B (110 bytes) CFG-decoded under MF=1 XF=0: 50 instructions / 110 decoded bytes, max row extent $01:C62B, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: C5BD:2:LDA $CA C5BF:2:AND #$0F C5C1:2:BEQ $C60E C5C3:2:LDA $CE C5C5:2:REP #$20 C5C7:2:AND $0D C5C9:1:ASL A C5CA:1:TAX C5CB:2:SEP #$20 C5CD:3:LDA $1127,X C5D0:2:CMP #$7F C5D2:2:BCS $C60E C5D4:3:JSR $CADC C5D7:2:BCS $C603 C5D9:3:LDA $1127,X C5DC:2:STA $90 C5DE:1:INC A C5DF:2:STA $AA C5E1:3:LDA $1128,X C5E4:2:STA $92 C5E6:2:STA $AC C5E8:3:LDA $1127,X C5EB:1:INC A C5EC:3:STA $1127,X C5EF:3:LDA $14F9,X C5F2:1:CLC C5F3:2:ADC #$10 C5F5:3:STA $14F9,X C5F8:2:LDX $9C C5FA:4:LDA $7E:A400,X C5FE:1:DEC A C5FF:4:STA $7E:A400,X C603:2:LDX $CE C605:3:LDA $143E,X C608:2:ORA #$03 C60A:3:STA $143E,X C60D:1:RTS C60E:2:LDX $CE C610:3:LDA $143E,X C613:2:ORA #$03 C615:3:STA $143E,X C618:3:LDA $1165,X C61B:2:AND #$0F C61D:1:INC A C61E:2:STA $98 C620:3:LDA $1165,X C623:2:AND #$F0 C625:2:ORA $98 C627:3:STA $1165,X C62A:1:RTS.",
+        "Decoded call rows: C5D4 JSR $CADC; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xC62B",
+      "kind": "function",
+      "name": "Bank01_Routine_C62B",
+      "mf": 1,
+      "xf": 0,
+      "window": 92,
+      "independent": true,
+      "note": "$C404 slot-block command-table handler 5: move Y+ n steps (command $5n); $143E is not written. The $C404-$C423 16-word table dispatches low-nibble/high-nibble commands from the $7E:A400 slot blocks. EN body covers $01:C62B-C687 (92 bytes) in 43 instructions / 92 decoded bytes; last row C686:1:RTS.",
+      "evidence": [
+        "$01:C404-$01:C423 command table slot 5 holds $C62B; RUNBOOK documents the 16-entry slot-block command table.",
+        "Dispatch site: en-b01-c3db row C3FC:3:JSR ($C404,X).",
+        "EN ROM bytes at $01:C62B-C687: A5 CA 29 0F F0 41 A5 CE C2 20 25 0D 0A AA E2 20 BD 28 11 C9 7F B0 30 20 A6 CA B0 2A BD 28 11 85 92 1A 85 AC BD 27 11 85 90 85 AA BD 28 11 1A 9D 28 11 BD BB 14 18 69 10 9D BB 14 A6 9C BF 00 A4 7E 3A 9F 00 A4 7E 60 A6 CE BD 65 11 29 0F 1A 85 98 BD 65 11 29 F0 05 98 9D 65 11 60.",
+        "EN ROM body $01:C62B-C687 (92 bytes) CFG-decoded under MF=1 XF=0: 43 instructions / 92 decoded bytes, max row extent $01:C687, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: C62B:2:LDA $CA C62D:2:AND #$0F C62F:2:BEQ $C672 C631:2:LDA $CE C633:2:REP #$20 C635:2:AND $0D C637:1:ASL A C638:1:TAX C639:2:SEP #$20 C63B:3:LDA $1128,X C63E:2:CMP #$7F C640:2:BCS $C672 C642:3:JSR $CAA6 C645:2:BCS $C671 C647:3:LDA $1128,X C64A:2:STA $92 C64C:1:INC A C64D:2:STA $AC C64F:3:LDA $1127,X C652:2:STA $90 C654:2:STA $AA C656:3:LDA $1128,X C659:1:INC A C65A:3:STA $1128,X C65D:3:LDA $14BB,X C660:1:CLC C661:2:ADC #$10 C663:3:STA $14BB,X C666:2:LDX $9C C668:4:LDA $7E:A400,X C66C:1:DEC A C66D:4:STA $7E:A400,X C671:1:RTS C672:2:LDX $CE C674:3:LDA $1165,X C677:2:AND #$0F C679:1:INC A C67A:2:STA $98 C67C:3:LDA $1165,X C67F:2:AND #$F0 C681:2:ORA $98 C683:3:STA $1165,X C686:1:RTS.",
+        "Decoded call rows: C642 JSR $CAA6; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xC687",
+      "kind": "function",
+      "name": "Bank01_Routine_C687",
+      "mf": 1,
+      "xf": 0,
+      "window": 90,
+      "independent": true,
+      "note": "$C404 slot-block command-table handler 6: move Y- n steps (command $6n); $143E is not written. The $C404-$C423 16-word table dispatches low-nibble/high-nibble commands from the $7E:A400 slot blocks. EN body covers $01:C687-C6E1 (90 bytes) in 42 instructions / 90 decoded bytes; last row C6E0:1:RTS.",
+      "evidence": [
+        "$01:C404-$01:C423 command table slot 6 holds $C687; RUNBOOK documents the 16-entry slot-block command table.",
+        "Dispatch site: en-b01-c3db row C3FC:3:JSR ($C404,X).",
+        "EN ROM bytes at $01:C687-C6E1: A5 CA 29 0F F0 3F A5 CE C2 20 25 0D 0A AA E2 20 BD 28 11 F0 30 20 8B CA B0 2A BD 28 11 85 92 3A 85 AC BD 27 11 85 90 85 AA BD 28 11 3A 9D 28 11 BD BA 14 18 69 10 9D BA 14 A6 9C BF 00 A4 7E 3A 9F 00 A4 7E 60 A6 CE BD 65 11 29 0F 1A 85 98 BD 65 11 29 F0 05 98 9D 65 11 60.",
+        "EN ROM body $01:C687-C6E1 (90 bytes) CFG-decoded under MF=1 XF=0: 42 instructions / 90 decoded bytes, max row extent $01:C6E1, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: C687:2:LDA $CA C689:2:AND #$0F C68B:2:BEQ $C6CC C68D:2:LDA $CE C68F:2:REP #$20 C691:2:AND $0D C693:1:ASL A C694:1:TAX C695:2:SEP #$20 C697:3:LDA $1128,X C69A:2:BEQ $C6CC C69C:3:JSR $CA8B C69F:2:BCS $C6CB C6A1:3:LDA $1128,X C6A4:2:STA $92 C6A6:1:DEC A C6A7:2:STA $AC C6A9:3:LDA $1127,X C6AC:2:STA $90 C6AE:2:STA $AA C6B0:3:LDA $1128,X C6B3:1:DEC A C6B4:3:STA $1128,X C6B7:3:LDA $14BA,X C6BA:1:CLC C6BB:2:ADC #$10 C6BD:3:STA $14BA,X C6C0:2:LDX $9C C6C2:4:LDA $7E:A400,X C6C6:1:DEC A C6C7:4:STA $7E:A400,X C6CB:1:RTS C6CC:2:LDX $CE C6CE:3:LDA $1165,X C6D1:2:AND #$0F C6D3:1:INC A C6D4:2:STA $98 C6D6:3:LDA $1165,X C6D9:2:AND #$F0 C6DB:2:ORA $98 C6DD:3:STA $1165,X C6E0:1:RTS.",
+        "Decoded call rows: C69C JSR $CA8B; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xC6E1",
+      "kind": "function",
+      "name": "Bank01_Routine_C6E1",
+      "mf": 1,
+      "xf": 0,
+      "window": 90,
+      "independent": true,
+      "note": "$C404 slot-block command-table handler 7: move X- n steps (command $7n); $143E is not written. The $C404-$C423 16-word table dispatches low-nibble/high-nibble commands from the $7E:A400 slot blocks. EN body covers $01:C6E1-C73B (90 bytes) in 42 instructions / 90 decoded bytes; last row C73A:1:RTS.",
+      "evidence": [
+        "$01:C404-$01:C423 command table slot 7 holds $C6E1; RUNBOOK documents the 16-entry slot-block command table.",
+        "Dispatch site: en-b01-c3db row C3FC:3:JSR ($C404,X).",
+        "EN ROM bytes at $01:C6E1-C73B: A5 CA 29 0F F0 3F A5 CE C2 20 25 0D 0A AA E2 20 BD 27 11 F0 30 20 C1 CA B0 2A BD 27 11 85 90 3A 85 AA BD 28 11 85 92 85 AC BD 27 11 3A 9D 27 11 BD F8 14 18 69 10 9D F8 14 A6 9C BF 00 A4 7E 3A 9F 00 A4 7E 60 A6 CE BD 65 11 29 0F 1A 85 98 BD 65 11 29 F0 05 98 9D 65 11 60.",
+        "EN ROM body $01:C6E1-C73B (90 bytes) CFG-decoded under MF=1 XF=0: 42 instructions / 90 decoded bytes, max row extent $01:C73B, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: C6E1:2:LDA $CA C6E3:2:AND #$0F C6E5:2:BEQ $C726 C6E7:2:LDA $CE C6E9:2:REP #$20 C6EB:2:AND $0D C6ED:1:ASL A C6EE:1:TAX C6EF:2:SEP #$20 C6F1:3:LDA $1127,X C6F4:2:BEQ $C726 C6F6:3:JSR $CAC1 C6F9:2:BCS $C725 C6FB:3:LDA $1127,X C6FE:2:STA $90 C700:1:DEC A C701:2:STA $AA C703:3:LDA $1128,X C706:2:STA $92 C708:2:STA $AC C70A:3:LDA $1127,X C70D:1:DEC A C70E:3:STA $1127,X C711:3:LDA $14F8,X C714:1:CLC C715:2:ADC #$10 C717:3:STA $14F8,X C71A:2:LDX $9C C71C:4:LDA $7E:A400,X C720:1:DEC A C721:4:STA $7E:A400,X C725:1:RTS C726:2:LDX $CE C728:3:LDA $1165,X C72B:2:AND #$0F C72D:1:INC A C72E:2:STA $98 C730:3:LDA $1165,X C733:2:AND #$F0 C735:2:ORA $98 C737:3:STA $1165,X C73A:1:RTS.",
+        "Decoded call rows: C6F6 JSR $CAC1; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xC73B",
+      "kind": "function",
+      "name": "Bank01_Routine_C73B",
+      "mf": 1,
+      "xf": 0,
+      "window": 92,
+      "independent": true,
+      "note": "$C404 slot-block command-table handler 8: move X+ n steps (command $8n); $143E is not written. The $C404-$C423 16-word table dispatches low-nibble/high-nibble commands from the $7E:A400 slot blocks. EN body covers $01:C73B-C797 (92 bytes) in 43 instructions / 92 decoded bytes; last row C796:1:RTS.",
+      "evidence": [
+        "$01:C404-$01:C423 command table slot 8 holds $C73B; RUNBOOK documents the 16-entry slot-block command table.",
+        "Dispatch site: en-b01-c3db row C3FC:3:JSR ($C404,X).",
+        "EN ROM bytes at $01:C73B-C797: A5 CA 29 0F F0 41 A5 CE C2 20 25 0D 0A AA E2 20 BD 27 11 C9 7F B0 30 20 DC CA B0 2A BD 27 11 85 90 1A 85 AA BD 28 11 85 92 85 AC BD 27 11 1A 9D 27 11 BD F9 14 18 69 10 9D F9 14 A6 9C BF 00 A4 7E 3A 9F 00 A4 7E 60 A6 CE BD 65 11 29 0F 1A 85 98 BD 65 11 29 F0 05 98 9D 65 11 60.",
+        "EN ROM body $01:C73B-C797 (92 bytes) CFG-decoded under MF=1 XF=0: 43 instructions / 92 decoded bytes, max row extent $01:C797, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: C73B:2:LDA $CA C73D:2:AND #$0F C73F:2:BEQ $C782 C741:2:LDA $CE C743:2:REP #$20 C745:2:AND $0D C747:1:ASL A C748:1:TAX C749:2:SEP #$20 C74B:3:LDA $1127,X C74E:2:CMP #$7F C750:2:BCS $C782 C752:3:JSR $CADC C755:2:BCS $C781 C757:3:LDA $1127,X C75A:2:STA $90 C75C:1:INC A C75D:2:STA $AA C75F:3:LDA $1128,X C762:2:STA $92 C764:2:STA $AC C766:3:LDA $1127,X C769:1:INC A C76A:3:STA $1127,X C76D:3:LDA $14F9,X C770:1:CLC C771:2:ADC #$10 C773:3:STA $14F9,X C776:2:LDX $9C C778:4:LDA $7E:A400,X C77C:1:DEC A C77D:4:STA $7E:A400,X C781:1:RTS C782:2:LDX $CE C784:3:LDA $1165,X C787:2:AND #$0F C789:1:INC A C78A:2:STA $98 C78C:3:LDA $1165,X C78F:2:AND #$F0 C791:2:ORA $98 C793:3:STA $1165,X C796:1:RTS.",
+        "Decoded call rows: C752 JSR $CADC; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
       "address": "0xC797",
       "kind": "function",
       "name": "Bank01_Routine_C797",
@@ -12610,6 +13347,26 @@
     },
     {
       "bank": 1,
+      "address": "0xEF78",
+      "kind": "function",
+      "name": "Bank01_Routine_EF78",
+      "mf": 1,
+      "xf": 0,
+      "window": 1,
+      "independent": true,
+      "note": "$EF58 dispatch-table handler 0/5/10/14/15: no-op RTS handler (table indices 0, 5, 10, 14 and 15). The 16-word table at $EF58 is dispatched by JSR ($EF58,X). EN body covers $01:EF78-EF79 (1 bytes) in 1 instructions / 1 decoded bytes; last row EF78:1:RTS.",
+      "evidence": [
+        "$01:EF58-$01:EF77 dispatch table slot(s) 0/5/10/14/15 hold $EF78; the table words are EF78 F2AD F2AA F2A7 EF79 EF79 F425 F5F6 FA4C FA4C EF78 F2E8 F2E5 F2E2 EF78 EF78.",
+        "Dispatch site: en-b01-ef27 row EF51:3:JSR ($EF58,X).",
+        "First EN code-ASM row: EF78:1:RTS.",
+        "EN ROM bytes at $01:EF78-EF79: 60.",
+        "EN ROM body $01:EF78-EF79 (1 bytes) CFG-decoded under MF=1 XF=0: 1 instructions / 1 decoded bytes, max row extent $01:EF79, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: EF78:1:RTS.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
       "address": "0xEF79",
       "kind": "function",
       "name": "Bank01_Routine_EF79",
@@ -12709,6 +13466,27 @@
     },
     {
       "bank": 1,
+      "address": "0xF2E2",
+      "kind": "function",
+      "name": "Bank01_Routine_F2E2",
+      "mf": 1,
+      "xf": 0,
+      "window": 3,
+      "independent": true,
+      "note": "$EF58 dispatch-table handler 13: alternative entry at $F2E2: JSR $F31D, then falls through into Bank01_Routine_F2E5 at $F2E5; indexed as the 3-byte entry ending where the F2E5 body begins. The 16-word table at $EF58 is dispatched by JSR ($EF58,X). EN body covers $01:F2E2-F2E5 (3 bytes) in 1 instructions / 3 decoded bytes; last row F2E2:3:JSR $F31D.",
+      "evidence": [
+        "$01:EF58-$01:EF77 dispatch table slot(s) 13 hold $F2E2; the table words are EF78 F2AD F2AA F2A7 EF79 EF79 F425 F5F6 FA4C FA4C EF78 F2E8 F2E5 F2E2 EF78 EF78.",
+        "Dispatch site: en-b01-ef27 row EF51:3:JSR ($EF58,X).",
+        "First EN code-ASM row: F2E2:3:JSR $F31D.",
+        "EN ROM bytes at $01:F2E2-F2E5: 20 1D F3.",
+        "EN ROM body $01:F2E2-F2E5 (3 bytes) CFG-decoded under MF=1 XF=0: 1 instructions / 3 decoded bytes, max row extent $01:F2E5, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: F2E2:3:JSR $F31D.",
+        "Decoded call rows: F2E2 JSR $F31D; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
       "address": "0xF2E5",
       "kind": "function",
       "name": "Bank01_Routine_F2E5",
@@ -12757,6 +13535,47 @@
     },
     {
       "bank": 1,
+      "address": "0xF425",
+      "kind": "function",
+      "name": "Bank01_Routine_F425",
+      "mf": 1,
+      "xf": 0,
+      "window": 465,
+      "independent": true,
+      "note": "$EF58 dispatch-table handler 6: main handler body at $F425: calls the internal JSR $F428 helper, calls $F9DE twice, and ends with BRL $FA15 joining Bank01_Routine_FA15. The 16-word table at $EF58 is dispatched by JSR ($EF58,X). EN body covers $01:F425-F5F6 (465 bytes) in 222 instructions / 465 decoded bytes; last row F5F3:3:BRL $FA15.",
+      "evidence": [
+        "$01:EF58-$01:EF77 dispatch table slot(s) 6 hold $F425; the table words are EF78 F2AD F2AA F2A7 EF79 EF79 F425 F5F6 FA4C FA4C EF78 F2E8 F2E5 F2E2 EF78 EF78.",
+        "Dispatch site: en-b01-ef27 row EF51:3:JSR ($EF58,X).",
+        "First EN code-ASM row: F425:3:JSR $F428.",
+        "EN ROM bytes at $01:F425-F5F6: 20 28 F4 A6 96 BD 01 FF 1A C9 08 90 02 A5 0E 9D 01 FF C2 20 29 07 00 AA BF F8 FE 01 25 0D A6 96 18 7D 40 FF AA E2 20 DA BD 00 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 8D 00 FE FA BD 01 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 FA 8D 01 FE BD 10 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 8D 02 FE FA BD 11 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 8D 03 FE FA BD 20 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 FA 9D 00 00 BD 21 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 FA 9D 01 00 BD 30 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 FA 9D 10 00 BD 31 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 FA 9D 11 00 AD 00 FE 9D 20 00 AD 01 FE 9D 21 00 AD 02 FE 9D 30 00 AD 03 FE 9D 31 00 C2 20 A6 96 BD 80 FF 85 D0 BD 40 FF 85 D2 E2 20 20 DE F9 FA C2 20 8A 18 69 00 02 AA E2 20 BD 00 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 8D 00 FE FA BD 01 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 FA 8D 01 FE BD 10 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 8D 02 FE FA BD 11 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 8D 03 FE FA BD 20 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 FA 9D 00 00 BD 21 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 FA 9D 01 00 BD 30 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 FA 9D 10 00 BD 31 00 18 DA C2 20 25 0D AA E2 20 BF 00 FF 01 FA 9D 11 00 AD 00 FE 9D 20 00 AD 01 FE 9D 21 00 AD 02 FE 9D 30 00 AD 03 FE 9D 31 00 C2 20 A6 96 BD 80 FF 18 69 00 01 85 D0 BD 40 FF 18 69 00 02 85 D2 E2 20 82 1F 04.",
+        "EN ROM body $01:F425-F5F6 (465 bytes) CFG-decoded under MF=1 XF=0: 222 instructions / 465 decoded bytes, max row extent $01:F5F6, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: F425:3:JSR $F428 F428:2:LDX $96 F42A:3:LDA $FF01,X F42D:1:INC A F42E:2:CMP #$08 F430:2:BCC $F434 F432:2:LDA $0E F434:3:STA $FF01,X F437:2:REP #$20 F439:3:AND #$07 F43C:1:TAX F43D:4:LDA $01:FEF8,X F441:2:AND $0D F443:2:LDX $96 F445:1:CLC F446:3:ADC $FF40,X F449:1:TAX F44A:2:SEP #$20 F44C:1:PHX F44D:3:LDA $0000,X F450:1:CLC F451:1:PHX F452:2:REP #$20 F454:2:AND $0D F456:1:TAX F457:2:SEP #$20 F459:4:LDA $01:FF00,X F45D:3:STA $FE00 F460:1:PLX F461:3:LDA $0001,X F464:1:CLC F465:1:PHX F466:2:REP #$20 F468:2:AND $0D F46A:1:TAX F46B:2:SEP #$20 F46D:4:LDA $01:FF00,X F471:1:PLX F472:3:STA $FE01 F475:3:LDA $0010,X F478:1:CLC F479:1:PHX F47A:2:REP #$20 F47C:2:AND $0D F47E:1:TAX F47F:2:SEP #$20 F481:4:LDA $01:FF00,X F485:3:STA $FE02 F488:1:PLX F489:3:LDA $0011,X F48C:1:CLC F48D:1:PHX F48E:2:REP #$20 F490:2:AND $0D F492:1:TAX F493:2:SEP #$20 F495:4:LDA $01:FF00,X F499:3:STA $FE03 F49C:1:PLX F49D:3:LDA $0020,X F4A0:1:CLC F4A1:1:PHX F4A2:2:REP #$20 F4A4:2:AND $0D F4A6:1:TAX F4A7:2:SEP #$20 F4A9:4:LDA $01:FF00,X F4AD:1:PLX F4AE:3:STA $0000,X F4B1:3:LDA $0021,X F4B4:1:CLC F4B5:1:PHX F4B6:2:REP #$20 F4B8:2:AND $0D F4BA:1:TAX F4BB:2:SEP #$20 F4BD:4:LDA $01:FF00,X F4C1:1:PLX F4C2:3:STA $0001,X F4C5:3:LDA $0030,X F4C8:1:CLC F4C9:1:PHX F4CA:2:REP #$20 F4CC:2:AND $0D F4CE:1:TAX F4CF:2:SEP #$20 F4D1:4:LDA $01:FF00,X F4D5:1:PLX F4D6:3:STA $0010,X F4D9:3:LDA $0031,X F4DC:1:CLC F4DD:1:PHX F4DE:2:REP #$20 F4E0:2:AND $0D F4E2:1:TAX F4E3:2:SEP #$20 F4E5:4:LDA $01:FF00,X F4E9:1:PLX F4EA:3:STA $0011,X F4ED:3:LDA $FE00 F4F0:3:STA $0020,X F4F3:3:LDA $FE01 F4F6:3:STA $0021,X F4F9:3:LDA $FE02 F4FC:3:STA $0030,X F4FF:3:LDA $FE03 F502:3:STA $0031,X F505:2:REP #$20 F507:2:LDX $96 F509:3:LDA $FF80,X F50C:2:STA $D0 F50E:3:LDA $FF40,X F511:2:STA $D2 F513:2:SEP #$20 F515:3:JSR $F9DE F518:1:PLX F519:2:REP #$20 F51B:1:TXA F51C:1:CLC F51D:3:ADC #$0200 F520:1:TAX F521:2:SEP #$20 F523:3:LDA $0000,X F526:1:CLC F527:1:PHX F528:2:REP #$20 F52A:2:AND $0D F52C:1:TAX F52D:2:SEP #$20 F52F:4:LDA $01:FF00,X F533:3:STA $FE00 F536:1:PLX F537:3:LDA $0001,X F53A:1:CLC F53B:1:PHX F53C:2:REP #$20 F53E:2:AND $0D F540:1:TAX F541:2:SEP #$20 F543:4:LDA $01:FF00,X F547:1:PLX F548:3:STA $FE01 F54B:3:LDA $0010,X F54E:1:CLC F54F:1:PHX F550:2:REP #$20 F552:2:AND $0D F554:1:TAX F555:2:SEP #$20 F557:4:LDA $01:FF00,X F55B:3:STA $FE02 F55E:1:PLX F55F:3:LDA $0011,X F562:1:CLC F563:1:PHX F564:2:REP #$20 F566:2:AND $0D F568:1:TAX F569:2:SEP #$20 F56B:4:LDA $01:FF00,X F56F:3:STA $FE03 F572:1:PLX F573:3:LDA $0020,X F576:1:CLC F577:1:PHX F578:2:REP #$20 F57A:2:AND $0D F57C:1:TAX F57D:2:SEP #$20 F57F:4:LDA $01:FF00,X F583:1:PLX F584:3:STA $0000,X F587:3:LDA $0021,X F58A:1:CLC F58B:1:PHX F58C:2:REP #$20 F58E:2:AND $0D F590:1:TAX F591:2:SEP #$20 F593:4:LDA $01:FF00,X F597:1:PLX F598:3:STA $0001,X F59B:3:LDA $0030,X F59E:1:CLC F59F:1:PHX F5A0:2:REP #$20 F5A2:2:AND $0D F5A4:1:TAX F5A5:2:SEP #$20 F5A7:4:LDA $01:FF00,X F5AB:1:PLX F5AC:3:STA $0010,X F5AF:3:LDA $0031,X F5B2:1:CLC F5B3:1:PHX F5B4:2:REP #$20 F5B6:2:AND $0D F5B8:1:TAX F5B9:2:SEP #$20 F5BB:4:LDA $01:FF00,X F5BF:1:PLX F5C0:3:STA $0011,X F5C3:3:LDA $FE00 F5C6:3:STA $0020,X F5C9:3:LDA $FE01 F5CC:3:STA $0021,X F5CF:3:LDA $FE02 F5D2:3:STA $0030,X F5D5:3:LDA $FE03 F5D8:3:STA $0031,X F5DB:2:REP #$20 F5DD:2:LDX $96 F5DF:3:LDA $FF80,X F5E2:1:CLC F5E3:3:ADC #$0100 F5E6:2:STA $D0 F5E8:3:LDA $FF40,X F5EB:1:CLC F5EC:3:ADC #$0200 F5EF:2:STA $D2 F5F1:2:SEP #$20 F5F3:3:BRL $FA15.",
+        "Decoded call rows: F425 JSR $F428, F515 JSR $F9DE; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xF5F6",
+      "kind": "function",
+      "name": "Bank01_Routine_F5F6",
+      "mf": 1,
+      "xf": 0,
+      "window": 17,
+      "independent": true,
+      "note": "$EF58 dispatch-table handler 7: indirect dispatch handler at $F5F6: indexes the $F607 word table with the low nibble * 2 and executes JMP ($F607,X). The 16-word table at $EF58 is dispatched by JSR ($EF58,X). EN body covers $01:F5F6-F607 (17 bytes) in 8 instructions / 17 decoded bytes; last row F604:3:JMP ($F607,X).",
+      "evidence": [
+        "$01:EF58-$01:EF77 dispatch table slot(s) 7 hold $F5F6; the table words are EF78 F2AD F2AA F2A7 EF79 EF79 F425 F5F6 FA4C FA4C EF78 F2E8 F2E5 F2E2 EF78 EF78.",
+        "Dispatch site: en-b01-ef27 row EF51:3:JSR ($EF58,X).",
+        "First EN code-ASM row: F5F6:3:JMP ($F607,X).",
+        "EN ROM bytes at $01:F5F6-F607: A6 96 BD 00 FF C2 20 29 0F 00 0A AA E2 20 7C 07 F6.",
+        "EN ROM body $01:F5F6-F607 (17 bytes) CFG-decoded under MF=1 XF=0: 8 instructions / 17 decoded bytes, max row extent $01:F607, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: F5F6:2:LDX $96 F5F8:3:LDA $FF00,X F5FB:2:REP #$20 F5FD:3:AND #$0F F600:1:ASL A F601:1:TAX F602:2:SEP #$20 F604:3:JMP ($F607,X).",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 1,
       "address": "0xF9DE",
       "kind": "function",
       "name": "Bank01_Routine_F9DE",
@@ -12787,6 +13606,26 @@
         "Entry bytes: 8B 4B AB A9 20 1C",
         "Entry modes 10, 11 all decode the same stream",
         "Body $FA15-$FA4B, 55 bytes"
+      ]
+    },
+    {
+      "bank": 1,
+      "address": "0xFA4C",
+      "kind": "function",
+      "name": "Bank01_Routine_FA4C",
+      "mf": 1,
+      "xf": 0,
+      "window": 102,
+      "independent": true,
+      "note": "$EF58 dispatch-table handler 8/9: handler body at $FA4C (table indices 8 and 9): updates the $FF01 counter, builds the $D0/$D2 DMA source addresses, and ends RTS at $FAB1. The 16-word table at $EF58 is dispatched by JSR ($EF58,X). EN body covers $01:FA4C-FAB2 (102 bytes) in 52 instructions / 102 decoded bytes; last row FAB1:1:RTS.",
+      "evidence": [
+        "$01:EF58-$01:EF77 dispatch table slot(s) 8/9 hold $FA4C; the table words are EF78 F2AD F2AA F2A7 EF79 EF79 F425 F5F6 FA4C FA4C EF78 F2E8 F2E5 F2E2 EF78 EF78.",
+        "Dispatch site: en-b01-ef27 row EF51:3:JSR ($EF58,X).",
+        "First EN code-ASM row: FA4C:2:LDX $96.",
+        "EN ROM bytes at $01:FA4C-FAB2: A6 96 BD 01 FF 1A C9 20 90 02 A5 0E 9D 01 FF 89 10 F0 04 29 0F 49 0F C2 20 25 0D 0A 0A 0A 0A 0A 18 7D 40 FF 85 D2 BD 00 FF 29 0F 00 0A 0A 0A 0A 85 D0 E2 20 8B 4B AB A9 10 1C 04 12 A5 D0 8D 21 21 A9 00 8D 40 43 A9 22 8D 41 43 A6 D2 8E 42 43 A9 7E 8D 44 43 A9 20 8D 45 43 A9 00 8D 46 43 A9 10 0C 04 12 AB 60.",
+        "EN ROM body $01:FA4C-FAB2 (102 bytes) CFG-decoded under MF=1 XF=0: 52 instructions / 102 decoded bytes, max row extent $01:FAB2, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: FA4C:2:LDX $96 FA4E:3:LDA $FF01,X FA51:1:INC A FA52:2:CMP #$20 FA54:2:BCC $FA58 FA56:2:LDA $0E FA58:3:STA $FF01,X FA5B:2:BIT #$10 FA5D:2:BEQ $FA63 FA5F:2:AND #$0F FA61:2:EOR #$0F FA63:2:REP #$20 FA65:2:AND $0D FA67:1:ASL A FA68:1:ASL A FA69:1:ASL A FA6A:1:ASL A FA6B:1:ASL A FA6C:1:CLC FA6D:3:ADC $FF40,X FA70:2:STA $D2 FA72:3:LDA $FF00,X FA75:3:AND #$0F FA78:1:ASL A FA79:1:ASL A FA7A:1:ASL A FA7B:1:ASL A FA7C:2:STA $D0 FA7E:2:SEP #$20 FA80:1:PHB FA81:1:PHK FA82:1:PLB FA83:2:LDA #$10 FA85:3:TRB $1204 FA88:2:LDA $D0 FA8A:3:STA $2121 FA8D:2:LDA #$00 FA8F:3:STA $4340 FA92:2:LDA #$22 FA94:3:STA $4341 FA97:2:LDX $D2 FA99:3:STX $4342 FA9C:2:LDA #$7E FA9E:3:STA $4344 FAA1:2:LDA #$20 FAA3:3:STA $4345 FAA6:2:LDA #$00 FAA8:3:STA $4346 FAAB:2:LDA #$10 FAAD:3:TSB $1204 FAB0:1:PLB FAB1:1:RTS.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
       ]
     },
     {
@@ -20623,6 +21462,25 @@
     },
     {
       "bank": 3,
+      "address": "0x8333",
+      "kind": "function",
+      "name": "Bank03_Routine_8333",
+      "mf": 1,
+      "xf": 0,
+      "window": 24,
+      "independent": true,
+      "note": "target of the JMP $8333 at $8330 that ends Bank03_Routine_8291 (en-b03-8291); it sets up $430D/$42CD and calls JSR $8362, then ends JMP $834B. EN body covers $03:8333-834B (24 bytes) in 8 instructions / 24 decoded bytes; last row 8348:3:JMP $834B.",
+      "evidence": [
+        "Branch source: en-b03-8291 row 8330:3:JMP $8333.",
+        "EN ROM bytes at $03:8333-834B: A2 0D 43 8E 16 21 A2 80 00 20 62 83 A2 CD 42 8E 16 21 A2 00 00 4C 4B 83.",
+        "EN ROM body $03:8333-834B (24 bytes) CFG-decoded under MF=1 XF=0: 8 instructions / 24 decoded bytes, max row extent $03:834B, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 8333:3:LDX #$430D 8336:3:STX $2116 8339:3:LDX #$80 833C:3:JSR $8362 833F:3:LDX #$42CD 8342:3:STX $2116 8345:3:LDX #$00 8348:3:JMP $834B.",
+        "Decoded call rows: 833C JSR $8362; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 3,
       "address": "0x834B",
       "kind": "function",
       "name": "Bank03_Routine_834B",
@@ -20989,6 +21847,79 @@
         "$8F5E: DEC $53 / DEC $54 / LDA $54 / STA $2132 / RTS",
         "$8F68: INX / LDA $3B113,X / STA $53 / INX / LDA $3B113,X / STA $54 / LDA #$91 / STA $2131 / BRA $8FDD",
         "Body $8F5E-$8F93, 54 bytes"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8F68",
+      "kind": "function",
+      "name": "Bank03_Handler_8F68",
+      "mf": 1,
+      "xf": 0,
+      "window": 21,
+      "independent": true,
+      "note": "branch handler reached from Bank03_Routine_8F94 at 8FA8 BEQ $8F68 (the $FA-$FD command dispatch); it reads two bytes from $03:B113 into $53/$54, writes $91 to $2131 and ends BRA $8FDD into the shared 8F94 body. EN body covers $03:8F68-8F7D (21 bytes) in 9 instructions / 21 decoded bytes; last row 8F7B:2:BRA $8FDD.",
+      "evidence": [
+        "Branch source: en-b03-8f94 row 8FA8:2:BEQ $8F68.",
+        "The existing Bank03_Shared_8F5E label window covers $8F5E-$8F93; this handler is the first unindexed branch block after $8F5E.",
+        "EN ROM bytes at $03:8F68-8F7D: E8 BF 13 B1 03 85 53 E8 BF 13 B1 03 85 54 A9 91 8D 31 21 80 60.",
+        "EN ROM body $03:8F68-8F7D (21 bytes) CFG-decoded under MF=1 XF=0: 9 instructions / 21 decoded bytes, max row extent $03:8F7D, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 8F68:1:INX 8F69:4:LDA $03:B113,X 8F6D:2:STA $53 8F6F:1:INX 8F70:4:LDA $03:B113,X 8F74:2:STA $54 8F76:2:LDA #$91 8F78:3:STA $2131 8F7B:2:BRA $8FDD.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8F7D",
+      "kind": "function",
+      "name": "Bank03_Handler_8F7D",
+      "mf": 1,
+      "xf": 0,
+      "window": 7,
+      "independent": true,
+      "note": "branch handler reached from Bank03_Routine_8F94 at 8FB4 BEQ $8F7D; it writes #$78 to $2E, increments X and ends BRA $8FA2 into the shared 8F94 body. EN body covers $03:8F7D-8F84 (7 bytes) in 4 instructions / 7 decoded bytes; last row 8F82:2:BRA $8FA2.",
+      "evidence": [
+        "Branch source: en-b03-8f94 row 8FB4:2:BEQ $8F7D.",
+        "EN ROM bytes at $03:8F7D-8F84: A9 78 85 2E E8 80 1E.",
+        "EN ROM body $03:8F7D-8F84 (7 bytes) CFG-decoded under MF=1 XF=0: 4 instructions / 7 decoded bytes, max row extent $03:8F84, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 8F7D:2:LDA #$78 8F7F:2:STA $2E 8F81:1:INX 8F82:2:BRA $8FA2.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8F84",
+      "kind": "function",
+      "name": "Bank03_Handler_8F84",
+      "mf": 1,
+      "xf": 0,
+      "window": 8,
+      "independent": true,
+      "note": "branch handler reached from Bank03_Routine_8F94 at 8FB0 BEQ $8F84; it writes #$11 to $2131, increments X and ends BRA $8FA2 into the shared 8F94 body. EN body covers $03:8F84-8F8C (8 bytes) in 4 instructions / 8 decoded bytes; last row 8F8A:2:BRA $8FA2.",
+      "evidence": [
+        "Branch source: en-b03-8f94 row 8FB0:2:BEQ $8F84.",
+        "EN ROM bytes at $03:8F84-8F8C: A9 11 8D 31 21 E8 80 16.",
+        "EN ROM body $03:8F84-8F8C (8 bytes) CFG-decoded under MF=1 XF=0: 4 instructions / 8 decoded bytes, max row extent $03:8F8C, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 8F84:2:LDA #$11 8F86:3:STA $2131 8F89:1:INX 8F8A:2:BRA $8FA2.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0x8F8C",
+      "kind": "function",
+      "name": "Bank03_Handler_8F8C",
+      "mf": 1,
+      "xf": 0,
+      "window": 8,
+      "independent": true,
+      "note": "branch handler reached from Bank03_Routine_8F94 at 8FAC BEQ $8F8C; it writes #$01 to $2131, increments X and ends BRA $8FA2 into the shared 8F94 body. EN body covers $03:8F8C-8F94 (8 bytes) in 4 instructions / 8 decoded bytes; last row 8F92:2:BRA $8FA2.",
+      "evidence": [
+        "Branch source: en-b03-8f94 row 8FAC:2:BEQ $8F8C.",
+        "EN ROM bytes at $03:8F8C-8F94: A9 01 8D 31 21 E8 80 0E.",
+        "EN ROM body $03:8F8C-8F94 (8 bytes) CFG-decoded under MF=1 XF=0: 4 instructions / 8 decoded bytes, max row extent $03:8F94, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: 8F8C:2:LDA #$01 8F8E:3:STA $2131 8F91:1:INX 8F92:2:BRA $8FA2.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
       ]
     },
     {
@@ -21605,6 +22536,67 @@
       "evidence": [
         "JSL $03:B800 at $09F50B, inside bank 9 code indexed this pass",
         "Entry bytes: 4C 24 B8"
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB803",
+      "kind": "function",
+      "name": "Bank03_Slot_B803",
+      "mf": 0,
+      "xf": 0,
+      "stub": true,
+      "window": 3,
+      "independent": true,
+      "note": "one-instruction dispatch slot following Bank03_Slot_B800: EN bytes 4C 06 B8 are JMP $B806. It is the second slot in the dispatch run that Bank03_Slot_B800 describes, and it forwards to Bank03_Routine_B806. EN body covers $03:B803-B806 (3 bytes) in 1 instructions / 3 decoded bytes; last row B803:3:JMP $B806.",
+      "evidence": [
+        "EN ROM bytes at $03:B803: 4C 06 B8 = JMP $B806.",
+        "Bank03_Slot_B800 note: JMP $B824, followed by JMP $B806 at $B803.",
+        "JMP target $B806 is the new Bank03_Routine_B806 entry.",
+        "EN ROM bytes at $03:B803-B806: 4C 06 B8.",
+        "EN ROM body $03:B803-B806 (3 bytes) CFG-decoded under MF=0 XF=0: 1 instructions / 3 decoded bytes, max row extent $03:B806, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: B803:3:JMP $B806.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB806",
+      "kind": "function",
+      "name": "Bank03_Routine_B806",
+      "mf": 1,
+      "xf": 0,
+      "window": 30,
+      "independent": true,
+      "note": "target of the JMP $B806 at $B803; it pushes PHP/PHB/PHD/PHA/PHX/PHY, loads bank 0 from $1200, calls JSR $B83D, sets $16CD=1 and ends RTL at $B823. EN body covers $03:B806-B824 (30 bytes) in 22 instructions / 30 decoded bytes; last row B823:1:RTL.",
+      "evidence": [
+        "Branch source: en-b03-slot-b803 row B803:3:JMP $B806.",
+        "Direct call: $B815 JSR $B83D is EN entry en-b03-b83d.",
+        "EN ROM bytes at $03:B806-B824: 08 8B 0B 48 DA 5A A9 00 48 AB A2 00 12 DA 2B 20 3D B8 A9 01 8D CD 16 7A FA 68 2B AB 28 6B.",
+        "EN ROM body $03:B806-B824 (30 bytes) CFG-decoded under MF=1 XF=0: 22 instructions / 30 decoded bytes, max row extent $03:B824, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: B806:1:PHP B807:1:PHB B808:1:PHD B809:1:PHA B80A:1:PHX B80B:1:PHY B80C:2:LDA #$00 B80E:1:PHA B80F:1:PLB B810:3:LDX #$1200 B813:1:PHX B814:1:PLD B815:3:JSR $B83D B818:2:LDA #$01 B81A:3:STA $16CD B81D:1:PLY B81E:1:PLX B81F:1:PLA B820:1:PLD B821:1:PLB B822:1:PLP B823:1:RTL.",
+        "Decoded call rows: B815 JSR $B83D; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
+      ]
+    },
+    {
+      "bank": 3,
+      "address": "0xB824",
+      "kind": "function",
+      "name": "Bank03_Routine_B824",
+      "mf": 1,
+      "xf": 0,
+      "window": 25,
+      "independent": true,
+      "note": "target of Bank03_Slot_B800 at $B800 JMP $B824; it pushes PHP/PHB/PHD/PHA/PHX/PHY, loads bank 0 from $1200, calls JSR $B867 and ends RTL at $B83C. EN body covers $03:B824-B83D (25 bytes) in 20 instructions / 25 decoded bytes; last row B83C:1:RTL.",
+      "evidence": [
+        "Branch source: en-b03-b800 row B800:3:JMP $B824.",
+        "Direct call: $B833 JSR $B867 is EN entry en-b03-b867.",
+        "EN ROM bytes at $03:B824-B83D: 08 8B 0B 48 DA 5A A9 00 48 AB A2 00 12 DA 2B 20 67 B8 7A FA 68 2B AB 28 6B.",
+        "EN ROM body $03:B824-B83D (25 bytes) CFG-decoded under MF=1 XF=0: 20 instructions / 25 decoded bytes, max row extent $03:B83D, no BRK/COP/WDM rows.",
+        "EN code-ASM rows: B824:1:PHP B825:1:PHB B826:1:PHD B827:1:PHA B828:1:PHX B829:1:PHY B82A:2:LDA #$00 B82C:1:PHA B82D:1:PLB B82E:3:LDX #$1200 B831:1:PHX B832:1:PLD B833:3:JSR $B867 B836:1:PLY B837:1:PLX B838:1:PLA B839:1:PLD B83A:1:PLB B83B:1:PLP B83C:1:RTL.",
+        "Decoded call rows: B833 JSR $B867; resolved against the final EN index.",
+        "Independent record (independent: true); tools/ghidra/transfer.mjs decodes it into the partial bank as bodySource independent-decode and adds its call edges."
       ]
     },
     {
@@ -27264,8 +28256,8 @@
     }
   ],
   "independent": {
-    "entries": 157,
-    "note": "Independently reviewed EN records: 69 bank-2 routines (shared PHD/PHP/REP #$20 prologue), 35 bank-2 five-byte JSL/RTS far-call wrappers, the bank-0 $8003 JMP slot, 42 bank-0x20 routines from the EN-only expansion bank (36 direct caller targets and 6 internal helpers: $8100, $8690, $87E0, $8DC0, $9330, $9480), nine bank-0 single-instruction JMP slots in the partial bank ($8006, $8009, $800C, $800F, $8018, $801E, $9803, $9806, $981B) and the bank-1 helper $AE35 ($AE35-$AE6B, MF=1 DMA/HDMA setup called from Bank01_Routine_866F). Every record was confirmed from direct EN callers, EN call sites or EN ROM decoding. The bank-2 entries use MF=0 XF=0 with identical MF=1 rows; the bank-0x20 entries record the caller mode at entry (MF=0 for mixed-caller mode-independent routines) and XF=0. Every bank-0x20 body ends at a CFG boundary with no BRK/COP/WDM rows. Banks 0x21-0x2F are recorded in dataBanks as non-code expansion banks. The 21 continuation records in partial banks 0 and 3 are documented in the continuations block; the nine slots and $AE35 confirm byte-identical partial-bank entries documented in the identicalBodies block."
+    "entries": 207,
+    "note": "Independently reviewed EN records: 69 bank-2 routines (shared PHD/PHP/REP #$20 prologue), 35 bank-2 five-byte JSL/RTS far-call wrappers, the bank-0 $8003 JMP slot, 42 bank-0x20 routines from the EN-only expansion bank (36 direct caller targets and 6 internal helpers: $8100, $8690, $87E0, $8DC0, $9330, $9480), nine bank-0 single-instruction JMP slots in the partial bank ($8006, $8009, $800C, $800F, $8018, $801E, $9803, $9806, $981B) and the bank-1 helper $AE35 ($AE35-$AE6B, MF=1 DMA/HDMA setup called from Bank01_Routine_866F). Every record was confirmed from direct EN callers, EN call sites or EN ROM decoding. The bank-2 entries use MF=0 XF=0 with identical MF=1 rows; the bank-0x20 entries record the caller mode at entry (MF=0 for mixed-caller mode-independent routines) and XF=0. Every bank-0x20 body ends at a CFG boundary with no BRK/COP/WDM rows. Banks 0x21-0x2F are recorded in dataBanks as non-code expansion banks. 50 further independent EN records decode blocks inside the partial banks: 26 missing bank-0 JMP slots (six in the $8000 table, twenty in the $9800 table), 16 bank-1 records (11 $C404 slot-block handlers plus $EF78, $F2E2, $F425, $F5F6 and $FA4C), and 8 bank-3 records ($8333, the four $8F68-$8F8C branch handlers and $B803/$B806/$B824). Their bodySource is independent-decode. The 21 continuation records in partial banks 0 and 3 are documented in the continuations block; the nine slots and $AE35 confirm byte-identical partial-bank entries documented in the identicalBodies block."
   },
   "identicalBodies": {
     "entries": 775,
@@ -27278,7 +28270,7 @@
   },
   "differingBodies": {
     "entries": 46,
-    "note": "Reviewed EN boundaries for the 46 JP code-index entries whose body bytes differ in the EN ROM (bank 0: 40, bank 1: 1, bank 3: 5). All 46 keep the JP start address. Forty keep the JP end boundary unchanged; six trim the EN end at a JMP/JML tail or hook (a4b9 to $A522, bea3 to $BEA8, bebd to $BEC2, c6db to $C6DF, ed5a to $ED88, b03-bbdc to $BBFD); a01a keeps the JP $A0A5 end with a sparse CFG walk because its JMP target stays inside the body. Five trimmed hook tails continue through bank-0 or bank-3 continuation entries listed in the continuations block. Each record carries bodyRepair with the reviewed EN body and instruction count so the transfer can import it without opening the rest of the differing bank. Call sites in these 46 EN bodies were reviewed and are decoded from the EN ROM by tools/ghidra/transfer.mjs (159 sites: 153 CFG rows plus six on intra-body JMP tails), resolving 147 entry, 5 trampoline and 7 inside-entry edges with 0 unresolved."
+    "note": "Reviewed EN boundaries for the 46 JP code-index entries whose body bytes differ in the EN ROM (bank 0: 40, bank 1: 1, bank 3: 5). All 46 keep the JP start address. Forty keep the JP end boundary unchanged; six trim the EN end at a JMP/JML tail or hook (a4b9 to $A522, bea3 to $BEA8, bebd to $BEC2, c6db to $C6DF, ed5a to $ED88, b03-bbdc to $BBFD); a01a keeps the JP $A0A5 end with a sparse CFG walk because its JMP target stays inside the body. Five trimmed hook tails continue through bank-0 or bank-3 continuation entries listed in the continuations block. Each record carries bodyRepair with the reviewed EN body and instruction count so the transfer can import it without opening the rest of the differing bank. Call sites in these 46 EN bodies were reviewed and are decoded from the EN ROM by tools/ghidra/transfer.mjs (159 sites: 153 CFG rows plus six on intra-body JMP tails), resolving 147 entry, 5 trampoline and 7 inside-entry edges with 0 unresolved. Seven JP call sites dropped by the review (A524, B5BC/B5C9/B5CC, D7EA, BC1D/BC29) were verified against the EN ROM: none is a live EN call site. A524 lies in the excluded $A522-$A543 tail after en-b00-a4b9; B5BC is a live branch target decoded as LDA #$4A; B5C9/B5CC are unreachable bytes inside en-b00-b59b; D7EA is the bank byte of the live JSL $20:9040 at D7E7; and BC1D/BC29 lie in the bypassed JP tail $BBFD-$BC2C after en-b03-bbdc ends JML $20:8F00."
   },
   "continuations": {
     "entries": 21,

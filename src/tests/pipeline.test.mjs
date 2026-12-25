@@ -1240,11 +1240,11 @@ test('every page-$13 operand resolves through the variable table', {
 test('EN code index resolves the bank-20 continuation calls and the expanded partial-bank transfer', () => {
   const index = readJson(join(ROOT, 'data/en', 'code', 'index.json'));
   assert.equal(index.target, 'en');
-  assert.equal(index.summary.routines, 1676);
-  assert.equal(index.summary.callSites, 3063);
+  assert.equal(index.summary.routines, 1726);
+  assert.equal(index.summary.callSites, 3077);
   assert.equal(index.summary.unresolved, 0);
-  assert.equal(index.summary.resolvedToEntry, 2910);
-  assert.equal(index.summary.resolvedInsideEntry, 23);
+  assert.equal(index.summary.resolvedToEntry, 2923);
+  assert.equal(index.summary.resolvedInsideEntry, 24);
   assert.equal(index.summary.resolvedThroughTrampoline, 129);
   assert.equal(index.summary.crossBank, 343);
   assert.equal(index.transfer.reviewedEntryPoints.calls, 159);
@@ -1261,11 +1261,45 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
   assert.equal(identical.length, 775);
   assert.equal(index.transfer.identicalBodyEntryPoints.entries, 775);
   assert.deepEqual(index.transfer.identicalBodyEntryPoints.banks, [0, 1, 3]);
+  assert.equal(index.transfer.independentEntryPoints.entries, 92);
+  assert.deepEqual(index.transfer.independentEntryPoints.banks, [0, 1, 3, 32]);
   for (const entry of identical) {
     assert.equal(entry.evidenceStatus, 'confirmed', `${entry.id} evidence`);
     assert.equal(entry.partial, true, `${entry.id} partial`);
     assert.equal(entry.transferredFrom, entry.id.replace(/^en-/, 'jp-'), `${entry.id} origin`);
   }
+  const independent = index.entries.filter((entry) => entry.bodySource === 'independent-decode');
+  assert.equal(independent.length, 50);
+  assert.deepEqual([...new Set(independent.map((entry) => entry.bank))].sort((a, b) => a - b), [0, 1, 3]);
+  assert.deepEqual(
+    Object.fromEntries([0, 1, 3].map((bank) => [bank, independent.filter((entry) => entry.bank === bank).length])),
+    { 0: 26, 1: 16, 3: 8 }
+  );
+  for (const entry of independent) {
+    assert.equal(entry.partial, true, `${entry.id} partial`);
+    assert.equal(entry.evidenceStatus, 'confirmed', `${entry.id} evidence`);
+    assert.equal(entry.transferredFrom, undefined, `${entry.id} origin`);
+  }
+  for (const [from, op, target, resolution, entryId] of [
+    ['0x01C486', 'JSR', '0x01CAA6', 'entry', 'en-b01-caa6'],
+    ['0x01F2E2', 'JSR', '0x01F31D', 'entry', 'en-b01-f31d'],
+    ['0x01F425', 'JSR', '0x01F428', 'inside-entry', 'en-b01-f425'],
+    ['0x01F515', 'JSR', '0x01F9DE', 'entry', 'en-b01-f9de'],
+    ['0x03833C', 'JSR', '0x038362', 'entry', 'en-b03-8362'],
+    ['0x03B815', 'JSR', '0x03B83D', 'entry', 'en-b03-b83d'],
+    ['0x03B833', 'JSR', '0x03B867', 'entry', 'en-b03-b867']
+  ]) {
+    const call = index.calls.find((candidate) => candidate.from === from);
+    assert.ok(call, `missing independent-entry call from ${from}`);
+    assert.equal(call.op, op);
+    assert.equal(call.target, target);
+    assert.equal(call.resolution, resolution);
+    assert.equal(call.entryId, entryId);
+  }
+  for (const site of ['0x00A524', '0x00B5BC', '0x00B5C9', '0x00B5CC', '0x00D7EA', '0x03BC1D', '0x03BC29']) {
+    assert.equal(index.calls.some((call) => call.from === site), false, `${site} should not be a live EN call site`);
+  }
+
   const ae35 = index.entries.find((entry) => entry.id === 'en-b01-ae35');
   assert.equal(ae35.transferredFrom, 'jp-b01-ae35');
   assert.equal(ae35.bodySource, 'byte-identical-body');
@@ -1280,9 +1314,9 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
   assert.equal(slotCall.entryId, 'en-b00-8312');
   assert.equal(slotCall.through, 'en-b00-8006');
   for (const [bank, routines, stubs, callSites, crossBankCalls, instructionCount] of [
-    [0, 534, 19, 1065, 59, 11703],
-    [1, 223, 4, 497, 21, 9470],
-    [3, 90, 8, 180, 64, 2986]
+    [0, 560, 45, 1065, 59, 11729],
+    [1, 239, 4, 508, 21, 10164],
+    [3, 98, 9, 183, 64, 3058]
   ]) {
     const row = index.banks.find((candidate) => candidate.bank === bank);
     assert.equal(row.routines, routines, `bank ${bank} routines`);
@@ -1316,8 +1350,8 @@ test('EN code index resolves the bank-20 continuation calls and the expanded par
   for (const [from, target, resolution, entryId, through] of [
     ['0x00A05D', '0x208350', 'entry', 'en-b20-8350', null],
     ['0x038A71', '0x038CE8', 'entry', 'en-b03-8ce8', null],
-    ['0x038A9A', '0x00983C', 'trampoline', 'en-b00-944a', 'en-b00-9800'],
-    ['0x038AB3', '0x008024', 'trampoline', 'en-b00-897b', 'en-b00-8000'],
+    ['0x038A9A', '0x00983C', 'trampoline', 'en-b00-944a', 'en-b00-983c'],
+    ['0x038AB3', '0x008024', 'trampoline', 'en-b00-897b', 'en-b00-8024'],
     ['0x038ACF', '0x008003', 'trampoline', 'en-b00-88f3', 'en-b00-8003'],
     ['0x00A163', '0x00A3E4', 'inside-entry', 'en-b00-a3d3', null]
   ]) {
