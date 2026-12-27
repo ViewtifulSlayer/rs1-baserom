@@ -1,0 +1,1755 @@
+#!/usr/bin/env node
+/**
+ * Build the EN-only debug menu module (targets: ["en"]).
+ *
+ * Outputs modules/debug-en/module.json with raw patches:
+ *   - field pad hook at 0x86C4 -> JML $27:9000
+ *   - bank $27 extended system-stream table (file 0x138000)
+ *   - bank $27 trigger stub (file 0x139000) and custom SYS handler (file 0x139200)
+ *   - four bank bytes in $20:84A0/$20:84C0 so system stream boundaries read $27
+ *   - TextSys_Nop hook at 0x2223 -> JML $27:9200
+ *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x79)
+ *
+ * Deterministic and ROM-independent for --write/--check. Use --verify-rom to
+ * assert the frozen table/free-space assumptions against the EN base ROM.
+ */
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const MODULE_PATH = join(ROOT, 'modules', 'debug-en', 'module.json');
+const EN_ROM_PATH = join(ROOT, 'roms', 'romancing-saga-en.sfc');
+
+export const LAYOUT = {
+  tableFile: 0x138000,
+  tableCpu: 0x278000,
+  stubFile: 0x139000,
+  stubCpu: 0x279000,
+  handlerFile: 0x139200,
+  handlerCpu: 0x279200,
+  padHookFile: 0x86C4,
+  padResumeCpu: 0x0186C9,
+  sysNopFile: 0x2223,
+  sysNopCpu: 0x00A223,
+  sysDispatchCpu: 0x00A0D2,
+  boundaryReaderFiles: [0x1004A3, 0x1004A9, 0x1004C3, 0x1004CA],
+  streamFile: 0x140F87,
+  streamOffset: 0x0F87,
+  bank28EndFile: 0x148000
+};
+
+export const STREAM_IDS = {
+  top: 0x6b,
+  exit: 0x6c,
+  warp: 0x6d,
+  placeholder: 0x6e,
+  itemBase: 0x6f
+};
+
+export const ITEM_PAGE_COUNT = 11;
+export const SLOTS_PER_PAGE = 6;
+export const TOTAL_SLOTS = 62;
+
+// Frozen copy of EN bank $28 boundary words 0..0x6A (file 0x140000..0x1400D5).
+// Word 0x6B is 0x0F87 and is the start of the first free stream slot.
+const BASE_BOUNDARY_WORDS = [
+  0x0100, 0x0111, 0x011e, 0x021c, 0x02b4, 0x02c7, 0x02d1, 0x02db,
+  0x02e6, 0x02e9, 0x02f2, 0x036e, 0x0399, 0x03a8, 0x03b1, 0x03b4,
+  0x03bb, 0x042f, 0x049b, 0x04b8, 0x04f4, 0x0524, 0x0597, 0x0609,
+  0x0677, 0x0683, 0x068a, 0x0691, 0x0698, 0x069f, 0x06a6, 0x06ad,
+  0x06b1, 0x06b5, 0x06b9, 0x06bd, 0x06c1, 0x06c5, 0x0711, 0x0712,
+  0x0715, 0x072a, 0x073b, 0x077e, 0x078e, 0x0865, 0x0896, 0x0915,
+  0x0934, 0x0959, 0x0964, 0x0966, 0x096d, 0x0972, 0x099c, 0x09e5,
+  0x09e8, 0x09f8, 0x0a39, 0x0a46, 0x0a48, 0x0a82, 0x0b27, 0x0b6e,
+  0x0b88, 0x0bac, 0x0bd9, 0x0bf3, 0x0bff, 0x0c02, 0x0c0a, 0x0c3e,
+  0x0c41, 0x0c49, 0x0c58, 0x0c85, 0x0c88, 0x0c8b, 0x0c97, 0x0cc3,
+  0x0ccb, 0x0cd1, 0x0cd6, 0x0cdb, 0x0ce0, 0x0ce9, 0x0d0a, 0x0d1d,
+  0x0d23, 0x0d37, 0x0d4b, 0x0db2, 0x0dc3, 0x0dc5, 0x0de6, 0x0e04,
+  0x0e07, 0x0e0a, 0x0e0d, 0x0e10, 0x0e33, 0x0e68, 0x0ea1, 0x0eda,
+  0x0eec, 0x0efa, 0x0f07
+];
+
+// Free WRAM scratch state in the untouched bank-$7F tail ($7F:E800-$7F:E81F).
+// $7E:2000 was the lower map-layer buffer: map builds zeroed it and menu writes
+// clobbered the layer. A 2026-12-27 access-counter survey of field, debug menu,
+// item/warp pages and normal menu showed $7F:E800-$7FFFF never read or written.
+export const SCRATCH_BASE = 0x7fe800;
+export const SCRATCH = {
+  workLo: SCRATCH_BASE + 0x00,
+  workHi: SCRATCH_BASE + 0x01,
+  origLo: SCRATCH_BASE + 0x02,
+  origHi: SCRATCH_BASE + 0x03,
+  nib: SCRATCH_BASE + 0x04,
+  field: SCRATCH_BASE + 0x05,
+  itemOrigId: SCRATCH_BASE + 0x06,
+  itemOrigQty: SCRATCH_BASE + 0x07,
+  itemId: SCRATCH_BASE + 0x08,
+  itemQty: SCRATCH_BASE + 0x09,
+  slot: SCRATCH_BASE + 0x0a,
+  page: SCRATCH_BASE + 0x0b,
+  prev0: SCRATCH_BASE + 0x0c,
+  prev1: SCRATCH_BASE + 0x0d,
+  tmp0: SCRATCH_BASE + 0x0e,
+  tmp1: SCRATCH_BASE + 0x0f,
+  saved: SCRATCH_BASE + 0x10,
+  edge0: SCRATCH_BASE + 0x18,
+  edge1: SCRATCH_BASE + 0x19,
+  tmp2: SCRATCH_BASE + 0x1a,
+  tmp3: SCRATCH_BASE + 0x1b,
+  tmp4: SCRATCH_BASE + 0x1c,
+  tmp5: SCRATCH_BASE + 0x1d,
+  curMember: SCRATCH_BASE + 0x1e
+};
+
+const G = {};
+for (let i = 0; i < 26; i += 1) {
+  G[String.fromCharCode(65 + i)] = 0x8a + i;
+  G[String.fromCharCode(97 + i)] = 0xa4 + i;
+}
+for (let i = 0; i < 10; i += 1) G[String(i)] = 0x80 + i;
+G[' '] = 0xd1;
+G['/'] = 0xfa;
+
+function glyph(ch) {
+  if (!(ch in G)) throw new Error(`No menu glyph for ${JSON.stringify(ch)}`);
+  return G[ch];
+}
+
+function hex(bytes) {
+  return Buffer.from(bytes).toString('hex').toUpperCase();
+}
+function wordBytes(value) {
+  return [value & 0xff, (value >> 8) & 0xff];
+}
+
+// ---------------------------------------------------------------------------
+// 65816 mini-emitter (M=8, X/Y=16 for all generated code unless noted)
+// ---------------------------------------------------------------------------
+
+class Asm {
+  constructor(baseCpu) {
+    this.baseCpu = baseCpu;
+    this.code = [];
+    this.labels = new Map();
+    this.fixups = [];
+  }
+
+  get pos() {
+    return this.code.length;
+  }
+
+  label(name) {
+    if (this.labels.has(name)) throw new Error(`Duplicate asm label ${name}`);
+    this.labels.set(name, this.pos);
+    return name;
+  }
+
+  emit(...bytes) {
+    for (const byte of bytes) this.code.push(byte & 0xff);
+  }
+
+  imm(op, value) {
+    this.emit(op, value & 0xff);
+  }
+
+  abs16(op, label) {
+    this.emit(op);
+    const pos = this.code.length;
+    this.code.push(0, 0);
+    this.fixups.push({ type: 'abs16', pos, label });
+  }
+
+  rel(op, label) {
+    this.emit(op);
+    const pos = this.code.length;
+    this.code.push(0);
+    this.fixups.push({ type: 'rel8', pos, label });
+  }
+
+  long(op, addr) {
+    this.emit(op, addr & 0xff, (addr >> 8) & 0xff, (addr >> 16) & 0xff);
+  }
+
+  longLabel(op, label) {
+    this.emit(op);
+    const pos = this.code.length;
+    this.code.push(0, 0, 0);
+    this.fixups.push({ type: 'long27', pos, label });
+  }
+
+  // Addresses above $FFFF carry their bank (for the $7F scratch area); plain
+  // 16-bit offsets default to the $7E work-RAM bank.
+  static longAddr(addr) { return addr > 0xffff ? addr : (0x7e0000 | addr); }
+  ldaLong(addr) { this.long(0xaf, Asm.longAddr(addr)); }
+  ldaLongX(addr) { this.long(0xbf, addr); }
+  staLong(addr) { this.long(0x8f, Asm.longAddr(addr)); }
+  staLongX(addr) { this.long(0x9f, addr); }
+  andLong(addr) { this.long(0x2f, Asm.longAddr(addr)); }
+  oraLong(addr) { this.long(0x0f, Asm.longAddr(addr)); }
+  eorLong(addr) { this.long(0x4f, Asm.longAddr(addr)); }
+  cmpLong(addr) { this.long(0xcf, Asm.longAddr(addr)); }
+  adcLong(addr) { this.long(0x6f, Asm.longAddr(addr)); }
+  sbcLong(addr) { this.long(0xef, Asm.longAddr(addr)); }
+  ldaImm(v) { this.imm(0xa9, v); }
+  andImm(v) { this.imm(0x29, v); }
+  oraImm(v) { this.imm(0x09, v); }
+  eorImm(v) { this.imm(0x49, v); }
+  cmpImm(v) { this.imm(0xc9, v); }
+  adcImm(v) { this.imm(0x69, v); }
+  sbcImm(v) { this.imm(0xe9, v); }
+  bitImm(v) { this.imm(0x89, v); }
+  ldxImm(v) { this.emit(0xa2, v & 0xff, (v >> 8) & 0xff); }
+  ldyImm(v) { this.emit(0xa0, v & 0xff, (v >> 8) & 0xff); }
+  jsr(label) { this.abs16(0x20, label); }
+  jmp(label) { this.abs16(0x4c, label); }
+  bne(label) { this.rel(0xd0, label); }
+  beq(label) { this.rel(0xf0, label); }
+  bcc(label) { this.rel(0x90, label); }
+  bcs(label) { this.rel(0xb0, label); }
+  bra(label) { this.rel(0x80, label); }
+  bmi(label) { this.rel(0x30, label); }
+  bpl(label) { this.rel(0x10, label); }
+  jsl(addr) { this.long(0x22, addr); }
+  jml(addr) { this.long(0x5c, addr); }
+  ldaLongLabelPlus(label, offset = 0) {
+    this.emit(0xaf);
+    const pos = this.code.length;
+    this.code.push(0, 0, 0);
+    this.fixups.push({ type: 'long27plus', pos, label, offset });
+  }
+
+  resolve() {
+    for (const fixup of this.fixups) {
+      const labelPos = this.labels.get(fixup.label);
+      if (labelPos === undefined) throw new Error(`Missing asm label ${fixup.label}`);
+      if (fixup.type === 'rel8') {
+        const delta = labelPos - (fixup.pos + 1);
+        if (delta < -128 || delta > 127) throw new Error(`Branch out of range to ${fixup.label}: ${delta}`);
+        this.code[fixup.pos] = delta & 0xff;
+      } else if (fixup.type === 'abs16') {
+        const value = this.baseCpu + labelPos;
+        this.code[fixup.pos] = value & 0xff;
+        this.code[fixup.pos + 1] = (value >> 8) & 0xff;
+      } else {
+        const value = 0x270000 | (this.baseCpu + labelPos + (fixup.offset ?? 0));
+        this.code[fixup.pos] = value & 0xff;
+        this.code[fixup.pos + 1] = (value >> 8) & 0xff;
+        this.code[fixup.pos + 2] = (value >> 16) & 0xff;
+      }
+    }
+    return Buffer.from(this.code);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Stream builder
+// ---------------------------------------------------------------------------
+
+class Stream {
+  constructor() { this.bytes = []; }
+  emit(...bytes) { for (const b of bytes) this.bytes.push(b & 0xff); }
+  text(str) { for (const c of str) this.bytes.push(glyph(c)); }
+  sys(id, ...operands) { this.emit(0x40, id, ...operands); }
+  choice(label) { this.emit(0x18); this.text(label); }
+  goto(id) { this.emit(0x00, id); }
+  end() { this.emit(0x1a); }
+  bytesOut() { return Buffer.from(this.bytes); }
+}
+
+function pairGoto(id) { return [0x00, id]; }
+function pairEnd() { return [0x1a, 0x00]; }
+
+function appendPreamble(s, title, subtitle, { showFace = false } = {}) {
+  s.emit(0x15); // Close
+  s.emit(0x10); // Top
+  s.sys(0x05); // MenuScreenOn
+  s.emit(0x27); // Redraw
+  s.emit(0x21, 0x02, 0x02); // Linespace 2,2
+  s.emit(0x20, 0x0f, 0x19); // Drawbox 15 x 25
+  for (const [addr, val] of [[0x0e, 0x00], [0x0f, 0x00], [0x16, 0x00], [0x1e, 0x00], [0x1f, 0x00]]) {
+    s.emit(0x47, 0x0f, addr, val); // Poke
+  }
+  s.emit(0x47, 0x18, 0x80, 0x06); // field frame freeze
+  s.emit(0x21, 0x04, 0x04);
+  if (showFace) {
+    // currentMember ($12F2) drives DrawPose's face slot. Force it to roster
+    // slot 1 (record 0) so the face follows that record's character id and
+    // does not inherit a stale menu value (which could point at an empty
+    // slot whose id 0 renders Albert). The stub restores $12F2 on exit.
+    s.emit(0x42, 0x00); // SelectMember 0
+    s.sys(0x25, 0x01); // DrawPose 1 -> FaceDraw(0)
+  } else {
+    // Sub-pages draw full-width text where the portrait sat; clear OAM so the
+    // top page's face does not linger over it. Keeps the $168D face slots so
+    // the top page can redraw the face when returning.
+    s.sys(0x6b); // HideSprites
+  }
+  s.emit(0x22, 0x03);
+  s.text(title);
+  s.emit(0x10);
+  s.emit(0x22, 0x04);
+  if (subtitle === null) {
+    s.sys(0x66); // AreaName: current save-screen label from $7E:11A3
+  } else {
+    s.text(subtitle);
+  }
+  s.emit(0x21, 0x03, 0x08); // Linespace 3,8
+  s.emit(0x24); // Down -> row 1
+}
+
+function buildTopStream() {
+  const s = new Stream();
+  appendPreamble(s, 'Debug Menu', null, { showFace: true });
+  s.emit(0x17); // Menu: initialise the list menu (returns at once)
+  const rows = [
+    { label: 'Map Warp', value: () => { s.emit(0x22, 13 - 4); s.sys(0x09, 0x00, 0x10, 0x09); } },
+    { label: 'Edit Party', value: () => { s.emit(0x22, 13 - 2); s.text('42'); } },
+    { label: 'Edit Items', value: () => { s.emit(0x22, 13 - 5); s.sys(0x09, 0x02); s.text('/62'); } },
+    { label: 'Edit Magic', value: () => { s.emit(0x22, 13 - 1); s.text('8'); } },
+    { label: 'Edit Money', value: () => { s.emit(0x22, 13 - 1); s.text('7'); } }
+  ];
+  rows.forEach((row, index) => {
+    s.choice(row.label);
+    row.value();
+    if (index !== rows.length - 1) s.emit(0x10);
+  });
+  s.emit(0x17); // Menu: wait for a pick or B cancel
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> pick + 1
+  s.emit(0x19); // OnChoice
+  s.emit(...pairGoto(STREAM_IDS.exit)); // cancel (B)
+  s.emit(...pairGoto(STREAM_IDS.warp));
+  s.emit(...pairGoto(STREAM_IDS.placeholder));
+  s.emit(...pairGoto(STREAM_IDS.itemBase));
+  s.emit(...pairGoto(STREAM_IDS.placeholder));
+  s.emit(...pairGoto(STREAM_IDS.placeholder));
+  return s.bytesOut();
+}
+
+function buildExitStream() {
+  const s = new Stream();
+  s.emit(0x15); // Close
+  s.emit(0x1a); // End
+  return s.bytesOut();
+}
+
+function buildWarpStream() {
+  const s = new Stream();
+  appendPreamble(s, 'Map Warp', 'HEX EDIT');
+  s.sys(0x08);
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
+  s.emit(0x19); // OnChoice consumes $1614/$1615
+  s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B) -> back to the top page
+  s.emit(...pairGoto(STREAM_IDS.exit)); // confirm (A) -> Close/End, stub applies warp
+  return s.bytesOut();
+}
+
+function buildPlaceholderStream() {
+  const s = new Stream();
+  appendPreamble(s, 'Debug Menu', 'UNWIRED');
+  s.emit(0x22, 0x03);
+  s.text('Not wired yet');
+  s.emit(0x12); // Wait any button
+  s.goto(STREAM_IDS.top);
+  return s.bytesOut();
+}
+
+function itemSlotStart(page) {
+  return (page - 1) * SLOTS_PER_PAGE + 1;
+}
+function itemSlotCount(page) {
+  const start = itemSlotStart(page);
+  return Math.max(0, Math.min(SLOTS_PER_PAGE, TOTAL_SLOTS - start + 1));
+}
+
+function buildItemPageStream(page) {
+  const s = new Stream();
+  const slotCount = itemSlotCount(page);
+  appendPreamble(s, `Item ${page}/${ITEM_PAGE_COUNT}`, 'ID QTY');
+  s.emit(0x17); // Menu: initialise the list menu (returns at once)
+  for (let i = 0; i < slotCount; i += 1) {
+    const slot = itemSlotStart(page) + i;
+    const addr = 0x101d + 2 * (slot - 1);
+    s.choice(String(slot).padStart(2, '0'));
+    s.text(' ');
+    s.sys(0x09, 0x03, (addr >> 8) & 0xff, addr & 0xff);
+    s.text(' ');
+    s.sys(0x09, 0x03, ((addr + 1) >> 8) & 0xff, (addr + 1) & 0xff);
+    s.emit(0x10);
+  }
+  s.choice('Prev page');
+  s.emit(0x10);
+  s.choice('Next page');
+  s.emit(0x10);
+  s.choice('Back');
+  s.emit(0x17); // Menu: wait for a pick or B cancel
+  s.sys(0x0a, page); // slot overlay editor for the selected slot row
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> pick + 1
+  s.emit(0x19); // OnChoice
+  s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B)
+  const selfId = STREAM_IDS.itemBase + (page - 1);
+  for (let i = 0; i < slotCount; i += 1) s.emit(...pairGoto(selfId));
+  const prevPage = page === 1 ? ITEM_PAGE_COUNT : page - 1;
+  const nextPage = page === ITEM_PAGE_COUNT ? 1 : page + 1;
+  s.emit(...pairGoto(STREAM_IDS.itemBase + (prevPage - 1)));
+  s.emit(...pairGoto(STREAM_IDS.itemBase + (nextPage - 1)));
+  s.emit(...pairGoto(STREAM_IDS.top));
+  return s.bytesOut();
+}
+
+export function buildStreams() {
+  const streams = new Map();
+  streams.set(STREAM_IDS.top, buildTopStream());
+  streams.set(STREAM_IDS.exit, buildExitStream());
+  streams.set(STREAM_IDS.warp, buildWarpStream());
+  streams.set(STREAM_IDS.placeholder, buildPlaceholderStream());
+  for (let page = 1; page <= ITEM_PAGE_COUNT; page += 1) {
+    streams.set(STREAM_IDS.itemBase + (page - 1), buildItemPageStream(page));
+  }
+  return streams;
+}
+
+// ---------------------------------------------------------------------------
+// Bank $27 code: trigger stub + custom SYS handler
+// ---------------------------------------------------------------------------
+
+function emitCompareAndBranchIfChanged(a, addrA, addrB, labelChanged) {
+  a.ldaLong(addrA);
+  a.cmpLong(addrB);
+  a.bne(labelChanged);
+}
+
+export function buildStub() {
+  const a = new Asm(LAYOUT.stubCpu);
+  let skipId = 0;
+  const farBne = (label) => {
+    const skip = `stub_skip_${skipId++}`;
+    a.beq(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const farBeq = (label) => {
+    const skip = `stub_skip_${skipId++}`;
+    a.bne(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  a.emit(0xe2, 0x20, 0xc2, 0x10); // SEP #$20; REP #$10
+  a.emit(0x0b); // PHD
+  a.emit(0x8b); // PHB
+  // Combo check: L|R on $7E:1200 bits 0x30, Start on $7E:1201 bit 0x10.
+  a.ldaLong(0x1200);
+  a.andImm(0x30);
+  a.cmpImm(0x30);
+  farBne('normal');
+  a.ldaLong(0x1201);
+  a.bitImm(0x10);
+  farBeq('normal');
+  a.ldaLong(0x182f);
+  a.bitImm(0x10);
+  farBne('normal');
+
+  // Save original field-map word and currentMember ($12F2), then clear stale
+  // text-engine triggers. $12F2 is restored after the stream returns because
+  // the top page forces SelectMember 0 for its portrait.
+  a.ldaLong(0x1009);
+  a.staLong(SCRATCH.origLo);
+  a.ldaLong(0x100a);
+  a.staLong(SCRATCH.origHi);
+  a.ldaLong(0x12f2);
+  a.staLong(SCRATCH.curMember);
+  a.ldaImm(0x00);
+  a.staLong(0x1202);
+  a.staLong(0x1203);
+
+  // Mirror FieldButtonStart's $80 bits #$34 around the stream call.
+  a.ldaLong(0x1880);
+  a.oraImm(0x34);
+  a.staLong(0x1880);
+  a.emit(0x8b); // PHB
+  a.emit(0x0b); // PHD
+  a.ldxImm(0x046b);
+  a.emit(0xa4, 0x0e); // LDY $0E (DP, D=$1800)
+  a.emit(0xa5, 0x0e); // LDA $0E (DP)
+  a.jsl(0x00980c); // RunTextStream_Far
+  a.emit(0x2b); // PLD
+  a.emit(0xab); // PLB
+  a.ldaLong(0x1880);
+  a.andImm(0xcb);
+  a.staLong(0x1880);
+  a.ldaLong(SCRATCH.curMember);
+  a.staLong(0x12f2);
+
+  // Restore the field screen through the field command dispatcher, which ends
+  // in RTL and is safe to call from bank $27. FieldMapReload ($01:C164) is a
+  // near (RTS) routine, so it is reached through FieldCmd_Field4 (kind 4).
+  emitCompareAndBranchIfChanged(a, 0x100a, SCRATCH.origHi, 'warpChanged');
+  a.ldaLong(0x1009);
+  a.cmpLong(SCRATCH.origLo);
+  a.bne('warpChanged');
+  a.ldaImm(0x00);
+  a.staLong(0x15f0);
+  a.ldaImm(0x04);
+  a.staLong(0x15f1);
+  a.jsl(0x018005); // FieldCommandDispatch -> FieldCmd_Field4 -> FieldMapReload
+  a.bra('afterWarp');
+  a.label('warpChanged');
+  a.ldaLong(0x1009);
+  a.staLong(0x15f0);
+  a.ldaLong(0x100a);
+  a.staLong(0x15f1);
+  a.jsl(0x018005); // FieldCommandDispatch -> FieldCmd_Map
+  a.label('afterWarp');
+
+  // FieldCmd_Map's FieldPositionReset clears $04 (STZ $04), and the normal
+  // FieldEventRun tail that re-enables field input ($04 bit 7) does not run
+  // when the command is invoked directly. Mirror that tail so the player can
+  // walk (and reopen the menu) after the warp.
+  a.emit(0xe2, 0x20); // SEP #$20: the command returns with M=8; be explicit
+  a.ldaLong(0x1804);
+  a.oraImm(0x80);
+  a.staLong(0x1804);
+
+  // Restore input latches so a held combo does not retrigger.
+  a.ldaLong(0x1200);
+  a.staLong(0x182e);
+  a.ldaLong(0x1201);
+  a.staLong(0x182f);
+  a.emit(0x38); // SEC: input handled; skip walking
+  a.emit(0xab); // PLB
+  a.emit(0x2b); // PLD
+  // The hook entered through JML, so PBR is still $27: a bare RTS would return
+  // to the caller's offset inside bank $27 (running bank-$27 data) instead of
+  // bank $01. Land on FieldNoOp ($01:8180 = RTS) so the RTS runs with PBR=$01
+  // and pops the original JSR return address back into the input handler.
+  a.jml(0x018180);
+
+  a.label('normal');
+  a.emit(0xab); // PLB
+  a.emit(0x2b); // PLD
+  a.ldaLong(0x1200); // displaced LDA $1200 (WRAM mirror)
+  a.bitImm(0x80); // displaced BIT #$80
+  a.jml(LAYOUT.padResumeCpu);
+  return a.resolve();
+}
+
+export function buildHandler() {
+  const a = new Asm(LAYOUT.handlerCpu);
+  let skipId = 0;
+  const farBeq = (label) => {
+    const skip = `handler_skip_${skipId++}`;
+    a.bne(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const farBne = (label) => {
+    const skip = `handler_skip_${skipId++}`;
+    a.beq(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const farBcc = (label) => {
+    const skip = `handler_skip_${skipId++}`;
+    a.bcs(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const farBcs = (label) => {
+    const skip = `handler_skip_${skipId++}`;
+    a.bcc(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+
+  // --- helpers ---------------------------------------------------------------
+  const emitSetCursor = (row, col) => {
+    a.ldaImm(col);
+    a.staLong(0x1607);
+    a.ldaImm(row);
+    a.staLong(0x1608);
+  };
+  const emitChars = (str) => {
+    for (const ch of str) {
+      a.ldaImm(glyph(ch));
+      a.jsr('putChar');
+    }
+  };
+  const emitStringAt = (row, col, str) => {
+    emitSetCursor(row, col);
+    emitChars(str);
+  };
+  const emitInc = (addr) => {
+    a.ldaLong(addr);
+    a.emit(0x1a); // INC A
+    a.staLong(addr);
+  };
+  const emitDec = (addr) => {
+    a.ldaLong(addr);
+    a.emit(0x3a); // DEC A
+    a.staLong(addr);
+  };
+
+  // Entry: restore stream-index X, save it again, force DB=0, keep D=$1200.
+  a.emit(0xfa); // PLX (restores original stream level index)
+  a.emit(0xda); // PHX (save our working X)
+  a.emit(0x8b); // PHB
+  a.emit(0x0b); // PHD
+  a.emit(0x08); // PHP
+  a.emit(0xe2, 0x20, 0xc2, 0x10); // SEP #$20; REP #$10
+  a.ldaImm(0x00);
+  a.emit(0x48); // PHA
+  a.emit(0xab); // PLB
+  a.ldaLong(0x1219); // SYS id (DP $19 with D=$1200)
+  a.cmpImm(0x08);
+  farBeq('sys08');
+  a.cmpImm(0x09);
+  farBeq('sys09');
+  a.cmpImm(0x0a);
+  farBeq('sys0a');
+  a.cmpImm(0x0b);
+  farBeq('sys0b');
+  a.jmp('exitHandler');
+
+  // --- common exit -----------------------------------------------------------
+  a.label('exitHandler');
+  a.bra('reallyExit');
+  a.label('exitHandlerClearTriggers');
+  a.ldaImm(0x00);
+  a.staLong(0x1202);
+  a.staLong(0x1203);
+  a.label('reallyExit');
+  a.emit(0x28); // PLP
+  a.emit(0x2b); // PLD
+  a.emit(0xab); // PLB
+  a.emit(0xfa); // PLX (restore stream index)
+  a.jml(LAYOUT.sysDispatchCpu);
+
+  // --- helper: read next stream byte ----------------------------------------
+  // Local copy of TextStreamRead ($00:A16B) = TextStreamAdvance + TextStreamPeek.
+  // TextStreamRead is a near (RTS) routine: a JSL to it leaves PBR = $00 after
+  // its RTS and leaks one stack byte, so both steps run here with DP ($1200
+  // based) and long addressing instead.
+  a.label('readByte');
+  a.emit(0x5a); // PHY
+  a.emit(0xb4, 0x9c); // LDY $9C,X   (stream pointer lo/hi for this level)
+  a.emit(0xc8); // INY
+  a.emit(0x94, 0x9c); // STY $9C,X
+  a.bmi('rb_wrapped'); // bit 15 set: pointer still in $8000-$FFFF
+  a.emit(0xb5, 0x9d); // LDA $9D,X
+  a.oraImm(0x80); // ORA #$80
+  a.emit(0x95, 0x9d); // STA $9D,X
+  a.emit(0xf6, 0x9e); // INC $9E,X  (next bank on wrap)
+  a.label('rb_wrapped');
+  a.emit(0xb5, 0x9e); // LDA $9E,X  (stream bank)
+  a.emit(0x48); // PHA
+  a.emit(0xab); // PLB
+  a.emit(0xa1, 0x9c); // LDA ($9C,X)  (byte at stream pointer)
+  a.emit(0x48); // PHA
+  a.ldaImm(0x00); // LDA #$00
+  a.emit(0x48); // PHA
+  a.emit(0xab); // PLB  (restore DB = $00)
+  a.emit(0x68); // PLA  (byte)
+  a.emit(0x7a); // PLY
+  a.emit(0x60); // RTS
+
+  // putChar: A = glyph code. Local subset of TextPutChar/TextGlyphWrite for
+  // window 0 in menu-show mode ($166C != 0): no window opening, no scroll, no
+  // glyph delay; looks the tile+mark up in the EN glyph table at $00:9000 and
+  // advances the cursor ($1607 col, $1608 row).
+  a.label('putChar');
+  a.emit(0xda); // PHX
+  a.emit(0x48); // PHA
+  // TextCursorTileAddr
+  a.emit(0xae, 0x07, 0x16); // LDX $1607  (low = col, high = row)
+  a.emit(0x86, 0x25); // STX $25
+  a.ldaLong(0x1226); // LDA $26  (row)
+  a.emit(0x18); // CLC
+  a.emit(0x65, 0x1b); // ADC $1B  (window row base)
+  a.emit(0xc2, 0x20); // REP #$20
+  a.emit(0x29, 0x3f, 0x00); // AND #$003F
+  a.emit(0xeb); // XBA
+  a.emit(0x4a); // LSR
+  a.emit(0x4a); // LSR
+  a.emit(0x85, 0x22); // STA $22
+  a.emit(0x29, 0x00, 0x08); // AND #$0800
+  a.emit(0x18); // CLC
+  a.emit(0x65, 0x22); // ADC $22
+  a.emit(0x85, 0x22); // STA $22
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0xa5, 0x25); // LDA $25  (col)
+  a.emit(0x18); // CLC
+  a.emit(0x65, 0x1a); // ADC $1A  (window col base)
+  a.emit(0x29, 0x1f); // AND #$1F
+  a.emit(0x0a); // ASL
+  a.emit(0x18); // CLC
+  a.emit(0x65, 0x22); // ADC $22
+  a.emit(0x85, 0x22); // STA $22
+  a.emit(0xa6, 0x22); // LDX $22  (text layer tile offset)
+  a.emit(0x68); // PLA  (glyph code)
+  // TextGlyphWrite glyph lookup
+  a.emit(0xda); // PHX
+  a.emit(0xc2, 0x20); // REP #$20
+  a.emit(0x29, 0xff, 0x00); // AND #$00FF
+  a.emit(0x0a); // ASL
+  a.emit(0xaa); // TAX
+  a.ldaLongX(0x00009000); // LDA $009000,X  (EN glyph table)
+  a.emit(0x85, 0x1c); // STA $1C
+  a.emit(0xfa); // PLX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0xa5, 0x1c); // LDA $1C  (tile)
+  a.staLongX(0x7f0b48); // STA $7F0B48,X
+  a.emit(0xe8); // INX
+  a.emit(0xa5, 0x96); // LDA $96  (attribute)
+  a.staLongX(0x7f0b48); // STA $7F0B48,X
+  a.emit(0xa5, 0x1d); // LDA $1D  (mark)
+  a.beq('pc_noMark');
+  a.emit(0xca); // DEX
+  a.emit(0x48); // PHA  (mark)
+  // TextRowAboveAddr: X = tile directly above (same 32-row page)
+  a.emit(0xc2, 0x20); // REP #$20
+  a.emit(0x8a); // TXA
+  a.emit(0x29, 0x00, 0x08); // AND #$0800
+  a.emit(0x85, 0x1c); // STA $1C
+  a.emit(0x8a); // TXA
+  a.emit(0x29, 0xff, 0x17); // AND #$17FF
+  a.emit(0x38); // SEC
+  a.emit(0xe9, 0x40, 0x00); // SBC #$0040
+  a.emit(0x29, 0xff, 0x17); // AND #$17FF
+  a.emit(0x05, 0x1c); // ORA $1C
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x68); // PLA  (mark)
+  a.emit(0x18); // CLC
+  a.emit(0x69, 0xf3); // ADC #$F3
+  a.staLongX(0x7f0b48); // STA $7F0B48,X
+  a.emit(0xe8); // INX
+  a.emit(0xa5, 0x96); // LDA $96
+  a.staLongX(0x7f0b48); // STA $7F0B48,X
+  a.label('pc_noMark');
+  // TextCursorAdvance
+  a.ldaLong(0x1607);
+  a.emit(0x1a); // INC A
+  a.staLong(0x1607);
+  a.cmpLong(0x1605);
+  a.bcc('pc_advDone');
+  a.ldaImm(0x00);
+  a.staLong(0x1607);
+  a.ldaLong(0x1608);
+  a.emit(0x1a); // INC A
+  a.emit(0x1a); // INC A
+  a.andImm(0x3f);
+  a.staLong(0x1608);
+  a.ldaLong(0x160f);
+  a.cmpLong(0x1606);
+  a.bcs('pc_advDone');
+  a.emit(0x1a);
+  a.emit(0x1a);
+  a.staLong(0x160f);
+  a.label('pc_advDone');
+  a.emit(0xfa); // PLX
+  a.emit(0x60); // RTS
+
+  // putDigit: A = 0..9 (or 0..15 for hex) -> glyph $80+A
+  a.label('putDigit');
+  a.emit(0x18); // CLC
+  a.adcImm(0x80);
+  a.jsr('putChar');
+  a.emit(0x60);
+
+  // printByte2: A = value 0..99 -> two decimal digits at current cursor
+  a.label('printByte2');
+  a.staLong(SCRATCH.tmp2);
+  a.ldaImm(0x00);
+  a.staLong(SCRATCH.tmp3);
+  a.label('p2_tens');
+  a.ldaLong(SCRATCH.tmp2);
+  a.cmpImm(10);
+  a.bcc('p2_tensDone');
+  a.emit(0x38); // SEC
+  a.sbcImm(10);
+  a.staLong(SCRATCH.tmp2);
+  emitInc(SCRATCH.tmp3);
+  a.bra('p2_tens');
+  a.label('p2_tensDone');
+  a.ldaLong(SCRATCH.tmp3);
+  a.jsr('putDigit');
+  a.ldaLong(SCRATCH.tmp2);
+  a.jsr('putDigit');
+  a.emit(0x60);
+
+  // printByte3: A = 0..255 -> three decimal digits at current cursor
+  a.label('printByte3');
+  a.staLong(SCRATCH.tmp2);
+  a.ldaImm(0x00);
+  a.staLong(SCRATCH.tmp3);
+  a.label('p3_hundreds');
+  a.ldaLong(SCRATCH.tmp2);
+  a.cmpImm(100);
+  a.bcc('p3_hundredsDone');
+  a.emit(0x38);
+  a.sbcImm(100);
+  a.staLong(SCRATCH.tmp2);
+  emitInc(SCRATCH.tmp3);
+  a.bra('p3_hundreds');
+  a.label('p3_hundredsDone');
+  a.ldaLong(SCRATCH.tmp3);
+  a.jsr('putDigit');
+  a.ldaImm(0x00);
+  a.staLong(SCRATCH.tmp3);
+  a.label('p3_tens');
+  a.ldaLong(SCRATCH.tmp2);
+  a.cmpImm(10);
+  a.bcc('p3_tensDone');
+  a.emit(0x38);
+  a.sbcImm(10);
+  a.staLong(SCRATCH.tmp2);
+  emitInc(SCRATCH.tmp3);
+  a.bra('p3_tens');
+  a.label('p3_tensDone');
+  a.ldaLong(SCRATCH.tmp3);
+  a.jsr('putDigit');
+  a.ldaLong(SCRATCH.tmp2);
+  a.jsr('putDigit');
+  a.emit(0x60);
+
+  // buildAddress: read hi,lo operands into tmp1,tmp0; leave X = 16-bit address
+  a.label('buildAddressX');
+  a.jsr('readByte');
+  a.staLong(SCRATCH.tmp1);
+  a.jsr('readByte');
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x60);
+
+  // save / restore text cursor state
+  const savedFields = [0x121a, 0x121b, 0x129a, 0x1605, 0x1606, 0x1607, 0x1608, 0x160f];
+  a.label('saveTextState');
+  savedFields.forEach((addr, index) => {
+    a.ldaLong(addr);
+    a.staLong(SCRATCH.saved + index);
+  });
+  a.emit(0x60);
+
+  a.label('restoreTextState');
+  savedFields.forEach((addr, index) => {
+    a.ldaLong(SCRATCH.saved + index);
+    a.staLong(addr);
+  });
+  a.emit(0x60);
+
+  a.label('setOverlayTextState');
+  for (const addr of [0x121a, 0x121b, 0x129a, 0x160f]) {
+    a.ldaImm(0x00);
+    a.staLong(addr);
+  }
+  a.ldaImm(0x20);
+  a.staLong(0x1605);
+  a.staLong(0x1606);
+  a.emit(0x60);
+
+  a.label('beginOverlayDraw');
+  a.jsr('layerClear'); // local TextLayerClear equivalent
+  a.jsr('setOverlayTextState');
+  a.emit(0x60);
+
+  a.label('endOverlayDraw');
+  a.jsr('layerUpload'); // local TextLayerUpload equivalent
+  a.emit(0x60);
+
+  // layerClear + layerFill: TextLayerClear ($00:C708) / TextLayerFill copy.
+  // Fills $800 bytes at $7F:0B48 and $7F:1B48 (or $1348/$2348 when $8C is set)
+  // with tile $FF and the attribute byte in $98.
+  a.label('layerClear');
+  a.emit(0xda); // PHX
+  a.emit(0x5a); // PHY
+  a.ldxImm(0x0b48);
+  a.ldaLong(0x128c); // LDA $8C
+  a.beq('lc_first');
+  a.ldxImm(0x1348);
+  a.label('lc_first');
+  a.jsr('layerFill');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.emit(0x8a); // TXA
+  a.emit(0x18); // CLC
+  a.emit(0x69, 0x00, 0x10); // ADC #$1000
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.jsr('layerFill');
+  a.emit(0x7a); // PLY
+  a.emit(0xfa); // PLX
+  a.emit(0x60); // RTS
+
+  a.label('layerFill'); // X = start offset of the $800-byte half
+  a.ldaLong(0x1298); // LDA $98  (attribute byte)
+  a.emit(0xc2, 0x20); // REP #$20
+  a.emit(0x29, 0xff, 0x00); // AND #$00FF  (clear stale B so only the attr byte remains)
+  a.emit(0xeb); // XBA  -> attr in the high byte
+  a.emit(0x09, 0xff, 0x00); // ORA #$00FF  -> tile $FF | attr << 8
+  a.ldyImm(0x0400); // LDY #$0400  (words per half)
+  a.label('lf_loop');
+  a.staLongX(0x7f0000); // STA $7F0000,X
+  a.emit(0xe8); // INX
+  a.emit(0xe8); // INX
+  a.emit(0x88); // DEY
+  a.bne('lf_loop');
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x60); // RTS
+
+  // layerUpload: TextLayerUpload ($00:A334) copy; queues the two $800-byte
+  // text-layer DMAs through channel 7 and waits one frame for each.
+  a.label('layerUpload');
+  a.emit(0xda); // PHX
+  a.emit(0x5a); // PHY
+  a.ldaImm(0x80);
+  a.emit(0x14, 0x04); // TRB $04 (direct page)
+  a.ldxImm(0x5000);
+  a.ldyImm(0x0b48);
+  a.ldaLong(0x128c); // LDA $8C
+  a.beq('lu_check0f');
+  a.ldxImm(0x5400);
+  a.ldyImm(0x1348);
+  a.bra('lu_first');
+  a.label('lu_check0f');
+  a.ldaLong(0x120f); // LDA $0F
+  a.beq('lu_first');
+  a.ldxImm(0x4000);
+  a.ldyImm(0x0b48);
+  a.label('lu_first');
+  a.ldaImm(0xc0);
+  a.emit(0x8d, 0xc8, 0x16); // STA $16C8  (queued VRAM DMA)
+  a.emit(0x8e, 0xc9, 0x16); // STX $16C9
+  a.ldaImm(0x01);
+  a.emit(0x8d, 0x70, 0x43); // STA DMAP7
+  a.ldaImm(0x18);
+  a.emit(0x8d, 0x71, 0x43); // STA BBAD7
+  a.emit(0x8c, 0x72, 0x43); // STY A1T7L  (source)
+  a.ldaImm(0x7f);
+  a.emit(0x8d, 0x74, 0x43); // STA A1B7
+  a.ldxImm(0x0800);
+  a.emit(0x8e, 0x75, 0x43); // STX DAS7L
+  a.ldaImm(0x80);
+  a.emit(0x04, 0x04); // TSB $04 (direct page)
+  a.jsl(0x008003); // WaitFrame_Far (ends RTL)
+  a.ldaImm(0x80);
+  a.emit(0x14, 0x04); // TRB $04 (direct page)
+  a.ldaLong(0x120f); // LDA $0F
+  a.beq('lu_second');
+  a.ldaLong(0x128c); // LDA $8C
+  a.bne('lu_second');
+  a.emit(0x7a); // PLY
+  a.emit(0xfa); // PLX
+  a.emit(0x60); // RTS
+  a.label('lu_second');
+  a.ldxImm(0x5800);
+  a.ldyImm(0x1b48);
+  a.ldaLong(0x128c); // LDA $8C
+  a.beq('lu_second_go');
+  a.ldxImm(0x5c00);
+  a.ldyImm(0x2348);
+  a.label('lu_second_go');
+  a.ldaImm(0xc0);
+  a.emit(0x8d, 0xc8, 0x16); // STA $16C8
+  a.emit(0x8e, 0xc9, 0x16); // STX $16C9
+  a.ldaImm(0x01);
+  a.emit(0x8d, 0x70, 0x43); // STA DMAP7
+  a.ldaImm(0x18);
+  a.emit(0x8d, 0x71, 0x43); // STA BBAD7
+  a.emit(0x8c, 0x72, 0x43); // STY A1T7L
+  a.ldaImm(0x7f);
+  a.emit(0x8d, 0x74, 0x43); // STA A1B7
+  a.ldxImm(0x0800);
+  a.emit(0x8e, 0x75, 0x43); // STX DAS7L
+  a.ldaImm(0x80);
+  a.emit(0x04, 0x04); // TSB $04 (direct page)
+  a.jsl(0x008003); // WaitFrame_Far (ends RTL)
+  a.emit(0x7a); // PLY
+  a.emit(0xfa); // PLX
+  a.emit(0x60); // RTS
+
+  // readJoyEdge: wait a frame, compute new-press bits into edge0/edge1
+  a.label('waitInput');
+  a.jsl(0x008003); // WaitFrame_Far
+  a.ldaLong(0x1200);
+  a.staLong(SCRATCH.tmp4);
+  a.ldaLong(0x1201);
+  a.staLong(SCRATCH.tmp5);
+  a.ldaLong(SCRATCH.prev0);
+  a.eorImm(0xff);
+  a.andLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.edge0);
+  a.ldaLong(SCRATCH.prev1);
+  a.eorImm(0xff);
+  a.andLong(SCRATCH.tmp5);
+  a.staLong(SCRATCH.edge1);
+  a.ldaLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.prev0);
+  a.ldaLong(SCRATCH.tmp5);
+  a.staLong(SCRATCH.prev1);
+  a.ldaLong(SCRATCH.edge0);
+  a.oraLong(SCRATCH.edge1);
+  a.beq('waitInput');
+  a.emit(0x60);
+
+  a.label('initPrevJoy');
+  a.ldaLong(0x1200);
+  a.staLong(SCRATCH.prev0);
+  a.ldaLong(0x1201);
+  a.staLong(SCRATCH.prev1);
+  a.ldaImm(0x00);
+  a.staLong(0x1202);
+  a.staLong(0x1203);
+  a.emit(0x60);
+
+  // nibble helpers -----------------------------------------------------------
+  // getNibble: A = selected nibble value 0..15 using SCRATCH.nib
+  a.label('getNibble');
+  a.ldaLong(SCRATCH.nib);
+  a.cmpImm(2);
+  a.bcc('gn_highByte');
+  a.ldaLong(SCRATCH.workLo);
+  a.bra('gn_gotByte');
+  a.label('gn_highByte');
+  a.ldaLong(SCRATCH.workHi);
+  a.label('gn_gotByte');
+  a.staLong(SCRATCH.tmp2);
+  a.ldaLong(SCRATCH.nib);
+  a.andImm(0x01);
+  a.bne('gn_lowNibble');
+  a.ldaLong(SCRATCH.tmp2);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a); // LSR A
+  a.andImm(0x0f);
+  a.emit(0x60);
+  a.label('gn_lowNibble');
+  a.ldaLong(SCRATCH.tmp2);
+  a.andImm(0x0f);
+  a.emit(0x60);
+
+  // setNibble: A = new nibble value; updates selected byte using SCRATCH.nib
+  a.label('setNibble');
+  a.staLong(SCRATCH.tmp3);
+  a.ldaLong(SCRATCH.nib);
+  a.cmpImm(2);
+  a.bcc('sn_highByte');
+  a.ldaLong(SCRATCH.workLo);
+  a.bra('sn_gotByte');
+  a.label('sn_highByte');
+  a.ldaLong(SCRATCH.workHi);
+  a.label('sn_gotByte');
+  a.staLong(SCRATCH.tmp2);
+  a.ldaLong(SCRATCH.nib);
+  a.andImm(0x01);
+  a.bne('sn_lowNibble');
+  // high nibble: (new << 4) | old low nibble
+  a.ldaLong(SCRATCH.tmp3);
+  for (let i = 0; i < 4; i += 1) a.emit(0x0a); // ASL A
+  a.staLong(SCRATCH.tmp3);
+  a.ldaLong(SCRATCH.tmp2);
+  a.andImm(0x0f);
+  a.oraLong(SCRATCH.tmp3);
+  a.staLong(SCRATCH.tmp4);
+  a.bra('sn_store');
+  a.label('sn_lowNibble');
+  // low nibble: (old & 0xF0) | new
+  a.ldaLong(SCRATCH.tmp2);
+  a.andImm(0xf0);
+  a.oraLong(SCRATCH.tmp3);
+  a.staLong(SCRATCH.tmp4);
+  a.label('sn_store');
+  a.ldaLong(SCRATCH.nib);
+  a.cmpImm(2);
+  a.bcc('sn_storeHi');
+  a.ldaLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.workLo);
+  a.emit(0x60);
+  a.label('sn_storeHi');
+  a.ldaLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.workHi);
+  a.emit(0x60);
+
+  // applyDelta: A = byte value, SCRATCH.tmp4 action 0=+1 1=-1 2=+10 3=-10 -> A
+  a.label('applyDelta');
+  a.staLong(SCRATCH.tmp2);
+  a.ldaLong(SCRATCH.tmp4);
+  a.cmpImm(0);
+  a.beq('ad_plus1');
+  a.cmpImm(1);
+  a.beq('ad_minus1');
+  a.cmpImm(2);
+  a.beq('ad_plus10');
+  a.ldaLong(SCRATCH.tmp2);
+  a.emit(0x38);
+  a.sbcImm(10);
+  a.emit(0x60);
+  a.label('ad_plus10');
+  a.ldaLong(SCRATCH.tmp2);
+  a.emit(0x18);
+  a.adcImm(10);
+  a.emit(0x60);
+  a.label('ad_minus1');
+  a.ldaLong(SCRATCH.tmp2);
+  a.emit(0x38);
+  a.sbcImm(1);
+  a.emit(0x60);
+  a.label('ad_plus1');
+  a.ldaLong(SCRATCH.tmp2);
+  a.emit(0x18);
+  a.adcImm(1);
+  a.emit(0x60);
+
+  // modifySelected: A = action; adjust ID or QTY
+  a.label('modifySelected');
+  a.staLong(SCRATCH.tmp4);
+  a.ldaLong(SCRATCH.field);
+  a.bne('ms_qty');
+  a.ldaLong(SCRATCH.itemId);
+  a.jsr('applyDelta');
+  a.staLong(SCRATCH.itemId);
+  a.emit(0x60);
+  a.label('ms_qty');
+  a.ldaLong(SCRATCH.itemQty);
+  a.jsr('applyDelta');
+  a.staLong(SCRATCH.itemQty);
+  a.emit(0x60);
+
+  // -------------------------------------------------------------------------
+  // SYS 09: print helper
+  // -------------------------------------------------------------------------
+  a.label('sys09');
+  a.jsr('readByte');
+  a.staLong(SCRATCH.tmp2);
+  a.cmpImm(0x00);
+  a.beq('s09_hexWord');
+  a.cmpImm(0x02);
+  a.beq('s09_count');
+  a.cmpImm(0x03);
+  a.beq('s09_byte3');
+  a.jmp('exitHandler');
+
+  a.label('s09_hexWord');
+  a.jsr('buildAddressX');
+  a.ldaLongX(0x7e0000);
+  a.staLong(SCRATCH.tmp3); // low byte
+  a.ldaLongX(0x7e0001);
+  a.staLong(SCRATCH.tmp4); // high byte
+  // high byte high nibble
+  a.ldaLong(SCRATCH.tmp4);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  // high byte low nibble
+  a.ldaLong(SCRATCH.tmp4);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  // low byte high nibble
+  a.ldaLong(SCRATCH.tmp3);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  // low byte low nibble
+  a.ldaLong(SCRATCH.tmp3);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  a.jsr('layerUpload');
+  a.jmp('exitHandler');
+
+  a.label('s09_count');
+  a.ldxImm(0);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp2);
+  a.label('s09_countLoop');
+  a.emit(0xe0, 0x7c, 0x00); // CPX #$007C
+  a.bcs('s09_countDone');
+  a.ldaLongX(0x7e101d);
+  a.cmpImm(0xff);
+  a.beq('s09_countSkip');
+  emitInc(SCRATCH.tmp2);
+  a.label('s09_countSkip');
+  a.emit(0xe8); // INX
+  a.emit(0xe8); // INX
+  a.bra('s09_countLoop');
+  a.label('s09_countDone');
+  a.ldaLong(SCRATCH.tmp2);
+  a.jsr('printByte2');
+  a.jsr('layerUpload');
+  a.jmp('exitHandler');
+
+  a.label('s09_byte3');
+  a.jsr('buildAddressX');
+  a.ldaLongX(0x7e0000);
+  a.jsr('printByte3');
+  a.jsr('layerUpload');
+  a.jmp('exitHandler');
+
+  // -------------------------------------------------------------------------
+  // SYS 08: Map Warp four-digit hex editor
+  // -------------------------------------------------------------------------
+  // Overlay draw routine
+  a.label('drawWarpOverlay');
+  a.jsr('beginOverlayDraw');
+  emitStringAt(4, 3, 'MAP WARP');
+  emitStringAt(6, 3, 'WORD');
+  emitSetCursor(8, 4);
+  // nibble 0: high byte high
+  a.ldaLong(SCRATCH.workHi);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  emitChars(' ');
+  a.ldaLong(SCRATCH.workHi);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  emitChars(' ');
+  a.ldaLong(SCRATCH.workLo);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  emitChars(' ');
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  emitStringAt(10, 3, 'SELECT ');
+  a.ldaLong(SCRATCH.nib);
+  a.emit(0x18);
+  a.adcImm(1);
+  a.jsr('putDigit');
+  emitStringAt(12, 3, 'LEFT/RIGHT');
+  emitStringAt(14, 3, 'UP/DOWN');
+  emitStringAt(16, 3, 'A APPLY');
+  emitStringAt(18, 3, 'B BACK');
+  a.jsr('endOverlayDraw');
+  a.emit(0x60);
+
+  a.label('sys08');
+  a.jsr('saveTextState');
+  a.ldaLong(0x1009);
+  a.staLong(SCRATCH.origLo);
+  a.staLong(SCRATCH.workLo);
+  a.ldaLong(0x100a);
+  a.staLong(SCRATCH.origHi);
+  a.staLong(SCRATCH.workHi);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.nib);
+  a.jsr('initPrevJoy');
+
+  a.label('w08_loop');
+  a.jsr('drawWarpOverlay');
+  a.jsr('waitInput');
+  // A confirm? ($1200 bit 0x80)
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  a.bne('w08_confirm');
+  // B cancel? ($1201 bit 0x80)
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  a.bne('w08_cancel');
+  // Left ($1201 bit 0x02)
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02);
+  a.bne('w08_left');
+  // Right ($1201 bit 0x01)
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01);
+  a.bne('w08_right');
+  // Up ($1201 bit 0x08)
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08);
+  a.bne('w08_up');
+  // Down ($1201 bit 0x04)
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04);
+  a.bne('w08_down');
+  a.bra('w08_loop');
+
+  a.label('w08_left');
+  a.ldaLong(SCRATCH.nib);
+  a.beq('w08_leftWrap');
+  emitDec(SCRATCH.nib);
+  a.bra('w08_loop');
+  a.label('w08_leftWrap');
+  a.ldaImm(3);
+  a.staLong(SCRATCH.nib);
+  a.bra('w08_loop');
+
+  a.label('w08_right');
+  a.ldaLong(SCRATCH.nib);
+  a.emit(0x1a);
+  a.andImm(0x03);
+  a.staLong(SCRATCH.nib);
+  a.bra('w08_loop');
+
+  a.label('w08_up');
+  a.jsr('getNibble');
+  a.emit(0x18);
+  a.adcImm(1);
+  a.andImm(0x0f);
+  a.jsr('setNibble');
+  a.bra('w08_loop');
+
+  a.label('w08_down');
+  a.jsr('getNibble');
+  a.emit(0x38);
+  a.sbcImm(1);
+  a.andImm(0x0f);
+  a.jsr('setNibble');
+  a.bra('w08_loop');
+
+  a.label('w08_confirm');
+  a.ldaLong(SCRATCH.workLo);
+  a.staLong(0x1009);
+  a.ldaLong(SCRATCH.workHi);
+  a.staLong(0x100a);
+  a.ldaImm(0x00);
+  a.staLong(0x1614);
+  a.staLong(0x1615);
+  a.bra('w08_finish');
+  a.label('w08_cancel');
+  a.ldaImm(0x00);
+  a.staLong(0x1614);
+  a.ldaImm(0xff);
+  a.staLong(0x1615);
+  a.label('w08_finish');
+  a.jsr('restoreTextState');
+  a.jmp('exitHandlerClearTriggers');
+
+  // -------------------------------------------------------------------------
+  // SYS 0A <page>: item slot overlay editor
+  // -------------------------------------------------------------------------
+  a.label('drawItemOverlay');
+  a.jsr('beginOverlayDraw');
+  // ITEMS pp/11
+  emitSetCursor(4, 3);
+  emitChars('ITEMS ');
+  a.ldaLong(SCRATCH.page);
+  a.jsr('printByte2');
+  emitChars('/11');
+  // SLOT nn
+  emitSetCursor(6, 3);
+  emitChars('SLOT ');
+  a.ldaLong(SCRATCH.slot);
+  a.jsr('printByte2');
+  // ID ddd
+  emitSetCursor(8, 3);
+  emitChars('ID ');
+  a.ldaLong(SCRATCH.itemId);
+  a.jsr('printByte3');
+  // QTY ddd
+  emitSetCursor(10, 3);
+  emitChars('QTY ');
+  a.ldaLong(SCRATCH.itemQty);
+  a.jsr('printByte3');
+  // FIELD ID / QTY
+  emitSetCursor(12, 3);
+  emitChars('FIELD ');
+  a.ldaLong(SCRATCH.field);
+  a.bne('dio_fieldQty');
+  emitChars('ID');
+  a.bra('dio_fieldDone');
+  a.label('dio_fieldQty');
+  emitChars('QTY');
+  a.label('dio_fieldDone');
+  emitStringAt(14, 3, 'LEFT/RIGHT');
+  emitStringAt(16, 3, 'UP/DOWN 1');
+  emitStringAt(18, 3, 'L/R 10');
+  emitStringAt(20, 2, 'A SAVE B BACK');
+  a.jsr('endOverlayDraw');
+  a.emit(0x60);
+
+  a.label('sys0a');
+  a.jsr('readByte');
+  a.staLong(SCRATCH.page);
+  // validate page 1..11
+  a.cmpImm(1);
+  farBcc('s0a_noop');
+  a.cmpImm(ITEM_PAGE_COUNT + 1);
+  farBcs('s0a_noop');
+  // cancel/nav rows do not open the overlay
+  a.ldaLong(0x1615);
+  farBne('s0a_noop');
+  a.ldaLong(SCRATCH.page);
+  a.cmpImm(11); // page 11 has 2 slots; pages 1-10 have 6
+  a.beq('s0a_page11');
+  a.ldaImm(SLOTS_PER_PAGE);
+  a.bra('s0a_haveCount');
+  a.label('s0a_page11');
+  a.ldaImm(2);
+  a.label('s0a_haveCount');
+  a.staLong(SCRATCH.tmp2);
+  a.ldaLong(0x1614);
+  a.cmpLong(SCRATCH.tmp2);
+  farBcs('s0a_noop');
+  // slot = (page-1)*6 + selection + 1
+  a.ldaLong(SCRATCH.page);
+  a.emit(0x3a); // DEC A -> page-1
+  a.staLong(SCRATCH.tmp3);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp4);
+  a.label('s0a_mul');
+  a.ldaLong(SCRATCH.tmp3);
+  a.beq('s0a_mulDone');
+  a.ldaLong(SCRATCH.tmp4);
+  a.emit(0x18);
+  a.adcImm(6);
+  a.staLong(SCRATCH.tmp4);
+  emitDec(SCRATCH.tmp3);
+  a.bra('s0a_mul');
+  a.label('s0a_mulDone');
+  a.ldaLong(SCRATCH.tmp4);
+  a.emit(0x18);
+  a.adcImm(1);
+  a.staLong(SCRATCH.tmp4); // base slot start
+  a.ldaLong(0x1614);
+  a.emit(0x18);
+  a.adcLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.slot);
+  // compute byte offset (slot-1)*2 into origLo/origHi (reused as offset word)
+  a.ldaLong(SCRATCH.slot);
+  a.emit(0x3a); // DEC -> slot-1
+  a.staLong(SCRATCH.tmp2);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.origLo);
+  a.label('s0a_mul2bytes');
+  a.ldaLong(SCRATCH.tmp2);
+  a.beq('s0a_mul2bytesDone');
+  a.ldaLong(SCRATCH.origLo);
+  a.emit(0x18);
+  a.adcImm(2);
+  a.staLong(SCRATCH.origLo);
+  emitDec(SCRATCH.tmp2);
+  a.bra('s0a_mul2bytes');
+  a.label('s0a_mul2bytesDone');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.origHi);
+  // load current ID/QTY at $7E:101D + offset
+  a.emit(0xc2, 0x20);
+  a.ldaLong(SCRATCH.origLo);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.ldaLongX(0x7e101d);
+  a.staLong(SCRATCH.itemId);
+  a.ldaLongX(0x7e101e);
+  a.staLong(SCRATCH.itemQty);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.field);
+  a.jsr('initPrevJoy');
+
+  a.label('s0a_loop');
+  a.jsr('drawItemOverlay');
+  a.jsr('waitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  a.bne('s0a_confirm');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  a.bne('s0a_cancel');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02);
+  a.bne('s0a_left');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01);
+  a.bne('s0a_right');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x20);
+  a.bne('s0a_l');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x10);
+  a.bne('s0a_r');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08);
+  a.bne('s0a_up');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04);
+  a.bne('s0a_down');
+  a.bra('s0a_loop');
+
+  a.label('s0a_left');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.field);
+  a.bra('s0a_loop');
+  a.label('s0a_right');
+  a.ldaImm(1);
+  a.staLong(SCRATCH.field);
+  a.bra('s0a_loop');
+  a.label('s0a_up');
+  a.ldaImm(0);
+  a.jsr('modifySelected');
+  a.bra('s0a_loop');
+  a.label('s0a_down');
+  a.ldaImm(1);
+  a.jsr('modifySelected');
+  a.bra('s0a_loop');
+  a.label('s0a_l');
+  a.ldaImm(3); // -10
+  a.jsr('modifySelected');
+  a.bra('s0a_loop');
+  a.label('s0a_r');
+  a.ldaImm(2); // +10
+  a.jsr('modifySelected');
+  a.bra('s0a_loop');
+
+  a.label('s0a_confirm');
+  // write current bytes back at $7E:101D + offset
+  a.emit(0xc2, 0x20);
+  a.ldaLong(SCRATCH.origLo);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.ldaLong(SCRATCH.itemId);
+  a.staLongX(0x7e101d);
+  a.ldaLong(SCRATCH.itemQty);
+  a.staLongX(0x7e101e);
+  a.bra('s0a_finish');
+  a.label('s0a_cancel');
+  // memory was not modified while editing
+  a.label('s0a_finish');
+  // Re-enter the page through the menu selection: clear the cancel flag so
+  // SYS 0B bumps the row index and OnChoice returns to this page stream.
+  a.ldaImm(0x00);
+  a.staLong(0x1615);
+  a.jsr('restoreTextState');
+  a.jmp('exitHandlerClearTriggers');
+
+  a.label('s0a_noop');
+  a.jmp('exitHandler');
+
+  // -------------------------------------------------------------------------
+  // SYS 0B: no-op between the page's selection and OnChoice.
+  // OnChoice itself treats $1614 as the 0-based row (it skips $1614+1 pairs,
+  // with pair 0 as the cancel target) and checks $1615 for cancel, so the
+  // menu/handler values must be passed through untouched. The SYS id stays
+  // implemented so every stream can keep its `40 0B` marker.
+  // -------------------------------------------------------------------------
+  a.label('sys0b');
+  a.jmp('exitHandler');
+
+  return a.resolve();
+}
+
+export function buildDebugMenu() {
+  const streams = buildStreams();
+  const ids = [...streams.keys()].sort((a, b) => a - b);
+  const firstId = STREAM_IDS.top;
+  const lastId = ids[ids.length - 1];
+  if (ids[0] !== firstId || ids.some((id, i) => id !== firstId + i)) {
+    throw new Error('Stream ids are not contiguous');
+  }
+  const table = new Array(lastId + 2).fill(0);
+  for (let i = 0; i < BASE_BOUNDARY_WORDS.length; i += 1) table[i] = BASE_BOUNDARY_WORDS[i];
+  table[STREAM_IDS.top] = LAYOUT.streamOffset;
+  let offset = LAYOUT.streamOffset;
+  let blob = Buffer.alloc(0);
+  for (const id of ids) {
+    table[id] = offset;
+    const data = streams.get(id);
+    blob = Buffer.concat([blob, data]);
+    offset += data.length;
+  }
+  table[lastId + 1] = offset;
+  if (table[STREAM_IDS.top] !== 0x0f87) throw new Error('Stream table start mismatch');
+  const tableBytes = Buffer.alloc(table.length * 2);
+  table.forEach((value, i) => tableBytes.writeUInt16LE(value, i * 2));
+
+  const stub = buildStub();
+  const handler = buildHandler();
+  const tableEndFile = LAYOUT.tableFile + tableBytes.length;
+  if (tableEndFile > LAYOUT.stubFile) throw new Error('Stream table overlaps code');
+  if (LAYOUT.handlerFile + handler.length > LAYOUT.bank28EndFile) throw new Error('Handler too large');
+  if (LAYOUT.stubFile + stub.length > LAYOUT.handlerFile) throw new Error('Stub overlaps handler');
+  if (LAYOUT.streamFile + blob.length > LAYOUT.bank28EndFile) throw new Error('Stream blob does not fit bank $28 tail');
+
+  const padHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.stubCpu & 0xffff), 0x27, 0xea]);
+  const sysHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.handlerCpu & 0xffff), 0x27]);
+  const streamIds = ids;
+  const itemPages = [];
+  for (let page = 1; page <= ITEM_PAGE_COUNT; page += 1) {
+    itemPages.push({
+      page,
+      streamId: STREAM_IDS.itemBase + (page - 1),
+      slotStart: itemSlotStart(page),
+      slotCount: itemSlotCount(page)
+    });
+  }
+
+  const module = {
+    id: 'debug-en',
+    tier: 3,
+    releaseLabel: 'QoL',
+    status: 'verifying',
+    summary: 'EN-only development debug menu: Magic-style top page, four-digit hex map-warp editor, and 11-page editor covering all 62 inventory slots.',
+    targets: ['en'],
+    requires: [],
+    recommends: [],
+    provides: ['debug.en-menu'],
+    conflicts: [],
+    owns: {
+      rom: [
+        '0x86C4-0x86C8',
+        '0x2223-0x2226',
+        '0x138000-0x1380FF',
+        '0x139000-0x13A000',
+        '0x140F87-0x141FFF',
+        '0x1004A3-0x1004A3',
+        '0x1004A9-0x1004A9',
+        '0x1004C3-0x1004C3',
+        '0x1004CA-0x1004CA'
+      ],
+      ram: ['0x7FE800-0x7FE81F'],
+      flags: [],
+      text: []
+    },
+    mappingDebt: [
+      'Edit Party, Edit Magic and Edit Money rows route to the placeholder page and remain unwired.',
+      'Item rows show numeric IDs and quantities only; item-name lookup for dynamic slot display is deferred.',
+      'Warp apply path copies $7E:1009-$100A to $15F0-$15F1 and calls $01:8005; live confirmation is recorded in the session log.'
+    ],
+    patches: [
+      {
+        id: 'debug-en.pad-hook',
+        op: 'write',
+        offset: `0x${LAYOUT.padHookFile.toString(16)}`,
+        bytes: hex(padHook),
+        note: 'FieldPadAXLR ($01:86C4): JML $27:9000 + NOP; displaced LDA $1200; BIT #$80 is replayed in the stub.'
+      },
+      {
+        id: 'debug-en.stream-table',
+        op: 'write',
+        offset: `0x${LAYOUT.tableFile.toString(16)}`,
+        bytes: hex(tableBytes),
+        note: `Bank $27 system-stream boundary table: words 0x00..0x${(lastId + 1).toString(16)}; existing streams 0..0x6A copied unchanged.`
+      },
+      {
+        id: 'debug-en.trigger-stub',
+        op: 'write',
+        offset: `0x${LAYOUT.stubFile.toString(16)}`,
+        bytes: hex(stub),
+        note: 'L+R+Start trigger stub, original field-map word save, field reload, safe warp apply via $01:8005.'
+      },
+      {
+        id: 'debug-en.sys-handler',
+        op: 'write',
+        offset: `0x${LAYOUT.handlerFile.toString(16)}`,
+        bytes: hex(handler),
+        note: 'TextSys_Nop replacement dispatch: SYS 08 warp nibble editor, SYS 09 print helper, SYS 0A item slot editor; all other SYS ids fall through to code_0020D2.'
+      },
+      ...LAYOUT.boundaryReaderFiles.map((file, index) => ({
+        id: `debug-en.boundary-reader-${index + 1}`,
+        op: 'write',
+        offset: `0x${file.toString(16)}`,
+        bytes: '27',
+        note: 'Redirect EN system-stream boundary reader from bank $28 to bank $27.'
+      })),
+      {
+        id: 'debug-en.sys-hook',
+        op: 'write',
+        offset: `0x${LAYOUT.sysNopFile.toString(16)}`,
+        bytes: hex(sysHook),
+        note: 'TextSys_Nop ($00:A223): JML $27:9200.'
+      },
+      {
+        id: 'debug-en.streams',
+        op: 'write',
+        offset: `0x${LAYOUT.streamFile.toString(16)}`,
+        bytes: hex(blob),
+        note: `Bank $28 stream payload for stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)} (${blob.length} bytes); first stream starts at offset 0x0F87.`
+      }
+    ],
+    evidence: [
+      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; stub ${stub.length} bytes; handler ${handler.length} bytes; stream blob ${blob.length} bytes.`,
+      'Static prototype verified in EN field state rs1-en-field-20261212.mss (2026-12-26); live verification of wired handlers recorded in session log.',
+      'Scratch state moved to $7F:E800-$7F:E81F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
+      'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.'
+    ],
+    acceptance: [
+      'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
+      'Map Warp edits $7E:1009-$7E:100A through a four-digit hex nibble editor; A confirms and applies the warp, B restores and returns.',
+      'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
+      'Edit Items pages through all 11 pages covering slots 1-62, edits ID and quantity at $7E:101D + 2*(slot-1), saves on A, and cancels on B.',
+      'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
+    ],
+    generator: {
+      tool: 'tools/build-debug-menu-en.mjs',
+      streamIds: streamIds.map((id) => `0x${id.toString(16)}`),
+      itemPages,
+      layout: {
+        tableFile: `0x${LAYOUT.tableFile.toString(16)}`,
+        stubFile: `0x${LAYOUT.stubFile.toString(16)}`,
+        handlerFile: `0x${LAYOUT.handlerFile.toString(16)}`,
+        streamFile: `0x${LAYOUT.streamFile.toString(16)}`
+      }
+    }
+  };
+  return { module, streams, tableBytes, blob, stub, handler, table, itemPages };
+}
+
+export function serializeModule(module) {
+  return `${JSON.stringify(module, null, 2)}\n`;
+}
+
+function verifyRom(built) {
+  if (!existsSync(EN_ROM_PATH)) throw new Error(`EN ROM not found: ${EN_ROM_PATH}`);
+  const rom = readFileSync(EN_ROM_PATH);
+  if (rom.length !== 0x180000) throw new Error(`Unexpected EN ROM size 0x${rom.length.toString(16)}`);
+  for (let i = 0; i < BASE_BOUNDARY_WORDS.length; i += 1) {
+    const actual = rom.readUInt16LE(0x140000 + i * 2);
+    if (actual !== BASE_BOUNDARY_WORDS[i]) {
+      throw new Error(`EN boundary word ${i} mismatch: 0x${actual.toString(16)} != 0x${BASE_BOUNDARY_WORDS[i].toString(16)}`);
+    }
+  }
+  if (rom.readUInt16LE(0x140000 + 0x6b * 2) !== 0x0f87) throw new Error('EN stream 0x6B start word is not 0x0F87');
+  if (rom[LAYOUT.padHookFile] !== 0xad || rom[LAYOUT.padHookFile + 1] !== 0x00 || rom[LAYOUT.padHookFile + 2] !== 0x12) {
+    throw new Error('Unexpected FieldPadAXLR bytes at 0x86C4');
+  }
+  if (rom.readUInt8(LAYOUT.sysNopFile) !== 0xfa) throw new Error('Unexpected TextSys_Nop bytes at 0x2223');
+  for (let i = LAYOUT.padHookFile; i < LAYOUT.padHookFile + 5; i += 1) {
+    if (rom[i] !== [0xad, 0x00, 0x12, 0x89, 0x80][i - LAYOUT.padHookFile]) throw new Error('Pad hook source mismatch');
+  }
+  // Ensure free areas are still all $FF.
+  for (let i = LAYOUT.tableFile; i < LAYOUT.stubFile; i += 1) {
+    if (rom[i] !== 0xff) throw new Error(`Bank $27 table area not free at 0x${i.toString(16)}`);
+  }
+  for (let i = LAYOUT.streamFile; i < LAYOUT.bank28EndFile; i += 1) {
+    if (rom[i] !== 0xff) throw new Error(`Bank $28 tail not free at 0x${i.toString(16)}`);
+  }
+  if (built.blob.length > LAYOUT.bank28EndFile - LAYOUT.streamFile) throw new Error('Stream blob does not fit');
+  for (const file of LAYOUT.boundaryReaderFiles) {
+    if (rom[file] !== 0x28 && rom[file] !== 0x27) throw new Error(`Unexpected boundary reader byte at 0x${file.toString(16)}`);
+  }
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const built = buildDebugMenu();
+  const json = serializeModule(built.module);
+  if (args.includes('--verify-rom')) {
+    verifyRom(built);
+    console.log('EN ROM base table and free-space assumptions verified.');
+  }
+  if (args.includes('--write')) {
+    mkdirSync(dirname(MODULE_PATH), { recursive: true });
+    writeFileSync(MODULE_PATH, json, 'utf8');
+    console.log(`Wrote ${MODULE_PATH}`);
+  }
+  if (args.includes('--check')) {
+    if (!existsSync(MODULE_PATH)) throw new Error(`Missing ${MODULE_PATH}`);
+    const current = readFileSync(MODULE_PATH, 'utf8');
+    if (current !== json) throw new Error('modules/debug-en/module.json is out of date; run node tools/build-debug-menu-en.mjs --write');
+    console.log('debug-en module JSON matches generator output.');
+  }
+  if (!args.includes('--write') && !args.includes('--check') && !args.includes('--verify-rom')) {
+    console.log(JSON.stringify({
+      tableBytes: built.tableBytes.length,
+      stubBytes: built.stub.length,
+      handlerBytes: built.handler.length,
+      streamBytes: built.blob.length,
+      streamIds: built.module.generator.streamIds,
+      itemPages: built.itemPages
+    }, null, 2));
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}
+
+export { verifyRom };

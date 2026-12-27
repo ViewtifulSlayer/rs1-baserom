@@ -61,6 +61,13 @@
         "minstrel",
         "economy"
       ]
+    },
+    "debug-en": {
+      "label": "EN debug menu (dev)",
+      "description": "EN-only development preset: Magic-style debug page, map-warp hex editor and 62-slot item editor. Not part of any release preset.",
+      "targets": ["en"],
+      "tiers": [3],
+      "modules": ["debug-en"]
     }
   }
 }

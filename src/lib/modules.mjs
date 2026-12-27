@@ -8,6 +8,16 @@ const TIER_LABELS = {
   5: 'Expansion'
 };
 
+export const ALL_TARGETS = ['jp', 'en'];
+
+export function targetsOf(entry) {
+  return Array.isArray(entry?.targets) ? entry.targets : [...ALL_TARGETS];
+}
+
+export function presetTargets(presets, name) {
+  return targetsOf(presets.presets?.[name]);
+}
+
 export function loadModules() {
   const files = listFiles(PATHS.modules).filter((path) => path.endsWith('module.json'));
   return files.map((path) => {
@@ -75,6 +85,16 @@ export function validateModules(modules, tiers, presets) {
   for (const module of modules) {
     if (byId.has(module.id)) errors.push(`Duplicate module id "${module.id}".`);
     byId.set(module.id, module);
+
+    if (module.targets !== undefined) {
+      if (!Array.isArray(module.targets) || module.targets.length === 0) {
+        errors.push(`Module "${module.id}" targets must be a non-empty array.`);
+      } else {
+        for (const target of module.targets) {
+          if (!ALL_TARGETS.includes(target)) errors.push(`Module "${module.id}" has unknown target "${target}".`);
+        }
+      }
+    }
 
     if (!Number.isInteger(module.tier) || module.tier < 2 || module.tier > 5) {
       errors.push(`Module "${module.id}" has invalid tier ${module.tier}.`);
@@ -157,8 +177,26 @@ export function validateModules(modules, tiers, presets) {
   }
 
   for (const [name, preset] of Object.entries(presets.presets ?? {})) {
+    if (preset.targets !== undefined) {
+      if (!Array.isArray(preset.targets) || preset.targets.length === 0) {
+        errors.push(`Preset "${name}" targets must be a non-empty array.`);
+      } else {
+        for (const target of preset.targets) {
+          if (!ALL_TARGETS.includes(target)) errors.push(`Preset "${name}" has unknown target "${target}".`);
+        }
+      }
+    }
+    const allowedTargets = targetsOf(preset);
     for (const moduleId of preset.modules ?? []) {
-      if (!byId.has(moduleId)) errors.push(`Preset "${name}" references unknown module "${moduleId}".`);
+      if (!byId.has(moduleId)) {
+        errors.push(`Preset "${name}" references unknown module "${moduleId}".`);
+        continue;
+      }
+      const moduleTargets = targetsOf(byId.get(moduleId));
+      const missing = moduleTargets.filter((target) => !allowedTargets.includes(target));
+      if (missing.length) {
+        errors.push(`Preset "${name}" targets ${allowedTargets.join('/')} but includes "${moduleId}" which requires ${moduleTargets.join('/')}; declare compatible preset targets.`);
+      }
     }
     for (const tier of preset.tiers ?? []) {
       if (!tierIds.has(tier)) errors.push(`Preset "${name}" references unknown tier ${tier}.`);
@@ -173,6 +211,15 @@ export function resolvePreset(name, modules, presets, options = {}) {
   if (!preset) {
     const error = new Error(`Unknown preset "${name}". Available: ${Object.keys(presets.presets ?? {}).join(', ')}`);
     error.code = 'PRESET_UNKNOWN';
+    throw error;
+  }
+
+  const requestedTarget = options.target;
+  if (requestedTarget !== undefined && !targetsOf(preset).includes(requestedTarget)) {
+    const error = new Error(
+      `Preset "${name}" targets ${targetsOf(preset).join('/')} only; requested target ${requestedTarget}.`
+    );
+    error.code = 'PRESET_TARGET_UNSUPPORTED';
     throw error;
   }
 
@@ -230,11 +277,13 @@ export function resolvePreset(name, modules, presets, options = {}) {
     label: preset.label,
     description: preset.description,
     tiers: preset.tiers,
+    targets: targetsOf(preset),
     modules: ordered.map((module) => ({
       id: module.id,
       tier: module.tier,
       releaseLabel: module.releaseLabel,
       status: module.status,
+      targets: targetsOf(module),
       patchCount: module.patches?.length ?? 0,
       patches: module.patches ?? []
     })),

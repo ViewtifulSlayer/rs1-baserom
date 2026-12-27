@@ -67,7 +67,7 @@ Options:
   --jp-rom=<path>      Override the JP ROM path for fonts
   --en-vram=<path>     EN item-menu VRAM capture for fonts
   --jp-vram=<path>     JP name-table VRAM capture for fonts
-  --preset=<name>      vanilla, fixes, qol, restoration, fated-parity, expansion, mastered
+  --preset=<name>      vanilla, fixes, qol, restoration, fated-parity, expansion, mastered, debug-en (EN-only dev)
   --dry-run            Plan a build without reading or writing a ROM
   --with-copier-header Re-add a recorded 512-byte copier header on rebuild
   --linetracking       Emit line-tracking comments when extracting with --engine=gaia

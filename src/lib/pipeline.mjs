@@ -9,6 +9,7 @@ import {
   writeJson
 } from './io.mjs';
 import { regionStats, validateRegions } from './regions.mjs';
+import { targetsOf } from './modules.mjs';
 
 export function serializeRegions(regions) {
   return regions.map((region) => ({
@@ -169,12 +170,21 @@ export function verifyExtraction(extractedDir) {
   return { target: manifest.target, ok, regions: results, sourceSha256: manifest.source.sha256 };
 }
 
-export function applyPatches(buffer, plan) {
+export function applyPatches(buffer, plan, options = {}) {
+  const target = typeof options === 'string' ? options : options?.target;
+  if (target !== undefined && !['jp', 'en'].includes(target)) {
+    throw new Error(`Invalid patch target "${target}". Use jp or en.`);
+  }
   const output = Buffer.from(buffer);
   const changes = [];
   const claimed = [];
 
   for (const module of plan.modules) {
+    if (target !== undefined && !targetsOf(module).includes(target)) {
+      const error = new Error(`Module "${module.id}" targets ${targetsOf(module).join('/')} only; cannot apply to ${target}.`);
+      error.code = 'MODULE_TARGET_UNSUPPORTED';
+      throw error;
+    }
     for (const patch of module.patches ?? []) {
       const offset = parseNumber(patch.offset);
       const length = patch.op === 'fill' ? patch.length : patch.bytes.length / 2;
@@ -210,6 +220,7 @@ export function buildPlan(plan, target, presetName) {
     label: plan.label,
     description: plan.description,
     tiers: plan.tiers,
+    targets: plan.targets ?? [target],
     modules: plan.modules,
     autoAdded: plan.autoAdded,
     warnings: plan.warnings,

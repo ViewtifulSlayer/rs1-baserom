@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { boolFlag, ensureDir, exists, PATHS, readFileSync, sha256, writeFileSync, writeJson } from '../lib/io.mjs';
 import { applyPatches, buildPlan, readManifest, rebuildFrom } from '../lib/pipeline.mjs';
-import { loadModules, loadPresets, loadTiers, resolvePreset, validateModules } from '../lib/modules.mjs';
+import { loadModules, loadPresets, loadTiers, resolvePreset, targetsOf, validateModules } from '../lib/modules.mjs';
 import { loadTarget, validateTarget } from '../lib/rom.mjs';
 import { blocked, heading, info, kv, ok, printJson, warn } from '../lib/report.mjs';
 
@@ -37,6 +37,15 @@ export function runBuild(targets, flags = {}) {
     if (json) printJson({ ok: false, error: error.message });
     else warn(error.message);
     return { ok: false, blocked: false, errors: [error.message] };
+  }
+
+  const supportedTargets = targetsOf(presets.presets?.[presetName]);
+  const unsupportedTargets = targets.filter((target) => !supportedTargets.includes(target));
+  if (unsupportedTargets.length) {
+    const message = `Preset "${presetName}" targets ${supportedTargets.join('/')} only; requested ${unsupportedTargets.join('/')}. Use --target=${supportedTargets[0]} for this preset.`;
+    if (json) printJson({ ok: false, error: message, preset: presetName, targets: supportedTargets });
+    else warn(message);
+    return { ok: false, blocked: false, errors: [message] };
   }
 
   const results = [];
@@ -103,7 +112,7 @@ export function runBuild(targets, flags = {}) {
       }
     }
 
-    const patched = applyPatches(baseline, plan);
+    const patched = applyPatches(baseline, plan, target);
     const outputPath = flags.out
       ? String(flags.out)
       : join(PATHS.build, target, `${target}-${presetName}.sfc`);
