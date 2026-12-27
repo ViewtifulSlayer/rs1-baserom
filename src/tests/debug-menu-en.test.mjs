@@ -249,11 +249,11 @@ test('debug-en is absent from release presets and resolves for EN only', () => {
   );
 });
 
-test('debug-en stream table maps the 21 streams into the bank tail', () => {
+test('debug-en stream table maps the 22 streams into the bank tail', () => {
   const ids = [...built.streams.keys()];
-  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 10 }, (_, index) => STREAM_IDS.top + index);
+  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 11 }, (_, index) => STREAM_IDS.top + index);
   assert.deepEqual(ids, expectedIds);
-  assert.equal(ids.at(-1), STREAM_IDS.fieldFx);
+  assert.equal(ids.at(-1), STREAM_IDS.fieldWorld);
   assert.equal(built.table.length, ids.at(-1) + 2);
   assert.equal(built.tableBytes.length, built.table.length * 2);
   assert.equal(built.table[STREAM_IDS.top], LAYOUT.streamOffset);
@@ -324,7 +324,8 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
     STREAM_IDS.fieldGold,
     STREAM_IDS.fieldAudio,
     STREAM_IDS.fieldBattles,
-    STREAM_IDS.fieldFx
+    STREAM_IDS.fieldFx,
+    STREAM_IDS.fieldWorld
   ];
   for (const id of subStreams) {
     const stream = built.streams.get(id);
@@ -383,12 +384,18 @@ test('field commands reload the field then dispatch the confirmed word', () => {
   const dispatch = Buffer.from([0x22, 0x05, 0x80, 0x01]);
   const positions = [];
   for (let at = stub.indexOf(dispatch); at >= 0; at = stub.indexOf(dispatch, at + 1)) positions.push(at);
-  assert.equal(positions.length, 3, 'stub should dispatch map warp, field reload and the confirmed field command');
+  assert.equal(positions.length, 5, 'stub should dispatch map warp, field reload, confirmed command, picker reload and picker result');
   const confirmedLoad = Buffer.from([0xaf, ...le3(SCRATCH.fieldCmdConfirmed)]);
   const confirmedAt = stub.indexOf(confirmedLoad);
   assert.ok(confirmedAt > positions[1] && confirmedAt < positions[2], 'confirmed field-command flag gates the third dispatch');
   const confirmedStore = Buffer.from([0x8f, ...le3(SCRATCH.fieldCmdConfirmed)]);
-  assert.ok(handler.includes(confirmedStore), 'SYS 0C/0D should set the field-command-confirmed flag');
+  assert.ok(handler.includes(confirmedStore), 'SYS 0C/0D/0E should set the field-command-confirmed flag');
+  assert.ok(stub.includes(Buffer.from([0xaf, ...le3(SCRATCH.workHi), 0xc9, 0x0d])), 'stub should detect the 0D world-map picker command');
+  assert.ok(stub.includes(Buffer.from([0xaf, 0xf0, 0x15, 0x7e, 0x8f, ...le3(SCRATCH.chosenLo)])), 'stub should capture the picker-selected low byte');
+  assert.ok(stub.includes(Buffer.from([0xaf, 0xf1, 0x15, 0x7e, 0x8f, ...le3(SCRATCH.chosenHi)])), 'stub should capture the picker-selected high byte');
+  assert.ok(stub.includes(Buffer.from([0xaf, ...le3(SCRATCH.chosenHi), 0xc9, 0x05])), 'stub should detect map-word high bytes');
+  assert.ok(stub.includes(Buffer.from([0xaf, ...le3(SCRATCH.chosenLo), 0x8f, ...le3(SCRATCH.workLo)])), 'stub should route a map picker result through applyWarp');
+  assert.ok(handler.includes(Buffer.from([0xc9, 0x0e])), 'handler should dispatch SYS 0E for the world-map page');
 });
 
 test('map warp return-hub table maps non-hub scenes to same-area _01 scenes', () => {
@@ -460,12 +467,19 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
     STREAM_IDS.fieldItem,
     STREAM_IDS.fieldGold,
     STREAM_IDS.fieldAudio,
+    STREAM_IDS.fieldWorld,
     STREAM_IDS.fieldBattles,
     STREAM_IDS.fieldFx,
     STREAM_IDS.top
   ]);
   const fieldMenuLabels = glyphRuns(fieldMenu);
-  for (const label of ['Field Cmds', 'Item Rwd', 'Gold Rwd', 'Audio', 'Battles', 'Screen FX', 'Back']) {
+  const fixedMark = Buffer.from([0x40, 0x09, 0x04]);
+  assert.ok(fieldMenu.includes(fixedMark), 'field menu values should use fixed-width SYS 09 mode 04');
+  assert.ok(top.includes(fixedMark), 'top page values should use fixed-width SYS 09 mode 04');
+  const worldStream = built.streams.get(STREAM_IDS.fieldWorld);
+  assert.ok(worldStream.includes(Buffer.from([0x40, 0x0e])), 'world-map stream should invoke SYS 0E');
+  assert.deepEqual(choiceTargets(worldStream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
+  for (const label of ['Field Cmds', 'Item Rwd', 'Gold Rwd', 'Audio', 'World Map', 'Battles', 'Screen FX', 'Back']) {
     assert.ok(fieldMenuLabels.includes(label), `field menu is missing row "${label}"`);
   }
   for (const [id, page] of [

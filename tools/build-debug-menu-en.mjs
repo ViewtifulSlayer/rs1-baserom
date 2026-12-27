@@ -9,7 +9,7 @@
  *   - custom SYS handler (file 0x13D000) and field-command preview data (file 0x13F000)
  *   - four bank bytes in $20:84A0/$20:84C0 so system stream boundaries read $27
  *   - TextSys_Nop hook at 0x2223 -> JML $27:D000
- *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x7F)
+ *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x80)
  *
  * Deterministic and ROM-independent for --write/--check/--ips-out. Use --verify-rom
  * to assert the frozen table/free-space assumptions against the EN base ROM.
@@ -65,7 +65,8 @@ export const STREAM_IDS = {
   fieldGold: 0x7c,
   fieldAudio: 0x7d,
   fieldBattles: 0x7e,
-  fieldFx: 0x7f
+  fieldFx: 0x7f,
+  fieldWorld: 0x80
 };
 
 export const ITEM_PAGE_COUNT = 11;
@@ -123,7 +124,9 @@ export const SCRATCH = {
   curMember: SCRATCH_BASE + 0x1e,
   warpConfirmed: SCRATCH_BASE + 0x1f,
   fieldCmdConfirmed: SCRATCH_BASE + 0x20,
-  fxIndex: SCRATCH_BASE + 0x21
+  fxIndex: SCRATCH_BASE + 0x21,
+  chosenLo: SCRATCH_BASE + 0x22,
+  chosenHi: SCRATCH_BASE + 0x23
 };
 
 // Screen-effect selector (SYS 0x0D) covers the decoded FieldSub_ScreenEffect
@@ -529,6 +532,13 @@ class Stream {
   constructor() { this.bytes = []; }
   emit(...bytes) { for (const b of bytes) this.bytes.push(b & 0xff); }
   text(str) { for (const c of str) this.bytes.push(glyph(c)); }
+  fixed(str) {
+    // SYS 09 mode 04 draws inline glyph bytes with the fixed-width putChar
+    // path, avoiding the EN VWF pixel cursor that mid-row Col jumps leave stale.
+    this.sys(0x09, 0x04);
+    this.text(str);
+    this.emit(0xff);
+  }
   sys(id, ...operands) { this.emit(0x40, id, ...operands); }
   choice(label) { this.emit(0x18); this.text(label); }
   goto(id) { this.emit(0x00, id); }
@@ -583,11 +593,11 @@ function buildTopStream() {
   s.emit(0x17); // Menu: initialise the list menu (returns at once)
   const rows = [
     { label: 'Map Warp', value: () => { s.emit(0x22, 13 - 4); s.sys(0x09, 0x00, 0x10, 0x09); } },
-    { label: 'Edit Party', value: () => { s.emit(0x22, 13 - 2); s.text('42'); } },
-    { label: 'Edit Items', value: () => { s.emit(0x22, 13 - 5); s.sys(0x09, 0x02); s.text('/62'); } },
-    { label: 'Edit Magic', value: () => { s.emit(0x22, 13 - 1); s.text('8'); } },
-    { label: 'Edit Money', value: () => { s.emit(0x22, 13 - 1); s.text('7'); } },
-    { label: 'Field Cmds', value: () => { s.emit(0x22, 13 - 1); s.text('5'); } }
+    { label: 'Edit Party', value: () => { s.emit(0x22, 13 - 2); s.fixed('42'); } },
+    { label: 'Edit Items', value: () => { s.emit(0x22, 13 - 5); s.sys(0x09, 0x02); s.fixed('/62'); } },
+    { label: 'Edit Magic', value: () => { s.emit(0x22, 13 - 1); s.fixed('8'); } },
+    { label: 'Edit Money', value: () => { s.emit(0x22, 13 - 1); s.fixed('7'); } },
+    { label: 'Field Cmds', value: () => { s.emit(0x22, 13 - 1); s.fixed('5'); } }
   ];
   rows.forEach((row, index) => {
     s.choice(row.label);
@@ -633,6 +643,7 @@ function buildFieldMenuStream() {
     { label: 'Item Rwd', value: '09' },
     { label: 'Gold Rwd', value: '0A' },
     { label: 'Audio', value: '0B' },
+    { label: 'World Map', value: '0D' },
     { label: 'Battles', value: '0E' },
     { label: 'Screen FX', value: '0F' },
     { label: 'Back', value: null }
@@ -641,7 +652,7 @@ function buildFieldMenuStream() {
     s.choice(row.label);
     if (row.value) {
       s.emit(0x22, 13 - row.value.length);
-      s.text(row.value);
+      s.fixed(row.value);
     }
     if (index !== rows.length - 1) s.emit(0x10);
   });
@@ -652,9 +663,21 @@ function buildFieldMenuStream() {
   s.emit(...pairGoto(STREAM_IDS.fieldItem));
   s.emit(...pairGoto(STREAM_IDS.fieldGold));
   s.emit(...pairGoto(STREAM_IDS.fieldAudio));
+  s.emit(...pairGoto(STREAM_IDS.fieldWorld));
   s.emit(...pairGoto(STREAM_IDS.fieldBattles));
   s.emit(...pairGoto(STREAM_IDS.fieldFx));
   s.emit(...pairGoto(STREAM_IDS.top)); // Back
+  return s.bytesOut();
+}
+
+function buildWorldMapStream() {
+  const s = new Stream();
+  appendPreamble(s, 'Field Cmds', 'WORLD MAP', { boxWidth: 28 });
+  s.sys(0x0e); // region / start-entry selector, then open the native 0D map screen
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
+  s.emit(0x19); // OnChoice consumes $1614/$1615
+  s.emit(...pairGoto(STREAM_IDS.fieldMenu)); // cancel (B) -> back to Field Cmds
+  s.emit(...pairGoto(STREAM_IDS.exit)); // confirm (A) -> stub opens the picker and applies its result
   return s.bytesOut();
 }
 
@@ -748,6 +771,7 @@ export function buildStreams() {
   streams.set(STREAM_IDS.fieldAudio, buildFieldCommandPageStream(2));
   streams.set(STREAM_IDS.fieldBattles, buildFieldCommandPageStream(3));
   streams.set(STREAM_IDS.fieldFx, buildScreenFxStream());
+  streams.set(STREAM_IDS.fieldWorld, buildWorldMapStream());
   return streams;
 }
 
@@ -917,7 +941,7 @@ export function buildStub() {
   a.ldaLong(SCRATCH.tmp5);
   a.staLong(0x7e11a1);
   a.label('previousMapDone');
-  a.bra('afterWarp');
+  a.jmp('afterWarp');
   a.label('fieldReload');
   a.ldaImm(0x00);
   a.staLong(0x15f0);
@@ -933,6 +957,55 @@ export function buildStub() {
   a.ldaLong(SCRATCH.workHi);
   a.staLong(0x15f1);
   a.jsl(0x018005); // FieldCommandDispatch -> confirmed reward/audio/battle/FX command
+  // A confirmed 0Dxx command opens the native world-map picker. The picker
+  // leaves the chosen entry in $15F0-$15F1 and sets $15F2=1 (B returns the
+  // region's saved default/highlighted entry word). Restore the field cleanly
+  // before dispatching it.
+  a.ldaLong(SCRATCH.workHi);
+  a.cmpImm(0x0d);
+  farBne('afterWarp');
+  a.ldaLong(0x15f0);
+  a.staLong(SCRATCH.chosenLo);
+  a.ldaLong(0x15f1);
+  a.staLong(SCRATCH.chosenHi);
+  // The native map screen reset VRAM/fonts and INIDISP; reload the current
+  // field through kind 4 before executing the confirmed destination word.
+  a.ldaImm(0x00);
+  a.staLong(0x15f0);
+  a.ldaImm(0x04);
+  a.staLong(0x15f1);
+  a.jsl(0x018005);
+  // A returned 0Dxx word is a region-switch entry, not a destination:
+  // keep the clean field and stop instead of reopening the picker.
+  a.ldaLong(SCRATCH.chosenHi);
+  a.cmpImm(0x0d);
+  farBeq('afterWarp');
+  // The map screen overwrote CGRAM/VRAM text tiles; force cache misses so
+  // a selected destination script reloads BG palettes/tiles and map data.
+  a.ldaImm(0xff);
+  a.staLong(0x7e15e4);
+  a.staLong(0x7e15e5);
+  a.staLong(0x7e18d8);
+  a.staLong(0x7e18da);
+  // Map words use the existing warp path (cache invalidation and hub/previous-
+  // map repair); other command classes dispatch once from the clean field.
+  a.ldaLong(SCRATCH.chosenHi);
+  a.cmpImm(0x05);
+  a.bcc('worldNotMap');
+  a.cmpImm(0x09);
+  a.bcs('worldNotMap');
+  a.ldaLong(SCRATCH.chosenLo);
+  a.staLong(SCRATCH.workLo);
+  a.ldaLong(SCRATCH.chosenHi);
+  a.staLong(SCRATCH.workHi);
+  a.jmp('applyWarp');
+  a.label('worldNotMap');
+  a.ldaLong(SCRATCH.chosenLo);
+  a.staLong(0x15f0);
+  a.ldaLong(SCRATCH.chosenHi);
+  a.staLong(0x15f1);
+  a.jsl(0x018005);
+  a.jmp('afterWarp');
   a.label('afterWarp');
 
   // FieldCmd_Map's FieldPositionReset clears $04 (STZ $04), and the normal
@@ -1046,6 +1119,8 @@ export function buildHandler() {
   farBeq('sys0c');
   a.cmpImm(0x0d);
   farBeq('sys0d');
+  a.cmpImm(0x0e);
+  farBeq('sys0e');
   a.jmp('exitHandler');
 
   // --- common exit -----------------------------------------------------------
@@ -1703,6 +1778,8 @@ export function buildHandler() {
   a.beq('s09_count');
   a.cmpImm(0x03);
   a.beq('s09_byte3');
+  a.cmpImm(0x04);
+  farBeq('s09_inline');
   a.jmp('exitHandler');
 
   a.label('s09_hexWord');
@@ -1757,6 +1834,18 @@ export function buildHandler() {
   a.jsr('buildAddressX');
   a.ldaLongX(0x7e0000);
   a.jsr('printByte3');
+  a.jsr('layerUpload');
+  a.jmp('exitHandler');
+
+  // SYS 09 mode 04: draw inline glyph bytes at the current cursor through
+  // putChar (fixed-width, does not touch the EN VWF pixel cursor) until $FF.
+  a.label('s09_inline');
+  a.jsr('readByte');
+  a.cmpImm(0xff);
+  a.beq('s09_inlineDone');
+  a.jsr('putChar');
+  a.bra('s09_inline');
+  a.label('s09_inlineDone');
   a.jsr('layerUpload');
   a.jmp('exitHandler');
 
@@ -2541,6 +2630,125 @@ export function buildHandler() {
   a.jmp('exitHandlerClearTriggers');
 
   // -------------------------------------------------------------------------
+  // SYS 0E: world-map picker setup. 0Dxx uses low nibble = region and high
+  // nibble = starting entry; confirming opens the native map-screen picker.
+  // -------------------------------------------------------------------------
+  a.label('drawWorldOverlay');
+  a.jsr('beginOverlayDraw');
+  emitStringAt(4, 3, 'FIELD COMMANDS');
+  emitStringAt(6, 3, 'WORLD MAP');
+  emitStringAt(8, 3, 'REGION ');
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  emitStringAt(10, 3, 'ENTRY  ');
+  a.ldaLong(SCRATCH.workLo);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a); // LSR A x4 -> high nibble
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  emitStringAt(12, 3, 'WORD ');
+  a.ldaLong(SCRATCH.workHi);
+  a.jsr('printHexByte');
+  a.ldaLong(SCRATCH.workLo);
+  a.jsr('printHexByte');
+  emitStringAt(14, 3, 'LEFT/RIGHT REGION');
+  emitStringAt(16, 3, 'UP/DOWN ENTRY');
+  emitStringAt(18, 3, 'A OPEN PICKER');
+  emitStringAt(20, 3, 'B BACK');
+  a.jsr('endOverlayDraw');
+  a.emit(0x60);
+
+  a.label('sys0e');
+  a.jsr('saveTextState');
+  a.ldaImm(0x00);
+  a.staLong(SCRATCH.workLo);
+  a.ldaImm(0x0d);
+  a.staLong(SCRATCH.workHi);
+  a.ldaImm(3);
+  a.staLong(SCRATCH.nib);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.jsr('initPrevJoy');
+
+  a.label('s0e_loop');
+  a.jsr('drawWorldOverlay');
+  a.jsr('waitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  farBne('s0e_confirm');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  farBne('s0e_cancel');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02);
+  farBne('s0e_left');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01);
+  farBne('s0e_right');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08);
+  farBne('s0e_up');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04);
+  farBne('s0e_down');
+  a.jmp('s0e_loop');
+
+  a.label('s0e_left');
+  a.ldaImm(3);
+  a.staLong(SCRATCH.nib);
+  a.jsr('getNibble');
+  a.emit(0x38); // SEC
+  a.sbcImm(1);
+  a.andImm(0x0f);
+  a.jsr('setNibble');
+  a.jmp('s0e_loop');
+  a.label('s0e_right');
+  a.ldaImm(3);
+  a.staLong(SCRATCH.nib);
+  a.jsr('getNibble');
+  a.emit(0x18); // CLC
+  a.adcImm(1);
+  a.andImm(0x0f);
+  a.jsr('setNibble');
+  a.jmp('s0e_loop');
+  a.label('s0e_up');
+  a.ldaImm(2);
+  a.staLong(SCRATCH.nib);
+  a.jsr('getNibble');
+  a.emit(0x18); // CLC
+  a.adcImm(1);
+  a.andImm(0x0f);
+  a.jsr('setNibble');
+  a.jmp('s0e_loop');
+  a.label('s0e_down');
+  a.ldaImm(2);
+  a.staLong(SCRATCH.nib);
+  a.jsr('getNibble');
+  a.emit(0x38); // SEC
+  a.sbcImm(1);
+  a.andImm(0x0f);
+  a.jsr('setNibble');
+  a.jmp('s0e_loop');
+
+  a.label('s0e_confirm');
+  a.ldaImm(1);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.staLong(0x1615);
+  a.jmp('s0e_finish');
+  a.label('s0e_cancel');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.ldaImm(0xff);
+  a.staLong(0x1615);
+  a.label('s0e_finish');
+  a.jsr('restoreTextState');
+  a.jmp('exitHandlerClearTriggers');
+
+  // -------------------------------------------------------------------------
   // SYS 0B: no-op between the page's selection and OnChoice.
   // OnChoice itself treats $1614 as the 0-based row (it skips $1614+1 pairs,
   // with pair 0 as the cancel target) and checks $1615 for cancel, so the
@@ -2608,7 +2816,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, four-digit hex map-warp editor, 11-page inventory editor, and field-command subpages for rewards, audio, battles and screen effects.',
+    summary: 'EN-only development debug menu: Magic-style top page, four-digit hex map-warp editor, 11-page inventory editor, and field-command subpages for rewards, audio, the 0D world-map picker, battles and screen effects.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -2637,7 +2845,9 @@ export function buildDebugMenu() {
       'Item rows show numeric IDs and quantities only; item-name lookup for dynamic slot display is deferred.',
       'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaves $7E:1009-$100A for FieldCmd_Map, invalidates the $7E:15E4/$7E:18D8/$7E:18DA visual cache keys, then rewrites the previous-map record ($7E:111D-$1120/$7E:11A1) to a same-area _01 hub (or restores the pre-warp copy for hub, sentinel and unmapped targets) so real $08FE/$08FF exits do not bounce through recent warps.',
       'Map Warp preview shows the literal record `+7` Area Map name plus the GaiaLabs scene key; shared-byte aliases (Kant Isle/Mazewood) keep literal area names and show the Gaia scene separately. Area digits use the regular $80-$89 glyphs and SCENE digits use the thin $BE-$C7 glyphs.',
-      'Field Cmds subpages cover $0900-$09FF item rewards, $0A00-$0AFF gold/jewel rewards, $0B00-$0BFF audio, $0E00-$0EFF battles, and the decoded $0Fxx screen-effect parameters; confirm reloads a clean field through kind 4 and then dispatches the selected word.'
+      'Field Cmds subpages cover $0900-$09FF item rewards, $0A00-$0AFF gold/jewel rewards, $0B00-$0BFF audio, $0E00-$0EFF battles, and the decoded $0Fxx screen-effect parameters; confirm reloads a clean field through kind 4 and then dispatches the selected word.',
+      'The Field Cmds World Map page edits the $0Dxx picker setup (left/right region 0-F, up/down starting entry 0-F) and opens the native MapScreenSelect picker through $01:8005. The stub captures the selected $15F0-$15F1 word, reloads the current field through kind 4, routes map words $0500-$08FF through the warp/hub path, dispatches other confirmed command classes, and treats a returned region-switch 0Dxx word as a clean reload.',
+      'Right-aligned debug values use SYS 09 mode 04 fixed-width putChar glyphs (ending at $FF), so mid-row Col jumps no longer leave the EN variable-width-font pixel cursor stale and garble the Field Cmds labels.'
     ],
     patches: [
       {
@@ -2659,14 +2869,14 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.stubFile.toString(16)}`,
         bytes: hex(stub),
-        note: 'L+R+Start trigger stub, original field-map word save, field reload, safe warp apply via $01:8005.'
+        note: 'L+R+Start trigger stub, original field-map word save, field reload, safe warp apply via $01:8005, and 0D world-picker result handling (clean kind-4 reload, map-word warp/hub routing, or non-map dispatch).'
       },
       {
         id: 'debug-en.sys-handler',
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 warp nibble editor, SYS 09 print helper, SYS 0A item slot editor, SYS 0C field-command editor, SYS 0D screen-effect selector; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 warp nibble editor, SYS 09 print helper (mode 04 inline fixed-width glyphs), SYS 0A item slot editor, SYS 0C field-command editor, SYS 0D screen-effect selector, SYS 0E world-map picker setup; all other SYS ids fall through to code_0020D2.'
       },
       {
         id: 'debug-en.field-preview',
@@ -2710,14 +2920,15 @@ export function buildDebugMenu() {
       'Scratch state moved to $7F:E800-$7F:E83F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
       'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.',
       'Map Warp preview embeds 1024 word entries plus glyph strings at $27:A000 ($13A000): literal record `+7` area name shown as AREA and GaiaLabs scene key as SCENE while the hex word cycles; out-of-range words show OUT OF RANGE/NONE.',
-      'Field Cmds preview data at $27:F000 ($13F000): screen-effect low bytes and names, plus 128 event-battle W0/W1/W2 records read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C.'
+      'Field Cmds preview data at $27:F000 ($13F000): screen-effect low bytes and names, plus 128 event-battle W0/W1/W2 records read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C.',
+      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the seven-row Field Cmds page includes World Map (0D), which opens the native 0Dxx picker and applies its selected word after a clean reload.'
     ],
     acceptance: [
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
       'Map Warp edits $7E:1009-$7E:100A through a four-digit hex nibble editor; the preview shows the literal record area name and Gaia scene key as the word cycles; A confirms and applies the warp, B restores and returns.',
       'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
       'Edit Items pages through all 11 pages covering slots 1-62, edits ID and quantity at $7E:101D + 2*(slot-1), saves on A, and cancels on B.',
-      'Field Cmds opens a six-row page (Item Rwd 09, Gold Rwd 0A, Audio 0B, Battles 0E, Screen FX 0F, Back). The four hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Exx and show reward/item flags or audio/battle previews; Screen FX selects the 16 decoded $0Fxx parameters. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
+      'Field Cmds opens a seven-row page (Item Rwd 09, Gold Rwd 0A, Audio 0B, World Map 0D, Battles 0E, Screen FX 0F, Back). The four hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Exx and show reward/item flags or audio/battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
     ],
     generator: {
