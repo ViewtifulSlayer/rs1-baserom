@@ -41,17 +41,17 @@
       "claim": "The 62-slot item inventory at $7E:101D-$7E:1098 and the eight weapon pairs at party-record +$53..+$62 are already copied verbatim by the normal save path, so reordering existing pairs needs no save-format change.",
       "status": "confirmed",
       "refs": [
-        "projects/current/rs1-baserom/RUNBOOK.md",
-        "projects/current/rs1-baserom/data/en/ram-map.json",
-        "projects/current/rs1-baserom/data/jp/ram-map.json"
+        "projects/rs1-baserom/RUNBOOK.md",
+        "projects/rs1-baserom/data/en/ram-map.json",
+        "projects/rs1-baserom/data/jp/ram-map.json"
       ]
     },
     {
       "claim": "Inventory slots are static: consuming or selling clears a slot in place, the next item fills the first 0xFF slot, and the menu only looks compacted because the draw skips empty slots.",
       "status": "confirmed",
       "refs": [
-        "projects/current/rs1-baserom/RUNBOOK.md",
-        "projects/current/rs1-baserom/data/en/ram-map.json"
+        "projects/rs1-baserom/RUNBOOK.md",
+        "projects/rs1-baserom/data/en/ram-map.json"
       ]
     }
   ],

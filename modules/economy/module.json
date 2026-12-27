@@ -36,14 +36,14 @@
       "status": "confirmed",
       "refs": [
         "https://www.nintendo.co.jp/data/software/manual/39133.pdf",
-        "projects/current/rs-guide-english/pages/p008.md"
+        "projects/rs-guide-english/pages/p008.md"
       ]
     },
     {
       "claim": "The cap is a deliberate stopper, not a display limit; five digits display correctly.",
       "status": "corroborated",
       "refs": [
-        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/127 - Theory - Rebuttal.html"
+        "projects/rs-guide-english/docs/romancing-tigers-nest/raw/127 - Theory - Rebuttal.html"
       ]
     },
     {
