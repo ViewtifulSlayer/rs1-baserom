@@ -6,8 +6,10 @@ import test from 'node:test';
 import {
   buildWarpTables,
   loadAreaNames,
+  loadGaiaGroups,
   loadWarpLabels,
   normalizeWarpLabels,
+  parseGaiaGroups,
   renderWarpTables,
   WARP_LABELS_PATH,
   WARP_TABLES_PATH
@@ -19,7 +21,8 @@ const TOOL = join(PATHS.root, 'tools', 'build-warp-tables.mjs');
 const jp = loadTarget('jp');
 const areaNames = loadAreaNames();
 const labels = loadWarpLabels();
-const built = buildWarpTables({ data: jp.data, areaNames, labels });
+const gaiaGroups = loadGaiaGroups();
+const built = buildWarpTables({ data: jp.data, areaNames, labels, gaiaGroups });
 const markdown = renderWarpTables(built);
 const byWord = new Map(built.entries.map((entry) => [entry.word, entry]));
 
@@ -33,8 +36,10 @@ function tableRows(text) {
       high: cells[1],
       word: cells[2],
       areaMap: cells[3],
-      subMap: cells[4],
-      warpDestination: cells[5]
+      areaId: cells[4],
+      scene: cells[5],
+      subMap: cells[6],
+      warpDestination: cells[7]
     });
   }
   return rows;
@@ -68,7 +73,11 @@ test('warp tables cover all 1,024 words and classify the ROM entries', () => {
     special: 2,
     stale: 12,
     subMapLabels: 9,
-    areaMapOverrides: 1
+    areaMapOverrides: 1,
+    gaiaMapped: 812,
+    gaiaScenes: 227,
+    gaiaAreas: 70,
+    gaiaAreaMismatches: 7
   });
 
   const first = byWord.get(0x0500);
@@ -81,6 +90,12 @@ test('warp tables cover all 1,024 words and classify the ROM entries', () => {
   assert.equal(first.y, 79);
   assert.equal(first.areaId, 0x00);
   assert.equal(first.areaMap, 'Melvir');
+  assert.equal(first.gaiaScene, 'melvir_01');
+  assert.equal(first.gaiaSceneId, 27);
+  assert.equal(first.gaiaAreaId, 0x00);
+  assert.equal(first.gaiaAreaCode, '$00');
+  assert.equal(first.gaiaAreaMap, 'Melvir');
+  assert.equal(first.gaiaAreaMismatch, false);
   assert.equal(first.subMap, 'South Entrance');
   assert.equal(first.warpDestination, 'X: 45 / Y: 79');
 
@@ -105,11 +120,14 @@ test('warp tables cover all 1,024 words and classify the ROM entries', () => {
   assert.equal(stale.kind, 'stale');
   assert.equal(stale.record, 0x114);
   assert.equal(stale.areaMap, '*Stale record $114*');
+  assert.equal(stale.gaiaScene, '');
+  assert.equal(stale.gaiaAreaId, null);
   assert.equal(byWord.get(0x085f).areaMap, '*Stale record $11F*');
 
   const unused = byWord.get(0x05f4);
   assert.equal(unused.kind, 'unused');
   assert.equal(unused.areaMap, '*Unused*');
+  assert.equal(unused.gaiaScene, '');
   assert.equal(unused.warpDestination, '');
 
   for (const word of [0x0800, 0x08fc]) {
@@ -155,18 +173,86 @@ test('manual Sub Map labels recovered from git HEAD and the working copy are pre
 test('sidecar labels survive regeneration and new manual labels are kept', () => {
   const extended = new Map(labels);
   extended.set(0x0600, { subMap: 'New Manual Label' });
-  const rebuilt = buildWarpTables({ data: jp.data, areaNames, labels: extended });
+  const rebuilt = buildWarpTables({ data: jp.data, areaNames, labels: extended, gaiaGroups });
   const rows = tableRows(renderWarpTables(rebuilt));
   assert.equal(rows.get(0x0500).subMap, 'South Entrance');
   assert.equal(rows.get(0x0600).subMap, 'New Manual Label');
   assert.equal(rebuilt.counts.subMapLabels, 10);
 });
 
+test('Gaia groups add scene variants and area ids without overriding literal record areas', () => {
+  assert.equal(gaiaGroups.scenes.size, 227);
+  assert.equal(gaiaGroups.words.size, 812);
+
+  const row = byWord.get(0x0500);
+  assert.equal(row.gaiaScene, 'melvir_01');
+  assert.equal(row.gaiaAreaId, 0x00);
+
+  const aliasWords = [0x0680, 0x0687, 0x068d, 0x0736, 0x0739, 0x0743, 0x0744];
+  for (const word of aliasWords) {
+    const entry = byWord.get(word);
+    assert.equal(entry.kind, 'normal');
+    assert.equal(entry.gaiaAreaMismatch, true);
+  }
+  for (const word of [0x0680, 0x0687, 0x068d]) {
+    const entry = byWord.get(word);
+    assert.equal(entry.areaId, 0x0a);
+    assert.equal(entry.areaMap, 'Kant Isle');
+    assert.equal(entry.gaiaAreaId, 0x1c);
+    assert.equal(entry.gaiaAreaCode, '$1C');
+    assert.equal(entry.gaiaAreaMap, "Assassins' Guild");
+    assert.equal(entry.gaiaScene, 'assassins_guild_01');
+  }
+  for (const word of [0x0736, 0x0739, 0x0743, 0x0744]) {
+    const entry = byWord.get(word);
+    assert.equal(entry.areaId, 0x01);
+    assert.equal(entry.areaMap, 'Mazewood');
+    assert.equal(entry.gaiaAreaId, 0x24);
+    assert.equal(entry.gaiaAreaCode, '$24');
+    assert.equal(entry.gaiaAreaMap, 'Valhalland');
+    assert.equal(entry.gaiaScene, 'valhalland_01');
+  }
+
+  const sentinelMap = byWord.get(0x08fe);
+  assert.equal(sentinelMap.kind, 'special');
+  assert.equal(sentinelMap.gaiaAreaId, 0x00);
+  assert.equal(sentinelMap.gaiaScene, 'melvir_11');
+  const sentinel = byWord.get(0x08ff);
+  assert.equal(sentinel.kind, 'special');
+  assert.equal(sentinel.gaiaScene, 'melvir_01');
+
+  const rows = tableRows(markdown);
+  assert.equal(rows.get(0x0500).areaId, '$00');
+  assert.equal(rows.get(0x0500).scene, 'melvir_01');
+  assert.equal(rows.get(0x0680).areaMap, 'Kant Isle');
+  assert.equal(rows.get(0x0680).areaId, '$0A');
+  assert.equal(rows.get(0x0680).scene, 'assassins_guild_01');
+  assert.equal(rows.get(0x0854).scene, '');
+  assert.equal(rows.get(0x08fe).scene, '');
+});
+
+test('Gaia group parsing rejects duplicate words', () => {
+  assert.throws(
+    () =>
+      parseGaiaGroups({
+        a: {
+          description: 'area-name id $01',
+          scenes: { s1: { id: 1, description: 'map ids $0500, $0501' } }
+        },
+        b: {
+          description: 'area-name id $02',
+          scenes: { s2: { id: 2, description: 'map ids $0501' } }
+        }
+      }),
+    /listed in both/
+  );
+});
+
 test('warp-table Markdown has all banks and 64 low-nibble blocks', () => {
   assert.match(markdown, /^[\x00-\x7F]*$/);
   assert.equal((markdown.match(/^### \$7E15F1 = \$0[5-8] \(words \$0[5-8]00-\$0[5-8]FF\)$/gm) ?? []).length, 4);
   assert.equal(
-    (markdown.match(/^\| 00\s+\| 01\s+\| Word\s+\| Area Map\s+\| Sub Map\s+\| Warp Destination\s+\|$/gm) ?? []).length,
+    (markdown.match(/^\| 00\s+\| 01\s+\| Word\s+\| Area Map\s+\| Area ID\s+\| Scene\s+\| Sub Map\s+\| Warp Destination\s+\|$/gm) ?? []).length,
     64
   );
   assert.equal(tableRows(markdown).size, 1024);

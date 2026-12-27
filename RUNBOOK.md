@@ -5131,17 +5131,31 @@ encode path already leaves every offset in these tables unchanged unless a field
 `tools/build-warp-tables.mjs` from the `map_entrances` table at `$19:E800` (file `0xCE800`, 1,024
 four-byte entries for words `$0500-$08FF`: word 0 is `(flags << 12) | record`, word 1 is low byte
 X and high byte Y), the 276-word map-record pointer table at `$18:8000` (file `0xC0000`; record
-byte `+7` is the area-name id copied to `$7E:11A3`), and `tools/save-editor/area-names.csv`. The
-generated file contains all 64 low-nibble tables and a header with counts and the classification
-legend: zero words are `*Unused*`, `$08FE` and `$08FF` are the `*Previous map (+1 Y)*` and
-`*Previous map*` sentinels, and record indices beyond 276 are `*Stale record $xxx*`.
+byte `+7` is the area-name id copied to `$7E:11A3`), `tools/save-editor/area-names.csv`, and
+`data/gaia/jp/groups.json` (GaiaLabs scene groups). The generated file contains all 64 low-nibble
+tables and a header with counts and the classification legend: zero words are `*Unused*`, `$08FE`
+and `$08FF` are the `*Previous map (+1 Y)*` and `*Previous map*` sentinels, and record indices
+beyond 276 are `*Stale record $xxx*`. The header reports 810 normal entries, 200 unused, 12 stale,
+2 sentinels, 812 Gaia-mapped words across 227 scenes and 70 areas, and 7 shared-byte area
+mismatches.
+
+The normal-row columns are the low/high word bytes, `Area Map` (the literal record `+7` area-name
+label), `Area ID` (the raw `$xx` byte), `Scene` (the Gaia scene key from `groups.json`), `Sub Map`
+(manual label) and `Warp Destination` (entry X/Y). Literal record area names stay authoritative:
+seven shared-byte alias words load a different area byte than Gaia's canonical scene label, so
+the table shows the literal Area Map/Area ID and the Gaia scene separately. Live-checked
+2026-12-27: `$0680`, `$0687`, `$068D` load area `$0A` Kant Isle with scene `assassins_guild_01`,
+and `$0736`, `$0739`, `$0743`, `$0744` load area `$01` Mazewood with scene `valhalland_01` (Gaia
+canonical labels are `$1C` Assassins' Guild and `$24` Valhalland). `Scene` is blank for unused,
+stale and sentinel rows; `$08FE`/`$08FF` are listed under `melvir_11`/`melvir_01` in Gaia groups but
+remain previous-map sentinels.
 
 Manual `Sub Map` labels and optional `Area Map` overrides live in
 `data/references/rs1-warp-tables.labels.json`, keyed by the four-digit word (`0500`-`08FF`); each
 entry accepts `subMap` and/or `areaMap` (for example `$0530` overrides Area Map to `*Brown Void*`).
 Edit the sidecar and regenerate; the generator never rewrites the sidecar, so manual labels survive
 reruns. `src/tests/warp-tables.test.mjs` checks all 1,024 words, classification counts, recovered
-labels and sidecar round-trip.
+labels, Gaia scene coverage and sidecar round-trip.
 
 ```bash
 npm run warp-tables:write   # regenerate data/references/rs1-warp-tables.md
@@ -6962,7 +6976,9 @@ npm run debug-en:generate    # rewrite modules/debug-en/module.json
 npm run build:debug-en       # needs roms/romancing-saga-en.sfc; writes the ROM and IPS
 ```
 
-The module currently carries 10 raw write patches (5,913 changed bytes on the pinned EN ROM): the field pad hook at `$01:86C4`, the `$27` extended stream table, trigger stub and SYS handler, four boundary-reader bank bytes, the `TextSys_Nop` hook at `$00:A223`, and the bank-`$28` stream blob. Scratch state lives at `$7F:E800-$7F:E81F`, not the `$7E:2000` lower map-layer buffer. The top page forces roster slot 1 for its portrait, restores the saved `$12F2` on exit, and prints the current save-screen area name from `$7E:11A3` via SYS `0x66`; sub-pages clear OAM so the portrait is not drawn over page text.
+The module currently carries 11 raw write patches (16,275 changed bytes on the pinned EN ROM): the field pad hook at `$01:86C4`, the `$27` extended stream table, trigger stub and SYS handler, the bank-`$27` Gaia preview data block at `$27:A000` (file `0x13A000`), four boundary-reader bank bytes, the `TextSys_Nop` hook at `$00:A223`, and the bank-`$28` stream blob. Scratch state lives at `$7F:E800-$7F:E81F`, not the `$7E:2000` lower map-layer buffer. The top page forces roster slot 1 for its portrait, restores the saved `$12F2` on exit, and prints the current save-screen area name from `$7E:11A3` via SYS `0x66`; sub-pages clear OAM so the portrait is not drawn over page text.
+
+The Map Warp preview block at `$27:A000` is 10,227 bytes: 1,024 four-byte entries for `$0500-$08FF`, each pointing at glyph-encoded strings for the literal record `+7` area name and the Gaia scene key (from `data/gaia/jp/groups.json`), followed at `$27:B000` (`$27:A000+0x1000`) by a 1,024-word return-hub table, then `OUT OF RANGE` (`$1800`), `NONE` (`$1820`) and the string pool (`$1840`). The hub table points each non-`_01` scene word to the lowest same-Gaia-area `_01` scene word (preferring the same literal Area Map and high byte; e.g. `$0601/$0602 -> $0600`, `$0501/$054E -> $0500`, `$0686 -> $0681`, `$0778 -> $0777`); `_01` hubs, sentinels, unused and stale rows stay 0. Because the debug menu font has no apostrophe or underscore glyphs, those characters are rendered as spaces (`assassins_guild_01` displays as `assassins guild 01`). SYS `0x08` redraws `AREA` and `SCENE` whenever the selected nibble changes; `AREA` digits use the regular `$80-$89` glyphs, `SCENE` digits use the thin `$BE-$C7` glyphs, and the Map Warp box is 28 columns wide with controls below the preview. Before applying a changed word the stub invalidates `$7E:15E4/$15E5` (map record pointer), `$7E:18D8` (tileset) and `$7E:18DA` (BG palette set) to `$FF` so `FieldCmd_Map` cannot skip palette/tile/map rebuilds after the menu overwrote CGRAM/VRAM; afterward it writes `$7E:111D-$1120` and `$7E:11A1` from the target's hub entry at `$19:E800 + (hub-$0500)*4` when the hub word is nonzero, or restores the saved pre-warp previous-map record for hub, sentinel and unmapped targets.
 
 **Controls.**
 
@@ -6970,7 +6986,7 @@ The module currently carries 10 raw write patches (5,913 changed bytes on the pi
 |---|---|
 | Field | **L + R + Start** opens the menu. Start alone keeps the normal field PAUSE stream. |
 | Top page | Up/Down selects a row; A confirms; B closes the menu and returns to the field. Rows: Map Warp, Edit Party, Edit Items, Edit Magic, Edit Money. The subtitle shows the current save-screen area name and the portrait follows roster slot 1's character id. |
-| Map Warp | Left/Right selects one of the four hex nibbles (high byte high/low, low byte high/low); Up/Down changes the selected nibble; A writes `$7E:1009-$7E:100A` and returns to the field with the warp applied; B cancels and returns to the top page without changing the word. |
+| Map Warp | Left/Right selects one of the four hex nibbles (high byte high/low, low byte high/low); Up/Down changes the selected nibble; the `AREA` (regular digits) and `SCENE` (thin digits) rows preview the literal record `+7` area name and Gaia scene key for the current word and show `OUT OF RANGE`/`NONE` outside `$0500-$08FF`; A confirms and returns to the field (the stub leaves `$7E:1009-$100A` for `FieldCmd_Map`, invalidates the `$7E:15E4/$7E:18D8/$7E:18DA` visual cache keys, then rewrites `$7E:111D-$1120/$7E:11A1` to the target's same-area `_01` hub or restores the pre-warp previous-map record); B cancels and returns to the top page without changing the word. |
 | Edit Items | Up/Down selects a slot or page row; A opens the selected slot; B returns to the top page. Pages 1-10 show six slots each and page 11 shows slots 61-62. Prev page and Next page wrap 1 <-> 11; Back returns to the top page. |
 | Item slot editor | Left/Right selects ID or QTY; Up/Down changes the value by 1; L decreases and R increases by 10; A saves `$7E:101D + 2*(slot-1)` (ID) and `+1` (QTY) and returns to the same page; B cancels the edit and returns to the same page. |
 | Placeholder rows | Edit Party, Edit Magic and Edit Money show "Not wired yet"; any button returns to the top page. |

@@ -7,6 +7,7 @@ import test from 'node:test';
 import {
   buildDebugMenu,
   buildStreams,
+  GAIA_PREVIEW_LAYOUT,
   ITEM_PAGE_COUNT,
   LAYOUT,
   SCRATCH,
@@ -42,16 +43,20 @@ function parseRange(text) {
   return { start, end };
 }
 
+function glyphChar(code) {
+  if (code >= 0x80 && code <= 0x89) return String(code - 0x80);
+  if (code >= 0x8a && code <= 0xa3) return String.fromCharCode(65 + code - 0x8a);
+  if (code >= 0xa4 && code <= 0xbd) return String.fromCharCode(97 + code - 0xa4);
+  if (code === 0xd1) return ' ';
+  if (code === 0xfa) return '/';
+  return null;
+}
+
 function glyphRuns(bytes) {
   const runs = [];
   let current = '';
   for (const code of bytes) {
-    let char = null;
-    if (code >= 0x80 && code <= 0x89) char = String(code - 0x80);
-    else if (code >= 0x8a && code <= 0xa3) char = String.fromCharCode(65 + code - 0x8a);
-    else if (code >= 0xa4 && code <= 0xbd) char = String.fromCharCode(97 + code - 0xa4);
-    else if (code === 0xd1) char = ' ';
-    else if (code === 0xfa) char = '/';
+    const char = glyphChar(code);
     if (char === null) {
       if (current) runs.push(current);
       current = '';
@@ -61,6 +66,18 @@ function glyphRuns(bytes) {
   }
   if (current) runs.push(current);
   return runs;
+}
+
+function decodePreviewString(data, offset) {
+  let text = '';
+  for (let i = offset; i < data.length; i += 1) {
+    const code = data[i];
+    if (code === 0xff) return text;
+    const char = glyphChar(code);
+    assert.ok(char !== null, `unexpected preview glyph $${code.toString(16)}`);
+    text += char;
+  }
+  assert.fail(`preview string at $${offset.toString(16)} has no $FF terminator`);
 }
 
 function choiceTargets(stream) {
@@ -117,6 +134,7 @@ test('debug-en generator output is deterministic and matches module JSON on disk
   assert.ok(first.blob.equals(second.blob));
   assert.ok(first.stub.equals(second.stub));
   assert.ok(first.handler.equals(second.handler));
+  assert.ok(first.gaiaPreview.data.equals(second.gaiaPreview.data));
   assert.deepEqual([...buildStreams()], [...first.streams]);
   assert.equal(serializeModule(first.module), readFileSync(MODULE_PATH, 'utf8'));
 
@@ -179,11 +197,12 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
     offsets.set(patch.id, offset);
   }
 
-  assert.equal(module.patches.length, 10);
+  assert.equal(module.patches.length, 11);
   assert.equal(offsets.get('debug-en.pad-hook'), LAYOUT.padHookFile);
   assert.equal(offsets.get('debug-en.stream-table'), LAYOUT.tableFile);
   assert.equal(offsets.get('debug-en.trigger-stub'), LAYOUT.stubFile);
   assert.equal(offsets.get('debug-en.sys-handler'), LAYOUT.handlerFile);
+  assert.equal(offsets.get('debug-en.gaia-preview'), LAYOUT.gaiaFile);
   assert.equal(offsets.get('debug-en.sys-hook'), LAYOUT.sysNopFile);
   assert.equal(offsets.get('debug-en.streams'), LAYOUT.streamFile);
   LAYOUT.boundaryReaderFiles.forEach((file, index) => {
@@ -310,6 +329,77 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
   assert.ok(glyphRuns(built.streams.get(STREAM_IDS.placeholder)).includes('Not wired yet'));
 });
 
+test('map warp preview data carries literal area names and Gaia scene keys', () => {
+  const data = built.gaiaPreview.data;
+  const entry = (word) => {
+    const offset = (word - 0x0500) * 4;
+    return {
+      area: decodePreviewString(data, data.readUInt16LE(offset)),
+      scene: decodePreviewString(data, data.readUInt16LE(offset + 2))
+    };
+  };
+  assert.deepEqual(entry(0x0500), { area: 'Melvir', scene: 'melvir 01' });
+  assert.deepEqual(entry(0x0680), { area: 'Kant Isle', scene: 'assassins guild 01' });
+  assert.deepEqual(entry(0x0736), { area: 'Mazewood', scene: 'valhalland 01' });
+  assert.equal(entry(0x05f4).area, 'UNUSED');
+  assert.equal(entry(0x0854).area, 'STALE RECORD');
+  assert.equal(entry(0x08ff).area, 'PREVIOUS MAP');
+  assert.equal(entry(0x05f4).scene, 'NONE');
+  assert.equal(
+    decodePreviewString(data, GAIA_PREVIEW_LAYOUT.outOfRangeOffset),
+    'OUT OF RANGE'
+  );
+  assert.equal(decodePreviewString(data, GAIA_PREVIEW_LAYOUT.noneOffset), 'NONE');
+});
+
+test('map warp return-hub table maps non-hub scenes to same-area _01 scenes', () => {
+  const hub = (word) => built.gaiaPreview.returnTable.readUInt16LE((word - 0x0500) * 2);
+  assert.equal(hub(0x0601), 0x0600);
+  assert.equal(hub(0x0602), 0x0600);
+  assert.equal(hub(0x0501), 0x0500);
+  assert.equal(hub(0x054e), 0x0500);
+  assert.equal(hub(0x0686), 0x0681);
+  assert.equal(hub(0x0778), 0x0777);
+  for (const word of [0x0500, 0x0600, 0x0680, 0x08ff, 0x05f4]) {
+    assert.equal(
+      hub(word),
+      0,
+      `word $${word.toString(16).toUpperCase()} should not redirect its previous map`
+    );
+  }
+  assert.ok(
+    built.stub.includes(Buffer.from([0xbf, ...le3(LAYOUT.gaiaCpu + GAIA_PREVIEW_LAYOUT.returnTableOffset)])),
+    'stub should read the return-hub table from the bank-$27 preview block'
+  );
+  assert.ok(
+    built.stub.includes(Buffer.from([0xbf, 0x00, 0xe8, 0x19])),
+    'stub should read hub starts from the $19:E800 map-entrance table'
+  );
+  for (const address of [0x7e111d, 0x7e111e, 0x7e111f, 0x7e1120, 0x7e11a1]) {
+    assert.ok(
+      built.stub.includes(Buffer.from([0x8f, ...le3(address)])),
+      `stub should write previous-map field $${address.toString(16).toUpperCase()}`
+    );
+  }
+});
+
+test('map warp invalidates the field visual cache and renders SCENE in thin digits', () => {
+  for (const address of [0x7e15e4, 0x7e15e5, 0x7e18d8, 0x7e18da]) {
+    assert.ok(
+      built.stub.includes(Buffer.from([0x8f, ...le3(address)])),
+      `stub should invalidate the FieldCmd_Map cache key at $${address.toString(16).toUpperCase()}`
+    );
+  }
+  assert.ok(
+    built.handler.includes(Buffer.from([0xc9, 0x8a])),
+    'preview printer should bound the digit-to-thin-glyph mapping'
+  );
+  assert.ok(
+    built.handler.includes(Buffer.from([0x18, 0x69, 0x3e])),
+    'preview printer should map SCENE digits $80-$89 to the thin $BE-$C7 glyphs'
+  );
+});
+
 test('debug-en choice tables route the top page, warp page and all item pages', () => {
   const top = built.streams.get(STREAM_IDS.top);
   assert.deepEqual(choiceTargets(top), [
@@ -408,6 +498,8 @@ test('stub saves and restores $12F2 and handler uses the new scratch and layer-f
   assert.ok(handler.includes(layerFillFix), 'handler layerFill should mask and XBA the attribute before ORA');
   assert.ok(handler.includes(Buffer.from([0x5c, 0xd2, 0xa0, 0x00])), 'handler should fall through to the text dispatcher');
   assert.ok(handler.includes(Buffer.from([0xbf, 0x1d, 0x10, 0x7e])), 'handler should scan inventory at $7E:101D');
+  assert.ok(handler.includes(Buffer.from([0xbf, 0x00, 0xa0, 0x27])), 'handler should read the bank-$27 Gaia preview table at $27:A000');
+  assert.ok(built.streams.get(STREAM_IDS.warp).includes(Buffer.from([0x20, 0x1c, 0x19])), 'warp page should use the 28-column box that syncs with the preview rows');
 
   const patches = new Map(module.patches.map((patch) => [patch.id, patch]));
   assert.equal(patches.get('debug-en.pad-hook').bytes, '5C009027EA');

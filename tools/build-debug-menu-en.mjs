@@ -17,6 +17,14 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createIpsPatchFromPatches } from '../src/lib/ips.mjs';
+import {
+  loadAreaNames,
+  loadGaiaGroups,
+  WARP_TABLES_PATH,
+  WARP_WORD_COUNT,
+  WARP_WORD_FIRST,
+  WARP_WORD_LAST
+} from './build-warp-tables.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODULE_PATH = join(ROOT, 'modules', 'debug-en', 'module.json');
@@ -35,6 +43,8 @@ export const LAYOUT = {
   sysNopCpu: 0x00A223,
   sysDispatchCpu: 0x00A0D2,
   boundaryReaderFiles: [0x1004A3, 0x1004A9, 0x1004C3, 0x1004CA],
+  gaiaFile: 0x13a000,
+  gaiaCpu: 0x27a000,
   streamFile: 0x140F87,
   streamOffset: 0x0F87,
   bank28EndFile: 0x148000
@@ -123,6 +133,160 @@ function hex(bytes) {
 }
 function wordBytes(value) {
   return [value & 0xff, (value >> 8) & 0xff];
+}
+
+// Map Warp preview data: 1024 entries of two 16-bit offsets (literal record
+// area name, Gaia scene variant) relative to $27:A000, a parallel 1024-word
+// return-hub table for previous-map repair, and strings in the debug menu's
+// glyph codes. Area names stay the literal record `+7` labels the game loads;
+// Gaia aliases keep their scene key separately. For a non-_01 scene the hub is
+// the lowest same-area _01 scene word (preferring the same literal area/block);
+// _01 scenes, sentinels, unused, stale and non-map words keep 0.
+export const GAIA_PREVIEW_LAYOUT = {
+  tableBytes: WARP_WORD_COUNT * 4,
+  returnTableOffset: WARP_WORD_COUNT * 4,
+  returnTableBytes: WARP_WORD_COUNT * 2,
+  outOfRangeOffset: WARP_WORD_COUNT * 4 + WARP_WORD_COUNT * 2,
+  noneOffset: WARP_WORD_COUNT * 4 + WARP_WORD_COUNT * 2 + 0x20,
+  poolStart: WARP_WORD_COUNT * 4 + WARP_WORD_COUNT * 2 + 0x40
+};
+
+function previewGlyphText(text) {
+  return String(text)
+    .replace(/['._]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function encodePreviewString(text) {
+  const bytes = [];
+  for (const ch of previewGlyphText(text)) bytes.push(glyph(ch));
+  bytes.push(0xff);
+  return Buffer.from(bytes);
+}
+
+function loadWarpPreviewEntries() {
+  const areaNames = loadAreaNames();
+  const text = readFileSync(WARP_TABLES_PATH, 'utf8');
+  const rows = new Array(WARP_WORD_COUNT).fill(null);
+  for (const line of text.split(/\r?\n/)) {
+    if (!/^\| [0-9A-F]{2} \| [0-9A-F]{2} \| [0-9A-F]{4} \|/.test(line)) continue;
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+    if (cells.length < 8) throw new Error('Malformed warp-table row in rs1-warp-tables.md');
+    const word = Number.parseInt(cells[2], 16);
+    if (word < WARP_WORD_FIRST || word > WARP_WORD_LAST) continue;
+    const areaMap = cells[3];
+    const areaIdCell = cells[4];
+    const sceneKey = cells[5];
+    let type;
+    let areaText;
+    let sceneText;
+    if (areaIdCell.startsWith('$')) {
+      const areaId = Number.parseInt(areaIdCell.slice(1), 16);
+      const areaName = areaNames.get(areaId);
+      if (!areaName) throw new Error(`No area name for warp-table row ${cells[2]} area ${areaIdCell}`);
+      type = 'normal';
+      areaText = areaName;
+      sceneText = sceneKey || 'NONE';
+    } else if (areaMap === '*Unused*') {
+      type = 'unused';
+      areaText = 'UNUSED';
+      sceneText = 'NONE';
+    } else if (areaMap === '*Previous map*' || areaMap === '*Previous map (+1 Y)*') {
+      type = 'special';
+      areaText = 'PREVIOUS MAP';
+      sceneText = 'NONE';
+    } else if (areaMap.startsWith('*Stale record')) {
+      type = 'stale';
+      areaText = 'STALE RECORD';
+      sceneText = 'NONE';
+    } else {
+      throw new Error(`Unrecognized warp-table row for word ${cells[2]}`);
+    }
+    rows[word - WARP_WORD_FIRST] = { type, areaText, sceneText, areaMap, areaIdCell, sceneKey };
+  }
+  const missing = rows.findIndex((row) => !row);
+  if (missing >= 0) {
+    throw new Error(`Warp-table preview is missing word $${(WARP_WORD_FIRST + missing).toString(16).toUpperCase()}`);
+  }
+  return rows;
+}
+
+function buildReturnHubTable(rows) {
+  const gaia = loadGaiaGroups();
+  const rowsByWord = new Map();
+  rows.forEach((row, index) => rowsByWord.set(WARP_WORD_FIRST + index, row));
+  const hubsByArea = new Map();
+  for (const [word, meta] of gaia.words) {
+    if (!/_01$/.test(meta.sceneKey)) continue;
+    const row = rowsByWord.get(word);
+    if (!row || row.type !== 'normal') continue;
+    const list = hubsByArea.get(meta.areaSlug) ?? [];
+    list.push({ word, row });
+    hubsByArea.set(meta.areaSlug, list);
+  }
+  const table = Buffer.alloc(GAIA_PREVIEW_LAYOUT.returnTableBytes);
+  rows.forEach((row, index) => {
+    if (row.type !== 'normal') return;
+    const word = WARP_WORD_FIRST + index;
+    const meta = gaia.words.get(word);
+    if (!meta || /_01$/.test(meta.sceneKey)) return;
+    const candidates = hubsByArea.get(meta.areaSlug) ?? [];
+    if (candidates.length === 0) return;
+    const sameArea = candidates.filter((candidate) => candidate.row.areaMap === row.areaMap);
+    const areaPool = sameArea.length > 0 ? sameArea : candidates;
+    const sameBlock = areaPool.filter((candidate) => (candidate.word >> 8) === (word >> 8));
+    const pool = sameBlock.length > 0 ? sameBlock : areaPool;
+    const hubWord = pool.reduce((min, candidate) => Math.min(min, candidate.word), 0xffff);
+    table.writeUInt16LE(hubWord, index * 2);
+  });
+  return table;
+}
+
+export function buildGaiaPreviewData(rows = loadWarpPreviewEntries()) {
+  if (rows.length !== WARP_WORD_COUNT) {
+    throw new Error(`Gaia preview needs ${WARP_WORD_COUNT} word entries, got ${rows.length}`);
+  }
+  const interned = new Map();
+  const chunks = [];
+  let cursor = GAIA_PREVIEW_LAYOUT.poolStart;
+  const intern = (text) => {
+    if (interned.has(text)) return interned.get(text);
+    const bytes = encodePreviewString(text);
+    if (cursor + bytes.length > 0x10000) throw new Error('Gaia preview string pool exceeds bank $27 offsets');
+    const offset = cursor;
+    interned.set(text, offset);
+    chunks.push({ offset, bytes });
+    cursor += bytes.length;
+    return offset;
+  };
+  const table = Buffer.alloc(GAIA_PREVIEW_LAYOUT.tableBytes);
+  rows.forEach((row, index) => {
+    const areaOffset = intern(row.areaText);
+    const sceneOffset = intern(row.sceneText);
+    table.writeUInt16LE(areaOffset, index * 4);
+    table.writeUInt16LE(sceneOffset, index * 4 + 2);
+  });
+  const returnTable = buildReturnHubTable(rows);
+  const specials = [
+    { offset: GAIA_PREVIEW_LAYOUT.outOfRangeOffset, bytes: encodePreviewString('OUT OF RANGE') },
+    { offset: GAIA_PREVIEW_LAYOUT.noneOffset, bytes: encodePreviewString('NONE') }
+  ];
+  for (const special of specials) {
+    if (special.bytes.length > 0x20) throw new Error('Gaia preview special string is too long');
+  }
+  const data = Buffer.alloc(cursor, 0xff);
+  table.copy(data, 0);
+  returnTable.copy(data, GAIA_PREVIEW_LAYOUT.returnTableOffset);
+  for (const special of specials) special.bytes.copy(data, special.offset);
+  for (const chunk of chunks) chunk.bytes.copy(data, chunk.offset);
+  return {
+    data,
+    table,
+    returnTable,
+    stringCount: interned.size,
+    specialStrings: specials.length
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -262,13 +426,13 @@ class Stream {
 function pairGoto(id) { return [0x00, id]; }
 function pairEnd() { return [0x1a, 0x00]; }
 
-function appendPreamble(s, title, subtitle, { showFace = false } = {}) {
+function appendPreamble(s, title, subtitle, { showFace = false, boxWidth = 15 } = {}) {
   s.emit(0x15); // Close
   s.emit(0x10); // Top
   s.sys(0x05); // MenuScreenOn
   s.emit(0x27); // Redraw
   s.emit(0x21, 0x02, 0x02); // Linespace 2,2
-  s.emit(0x20, 0x0f, 0x19); // Drawbox 15 x 25
+  s.emit(0x20, boxWidth, 0x19); // Drawbox boxWidth x 25
   for (const [addr, val] of [[0x0e, 0x00], [0x0f, 0x00], [0x16, 0x00], [0x1e, 0x00], [0x1f, 0x00]]) {
     s.emit(0x47, 0x0f, addr, val); // Poke
   }
@@ -337,7 +501,7 @@ function buildExitStream() {
 
 function buildWarpStream() {
   const s = new Stream();
-  appendPreamble(s, 'Map Warp', 'HEX EDIT');
+  appendPreamble(s, 'Map Warp', 'HEX EDIT', { boxWidth: 28 });
   s.sys(0x08);
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -485,19 +649,97 @@ export function buildStub() {
   // copy it into the previous-map record ($7E:111D-$1120) before applying the
   // new word itself.
   a.ldaLong(SCRATCH.warpConfirmed);
-  a.beq('fieldReload');
+  farBeq('fieldReload');
   a.ldaLong(SCRATCH.workLo);
   a.cmpLong(SCRATCH.origLo);
   a.bne('applyWarp');
   a.ldaLong(SCRATCH.workHi);
   a.cmpLong(SCRATCH.origHi);
-  a.beq('fieldReload');
+  farBeq('fieldReload');
   a.label('applyWarp');
+  // Preserve the pre-warp previous-map record; hub targets synthesize a new
+  // one below and hub scenes restore this copy so a real $08FE/$08FF exit
+  // cannot bounce back to a recently warped map.
+  a.ldaLong(0x7e111d);
+  a.staLong(SCRATCH.prev0);
+  a.ldaLong(0x7e111e);
+  a.staLong(SCRATCH.prev1);
+  a.ldaLong(0x7e111f);
+  a.staLong(SCRATCH.edge0);
+  a.ldaLong(0x7e1120);
+  a.staLong(SCRATCH.edge1);
+  a.ldaLong(0x7e11a1);
+  a.staLong(SCRATCH.tmp5);
+  // Invalidate FieldCmd_Map's (record pointer, tileset, palette set) cache
+  // keys: the debug menu overwrote CGRAM/VRAM text tiles, so a key match
+  // would skip FieldBgPaletteLoad and leave the menu's palette behind.
+  a.ldaImm(0xff);
+  a.staLong(0x7e15e4);
+  a.staLong(0x7e15e5);
+  a.staLong(0x7e18d8);
+  a.staLong(0x7e18da);
   a.ldaLong(SCRATCH.workLo);
   a.staLong(0x15f0);
   a.ldaLong(SCRATCH.workHi);
   a.staLong(0x15f1);
   a.jsl(0x018005); // FieldCommandDispatch -> FieldCmd_Map
+  // Non-hub scenes return through a same-area _01 hub; hub scenes keep the
+  // pre-warp previous record restored above.
+  a.emit(0xc2, 0x30); // REP #$30: 16-bit A/X/Y for the 16-bit word math
+  a.ldaLong(SCRATCH.workLo); // 16-bit target word
+  a.emit(0x38); // SEC
+  a.emit(0xe9, WARP_WORD_FIRST & 0xff, (WARP_WORD_FIRST >> 8) & 0xff); // SBC #$0500
+  a.emit(0x0a); // ASL -> index*2
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(LAYOUT.gaiaCpu + GAIA_PREVIEW_LAYOUT.returnTableOffset);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe8); // INX
+  a.ldaLongX(LAYOUT.gaiaCpu + GAIA_PREVIEW_LAYOUT.returnTableOffset);
+  a.staLong(SCRATCH.tmp1);
+  a.ldaLong(SCRATCH.tmp0);
+  a.oraLong(SCRATCH.tmp1);
+  farBeq('restorePreviousMap');
+  // Hub word nonzero: $111D-$111E = hub, $111F-$1120 = hub X/Y and
+  // $11A1 = facing/speed from the hub entry.
+  a.ldaLong(SCRATCH.tmp0);
+  a.staLong(0x7e111d);
+  a.ldaLong(SCRATCH.tmp1);
+  a.staLong(0x7e111e);
+  a.emit(0xc2, 0x30); // REP #$30
+  a.ldaLong(SCRATCH.tmp0); // 16-bit hub word
+  a.emit(0x38); // SEC
+  a.emit(0xe9, WARP_WORD_FIRST & 0xff, (WARP_WORD_FIRST >> 8) & 0xff); // SBC #$0500
+  a.emit(0x0a); // ASL
+  a.emit(0x0a); // ASL -> entrance offset
+  a.emit(0xaa); // TAX
+  a.ldaLongX(0x0019e800); // map_entrances word 0
+  a.emit(0x29, 0x00, 0xb0); // AND #$B000
+  a.emit(0xeb); // XBA -> facing/speed bits in low byte
+  a.staLong(SCRATCH.tmp2);
+  a.ldaLongX(0x0019e802); // map_entrances word 1 (X low, Y high)
+  a.staLong(SCRATCH.origLo);
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLong(SCRATCH.origLo);
+  a.staLong(0x7e111f);
+  a.ldaLong(SCRATCH.origHi);
+  a.staLong(0x7e1120);
+  a.ldaLong(SCRATCH.tmp2);
+  a.oraImm(0x04);
+  a.staLong(0x7e11a1);
+  a.jmp('previousMapDone');
+  a.label('restorePreviousMap');
+  a.ldaLong(SCRATCH.prev0);
+  a.staLong(0x7e111d);
+  a.ldaLong(SCRATCH.prev1);
+  a.staLong(0x7e111e);
+  a.ldaLong(SCRATCH.edge0);
+  a.staLong(0x7e111f);
+  a.ldaLong(SCRATCH.edge1);
+  a.staLong(0x7e1120);
+  a.ldaLong(SCRATCH.tmp5);
+  a.staLong(0x7e11a1);
+  a.label('previousMapDone');
   a.bra('afterWarp');
   a.label('fieldReload');
   a.ldaImm(0x00);
@@ -1190,6 +1432,84 @@ export function buildHandler() {
   a.jmp('exitHandler');
 
   // -------------------------------------------------------------------------
+  // Map Warp preview: print the literal record area name or Gaia scene key
+  // for the current $0500-$08FF word. A = 0 selects area, A = 1 selects scene.
+  // Pointers are 16-bit offsets into the bank-$27 preview pool at $27:A000.
+  // -------------------------------------------------------------------------
+  a.label('printWarpPreview');
+  a.staLong(SCRATCH.tmp4);
+  a.ldaLong(SCRATCH.workLo);
+  a.staLong(SCRATCH.tmp2);
+  a.ldaLong(SCRATCH.workHi);
+  a.staLong(SCRATCH.tmp3);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp2);
+  a.emit(0x38); // SEC
+  a.emit(0xe9, WARP_WORD_FIRST & 0xff, (WARP_WORD_FIRST >> 8) & 0xff); // SBC #$0500
+  a.bcc('pwp_bad');
+  a.emit(0xc9, 0x00, 0x04); // CMP #$0400
+  a.bcs('pwp_bad');
+  a.emit(0x0a); // ASL A
+  a.emit(0x0a); // ASL A
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLong(SCRATCH.tmp4);
+  a.bne('pwp_scene');
+  a.ldaLongX(LAYOUT.gaiaCpu);
+  a.staLong(SCRATCH.tmp0);
+  a.ldaLongX(LAYOUT.gaiaCpu + 1);
+  a.staLong(SCRATCH.tmp1);
+  a.bra('pwp_print');
+  a.label('pwp_scene');
+  a.ldaLongX(LAYOUT.gaiaCpu + 2);
+  a.staLong(SCRATCH.tmp0);
+  a.ldaLongX(LAYOUT.gaiaCpu + 3);
+  a.staLong(SCRATCH.tmp1);
+  a.bra('pwp_print');
+  a.label('pwp_bad');
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLong(SCRATCH.tmp4);
+  a.bne('pwp_bad_scene');
+  a.ldaImm(GAIA_PREVIEW_LAYOUT.outOfRangeOffset & 0xff);
+  a.staLong(SCRATCH.tmp0);
+  a.ldaImm((GAIA_PREVIEW_LAYOUT.outOfRangeOffset >> 8) & 0xff);
+  a.staLong(SCRATCH.tmp1);
+  a.bra('pwp_print');
+  a.label('pwp_bad_scene');
+  a.ldaImm(GAIA_PREVIEW_LAYOUT.noneOffset & 0xff);
+  a.staLong(SCRATCH.tmp0);
+  a.ldaImm((GAIA_PREVIEW_LAYOUT.noneOffset >> 8) & 0xff);
+  a.staLong(SCRATCH.tmp1);
+  a.label('pwp_print');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.label('pwp_loop');
+  a.ldaLongX(LAYOUT.gaiaCpu);
+  a.cmpImm(0xff);
+  a.beq('pwp_done');
+  a.staLong(SCRATCH.tmp5);
+  a.ldaLong(SCRATCH.tmp4);
+  a.beq('pwp_emit_plain'); // area selector: keep regular digits
+  a.ldaLong(SCRATCH.tmp5);
+  a.cmpImm(0x80);
+  a.bcc('pwp_emit');
+  a.cmpImm(0x8a);
+  a.bcs('pwp_emit');
+  a.emit(0x18); // CLC
+  a.adcImm(0x3e); // map digits $80-$89 to the thin $BE-$C7 glyphs
+  a.bra('pwp_emit');
+  a.label('pwp_emit_plain');
+  a.ldaLong(SCRATCH.tmp5);
+  a.label('pwp_emit');
+  a.jsr('putChar');
+  a.emit(0xe8); // INX
+  a.bra('pwp_loop');
+  a.label('pwp_done');
+  a.emit(0x60); // RTS
+
+  // -------------------------------------------------------------------------
   // SYS 08: Map Warp four-digit hex editor
   // -------------------------------------------------------------------------
   // Overlay draw routine
@@ -1216,15 +1536,20 @@ export function buildHandler() {
   a.ldaLong(SCRATCH.workLo);
   a.andImm(0x0f);
   a.jsr('putDigit');
-  emitStringAt(10, 3, 'SELECT ');
+  emitStringAt(10, 3, 'AREA ');
+  a.ldaImm(0);
+  a.jsr('printWarpPreview');
+  emitStringAt(12, 3, 'SCENE ');
+  a.ldaImm(1);
+  a.jsr('printWarpPreview');
+  emitStringAt(14, 3, 'SELECT ');
   a.ldaLong(SCRATCH.nib);
   a.emit(0x18);
   a.adcImm(1);
   a.jsr('putDigit');
-  emitStringAt(12, 3, 'LEFT/RIGHT');
-  emitStringAt(14, 3, 'UP/DOWN');
-  emitStringAt(16, 3, 'A APPLY');
-  emitStringAt(18, 3, 'B BACK');
+  emitStringAt(16, 3, 'LEFT/RIGHT');
+  emitStringAt(18, 3, 'UP/DOWN');
+  emitStringAt(20, 3, 'A APPLY  B BACK');
   a.jsr('endOverlayDraw');
   a.emit(0x60);
 
@@ -1531,6 +1856,7 @@ export function buildHandler() {
 }
 
 export function buildDebugMenu() {
+  const gaiaPreview = buildGaiaPreviewData();
   const streams = buildStreams();
   const ids = [...streams.keys()].sort((a, b) => a - b);
   const firstId = STREAM_IDS.top;
@@ -1557,8 +1883,10 @@ export function buildDebugMenu() {
   const stub = buildStub();
   const handler = buildHandler();
   const tableEndFile = LAYOUT.tableFile + tableBytes.length;
+  const gaiaEndFile = LAYOUT.gaiaFile + gaiaPreview.data.length;
   if (tableEndFile > LAYOUT.stubFile) throw new Error('Stream table overlaps code');
-  if (LAYOUT.handlerFile + handler.length > LAYOUT.bank28EndFile) throw new Error('Handler too large');
+  if (LAYOUT.handlerFile + handler.length > LAYOUT.gaiaFile) throw new Error('Handler overlaps Gaia preview data');
+  if (gaiaEndFile > 0x140000) throw new Error('Gaia preview data does not fit bank $27');
   if (LAYOUT.stubFile + stub.length > LAYOUT.handlerFile) throw new Error('Stub overlaps handler');
   if (LAYOUT.streamFile + blob.length > LAYOUT.bank28EndFile) throw new Error('Stream blob does not fit bank $28 tail');
 
@@ -1591,7 +1919,7 @@ export function buildDebugMenu() {
         '0x86C4-0x86C8',
         '0x2223-0x2226',
         '0x138000-0x1380FF',
-        '0x139000-0x13A000',
+        `0x139000-0x${(gaiaEndFile - 1).toString(16).toUpperCase()}`,
         '0x140F87-0x141FFF',
         '0x1004A3-0x1004A3',
         '0x1004A9-0x1004A9',
@@ -1605,7 +1933,8 @@ export function buildDebugMenu() {
     mappingDebt: [
       'Edit Party, Edit Magic and Edit Money rows route to the placeholder page and remain unwired.',
       'Item rows show numeric IDs and quantities only; item-name lookup for dynamic slot display is deferred.',
-      'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaving $7E:1009-$100A for FieldCmd_Map to record in the previous-map slot; live confirmation is recorded in the session log.'
+      'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaves $7E:1009-$100A for FieldCmd_Map, invalidates the $7E:15E4/$7E:18D8/$7E:18DA visual cache keys, then rewrites the previous-map record ($7E:111D-$1120/$7E:11A1) to a same-area _01 hub (or restores the pre-warp copy for hub, sentinel and unmapped targets) so real $08FE/$08FF exits do not bounce through recent warps.',
+      'Map Warp preview shows the literal record `+7` Area Map name plus the GaiaLabs scene key; shared-byte aliases (Kant Isle/Mazewood) keep literal area names and show the Gaia scene separately. Area digits use the regular $80-$89 glyphs and SCENE digits use the thin $BE-$C7 glyphs.'
     ],
     patches: [
       {
@@ -1636,6 +1965,13 @@ export function buildDebugMenu() {
         bytes: hex(handler),
         note: 'TextSys_Nop replacement dispatch: SYS 08 warp nibble editor, SYS 09 print helper, SYS 0A item slot editor; all other SYS ids fall through to code_0020D2.'
       },
+      {
+        id: 'debug-en.gaia-preview',
+        op: 'write',
+        offset: `0x${LAYOUT.gaiaFile.toString(16)}`,
+        bytes: hex(gaiaPreview.data),
+        note: 'Map Warp preview lookup at $27:A000: 1024 x four-byte word entries pointing at glyph-encoded literal area names and Gaia scene keys.'
+      },
       ...LAYOUT.boundaryReaderFiles.map((file, index) => ({
         id: `debug-en.boundary-reader-${index + 1}`,
         op: 'write',
@@ -1662,11 +1998,12 @@ export function buildDebugMenu() {
       `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; stub ${stub.length} bytes; handler ${handler.length} bytes; stream blob ${blob.length} bytes.`,
       'Static prototype verified in EN field state rs1-en-field-20261212.mss (2026-12-26); live verification of wired handlers recorded in session log.',
       'Scratch state moved to $7F:E800-$7F:E81F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
-      'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.'
+      'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.',
+      'Map Warp preview embeds 1024 word entries plus glyph strings at $27:A000 ($13A000): literal record `+7` area name shown as AREA and GaiaLabs scene key as SCENE while the hex word cycles; out-of-range words show OUT OF RANGE/NONE.'
     ],
     acceptance: [
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
-      'Map Warp edits $7E:1009-$7E:100A through a four-digit hex nibble editor; A confirms and applies the warp, B restores and returns.',
+      'Map Warp edits $7E:1009-$7E:100A through a four-digit hex nibble editor; the preview shows the literal record area name and Gaia scene key as the word cycles; A confirms and applies the warp, B restores and returns.',
       'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
       'Edit Items pages through all 11 pages covering slots 1-62, edits ID and quantity at $7E:101D + 2*(slot-1), saves on A, and cancels on B.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
@@ -1679,11 +2016,17 @@ export function buildDebugMenu() {
         tableFile: `0x${LAYOUT.tableFile.toString(16)}`,
         stubFile: `0x${LAYOUT.stubFile.toString(16)}`,
         handlerFile: `0x${LAYOUT.handlerFile.toString(16)}`,
+        gaiaFile: `0x${LAYOUT.gaiaFile.toString(16)}`,
         streamFile: `0x${LAYOUT.streamFile.toString(16)}`
+      },
+      gaiaPreview: {
+        file: `0x${LAYOUT.gaiaFile.toString(16)}`,
+        bytes: gaiaPreview.data.length,
+        stringCount: gaiaPreview.stringCount
       }
     }
   };
-  return { module, streams, tableBytes, blob, stub, handler, table, itemPages };
+  return { module, streams, tableBytes, blob, stub, handler, table, itemPages, gaiaPreview };
 }
 
 export function serializeModule(module) {
@@ -1716,6 +2059,9 @@ function verifyRom(built) {
     if (rom[i] !== 0xff) throw new Error(`Bank $28 tail not free at 0x${i.toString(16)}`);
   }
   if (built.blob.length > LAYOUT.bank28EndFile - LAYOUT.streamFile) throw new Error('Stream blob does not fit');
+  for (let i = LAYOUT.gaiaFile; i < LAYOUT.gaiaFile + built.gaiaPreview.data.length; i += 1) {
+    if (rom[i] !== 0xff) throw new Error(`Bank $27 Gaia preview area not free at 0x${i.toString(16)}`);
+  }
   for (const file of LAYOUT.boundaryReaderFiles) {
     if (rom[file] !== 0x28 && rom[file] !== 0x27) throw new Error(`Unexpected boundary reader byte at 0x${file.toString(16)}`);
   }
@@ -1763,6 +2109,7 @@ function main() {
       stubBytes: built.stub.length,
       handlerBytes: built.handler.length,
       streamBytes: built.blob.length,
+      gaiaBytes: built.gaiaPreview.data.length,
       streamIds: built.module.generator.streamIds,
       itemPages: built.itemPages
     }, null, 2));

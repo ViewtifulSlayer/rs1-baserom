@@ -9,6 +9,8 @@
  *   - map-record pointer table: 276 words at $18:8000 (file 0xC0000). Each
  *     record's byte +7 is the area-name id copied to $7E:11A3.
  *   - tools/save-editor/area-names.csv: area-name id -> English label.
+ *   - data/gaia/jp/groups.json: GaiaLabs scene keys grouped by area; its `map ids`
+ *     lists map normal warp words to scene variants (and the two sentinels).
  *   - data/references/rs1-warp-tables.labels.json: manual Sub Map labels and
  *     optional Area Map overrides, keyed by four-digit word.
  *
@@ -26,6 +28,7 @@ import { loadTarget } from '../src/lib/rom.mjs';
 export const WARP_TABLES_PATH = join(ROOT, 'data', 'references', 'rs1-warp-tables.md');
 export const WARP_LABELS_PATH = join(ROOT, 'data', 'references', 'rs1-warp-tables.labels.json');
 export const AREA_NAMES_PATH = join(ROOT, 'tools', 'save-editor', 'area-names.csv');
+export const GAIA_GROUPS_PATH = join(ROOT, 'data', 'gaia', 'jp', 'groups.json');
 
 export const WARP_WORD_FIRST = 0x0500;
 export const WARP_WORD_LAST = 0x08ff;
@@ -105,6 +108,79 @@ export function loadAreaNames(path = AREA_NAMES_PATH) {
   return parseAreaNames(readFileSync(path, 'utf8'));
 }
 
+// Parse the GaiaLabs groups file into a word -> scene map. Only groups with an
+// `area-name id $XX` description are map-scene groups; world_map, title and
+// system are not battle/field map entries. The map-id lists live inside the
+// free-text scene description, so validate them strictly here.
+export function parseGaiaGroups(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Gaia groups JSON must be an object.');
+  }
+  const words = new Map();
+  const scenes = new Map();
+  for (const [areaSlug, group] of Object.entries(raw)) {
+    if (!group || typeof group !== 'object' || Array.isArray(group)) {
+      throw new Error(`Gaia group ${areaSlug} must be an object.`);
+    }
+    const groupDescription = typeof group.description === 'string' ? group.description : '';
+    const areaMatch = groupDescription.match(/area-name id \$([0-9A-Fa-f]{2})\b/);
+    if (!areaMatch) continue;
+    const areaId = Number.parseInt(areaMatch[1], 16);
+    if (!group.scenes || typeof group.scenes !== 'object' || Array.isArray(group.scenes)) {
+      throw new Error(`Gaia area group ${areaSlug} has no scenes object.`);
+    }
+    for (const [sceneKey, scene] of Object.entries(group.scenes)) {
+      const description = typeof scene?.description === 'string' ? scene.description : '';
+      const mapIdsAt = description.toLowerCase().indexOf('map ids ');
+      if (mapIdsAt === -1) continue;
+      const mapIdsPart = description.slice(mapIdsAt + 'map ids '.length);
+      const mapIds = [...mapIdsPart.matchAll(/\$([0-9A-Fa-f]{4})/g)].map((match) =>
+        Number.parseInt(match[1], 16)
+      );
+      if (mapIds.length === 0) {
+        throw new Error(`Gaia scene ${areaSlug}/${sceneKey} has no map ids.`);
+      }
+      if (scenes.has(sceneKey)) {
+        throw new Error(`Gaia scene ${sceneKey} is duplicated.`);
+      }
+      const sceneMeta = {
+        areaId,
+        areaSlug,
+        sceneKey,
+        sceneId: Number.isInteger(scene?.id) ? scene.id : null
+      };
+      scenes.set(sceneKey, sceneMeta);
+      for (const word of mapIds) {
+        if (word < WARP_WORD_FIRST || word > WARP_WORD_LAST) {
+          throw new Error(`Gaia scene ${sceneKey} lists word $${word.toString(16).toUpperCase()} outside $0500-$08FF.`);
+        }
+        const previous = words.get(word);
+        if (previous) {
+          throw new Error(
+            `Gaia word $${word.toString(16).toUpperCase().padStart(4, '0')} is listed in both ` +
+              `${previous.areaSlug}/${previous.sceneKey} and ${areaSlug}/${sceneKey}.`
+          );
+        }
+        words.set(word, sceneMeta);
+      }
+    }
+  }
+  return { words, scenes };
+}
+
+export function loadGaiaGroups(path = GAIA_GROUPS_PATH) {
+  if (!existsSync(path)) {
+    throw new Error(`Gaia groups file not found: ${path}`);
+  }
+  return parseGaiaGroups(JSON.parse(readFileSync(path, 'utf8')));
+}
+
+function resolveGaiaGroups(groups) {
+  if (groups && groups.words instanceof Map) return groups;
+  if (groups && typeof groups === 'object') return parseGaiaGroups(groups);
+  return { words: new Map(), scenes: new Map() };
+}
+
 export function normalizeWarpLabels(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Warp label sidecar must be a JSON object.');
@@ -175,9 +251,15 @@ export function recordAreaIds(data) {
   return areas;
 }
 
-export function buildWarpTables({ data, areaNames = loadAreaNames(), labels = new Map() }) {
+export function buildWarpTables({
+  data,
+  areaNames = loadAreaNames(),
+  labels = new Map(),
+  gaiaGroups = loadGaiaGroups()
+}) {
   const labelMap = resolveLabels(labels);
   const areaIds = recordAreaIds(data);
+  const gaia = resolveGaiaGroups(gaiaGroups);
   const entries = [];
   const counts = {
     total: 0,
@@ -186,7 +268,11 @@ export function buildWarpTables({ data, areaNames = loadAreaNames(), labels = ne
     special: 0,
     stale: 0,
     subMapLabels: 0,
-    areaMapOverrides: 0
+    areaMapOverrides: 0,
+    gaiaMapped: 0,
+    gaiaScenes: gaia.scenes.size,
+    gaiaAreas: new Set([...gaia.scenes.values()].map((scene) => scene.areaId)).size,
+    gaiaAreaMismatches: 0
   };
 
   for (let index = 0; index < WARP_WORD_COUNT; index += 1) {
@@ -218,9 +304,24 @@ export function buildWarpTables({ data, areaNames = loadAreaNames(), labels = ne
       areaId: null,
       areaCode: '',
       areaMap: '',
+      gaiaScene: '',
+      gaiaSceneId: null,
+      gaiaAreaId: null,
+      gaiaAreaCode: '',
+      gaiaAreaMap: '',
+      gaiaAreaMismatch: false,
       subMap: manual?.subMap ?? '',
       warpDestination: ''
     };
+    const gaiaInfo = gaia.words.get(word);
+    if (gaiaInfo) {
+      entry.gaiaScene = gaiaInfo.sceneKey;
+      entry.gaiaSceneId = gaiaInfo.sceneId;
+      entry.gaiaAreaId = gaiaInfo.areaId;
+      entry.gaiaAreaCode = `$${gaiaInfo.areaId.toString(16).toUpperCase().padStart(2, '0')}`;
+      entry.gaiaAreaMap = areaNames.get(gaiaInfo.areaId) ?? '';
+      counts.gaiaMapped += 1;
+    }
 
     if (w0 === 0 && w1 === 0) {
       entry.kind = 'unused';
@@ -242,6 +343,10 @@ export function buildWarpTables({ data, areaNames = loadAreaNames(), labels = ne
       entry.warpDestination = `X: ${x} / Y: ${y}`;
       counts.normal += 1;
     }
+    if (gaiaInfo && entry.kind === 'normal' && gaiaInfo.areaId !== entry.areaId) {
+      entry.gaiaAreaMismatch = true;
+      counts.gaiaAreaMismatches += 1;
+    }
 
     if (manual?.subMap) counts.subMapLabels += 1;
     if (manual?.areaMap) counts.areaMapOverrides += 1;
@@ -253,12 +358,14 @@ export function buildWarpTables({ data, areaNames = loadAreaNames(), labels = ne
 }
 
 function formatTable(rows) {
-  const headers = ['00', '01', 'Word', 'Area Map', 'Sub Map', 'Warp Destination'];
+  const headers = ['00', '01', 'Word', 'Area Map', 'Area ID', 'Scene', 'Sub Map', 'Warp Destination'];
   const values = rows.map((entry) => [
     entry.lowHex,
     entry.highHex,
     entry.wordHex,
     entry.areaMap,
+    entry.kind === 'normal' ? entry.areaCode : '',
+    entry.kind === 'normal' ? entry.gaiaScene : '',
     entry.subMap,
     entry.warpDestination
   ]);
@@ -280,17 +387,24 @@ export function renderWarpTables({ entries, counts }) {
     '`map_entrances` at `$19:E800` (file `0xCE800`, 1,024 four-byte entries for words',
     '`$0500-$08FF`) and the 276-word map-record pointer table at `$18:8000` (file `0xC0000`).',
     '`Area Map` is the map record byte at `+7` (copied to `$7E:11A3`), resolved through',
-    '`tools/save-editor/area-names.csv`; `Sub Map` holds manual labels from',
-    '`data/references/rs1-warp-tables.labels.json`; `Warp Destination` is the entry start',
-    'X/Y pair (low byte X, high byte Y).',
+    '`tools/save-editor/area-names.csv`; `Area ID` is that raw area-name byte; `Scene` is',
+    'the GaiaLabs scene variant from `data/gaia/jp/groups.json` for normal rows;',
+    '`Sub Map` holds manual labels from `data/references/rs1-warp-tables.labels.json`;',
+    '`Warp Destination` is the entry start X/Y pair (low byte X, high byte Y).',
     '',
     `Counts: ${counts.normal} record entries, ${counts.unused} unused, ${counts.stale} stale, ` +
       `${counts.special} sentinels, ${counts.subMapLabels} manual Sub Map labels, ` +
-      `${counts.areaMapOverrides} manual Area Map overrides.`,
+      `${counts.areaMapOverrides} manual Area Map overrides, ${counts.gaiaMapped} Gaia-scene words ` +
+      `(${counts.gaiaScenes} scenes, ${counts.gaiaAreas} areas, ${counts.gaiaAreaMismatches} shared-byte area mismatches).`,
     '',
     'Legend: `*Unused*` = zero entry (`00 00 00 00`); `*Previous map*` = `$08FF` sentinel;',
     '`*Previous map (+1 Y)*` = `$08FE` sentinel; `*Stale record $114*` = record index beyond',
     'the 276-entry table. `$0800` and `$08FC` resolve to record `$112` (Melvir, X=0, Y=0).',
+    '`Scene` is blank for unused, stale and sentinel rows; `$08FE`/`$08FF` are listed under',
+    '`melvir_11`/`melvir_01` in Gaia groups but remain previous-map sentinels.',
+    'Shared-byte alias rows keep the literal record `+7` Area Map/Area ID the game loads; live-checked',
+    '2026-12-27: `$0680/$0687/$068D` load Kant Isle (`$0A`, scene `assassins_guild_01`) and',
+    '`$0736/$0739/$0743/$0744` load Mazewood (`$01`, scene `valhalland_01`).',
     '',
     '## $7E15F0:xx + $7E15F1:xx'
   ];
@@ -316,7 +430,8 @@ export function loadWarpTableInputs({ romPath } = {}) {
   const loaded = loadTarget('jp', romPath ? { rom: romPath } : {});
   const areaNames = loadAreaNames();
   const labels = loadWarpLabels();
-  const built = buildWarpTables({ data: loaded.data, areaNames, labels });
+  const gaiaGroups = loadGaiaGroups();
+  const built = buildWarpTables({ data: loaded.data, areaNames, labels, gaiaGroups });
   return { ...built, markdown: renderWarpTables(built), romPath: loaded.path };
 }
 
