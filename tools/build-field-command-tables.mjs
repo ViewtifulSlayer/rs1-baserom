@@ -70,10 +70,69 @@ const CLASS_SUMMARIES = [
   'Event script 9 (event_script_table[9]): reward byte $1D:FAC0[low] is an item id; sets bit low in $10FD-$111C.',
   'Event script 10 (event_script_table[10]): reward byte $1D:FAC0[low]; bit 7 clear = gold byte*20, bit 7 set = jewels byte&$7F.',
   'FieldCmd_Sound: $1700=1, $1701=low, $1702=$11, $1703=$F8 -> SoundCommandFar.',
-  'Event script 12 (event_script_table[12]): city overlay dispatcher; params $60-$7F use the $09:BC00 table, unmatched falls through to $0FF1.',
+  'Event script 12 (event_script_table[12]): city overlay dispatcher; eight special checks, $78-$7F use the $09:BC00 table, all other values fall through to $0FF1.',
   'FieldCmd_WorldBrowser: world-map picker; low nibble = region, high nibble = starting entry; confirm stores the chosen word in $15F0-$15F1 and sets $15F2=1.',
   'FieldCmd_Tint: clears $15F2; $80 bit $40 -> FieldReloadAfterEvent, else EventScriptRun($0E) runs the event-battle pool at $1D:8050 (0E00-0E7F normal battles; 0E80-0EFF event-battle records).',
   'FieldCmd_Sub: low-byte high nibble picks field_sub_handlers; low nibble is its parameter.'
+];
+
+export const CITY_OVERLAY_BRANCHES = [
+  {
+    order: 1,
+    special: 'F8',
+    check: 'low == $F8',
+    handler: 'BE9B',
+    action: 'Clears $10BC, stores $13:F2 = low and runs pool job $035A; if $10BC == 1 ends, otherwise continues at $1D:BEB4: $13:F7 = $0ED4..$0ED7 through $1D:807C/$D7DA/$D390, pool jobs $0375 (twice), $021A and $0238, then $1D:D719.'
+  },
+  {
+    order: 2,
+    special: 'FD',
+    check: 'low == $FD',
+    handler: 'BF2C',
+    action: 'Clears $10BC, stores $13:F2 = low and runs pool job $0396; if $10BC == 1 ends, otherwise $13:F7 = $0EC1 through $1D:807C/$D7DA/$D390, calls $01:800B, runs pool job $017E, $13:F7 = $0EC2 + (($10C8 & $04) >> 2) through the same sequence, runs pool job $00EF and calls $01:800B.'
+  },
+  {
+    order: 3,
+    special: '2C',
+    check: 'low == $2C',
+    handler: 'C031',
+    action: 'Clears $10BC, stores $13:F2 = low and runs pool job $02EE; if $10BC == 1 jumps to $1D:BA8D, otherwise $13:F7 = $0E9B through $1D:807C/$D7DA/$D390, calls $01:800B and runs pool job $008C.'
+  },
+  {
+    order: 4,
+    special: 'F0',
+    check: 'low == $F0',
+    handler: 'C46D',
+    action: 'Runs pool job $03D9, sets $13:B8 = $20 and loads $13:B7 from $7E:1635; if $13:B7 > 0 ends. Otherwise loads $13:B7 from $7E:1634: $02 ends, $00 jumps to $1D:C1C3, and other values run pool job $03DA.'
+  },
+  {
+    order: 5,
+    special: 'F4',
+    check: 'low == $F4',
+    handler: 'C4C0',
+    action: 'Runs pool job $0323; if $10BC == 0 jumps to $1D:C1C3, otherwise ends.'
+  },
+  {
+    order: 6,
+    special: '40',
+    check: 'low < $40',
+    handler: 'BA8D',
+    action: 'Runs pool job $0101, sets $13:B8 = $20 and loads $13:B7 from $7E:1635; if $13:B7 != 0 ends. Otherwise continues at $1D:BAA8, loading $13:B7 from $7E:1634: $00 -> $1D:BAC6, $01 -> $1D:BBE8, other -> pool job $00FF.'
+  },
+  {
+    order: 7,
+    special: '60',
+    check: 'low < $60',
+    handler: 'C1C3',
+    action: 'Default overlay path: clears $10BC, stores $13:F2 = low, masks $13:B6 to its low nibble and pairs it with $13:D6 = B6+1 (B6-1 when B6 is odd), builds the $13:00/$13:02 values as byte*$100+$3F, runs pool job $0106, then tests $10BC: $00 ends, nonzero continues at $1D:C20E.'
+  },
+  {
+    order: 8,
+    special: '80',
+    check: 'low >= $80',
+    handler: 'BD77',
+    action: 'Event-battle path: clears $10BC/$10B5, saves $13:F2 = low and runs record word +0 at $09:AC00 + (low-$80)*6 via $1D:BE19; if $10BC == 1 ends. Otherwise $13:F7 = low+$0E00, runs $1D:D4FD when $10BC == 2, runs $1D:807C, then words +2/+4 via $1D:BE19 with the $1D:D7DA/$D390/$D51F/$01:800B branches, finishing through $1D:BDF0.'
+  }
 ];
 
 export const FIELD_SUB_HANDLERS = [
@@ -330,10 +389,29 @@ export function renderFieldCommandTables(built) {
   lines.push('');
   lines.push('## $0C00-$0CFF city overlay');
   lines.push('');
-  lines.push('`$0C00-$0CFF` calls event script 12 (`event_script_city_overlay`). The dispatcher special-cases');
-  lines.push('`$2C`, `$40`, `$60`, `$80`, `$F0`, `$F4`, `$F8` and `$FD`; the `$60-$7F` table entries are');
-  lines.push('three bytes at `$09:BC00`: a sound id (`$1701`) followed by a little-endian field-command');
-  lines.push('word dispatched through `FieldCommandDispatch`. Unmatched parameters fall through to `$0FF1`.');
+  lines.push('`$0C00-$0CFF` calls event script 12 (`event_script_city_overlay`), which copies the low byte');
+  lines.push('of `$15F0` to `$13:B6` and evaluates eight special checks in order. The comparisons use');
+  lines.push('equality (`==`) for the five exact constants and unsigned threshold tests for `$40`, `$60`');
+  lines.push('and `$80`; the checks are ordered so the exact matches win before the threshold buckets.');
+  lines.push('');
+  lines.push(
+    formatTable(
+      ['Order', 'Special', 'Check', 'Handler', 'Leading behavior'],
+      CITY_OVERLAY_BRANCHES.map((entry) => [
+        String(entry.order),
+        `$${entry.special}`,
+        entry.check,
+        `$1D:${entry.handler}`,
+        entry.action
+      ])
+    )
+  );
+  lines.push('');
+  lines.push('After the eight checks, low bytes `$60-$7F` compute the entry pointer');
+  lines.push('`$09:BC00 + (low - $60) * 3`; the script only takes the table path at `$1D:BA6C` when');
+  lines.push('`low >= $78`. Rows `$60-$77` are present in the table but are skipped by this dispatcher and');
+  lines.push('fall through to `$15F0 = $0FF1` (`Field_FadeOut`); rows `$78-$7F` play the row sound id');
+  lines.push('(`$1701`) and dispatch the row field-command word through `FieldCommandDispatch`.');
   lines.push('');
   lines.push(
     formatTable(

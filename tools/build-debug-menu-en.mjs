@@ -6,10 +6,10 @@
  *   - field pad hook at 0x86C4 -> JML $27:9000
  *   - bank $27 extended system-stream table (file 0x138000)
  *   - bank $27 trigger stub (file 0x139000), Gaia preview (file 0x13A000)
- *   - custom SYS handler (file 0x13D000) and field-command preview data (file 0x13F000)
+ *   - custom SYS handler (file 0x13D000) and field-command preview data (file 0x13F400)
  *   - four bank bytes in $20:84A0/$20:84C0 so system stream boundaries read $27
  *   - TextSys_Nop hook at 0x2223 -> JML $27:D000
- *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x80)
+ *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x81)
  *
  * Deterministic and ROM-independent for --write/--check/--ips-out. Use --verify-rom
  * to assert the frozen table/free-space assumptions against the EN base ROM.
@@ -47,8 +47,8 @@ export const LAYOUT = {
   gaiaCpu: 0x27a000,
   handlerFile: 0x13d000,
   handlerCpu: 0x27d000,
-  fieldPreviewFile: 0x13f000,
-  fieldPreviewCpu: 0x27f000,
+  fieldPreviewFile: 0x13f400,
+  fieldPreviewCpu: 0x27f400,
   streamFile: 0x140F87,
   streamOffset: 0x0F87,
   bank28EndFile: 0x148000
@@ -66,7 +66,8 @@ export const STREAM_IDS = {
   fieldAudio: 0x7d,
   fieldBattles: 0x7e,
   fieldFx: 0x7f,
-  fieldWorld: 0x80
+  fieldWorld: 0x80,
+  fieldCity: 0x81
 };
 
 export const ITEM_PAGE_COUNT = 11;
@@ -150,18 +151,22 @@ export const FIELD_SCREEN_EFFECTS = [
   { low: 0xff, name: 'FLASH WHITE' }
 ];
 
-// Field-command preview data at $27:F000: 16 screen-effect low bytes, 16
-// one-byte name offsets (relative to $27:F000), glyph names, then the three
-// 16-bit words (W0/W1/W2) of each of the 128 event-battle records at $09:AC00
-// copied from the generated reference table. The whole block stays inside one
-// bank-$27 page.
+// Field-command preview data at $27:F400: 16 screen-effect low bytes, 16
+// one-byte name offsets (relative to $27:F400), glyph names, the three 16-bit
+// words (W0/W1/W2) of each of the 128 event-battle records at $09:AC00, then
+// the 32 city-overlay entries (sound byte + 16-bit field word) at $09:BC00
+// (offset 0x400, CPU $27:F800). Both tables are copied from the generated
+// reference table. The whole block stays inside one bank-$27 page.
 export const FIELD_PREVIEW_LAYOUT = {
   fxValuesOffset: 0x00,
   fxNameOffsetsOffset: 0x10,
   fxNamesOffset: 0x20,
   battleRecordsOffset: 0x100,
   battleRecordCount: 128,
-  battleRecordBytes: 6
+  battleRecordBytes: 6,
+  cityRecordsOffset: 0x400,
+  cityRecordCount: 32,
+  cityRecordBytes: 3
 };
 
 const G = {};
@@ -369,6 +374,48 @@ function loadEventBattlePreviewRecords() {
   return records;
 }
 
+function parsePreviewHexByte(cell, label) {
+  if (!/^\$[0-9A-F]{2}$/.test(cell)) throw new Error(`Malformed city-overlay byte for ${label}: ${cell}`);
+  return Number.parseInt(cell.slice(1), 16);
+}
+
+function parsePreviewHexWord(cell, label) {
+  if (!/^\$[0-9A-F]{4}$/.test(cell)) throw new Error(`Malformed city-overlay word for ${label}: ${cell}`);
+  return Number.parseInt(cell.slice(1), 16);
+}
+
+function loadCityOverlayPreviewRecords() {
+  if (!existsSync(FIELD_COMMAND_TABLES_PATH)) {
+    throw new Error('Missing data/references/rs1-field-command-tables.md; run node tools/build-field-command-tables.mjs --write');
+  }
+  const text = readFileSync(FIELD_COMMAND_TABLES_PATH, 'utf8');
+  const records = new Map();
+  let inSection = false;
+  for (const line of text.split(/\r?\n/)) {
+    if (line === '## $0C00-$0CFF city overlay') {
+      inSection = true;
+      continue;
+    }
+    if (inSection && line.startsWith('## ')) break;
+    if (!inSection || !/^\| [0-9A-F]{2} +\| 0C[0-9A-F]{2} +\|/.test(line)) continue;
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+    if (cells.length !== 5) throw new Error(`Malformed city-overlay row in rs1-field-command-tables.md: ${line}`);
+    const low = Number.parseInt(cells[0], 16);
+    if (low < 0x60 || low > 0x7f) throw new Error(`Unexpected city-overlay low byte ${cells[0]}`);
+    if (cells[1] !== `0C${cells[0]}`) throw new Error(`City-overlay word mismatch for ${cells[0]}: ${cells[1]}`);
+    records.set(low, {
+      sound: parsePreviewHexByte(cells[2], cells[1]),
+      word: parsePreviewHexWord(cells[3], cells[1])
+    });
+  }
+  if (records.size !== FIELD_PREVIEW_LAYOUT.cityRecordCount) {
+    throw new Error(
+      `Field preview needs ${FIELD_PREVIEW_LAYOUT.cityRecordCount} city-overlay records, got ${records.size}`
+    );
+  }
+  return records;
+}
+
 export function buildFieldPreviewData() {
   const nameBytes = [];
   const nameOffsets = [];
@@ -383,8 +430,9 @@ export function buildFieldPreviewData() {
     throw new Error('Screen-effect names overlap the event-battle records');
   }
   const battleRecords = loadEventBattlePreviewRecords();
-  const length = FIELD_PREVIEW_LAYOUT.battleRecordsOffset +
-    FIELD_PREVIEW_LAYOUT.battleRecordCount * FIELD_PREVIEW_LAYOUT.battleRecordBytes;
+  const cityRecords = loadCityOverlayPreviewRecords();
+  const length = FIELD_PREVIEW_LAYOUT.cityRecordsOffset +
+    FIELD_PREVIEW_LAYOUT.cityRecordCount * FIELD_PREVIEW_LAYOUT.cityRecordBytes;
   const data = Buffer.alloc(length, 0xff);
   FIELD_SCREEN_EFFECTS.forEach((effect, index) => {
     data[FIELD_PREVIEW_LAYOUT.fxValuesOffset + index] = effect.low;
@@ -397,6 +445,13 @@ export function buildFieldPreviewData() {
     data.writeUInt16LE(record.pre, base);
     data.writeUInt16LE(record.middle, base + 2);
     data.writeUInt16LE(record.post, base + 4);
+  }
+  for (let index = 0; index < FIELD_PREVIEW_LAYOUT.cityRecordCount; index += 1) {
+    const low = 0x60 + index;
+    const record = cityRecords.get(low);
+    const base = FIELD_PREVIEW_LAYOUT.cityRecordsOffset + index * FIELD_PREVIEW_LAYOUT.cityRecordBytes;
+    data[base] = record.sound;
+    data.writeUInt16LE(record.word, base + 1);
   }
   return data;
 }
@@ -643,6 +698,7 @@ function buildFieldMenuStream() {
     { label: 'Item Rwd', value: '09' },
     { label: 'Gold Rwd', value: '0A' },
     { label: 'Audio', value: '0B' },
+    { label: 'City Ovl', value: '0C' },
     { label: 'World Map', value: '0D' },
     { label: 'Battles', value: '0E' },
     { label: 'Screen FX', value: '0F' },
@@ -663,10 +719,22 @@ function buildFieldMenuStream() {
   s.emit(...pairGoto(STREAM_IDS.fieldItem));
   s.emit(...pairGoto(STREAM_IDS.fieldGold));
   s.emit(...pairGoto(STREAM_IDS.fieldAudio));
+  s.emit(...pairGoto(STREAM_IDS.fieldCity));
   s.emit(...pairGoto(STREAM_IDS.fieldWorld));
   s.emit(...pairGoto(STREAM_IDS.fieldBattles));
   s.emit(...pairGoto(STREAM_IDS.fieldFx));
   s.emit(...pairGoto(STREAM_IDS.top)); // Back
+  return s.bytesOut();
+}
+
+function buildCityOverlayStream() {
+  const s = new Stream();
+  appendPreamble(s, 'Field Cmds', 'CITY OVERLAY', { boxWidth: 28 });
+  s.sys(0x0f); // 0C low-byte selector with generated city-overlay preview and branch classification
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
+  s.emit(0x19); // OnChoice consumes $1614/$1615
+  s.emit(...pairGoto(STREAM_IDS.fieldMenu)); // cancel (B) -> back to Field Cmds
+  s.emit(...pairGoto(STREAM_IDS.exit)); // confirm (A) -> stub applies the field command
   return s.bytesOut();
 }
 
@@ -772,6 +840,7 @@ export function buildStreams() {
   streams.set(STREAM_IDS.fieldBattles, buildFieldCommandPageStream(3));
   streams.set(STREAM_IDS.fieldFx, buildScreenFxStream());
   streams.set(STREAM_IDS.fieldWorld, buildWorldMapStream());
+  streams.set(STREAM_IDS.fieldCity, buildCityOverlayStream());
   return streams;
 }
 
@@ -1121,6 +1190,8 @@ export function buildHandler() {
   farBeq('sys0d');
   a.cmpImm(0x0e);
   farBeq('sys0e');
+  a.cmpImm(0x0f);
+  farBeq('sys0f');
   a.jmp('exitHandler');
 
   // --- common exit -----------------------------------------------------------
@@ -2541,6 +2612,106 @@ export function buildHandler() {
   a.jmp('exitHandler');
 
   // -------------------------------------------------------------------------
+  // SYS 0F: 0Cxx city-overlay selector. Left/Right selects the high/low nibble
+  // of the low byte and Up/Down changes it. 0C60-0C7F previews the generated
+  // 32 x 3-byte table copied into the field preview block; the BRANCH line
+  // mirrors event script 12's eight special checks and the $78 table gate.
+  // -------------------------------------------------------------------------
+  a.label('drawCityOverlay');
+  a.jsr('beginOverlayDraw');
+  emitStringAt(4, 3, 'FIELD COMMANDS');
+  emitStringAt(6, 3, 'CITY OVERLAY');
+  emitStringAt(8, 3, 'WORD');
+  emitSetCursor(10, 4);
+  a.jsr('printWorkWordSpaced');
+  a.ldaLong(SCRATCH.workLo);
+  a.cmpImm(0x60);
+  farBcc('dcity_no_row');
+  a.cmpImm(0x80);
+  farBcs('dcity_no_row');
+  // Table row index = low - 0x60; byte offset = index * 3.
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm16(0x00ff);
+  a.emit(0x38); // SEC
+  a.sbcImm16(0x0060);
+  a.staLong(SCRATCH.tmp4);
+  a.emit(0x0a); // ASL -> *2
+  a.emit(0x18); // CLC
+  a.adcLong(SCRATCH.tmp4); // *3
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(LAYOUT.fieldPreviewCpu + FIELD_PREVIEW_LAYOUT.cityRecordsOffset);
+  a.staLong(SCRATCH.tmp0); // sound byte
+  a.emit(0xe8); // INX
+  a.ldaLongX(LAYOUT.fieldPreviewCpu + FIELD_PREVIEW_LAYOUT.cityRecordsOffset);
+  a.staLong(SCRATCH.tmp1); // field word low
+  a.emit(0xe8); // INX
+  a.ldaLongX(LAYOUT.fieldPreviewCpu + FIELD_PREVIEW_LAYOUT.cityRecordsOffset);
+  a.staLong(SCRATCH.tmp2); // field word high
+  emitStringAt(12, 3, 'SND ');
+  a.ldaLong(SCRATCH.tmp0);
+  a.jsr('printHexByte');
+  emitChars(' FIELD ');
+  a.ldaLong(SCRATCH.tmp2);
+  a.jsr('printHexByte');
+  a.ldaLong(SCRATCH.tmp1);
+  a.jsr('printHexByte');
+  a.ldaLong(SCRATCH.workLo);
+  a.cmpImm(0x78);
+  farBcc('dcity_row_fallback');
+  emitStringAt(14, 3, 'BRANCH TABLE 78/7F');
+  a.jmp('dfo_controls');
+  a.label('dcity_row_fallback');
+  emitStringAt(14, 3, 'BRANCH FALLBACK 0FF1');
+  a.jmp('dfo_controls');
+
+  a.label('dcity_no_row');
+  emitStringAt(12, 3, 'NO TABLE ROW');
+  a.ldaLong(SCRATCH.workLo);
+  a.cmpImm(0x2c);
+  farBeq('dcity_b2c');
+  a.cmpImm(0xf0);
+  farBeq('dcity_bf0');
+  a.cmpImm(0xf4);
+  farBeq('dcity_bf4');
+  a.cmpImm(0xf8);
+  farBeq('dcity_bf8');
+  a.cmpImm(0xfd);
+  farBeq('dcity_bfd');
+  a.cmpImm(0x40);
+  farBcc('dcity_blt40');
+  a.cmpImm(0x60);
+  farBcc('dcity_blt60');
+  a.cmpImm(0x80);
+  farBcs('dcity_bge80');
+  a.jmp('dfo_controls');
+  a.label('dcity_b2c');
+  emitStringAt(14, 3, 'BRANCH SPECIAL C031');
+  a.jmp('dfo_controls');
+  a.label('dcity_bf0');
+  emitStringAt(14, 3, 'BRANCH SPECIAL C46D');
+  a.jmp('dfo_controls');
+  a.label('dcity_bf4');
+  emitStringAt(14, 3, 'BRANCH SPECIAL C4C0');
+  a.jmp('dfo_controls');
+  a.label('dcity_bf8');
+  emitStringAt(14, 3, 'BRANCH SPECIAL BE9B');
+  a.jmp('dfo_controls');
+  a.label('dcity_bfd');
+  emitStringAt(14, 3, 'BRANCH SPECIAL BF2C');
+  a.jmp('dfo_controls');
+  a.label('dcity_blt40');
+  emitStringAt(14, 3, 'BRANCH LT 40 BA8D');
+  a.jmp('dfo_controls');
+  a.label('dcity_blt60');
+  emitStringAt(14, 3, 'BRANCH LT 60 C1C3');
+  a.jmp('dfo_controls');
+  a.label('dcity_bge80');
+  emitStringAt(14, 3, 'BRANCH GE 80 BD77');
+  a.jmp('dfo_controls');
+
+  // -------------------------------------------------------------------------
   // SYS 0D: screen-effect selector (fixed FieldSub_ScreenEffect parameters)
   // -------------------------------------------------------------------------
   a.label('drawFxOverlay');
@@ -2749,6 +2920,85 @@ export function buildHandler() {
   a.jmp('exitHandlerClearTriggers');
 
   // -------------------------------------------------------------------------
+  // SYS 0F: city-overlay low-byte editor (starts at 0C60)
+  // -------------------------------------------------------------------------
+  a.label('sys0f');
+  a.jsr('saveTextState');
+  a.ldaImm(0x60);
+  a.staLong(SCRATCH.workLo);
+  a.ldaImm(0x0c);
+  a.staLong(SCRATCH.workHi);
+  a.ldaImm(3);
+  a.staLong(SCRATCH.nib);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.jsr('initPrevJoy');
+
+  a.label('s0f_loop');
+  a.jsr('drawCityOverlay');
+  a.jsr('waitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  farBne('s0f_confirm');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  farBne('s0f_cancel');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02);
+  farBne('s0f_left');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01);
+  farBne('s0f_right');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08);
+  farBne('s0f_up');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04);
+  farBne('s0f_down');
+  a.jmp('s0f_loop');
+
+  a.label('s0f_left');
+  a.ldaImm(2);
+  a.staLong(SCRATCH.nib);
+  a.jmp('s0f_loop');
+  a.label('s0f_right');
+  a.ldaImm(3);
+  a.staLong(SCRATCH.nib);
+  a.jmp('s0f_loop');
+  a.label('s0f_up');
+  a.jsr('getNibble');
+  a.emit(0x18);
+  a.adcImm(1);
+  a.andImm(0x0f);
+  a.jsr('setNibble');
+  a.jmp('s0f_loop');
+  a.label('s0f_down');
+  a.jsr('getNibble');
+  a.emit(0x38);
+  a.sbcImm(1);
+  a.andImm(0x0f);
+  a.jsr('setNibble');
+  a.jmp('s0f_loop');
+
+  a.label('s0f_confirm');
+  a.ldaImm(1);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.staLong(0x1615);
+  a.jmp('s0f_finish');
+  a.label('s0f_cancel');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.ldaImm(0xff);
+  a.staLong(0x1615);
+  a.label('s0f_finish');
+  a.jsr('restoreTextState');
+  a.jmp('exitHandlerClearTriggers');
+
+  // -------------------------------------------------------------------------
   // SYS 0B: no-op between the page's selection and OnChoice.
   // OnChoice itself treats $1614 as the 0-based row (it skips $1614+1 pairs,
   // with pair 0 as the cancel target) and checks $1615 for cancel, so the
@@ -2816,7 +3066,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, four-digit hex map-warp editor, 11-page inventory editor, and field-command subpages for rewards, audio, the 0D world-map picker, battles and screen effects.',
+    summary: 'EN-only development debug menu: Magic-style top page, four-digit hex map-warp editor, 11-page inventory editor, and field-command subpages for rewards, audio, the 0C city overlay, the 0D world-map picker, battles and screen effects.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -2845,7 +3095,8 @@ export function buildDebugMenu() {
       'Item rows show numeric IDs and quantities only; item-name lookup for dynamic slot display is deferred.',
       'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaves $7E:1009-$100A for FieldCmd_Map, invalidates the $7E:15E4/$7E:18D8/$7E:18DA visual cache keys, then rewrites the previous-map record ($7E:111D-$1120/$7E:11A1) to a same-area _01 hub (or restores the pre-warp copy for hub, sentinel and unmapped targets) so real $08FE/$08FF exits do not bounce through recent warps.',
       'Map Warp preview shows the literal record `+7` Area Map name plus the GaiaLabs scene key; shared-byte aliases (Kant Isle/Mazewood) keep literal area names and show the Gaia scene separately. Area digits use the regular $80-$89 glyphs and SCENE digits use the thin $BE-$C7 glyphs.',
-      'Field Cmds subpages cover $0900-$09FF item rewards, $0A00-$0AFF gold/jewel rewards, $0B00-$0BFF audio, $0E00-$0EFF battles, and the decoded $0Fxx screen-effect parameters; confirm reloads a clean field through kind 4 and then dispatches the selected word.',
+      'Field Cmds subpages cover $0900-$09FF item rewards, $0A00-$0AFF gold/jewel rewards, $0B00-$0BFF audio, $0C00-$0CFF city overlay, $0D00-$0DFF the world-map picker, $0E00-$0EFF battles, and the decoded $0Fxx screen-effect parameters; confirm reloads a clean field through kind 4 and then dispatches the selected word.',
+      'The Field Cmds City Overlay page edits the 0Cxx low byte (left/right nibble, up/down value), previews the generated 32-entry $09:BC00 sound/field-word table for 0C60-0C7F, and classifies the eight event-script-12 special checks plus the $78 table gate: 0C60-0C77 fall through to $0FF1 while 0C78-0C7F play the row sound and dispatch the row field word.',
       'The Field Cmds World Map page edits the $0Dxx picker setup (left/right region 0-F, up/down starting entry 0-F) and opens the native MapScreenSelect picker through $01:8005. The stub captures the selected $15F0-$15F1 word, reloads the current field through kind 4, routes map words $0500-$08FF through the warp/hub path, dispatches other confirmed command classes, and treats a returned region-switch 0Dxx word as a clean reload.',
       'Right-aligned debug values use SYS 09 mode 04 fixed-width putChar glyphs (ending at $FF), so mid-row Col jumps no longer leave the EN variable-width-font pixel cursor stale and garble the Field Cmds labels.'
     ],
@@ -2876,14 +3127,14 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 warp nibble editor, SYS 09 print helper (mode 04 inline fixed-width glyphs), SYS 0A item slot editor, SYS 0C field-command editor, SYS 0D screen-effect selector, SYS 0E world-map picker setup; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 warp nibble editor, SYS 09 print helper (mode 04 inline fixed-width glyphs), SYS 0A item slot editor, SYS 0C field-command editor, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor; all other SYS ids fall through to code_0020D2.'
       },
       {
         id: 'debug-en.field-preview',
         op: 'write',
         offset: `0x${LAYOUT.fieldPreviewFile.toString(16)}`,
         bytes: hex(fieldPreview),
-        note: 'Field-command preview data at $27:F000: 16 screen-effect values, one-byte name offsets and glyph names, then 128 event-battle W0/W1/W2 records copied from the generated reference table.'
+        note: 'Field-command preview data at $27:F400: 16 screen-effect values, one-byte name offsets and glyph names, 128 event-battle W0/W1/W2 records, then 32 city-overlay sound/field-word records at $27:F800, all copied from the generated reference table.'
       },
       {
         id: 'debug-en.gaia-preview',
@@ -2920,15 +3171,15 @@ export function buildDebugMenu() {
       'Scratch state moved to $7F:E800-$7F:E83F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
       'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.',
       'Map Warp preview embeds 1024 word entries plus glyph strings at $27:A000 ($13A000): literal record `+7` area name shown as AREA and GaiaLabs scene key as SCENE while the hex word cycles; out-of-range words show OUT OF RANGE/NONE.',
-      'Field Cmds preview data at $27:F000 ($13F000): screen-effect low bytes and names, plus 128 event-battle W0/W1/W2 records read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C.',
-      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the seven-row Field Cmds page includes World Map (0D), which opens the native 0Dxx picker and applies its selected word after a clean reload.'
+      'Field Cmds preview data at $27:F400 ($13F400): screen-effect low bytes and names, 128 event-battle W0/W1/W2 records, and 32 city-overlay sound/field-word records at $27:F800 read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C.',
+      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the eight-row Field Cmds page includes City Ovl (0C) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes.'
     ],
     acceptance: [
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
       'Map Warp edits $7E:1009-$7E:100A through a four-digit hex nibble editor; the preview shows the literal record area name and Gaia scene key as the word cycles; A confirms and applies the warp, B restores and returns.',
       'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
       'Edit Items pages through all 11 pages covering slots 1-62, edits ID and quantity at $7E:101D + 2*(slot-1), saves on A, and cancels on B.',
-      'Field Cmds opens a seven-row page (Item Rwd 09, Gold Rwd 0A, Audio 0B, World Map 0D, Battles 0E, Screen FX 0F, Back). The four hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Exx and show reward/item flags or audio/battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
+      'Field Cmds opens an eight-row page (Item Rwd 09, Gold Rwd 0A, Audio 0B, City Ovl 0C, World Map 0D, Battles 0E, Screen FX 0F, Back). The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show reward/item flags, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
     ],
     generator: {
@@ -2952,7 +3203,8 @@ export function buildDebugMenu() {
         file: `0x${LAYOUT.fieldPreviewFile.toString(16)}`,
         bytes: fieldPreview.length,
         screenEffects: FIELD_SCREEN_EFFECTS.length,
-        eventBattleRecords: FIELD_PREVIEW_LAYOUT.battleRecordCount
+        eventBattleRecords: FIELD_PREVIEW_LAYOUT.battleRecordCount,
+        cityOverlayRecords: FIELD_PREVIEW_LAYOUT.cityRecordCount
       }
     }
   };

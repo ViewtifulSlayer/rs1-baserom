@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import {
   buildFieldCommandTables,
+  CITY_OVERLAY_BRANCHES,
   FIELD_COMMAND_TABLES_PATH,
   renderFieldCommandTables
 } from '../../tools/build-field-command-tables.mjs';
@@ -85,6 +86,29 @@ test('field-command table covers the 16 dispatch classes and their indexed table
   const lastBattle = built.battles.at(-1);
   assert.equal(lastBattle.low, 0xff);
   assert.deepEqual([lastBattle.pre, lastBattle.middle, lastBattle.post], [0x00ff, 0x00ff, 0x00ff]);
+});
+
+test('city-overlay reference maps event script 12\'s eight special branches and table gate', () => {
+  assert.equal(CITY_OVERLAY_BRANCHES.length, 8);
+  assert.deepEqual(
+    CITY_OVERLAY_BRANCHES.map((entry) => [entry.order, entry.special, entry.check, entry.handler]),
+    [
+      [1, 'F8', 'low == $F8', 'BE9B'],
+      [2, 'FD', 'low == $FD', 'BF2C'],
+      [3, '2C', 'low == $2C', 'C031'],
+      [4, 'F0', 'low == $F0', 'C46D'],
+      [5, 'F4', 'low == $F4', 'C4C0'],
+      [6, '40', 'low < $40', 'BA8D'],
+      [7, '60', 'low < $60', 'C1C3'],
+      [8, '80', 'low >= $80', 'BD77']
+    ]
+  );
+  for (const entry of CITY_OVERLAY_BRANCHES) {
+    assert.match(markdown, new RegExp(`\\| ${entry.order}\\s+\\| \\$${entry.special}\\s+\\| ${entry.check.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+\\| \\$1D:${entry.handler} \\|`));
+  }
+  assert.match(markdown, /Rows `\$60-\$77` are present in the table but are skipped by this dispatcher/);
+  assert.match(markdown, /fall through to `\$15F0 = \$0FF1`/);
+  assert.match(markdown, /rows `\$78-\$7F` play the row sound id/);
 });
 
 test('field-command Markdown documents the picker, battle split and screen-effect selectors', () => {

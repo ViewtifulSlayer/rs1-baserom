@@ -249,11 +249,11 @@ test('debug-en is absent from release presets and resolves for EN only', () => {
   );
 });
 
-test('debug-en stream table maps the 22 streams into the bank tail', () => {
+test('debug-en stream table maps the 23 streams into the bank tail', () => {
   const ids = [...built.streams.keys()];
-  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 11 }, (_, index) => STREAM_IDS.top + index);
+  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 12 }, (_, index) => STREAM_IDS.top + index);
   assert.deepEqual(ids, expectedIds);
-  assert.equal(ids.at(-1), STREAM_IDS.fieldWorld);
+  assert.equal(ids.at(-1), STREAM_IDS.fieldCity);
   assert.equal(built.table.length, ids.at(-1) + 2);
   assert.equal(built.tableBytes.length, built.table.length * 2);
   assert.equal(built.table[STREAM_IDS.top], LAYOUT.streamOffset);
@@ -325,7 +325,8 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
     STREAM_IDS.fieldAudio,
     STREAM_IDS.fieldBattles,
     STREAM_IDS.fieldFx,
-    STREAM_IDS.fieldWorld
+    STREAM_IDS.fieldWorld,
+    STREAM_IDS.fieldCity
   ];
   for (const id of subStreams) {
     const stream = built.streams.get(id);
@@ -363,9 +364,13 @@ test('map warp preview data carries literal area names and Gaia scene keys', () 
   assert.equal(decodePreviewString(data, GAIA_PREVIEW_LAYOUT.noneOffset), 'NONE');
 });
 
-test('field command preview data carries screen effects and event-battle records', () => {
+test('field command preview data carries screen effects, event-battle records and city-overlay rows', () => {
   const data = built.fieldPreview;
-  assert.equal(data.length, FIELD_PREVIEW_LAYOUT.battleRecordsOffset + FIELD_PREVIEW_LAYOUT.battleRecordCount * 6);
+  assert.equal(
+    data.length,
+    FIELD_PREVIEW_LAYOUT.cityRecordsOffset +
+      FIELD_PREVIEW_LAYOUT.cityRecordCount * FIELD_PREVIEW_LAYOUT.cityRecordBytes
+  );
   FIELD_SCREEN_EFFECTS.forEach((effect, index) => {
     assert.equal(data[FIELD_PREVIEW_LAYOUT.fxValuesOffset + index], effect.low);
     const offset = data[FIELD_PREVIEW_LAYOUT.fxNameOffsetsOffset + index];
@@ -377,6 +382,15 @@ test('field command preview data carries screen effects and event-battle records
   };
   assert.deepEqual(record(0x80), [0x0123, 0x034e, 0x016e]);
   assert.deepEqual(record(0xff), [0x00ff, 0x00ff, 0x00ff]);
+  const city = (low) => {
+    const base =
+      FIELD_PREVIEW_LAYOUT.cityRecordsOffset +
+      (low - 0x60) * FIELD_PREVIEW_LAYOUT.cityRecordBytes;
+    return { sound: data[base], word: data.readUInt16LE(base + 1) };
+  };
+  assert.deepEqual(city(0x60), { sound: 0x16, word: 0x0690 });
+  assert.deepEqual(city(0x78), { sound: 0x00, word: 0x06ab });
+  assert.deepEqual(city(0x7f), { sound: 0x11, word: 0x0600 });
 });
 
 test('field commands reload the field then dispatch the confirmed word', () => {
@@ -396,6 +410,7 @@ test('field commands reload the field then dispatch the confirmed word', () => {
   assert.ok(stub.includes(Buffer.from([0xaf, ...le3(SCRATCH.chosenHi), 0xc9, 0x05])), 'stub should detect map-word high bytes');
   assert.ok(stub.includes(Buffer.from([0xaf, ...le3(SCRATCH.chosenLo), 0x8f, ...le3(SCRATCH.workLo)])), 'stub should route a map picker result through applyWarp');
   assert.ok(handler.includes(Buffer.from([0xc9, 0x0e])), 'handler should dispatch SYS 0E for the world-map page');
+  assert.ok(handler.includes(Buffer.from([0xc9, 0x0f])), 'handler should dispatch SYS 0F for the city-overlay page');
 });
 
 test('map warp return-hub table maps non-hub scenes to same-area _01 scenes', () => {
@@ -467,6 +482,7 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
     STREAM_IDS.fieldItem,
     STREAM_IDS.fieldGold,
     STREAM_IDS.fieldAudio,
+    STREAM_IDS.fieldCity,
     STREAM_IDS.fieldWorld,
     STREAM_IDS.fieldBattles,
     STREAM_IDS.fieldFx,
@@ -476,10 +492,14 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
   const fixedMark = Buffer.from([0x40, 0x09, 0x04]);
   assert.ok(fieldMenu.includes(fixedMark), 'field menu values should use fixed-width SYS 09 mode 04');
   assert.ok(top.includes(fixedMark), 'top page values should use fixed-width SYS 09 mode 04');
+  const cityStream = built.streams.get(STREAM_IDS.fieldCity);
+  assert.ok(cityStream.includes(Buffer.from([0x40, 0x0f])), 'city-overlay stream should invoke SYS 0F');
+  assert.deepEqual(choiceTargets(cityStream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
+  assert.ok(glyphRuns(cityStream).includes('CITY OVERLAY'));
   const worldStream = built.streams.get(STREAM_IDS.fieldWorld);
   assert.ok(worldStream.includes(Buffer.from([0x40, 0x0e])), 'world-map stream should invoke SYS 0E');
   assert.deepEqual(choiceTargets(worldStream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
-  for (const label of ['Field Cmds', 'Item Rwd', 'Gold Rwd', 'Audio', 'World Map', 'Battles', 'Screen FX', 'Back']) {
+  for (const label of ['Field Cmds', 'Item Rwd', 'Gold Rwd', 'Audio', 'City Ovl', 'World Map', 'Battles', 'Screen FX', 'Back']) {
     assert.ok(fieldMenuLabels.includes(label), `field menu is missing row "${label}"`);
   }
   for (const [id, page] of [
@@ -541,11 +561,15 @@ test('all 62 inventory slots have matching item-page rows and editor page argume
 test('stub saves and restores $12F2 and handler uses the new scratch and layer-fill fix', () => {
   const { stub, handler, module } = built;
   const code = Buffer.concat([stub, handler]);
-  for (let address = 0x7e2000; address <= 0x7e201d; address += 1) {
-    assert.equal(
-      code.indexOf(le3(address)),
-      -1,
-      `generated code still addresses old scratch $${address.toString(16).toUpperCase()}`
+  const longAddressOpcodes = new Set([
+    0x0f, 0x22, 0x2f, 0x4f, 0x5c, 0x6f, 0x8f, 0x9f, 0xaf, 0xbf, 0xcf, 0xef
+  ]);
+  for (let index = 0; index < code.length - 3; index += 1) {
+    if (!longAddressOpcodes.has(code[index])) continue;
+    const operand = code.readUIntLE(index + 1, 3);
+    assert.ok(
+      operand < 0x7e2000 || operand > 0x7e201d,
+      `generated code still addresses old scratch $${operand.toString(16).toUpperCase()} at offset 0x${index.toString(16)}`
     );
   }
   assert.ok(code.indexOf(le3(SCRATCH.curMember)) >= 0, 'generated code should reference the new curMember slot');
@@ -581,7 +605,14 @@ test('stub saves and restores $12F2 and handler uses the new scratch and layer-f
   assert.ok(handler.includes(Buffer.from([0x5c, 0xd2, 0xa0, 0x00])), 'handler should fall through to the text dispatcher');
   assert.ok(handler.includes(Buffer.from([0xbf, 0x1d, 0x10, 0x7e])), 'handler should scan inventory at $7E:101D');
   assert.ok(handler.includes(Buffer.from([0xbf, 0x00, 0xa0, 0x27])), 'handler should read the bank-$27 Gaia preview table at $27:A000');
-  assert.ok(handler.includes(Buffer.from([0xbf, 0x00, 0xf0, 0x27])), 'handler should read the bank-$27 field preview block at $27:F000');
+  assert.ok(
+    handler.includes(Buffer.from([0xbf, ...le3(LAYOUT.fieldPreviewCpu)])),
+    `handler should read the bank-$27 field preview block at $${LAYOUT.fieldPreviewCpu.toString(16).toUpperCase()}`
+  );
+  assert.ok(
+    handler.includes(Buffer.from([0xbf, ...le3(LAYOUT.fieldPreviewCpu + FIELD_PREVIEW_LAYOUT.cityRecordsOffset)])),
+    'handler should read city-overlay rows from the seeded field preview block'
+  );
   assert.ok(handler.includes(Buffer.from([0xbf, 0x00, 0xac, 0x09])), 'handler should read event-battle records at $09:AC00');
   assert.ok(handler.includes(Buffer.from([0xbf, 0xc0, 0xfa, 0x1d])), 'handler should read reward bytes at $1D:FAC0');
   assert.ok(handler.includes(Buffer.from([0xbf, 0xfd, 0x10, 0x7e])), 'handler should read reward flags at $7E:10FD');
