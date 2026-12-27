@@ -1530,6 +1530,50 @@
       ]
     },
     {
+      "id": "party_formation_members_1_4",
+      "cpuAddress": "0x7E1000",
+      "wramOffset": 4096,
+      "width": 4,
+      "name": "Party formation cells 1-4 (3x3 grid positions)",
+      "kind": "map",
+      "meaning": "Current 3x3 formation cell (0-8) for party members 1-4: the first four bytes of the six-byte partyFormation array at $7E:1000-$7E:1005. $00:C0B0 copies the low nibble of the six pending cells at $7E:1687-$7E:168C into $1000-$1005 when the formation editor ends, and $09:F44D reads $7E:1000 + A (LDA $00:1000,X at $09:F468) for member A. The final MVN at $00:8654 copies the array to slot+0x0800..+0x0805, the save editor's world.formation.",
+      "evidenceStatus": "observed",
+      "codeRefs": [
+        "0x00C0B0 (TextSys_FormationStore in GaiaLabs naming; copies ($1687-$168C) AND #$0F into $1000-$1005 over six iterations; RUNBOOK 5.13/5.28)",
+        "0x09F44D (PartyFormationRead, previously Bank09_ReadBank10Table; LDA $00:1000,X at $F468; RUNBOOK 5.24/5.28)"
+      ],
+      "verifiedBy": [
+        "EN routines at $00:C0B0 and $09:F44D are byte-identical to JP (transferred in data/en/code/index.json); the final MVN at $00:8654 copies $7E:1000-$7E:11FB whole to slot+0x0800.",
+        "Both valid save slots in work/artifacts/rs1-en-saved-slot2-20261208.srm hold 00 00 00 00 00 00 at slot+0x800..0x805."
+      ],
+      "notes": [
+        "Transferred from data/jp/ram-map.json#party_formation_members_1_4; the JP row carries the GaiaLabs Dev cross-check and table text.",
+        "The six bytes at $7E:1687-$7E:168C are the pending placements (RUNBOOK 5.28), not the current cells.",
+        "Split into rows of at most four bytes to match the RAM map width cap: this row covers cells 1-4, party_formation_members_5_6 covers cells 5-6."
+      ],
+      "transferOf": "data/jp/ram-map.json#party_formation_members_1_4",
+      "jpEvidenceStatus": "observed"
+    },
+    {
+      "id": "party_formation_members_5_6",
+      "cpuAddress": "0x7E1004",
+      "wramOffset": 4100,
+      "width": 2,
+      "name": "Party formation cells 5-6 (3x3 grid positions)",
+      "kind": "map",
+      "meaning": "Current 3x3 formation cell (0-8) for party members 5-6: the last two bytes of the six-byte partyFormation array at $7E:1000-$7E:1005. Same $00:C0B0 writer, $09:F44D reader and slot+0x0804..+0x0805 save copy as members 1-4.",
+      "evidenceStatus": "observed",
+      "verifiedBy": [
+        "Covered by the same six-iteration loop at $00:C0B0 (CPX #$0006) and $09:F44D reader as members 1-4.",
+        "Both valid slots in work/artifacts/rs1-en-saved-slot2-20261208.srm hold 00 00 at $7E:1004-$7E:1005 (slot+0x804..0x805)."
+      ],
+      "notes": [
+        "Transferred from data/jp/ram-map.json#party_formation_members_5_6; continuation of party_formation_members_1_4."
+      ],
+      "transferOf": "data/jp/ram-map.json#party_formation_members_5_6",
+      "jpEvidenceStatus": "observed"
+    },
+    {
       "id": "gold",
       "cpuAddress": "0x7E1006",
       "wramOffset": 4102,
@@ -1572,40 +1616,33 @@
       ]
     },
     {
-      "id": "global_map_id",
+      "id": "field_map_word",
       "cpuAddress": "0x7E1009",
       "wramOffset": 4105,
-      "width": 1,
-      "name": "Global map id",
+      "width": 2,
+      "endian": "le",
+      "name": "Global field-map word (low byte map id, high byte map kind)",
       "kind": "map",
-      "transferOf": "data/jp/ram-map.json#global_map_id",
-      "jpEvidenceStatus": "observed",
-      "meaning": "Map id in the global block. It read 0x12 at Crystal City while $7E:1681 read 0x0F, so it is not the same field as the current map number; the exact semantics are user-reported and not yet differential-tested.",
-      "evidenceStatus": "observed",
+      "meaning": "16-bit little-endian field-map word in the global block: the low byte at $7E:1009 is the field map id and the high byte at $7E:100A is the map kind/group. It is not the current map number at $7E:1681; the Select viewer changes $1681 to the viewed region while this word follows the party's field map. The save path's final MVN copies $7E:1000-$7E:11FB whole to slot+0x0800, so this word is saved at slot+0x0809..+0x080A and the editor models it as world.mapWord.",
+      "evidenceStatus": "confirmed",
+      "codeRefs": [
+        "0x01801F (cold field path: LDX $1009 / STX $15F0, then calls the map handler $BAD6; RUNBOOK 5.26)",
+        "0x01BB24 and 0x01BB70 (map handler writes $15F0 back into $1009; indexes the 4-byte map-table entries at $19:E800 with (word - $0500) * 4)",
+        "0x01BB0B..0x01BB16 and 0x01BB66..0x01BB8F (saves and restores the previous field-map word and coordinates at $111D-$1120)",
+        "0x008654 (save path: the final MVN copies $7E:1000-$7E:11FB to slot+0x0800, so this word is saved at slot+0x0809)"
+      ],
       "verifiedBy": [
-        "Read 0x12 at $7E:1009 in EN Crystal City field state with the menu open (frame 17868); $7E:1681 read 0x0F in the same state."
+        "Read 0x12 at $7E:1009 and 0x06 at $7E:100A in EN Crystal City field state with the menu open (frame 17868); $7E:1681 read 0x0F, giving word $0612.",
+        "RUNBOOK 5.26 audit across 69 JP/EN blocks: high byte is 06/07/08; Crystal City $0612, Frontier $0762/$080C, Valhalland $07A3/$081D; saved slots hold $061A, $0707, $070D, $069D and $0600. The bank-$19 map table is byte-identical in JP and EN; the code references are shared with the JP row.",
+        "Live read/write test 2026-12-26 on the EN ROM (rs1-en-field-20261212.mss; matching JP result on rs1-jp-field-20261212.mss): baseline word $0612 with $1681 = 0F. Writing $0712 (high byte 07, low byte unchanged) and redirecting the CPU to the cold field entry $01:8016 with a stop at $01:BB35 gave $15F0 = $0712, X = $0848 and $15E0 = $800D from the $19:E800 map table; writing $061A (low byte 1A, high byte unchanged) gave $15F0 = $061A, X = $0468 and $15E0 = $8009. $1009-$100A held each written word, $1681 stayed 0F, and the original state was restored."
       ],
       "notes": [
-        "Reported by the user as Map ID. Distinguish it from map_number at $7E:1681 until a map transition differential is run."
-      ]
-    },
-    {
-      "id": "global_unknown_100a",
-      "cpuAddress": "0x7E100A",
-      "wramOffset": 4106,
-      "width": 1,
-      "name": "Unassigned global byte at $7E:100A",
-      "kind": "unknown",
-      "transferOf": "data/jp/ram-map.json#global_unknown_100a",
-      "jpEvidenceStatus": "observed",
-      "meaning": "Unassigned byte in the global block. It read 0x06 at Crystal City; no meaning is assigned.",
-      "evidenceStatus": "observed",
-      "verifiedBy": [
-        "Read 0x06 at $7E:100A in EN Crystal City field state with the menu open (frame 17868)."
+        "Transferred from data/jp/ram-map.json#field_map_word; replaces the earlier separate global_map_id and global_unknown_100a rows.",
+        "The JP row carries the full RUNBOOK 5.26 audit, live test, and code references; the map table at $19:E800-$19:F7FF is byte-identical in JP and EN.",
+        "Promoted to confirmed on both targets by the live read/write test recorded in RUNBOOK 5.26; the 16-bit word is written back to $1009 by the map handler and indexes $19:E800 at (word - $0500) * 4."
       ],
-      "notes": [
-        "Explicitly open; a value change across maps or a read breakpoint is needed."
-      ]
+      "transferOf": "data/jp/ram-map.json#field_map_word",
+      "jpEvidenceStatus": "confirmed"
     },
     {
       "id": "global_coord_x",
@@ -1646,21 +1683,93 @@
       ]
     },
     {
-      "id": "global_unknown_100d",
+      "id": "vehicle_record_1",
       "cpuAddress": "0x7E100D",
       "wramOffset": 4109,
-      "width": 1,
-      "name": "Unassigned global byte at $7E:100D",
-      "kind": "unknown",
-      "transferOf": "data/jp/ram-map.json#global_unknown_100d",
-      "jpEvidenceStatus": "observed",
-      "meaning": "Unassigned byte in the global block. It read 0x00 at Crystal City; no meaning is assigned.",
+      "width": 4,
+      "endian": "le",
+      "name": "Vehicle record 1 stored place (map word, X, Y)",
+      "kind": "map",
+      "meaning": "First of the four 4-byte vehiclePlaces records at $7E:100D-$7E:101C: 16-bit little-endian field-map word at +0..+1, X at +2, Y at +3. The record index is (current vehicle $7E:10FC - 1), so record 1 belongs to vehicle 1 (horse; save editor index 0). $01:82B3 resets all four records to map $08FE, X $38-$3B, Y $40; $01:846C/$01:846F and $01:BD85..$01:BD8E write the active vehicle record's map word and X.",
       "evidenceStatus": "observed",
+      "transferOf": "data/jp/ram-map.json#vehicle_record_1",
+      "jpEvidenceStatus": "observed",
+      "codeRefs": [
+        "0x0182B3 (VehiclePlacesInit inside Bank01_Routine_8060: sets the four map words to $08FE, X to $38-$3B at $100F/$1013/$1017/$101B and Y to $40 at $1010/$1014/$1018/$101C; RUNBOOK 5.26)",
+        "0x01846C and 0x01846F (PartyPath_Vehicle: writes map word $1009 to $100D,X with the record offset (vehicle-1)*4; X $100B follows at 0x018475)",
+        "0x01BD85..0x01BD8E (map load: updates the active vehicle record's map word and X; RUNBOOK 5.26)"
+      ],
       "verifiedBy": [
-        "Read 0x00 at $7E:100D in EN Crystal City field state with the menu open (frame 17868)."
+        "The JP $01:82B3-$01:82E1 initializer and the $01:846C..$01:8475 / $01:BD85..$01:BD8E writers are byte-identical in JP and EN (transferred bank-1 code en-b01-8060; README/RUNBOOK 5.26); the final MVN at $00:8654 copies $7E:1000-$7E:11FB whole.",
+        "Both valid save slots in work/artifacts/rs1-en-saved-slot2-20261208.srm hold record 1 = map word $0600, X $3F, Y $5F at slot+0x80D..+0x810; the valid JP slot in work/artifacts/rs1-jp-save-20261208.srm matches.",
+        "Read 0x00 at $7E:100D in EN Crystal City field state with the menu open (frame 17868); byte 0 is the low byte of record 1's map word."
       ],
       "notes": [
-        "Explicitly open; a value change across maps or a read breakpoint is needed."
+        "Transferred from data/jp/ram-map.json#vehicle_record_1.",
+        "The JP row carries the GaiaLabs Dev vehiclePlaces cross-check and the 69-block audit reference (RUNBOOK 5.26)."
+      ]
+    },
+    {
+      "id": "vehicle_record_2",
+      "cpuAddress": "0x7E1011",
+      "wramOffset": 4113,
+      "width": 4,
+      "endian": "le",
+      "name": "Vehicle record 2 stored place (map word, X, Y)",
+      "kind": "map",
+      "meaning": "Second of the four 4-byte vehiclePlaces records at $7E:100D-$7E:101C, belonging to vehicle 2 (wagon; save editor index 1). Layout, initializer and writers match vehicle_record_1: map word at +0..+1, X at +2, Y at +3.",
+      "evidenceStatus": "observed",
+      "transferOf": "data/jp/ram-map.json#vehicle_record_2",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Both valid save slots in work/artifacts/rs1-en-saved-slot2-20261208.srm hold record 2 = map word $069D, X $6A, Y $0D at slot+0x811..+0x814; the valid JP slot in work/artifacts/rs1-jp-save-20261208.srm matches.",
+        "Covered by the same $01:82B3 initializer and (vehicle-1)*4 writers as vehicle_record_1."
+      ],
+      "notes": [
+        "Transferred from data/jp/ram-map.json#vehicle_record_2.",
+        "See vehicle_record_1 for the full 16-byte vehiclePlaces table and code references."
+      ]
+    },
+    {
+      "id": "vehicle_record_3",
+      "cpuAddress": "0x7E1015",
+      "wramOffset": 4117,
+      "width": 4,
+      "endian": "le",
+      "name": "Vehicle record 3 stored place (map word, X, Y)",
+      "kind": "map",
+      "meaning": "Third of the four 4-byte vehiclePlaces records at $7E:100D-$7E:101C, belonging to vehicle 3 (ship; save editor index 2). Layout, initializer and writers match vehicle_record_1.",
+      "evidenceStatus": "observed",
+      "transferOf": "data/jp/ram-map.json#vehicle_record_3",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Both valid slots in work/artifacts/rs1-en-saved-slot2-20261208.srm and the valid JP slot hold 00 00 00 00 at slot+0x815..+0x818 (record unset in those saves).",
+        "Covered by the same $01:82B3 initializer and (vehicle-1)*4 writers as vehicle_record_1."
+      ],
+      "notes": [
+        "Transferred from data/jp/ram-map.json#vehicle_record_3.",
+        "See vehicle_record_1 for the full 16-byte vehiclePlaces table and code references."
+      ]
+    },
+    {
+      "id": "vehicle_record_4",
+      "cpuAddress": "0x7E1019",
+      "wramOffset": 4121,
+      "width": 4,
+      "endian": "le",
+      "name": "Vehicle record 4 stored place (map word, X, Y)",
+      "kind": "map",
+      "meaning": "Fourth of the four 4-byte vehiclePlaces records at $7E:100D-$7E:101C, belonging to vehicle 4 (Lady Luck; save editor index 3). Layout, initializer and writers match vehicle_record_1.",
+      "evidenceStatus": "observed",
+      "transferOf": "data/jp/ram-map.json#vehicle_record_4",
+      "jpEvidenceStatus": "observed",
+      "verifiedBy": [
+        "Both valid slots in work/artifacts/rs1-en-saved-slot2-20261208.srm and the valid JP slot hold 00 00 00 00 at slot+0x819..+0x81C (record unset in those saves).",
+        "Covered by the same $01:82B3 initializer and (vehicle-1)*4 writers as vehicle_record_1."
+      ],
+      "notes": [
+        "Transferred from data/jp/ram-map.json#vehicle_record_4.",
+        "See vehicle_record_1 for the full 16-byte vehiclePlaces table and code references."
       ]
     },
     {

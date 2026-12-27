@@ -103,6 +103,10 @@ jobs:
             $process.Kill()
           }
 
+      - name: Build debug-en IPS patch
+        shell: bash
+        run: node tools/build-debug-menu-en.mjs --ips-out=dist/en-debug-en.ips
+
       - name: Assemble release assets
         shell: bash
         env:
@@ -111,7 +115,7 @@ jobs:
           mkdir -p dist
           cp work/build/winforms/Rs1SaveEditor.exe "dist/Rs1SaveEditor-${VERSION}-win-x64.exe"
           cp work/build/rs1-save-editor.exe "dist/rs1-save-editor-${VERSION}-win-x64.exe"
-          for file in dist/*.exe; do
+          for file in dist/*.exe dist/*.ips; do
             printf '%s  %s\n' "$(sha256sum "$file" | awk '{print $1}')" "$(basename "$file")"
           done > dist/SHA256SUMS.txt
           cat dist/SHA256SUMS.txt
@@ -134,9 +138,14 @@ jobs:
           | --- | --- |
           | \`Rs1SaveEditor-${VERSION}-win-x64.exe\` | Native Windows desktop editor (.NET 10 WinForms, self-contained single exe, no .NET install required) |
           | \`rs1-save-editor-${VERSION}-win-x64.exe\` | Portable Node editor: local browser UI plus the \`inspect\`, \`patch\` and \`copy\` batch CLI commands |
-          | \`SHA256SUMS.txt\` | SHA-256 checksums for both executables |
+          | \`en-debug-en.ips\` | Development IPS patch for the EN debug menu: apply to the expanded English-patched Rev 1 ROM (DDSTranslation v1.2, 1,572,864 bytes, CRC32 \`BAAA8625\`); not part of any release preset |
+          | \`SHA256SUMS.txt\` | SHA-256 checksums for both executables and the IPS patch |
 
           Windows x64 only. Both executables are unsigned, so Windows SmartScreen may warn on first launch.
+
+          ### EN debug menu patch (development)
+
+          \`en-debug-en.ips\` is a development-only IPS patch for the EN debug menu (map warp hex editor and 62-slot item editor). Apply it to the expanded English-patched Rev 1 ROM (DDSTranslation v1.2, 1,572,864 bytes, CRC32 \`BAAA8625\`) with any IPS patcher. It is not part of any release preset, and no ROM is included.
 
           ### Works with Japanese and English saves
 
@@ -172,10 +181,10 @@ jobs:
           TAG: ${{ steps.release.outputs.tag }}
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.exe dist/SHA256SUMS.txt --clobber
+            gh release upload "$TAG" dist/*.exe dist/*.ips dist/SHA256SUMS.txt --clobber
             gh release edit "$TAG" --title "RS1 Save Editor $TAG" --notes-file dist/release-notes.md
           else
-            gh release create "$TAG" dist/*.exe dist/SHA256SUMS.txt \
+            gh release create "$TAG" dist/*.exe dist/*.ips dist/SHA256SUMS.txt \
               --title "RS1 Save Editor $TAG" \
               --notes-file dist/release-notes.md \
               --target "$GITHUB_SHA"

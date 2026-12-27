@@ -1,8 +1,8 @@
 # RS1 Baserom Runbook
 
-Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and nine proven text families (JP monster, item, town, technique, template and area names; EN monster, item and town). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `data/jp/text.json` with its seven country labels and all 35 town-symbol identities decoded; `data/en/text.json` records the same 42 records with the 35 identities transferred and the seven English country labels decoded as Bafal, Frontier, Kjaraht, Knights Dominion, Valhalland and Rosalia. All 65 EN town-block labels are decoded from the patch's two-line font page, including Bayre Plateau, Kaklim Desert, Galessa Steppes, Crystal City and Crystal Lake. The Tier 1 gate passes. JP bank `$1E` now carries a tracked display-object decoder and ASCII `.asm` export (257 pointer roots, 544 streams, 98.09% of the 11,261-byte script pool decoded; 5.33). The command-pool `.asm` export includes the 171 bank-`$00` command handlers and 4862 decoded text runs (5.24.10). Tiers 2-5 have contracts, not implementations.
+Status: Tier 1 has both ROMs, byte-perfect rebuilds, a confirmed 60-slot character dump, and nine proven text families (JP monster, item, town, technique, template and area names; EN monster, item and town). The structurally verified `0xC8060` country/town-symbol inventory is recorded in `data/jp/text.json` with its seven country labels and all 35 town-symbol identities decoded; `data/en/text.json` records the same 42 records with the 35 identities transferred and the seven English country labels decoded as Bafal, Frontier, Kjaraht, Knights Dominion, Valhalland and Rosalia. All 65 EN town-block labels are decoded from the patch's two-line font page, including Bayre Plateau, Kaklim Desert, Galessa Steppes, Crystal City and Crystal Lake. The Tier 1 gate passes. JP bank `$1E` now carries a tracked display-object decoder and ASCII `.asm` export (257 pointer roots, 544 streams, 98.09% of the 11,261-byte script pool decoded; 5.33). The command-pool `.asm` export includes the 171 bank-`$00` command handlers and 4862 decoded text runs (5.24.10). Tiers 2-5 release presets have contracts, not implementations; the EN-only `debug-en` development preset is implemented (10.4).
 
-This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/current/rs1-baserom/` unless stated otherwise.
+This document is the authoritative procedure for the project. When behavior and this file disagree, fix one of them in the same change. All paths are relative to `projects/rs1-baserom/` unless stated otherwise.
 
 ## 1. Goal and boundaries
 
@@ -90,7 +90,7 @@ Tiers are cumulative only through explicit presets. A Tier 5 build does not sile
 | `data/common/` | Tiers, presets, schemas, character seed, shared policy |
 | `data/jp/` | JP config, region map, character locator, text map, RAM map, `tables/index.json`, `code/index.json` |
 | `data/en/` | EN config, region map, character locator, text map, RAM map, table index and a code index transferred from JP |
-| `data/gaia/` | GaiaLabs JP mapping data from [GaiaLabsDev/gaia-games](https://github.com/GaiaLabsDev/gaia-games) `games/rs1` (blocks, names, notes) for the optional Gaia engine; see `NOTICE.md` |
+| `data/gaia/` | GaiaLabs JP mapping data from [GaiaLabsDev/gaia-games](https://github.com/GaiaLabsDev/gaia-games) `games/rs1` (blocks, names, notes; published at [gaialabsdev.github.io/games/rs1](https://gaialabsdev.github.io/games/rs1/)) for the optional Gaia engine; see `NOTICE.md` |
 | `modules/` | One `module.json` contract per module |
 | `data/references/` | Reference tables (JP site tables, map tables, character blocks), Tiger manifest, patch inventory, Fated behavior log, offset leads |
 | `data/references/local/` | Local-only downloads, third-party captures and third-party tools; ignored through `.git/info/exclude` and never published |
@@ -125,6 +125,7 @@ Every module declares:
 | `tier` | 2-5 |
 | `releaseLabel` | Must match the tier label |
 | `status` | `planned`, `scaffolded`, `in-progress`, `verifying`, `released`, `reference` |
+| `targets` | Optional target restriction: `jp` or `en`; omitted means both |
 | `summary` | What the module changes |
 | `requires` | Hard dependencies, resolved automatically |
 | `recommends` | Warnings only |
@@ -136,7 +137,7 @@ Every module declares:
 | `evidence` | Claims with status and references |
 | `acceptance` | What must be true before release |
 
-Validation fails on duplicate ids, unknown dependencies, cycles, duplicate `provides`, overlapping ownership, invalid patches, and contradicted claims marked `adopt`. A patch may not overlap another patch.
+Validation fails on duplicate ids, unknown dependencies, cycles, duplicate `provides`, unknown targets or preset/module target mismatches, overlapping ownership, invalid patches, and contradicted claims marked `adopt`. A patch may not overlap another patch.
 
 ### 4.5 Presets
 
@@ -149,8 +150,9 @@ Validation fails on duplicate ids, unknown dependencies, cycles, duplicate `prov
 | `fated-parity` | 2-3 | `fixes`, `qol`, `randomizer` |
 | `expansion` | 2, 4-5 | restoration plus `systems`, `protagonists`, `minstrel`, `economy` |
 | `mastered` | 2-5 | all non-conflicting modules |
+| `debug-en` | 3 | `debug-en` (EN only; development, not a release preset) |
 
-The randomizer conflicts with B-side protagonists and Minstrel events. It is never in a release preset.
+The randomizer conflicts with B-side protagonists and Minstrel events. It is never in a release preset. `debug-en` is EN-only and a development tool: it is not part of any release preset, and a JP build is rejected before output.
 
 `build` first proves the baseline, then applies patches. A build with zero patches writes the verified vanilla baseline and reports `changedBytes: 0`; that is a scaffold state, not a completed module.
 
@@ -431,7 +433,7 @@ Remaining text work is content-level, not Tier 1 gating:
 
 ### 5.6 Tiger's Nest manifest
 
-`index:tigers` builds a factual manifest for all 98 locally captured pages from `projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/`. The manifest records:
+`index:tigers` builds a factual manifest for all 98 locally captured pages from `projects/rs-guide-english/docs/romancing-tigers-nest/raw/`. The manifest records:
 
 - A stable manifest id, page number, our own English label, category and source URL.
 - SHA-256, byte size, text length, numeric density, table and row counts.
@@ -474,7 +476,7 @@ The Tiger's Nest manifest is metadata only. Do not publish its source HTML, text
 
 Local reference captures, third-party patches and third-party tools stay in `data/references/local/`; that directory is ignored through `.git/info/exclude` and is never published. Temporary scratch scripts and experiments belong under `work/artifacts/scratch/`, which is already gitignored.
 
-Local clones under `data/references/local/` keep their own `node_modules` and are never published. The canonical upstream map is [GaiaLabsDev/gaia-games](https://github.com/GaiaLabsDev/gaia-games) under `games/rs1`; `@gaialabs/core` and `@gaialabs/analysis` live in [GaiaLabsDev/gaia-kit](https://github.com/GaiaLabsDev/gaia-kit). The older `gaia-rs1-baserom` and `gaia-analysis` clones predate that split (the former uses a `file:../gaia-analysis` junction), are not runtime dependencies, and should not be treated as current; `npm run gaia` loads the installed `@gaialabs/core` package directly. The adoption assessment for `@gaialabs/analysis` is in Appendix E.
+Local clones under `data/references/local/` keep their own `node_modules` and are never published. The canonical upstream map is [GaiaLabsDev/gaia-games](https://github.com/GaiaLabsDev/gaia-games) under `games/rs1`; `@gaialabs/core` and `@gaialabs/analysis` live in [GaiaLabsDev/gaia-kit](https://github.com/GaiaLabsDev/gaia-kit). The published GaiaLabs hub renders this map at [gaialabsdev.github.io/games/rs1](https://gaialabsdev.github.io/games/rs1/) (ROM contents at [/games/rs1/map/jp/](https://gaialabsdev.github.io/games/rs1/map/jp/), docs at [/games/rs1/docs/](https://gaialabsdev.github.io/games/rs1/docs/)); it is a static build from `main` of `gaia-games` and `gaia-kit` by [GaiaLabsDev/GaiaLabsDev.github.io](https://github.com/GaiaLabsDev/GaiaLabsDev.github.io), which stores no copy of the map and rebuilds on merges to gaia-games `main` or hourly (see its README and `.github/workflows/site.yml`). The older `gaia-rs1-baserom` and `gaia-analysis` clones predate that split (the former uses a `file:../gaia-analysis` junction), are not runtime dependencies, and should not be treated as current; `npm run gaia` loads the installed `@gaialabs/core` package directly. The adoption assessment for `@gaialabs/analysis` is in Appendix E.
 
 ### 5.9 Tier 1 gate
 
@@ -1349,6 +1351,15 @@ entries (17 decoded calls) and the 98 independently decoded entries (147 decoded
 index records the transfer basis, skipped banks, external targets, reviewed differing entry
 points, identical-body entry points, independent entry points, continuation entry points,
 data banks and applied target entry points under `transfer`.
+
+The six bytes between the indexed bank-3 routines `$8D07` and `$8D63` (`$03:8D5D-$03:8D62`,
+file `0x18D5D-0x18D62`) are `LoadGameZeroThenEnding` in the GaiaLabsDev `gaia-games` dev
+naming (2026-12-26): bytes `A9 00 22 2D 80 00` decode as `LDA #$00; JSL $00:802D` and fall
+through into `LDX #$1F1F` at `$03:8D63` (`EndingMain` upstream). The bytes are byte-identical
+in JP and EN and no indexed call targets `$03:8D5D` (upstream records no ROM caller), so both
+indexes leave the gap unindexed. The `JSL` target is `LoadGame_FarJump` at `$00:802D` (EN
+slot `en-b00-802d`, `JMP $8987`, forwarding to the `$00:8797` load/checksum path); JP has no
+`jp-b00-802d` entry. This is an unreached ending/load path, not a missing call edge.
 
 Banks 0, 1, 2, 3, 4, 9 and 18 on JP v1.1: 531 routines (150 confirmed, 23 stubs, 21 sparse)
 and 850 call sites - 790 on an entry, 41 through a jump, 16 inside a routine, 1 into work
@@ -2277,8 +2288,10 @@ non-zero checksum sits at `slot+0x9FE`/`slot+0x9FC`, so the packing is the same 
 patched release.
 
 Two static routines touch the head of the same block. `$00:C0B0` fills `$1000-$1005` from
-`$1687,X AND #$0F` over six iterations (`CPX #$0006`), so the first six bytes are a map-id
-list. `$00:C3CF` writes `$1000+($119D AND #$0F)` from the byte table at `$C3E9` and then
+`$1687,X AND #$0F` over six iterations (`CPX #$0006`), so these are the six current 3x3
+formation cells (the editor's `world.formation`), not map ids; `$09:F44D` reads the array by
+member and the saved copy is `slot+0x800..0x805` (5.28). `$00:C3CF` writes
+`$1000+($119D AND #$0F)` from the byte table at `$C3E9` and then
 increments `$119D`, so its index is a counter masked to 16. The two views only agree at
 `$1000-$1005`; if `$119D` ever passes 5, the second routine writes into the gold word. Either
 the counter is clamped elsewhere or that call runs with a data bank that is not 0, which is
@@ -2751,14 +2764,15 @@ zero; `+$1E..+$25` are unsaved and recomputed.
 
 **Global block.** `$7E:1006-$7E:100D` read `C8 00 00 12 06 40 34 00` at Crystal City with
 the menu open (gold 200, jewels 0). The maps record `$1006-$1007` as the existing little-endian
-gold word, `$1008` as jewels, `$1009` as a map id (0x12 here, distinct from `$1681` = 0x0F),
-`$100A` as an unassigned byte, `$100B` as the left/right coordinate (0x40 here) and `$100C` as
-the up/down coordinate (0x34 here), and `$100D` as a second unassigned byte. The coordinate
+gold word, `$1008` as jewels, `$1009-$100A` as the 16-bit field-map word (low byte 0x12, high
+byte 0x06; distinct from `$1681` = 0x0F), `$100B` as the left/right coordinate (0x40 here),
+`$100C` as the up/down coordinate (0x34 here), and `$100D-$101C` as four stored vehicle
+records (field-map word, X, Y). The coordinate
 order is settled by a 2026-12-14 two-axis walk on the map-15 field: a rightward walk moved
 `$100B` 0x40 -> 0x42 with `$100C` fixed at 0x24, and the following descent took `$100C`
 0x24 -> 0x67 while `$100B` moved only 0x42 -> 0x40. The field-map word at `$1009/$100A` and
-the unmodelled global bytes are audited in 5.26 (which supersedes the earlier open map-id
-question).
+the unmodelled global bytes are audited in 5.26, which also records the 2026-12-26 live
+read/write confirmation.
 
 ### 5.22 The `$7F` display-object pool and its spawn/free routines
 
@@ -5007,7 +5021,7 @@ clean `main` pushed to `origin` with `npm run pre-release` passing. Set `"versio
 the tag:
 
 ```bash
-cd projects/current/rs1-baserom
+cd projects/rs1-baserom
 git tag -a v1.0.0 -m "RS1 Save Editor 1.0.0"
 git push origin v1.0.0
 ```
@@ -5066,11 +5080,22 @@ The Select viewer changes `$1681` to the viewed region and this word follows the
 field map instead. `$1009` is therefore the field map id, paired with `$100A` as its kind;
 the editor models both bytes together as the 16-bit `world.mapWord` (5.25).
 
+**Live read/write confirmation (2026-12-26).** The word was changed live in both field states
+(`rs1-jp-field-20261212.mss`, `rs1-en-field-20261212.mss`) and the CPU was redirected to the
+cold field entry at `$01:8016` with a stop at `$01:BB35`. Both states start at `$0612` with
+`$1681 = 0F`. Writing `$0712` (high byte `07`, low byte unchanged) produced `$15F0 = $0712`,
+`X = $0848` (the `$19:E800` offset for `($0712 - $0500) * 4`) and header `$15E0 = $800D`;
+writing `$061A` (low byte `1A`, high byte unchanged) produced `$15F0 = $061A`, `X = $0468`
+and header `$15E0 = $8009`. In both cases `$1009-$100A` kept the written word, `$1681` stayed
+`0F`, and the original state was restored. The probe is `work/artifacts/scratch/live_fieldmap_word.py`
+with raw results in `work/artifacts/scratch/fieldmap-word-live-20261226.json`; this promotes
+`field_map_word` from observed to confirmed in both RAM maps.
+
 **Verified unmodelled fields.** These bytes have static code plus save/live evidence:
 
 | Slot offset | WRAM | Width | Field | Evidence |
 |---|---|---:|---|---|
-| `+0x80D..0x81C` | `$100D-$101C` | 4 x 4 | Four vehicle records: 16-bit field-map word + X + Y | `$01:8466/$01:846C/$01:846F` write coords and record at `(vehicle-1)*4`; `$01:BD6E..$01:BD8E` updates the active vehicle record; `$01:82B6` initializes all four to `$08FE` and `(0x38+i, 0x40)`. `hawk` slot 3 stores ship `$06E5` at `(0x32,0x59)` and `$0800` at `(0x7F,0x7F)` sentinel. |
+| `+0x80D..0x81C` | `$100D-$101C` | 4 x 4 | Four vehicle records: 16-bit field-map word + X + Y | `$01:8466/$01:846C/$01:846F` write coords and record at `(vehicle-1)*4`; `$01:BD6E..$01:BD8E` updates the active vehicle record; `$01:82B3` initializes all four to `$08FE` and `(0x38+i, 0x40)`; the four records are `vehicle_record_1`..`vehicle_record_4` in both RAM maps. `hawk` slot 3 stores ship `$06E5` at `(0x32,0x59)` and `$0800` at `(0x7F,0x7F)` sentinel. |
 | `+0x8FB` | `$10FB` | 1 | Vehicle companion byte | Shares both writers with `$10FC` (`$01:8452/$01:8455`, `$01:C065/$01:C068`); read at `$01:8E63`. Equal to `$10FC` in 66/69 blocks; the three vehicle-4 captures hold `$10FB = 00`, `$10FC = 04`. |
 | `+0x8FC` | `$10FC` | 1 | Current vehicle: 00 walk, 01 horse, 02 wagon, 03 ship, 04 Lady Luck | `$01:8267`, `$01:8764`, `$01:8C9F`, `$01:BD6E`, `$01:D2F3`; observed 0, 1, 2 and 4 in the fixtures. |
 | `+0x91D..0x920` | `$111D-$1120` | 4 | Previous field-map word and coordinates | Saved from `$1009-$100C` by `$01:BB0B..$01:BB16`, restored by `$01:BB66..$01:BB8F` during a map transition. |
@@ -5101,6 +5126,29 @@ unassigned or only statistically characterised; do not infer game semantics from
 
 No checksum or slot-copy code changes were needed for this audit. The editor's byte-preserving
 encode path already leaves every offset in these tables unchanged unless a field is edited.
+
+**Generated map warp tables (2026-12-27).** `data/references/rs1-warp-tables.md` is generated by
+`tools/build-warp-tables.mjs` from the `map_entrances` table at `$19:E800` (file `0xCE800`, 1,024
+four-byte entries for words `$0500-$08FF`: word 0 is `(flags << 12) | record`, word 1 is low byte
+X and high byte Y), the 276-word map-record pointer table at `$18:8000` (file `0xC0000`; record
+byte `+7` is the area-name id copied to `$7E:11A3`), and `tools/save-editor/area-names.csv`. The
+generated file contains all 64 low-nibble tables and a header with counts and the classification
+legend: zero words are `*Unused*`, `$08FE` and `$08FF` are the `*Previous map (+1 Y)*` and
+`*Previous map*` sentinels, and record indices beyond 276 are `*Stale record $xxx*`.
+
+Manual `Sub Map` labels and optional `Area Map` overrides live in
+`data/references/rs1-warp-tables.labels.json`, keyed by the four-digit word (`0500`-`08FF`); each
+entry accepts `subMap` and/or `areaMap` (for example `$0530` overrides Area Map to `*Brown Void*`).
+Edit the sidecar and regenerate; the generator never rewrites the sidecar, so manual labels survive
+reruns. `src/tests/warp-tables.test.mjs` checks all 1,024 words, classification counts, recovered
+labels and sidecar round-trip.
+
+```bash
+npm run warp-tables:write   # regenerate data/references/rs1-warp-tables.md
+npm run warp-tables:check   # verify the tracked table matches generator output
+node tools/build-warp-tables.mjs --write   # direct tool form
+node tools/build-warp-tables.mjs --check
+```
 
 ### 5.27 Map and location unlock bit displays
 
@@ -6452,7 +6500,7 @@ page notes, while `0xF3` remains blank because the identity map omits it as a du
 ヴ. Typical invocation on this checkout:
 
 ```bash
-cd projects/current/rs1-baserom
+cd projects/rs1-baserom
 node src/cli.mjs fonts --en-vram=work/artifacts/rs1-en-itemmenu-vram-20261211.bin --jp-vram=work/artifacts/vram-nameentry.bin
 ```
 
@@ -6677,7 +6725,7 @@ Every fix needs:
 - Dash on foot, with a decision on NPC catch-up.
 - Encounter toggle.
 - Text speed.
-- Debug warp, excluded from release presets.
+- Debug warp: the EN-only `debug-en` development preset implements the Magic-style debug menu (10.4); it is excluded from release presets.
 - Inventory sorting and manual item moves (`qol.inventory-sort`).
 - Optional inventory compaction after removals (`qol.inventory-compact`), separate from sorting because vanilla fills the first empty slot.
 - Manual ordering of the eight weapon slots (`qol.weapon-sort`) for the battle-page loadout.
@@ -6895,6 +6943,40 @@ node src/cli.mjs build --preset=<preset>
 
 Do not ship a later label while an earlier gate is open.
 
+### 10.4 EN debug menu (development)
+
+`debug-en` is an EN-only development preset (Tier 3, module `debug-en`, status `verifying`) that patches the expanded English-patched Rev 1 ROM with a Magic-style field debug menu, a four-digit hex field-map word editor and an 11-page editor for all 62 inventory slots. It is absent from every release preset, a JP target is rejected before any output, and the release workflow does not package it.
+
+| Item | Detail |
+|---|---|
+| Module | `modules/debug-en/module.json` (raw patch records) |
+| Generator | `tools/build-debug-menu-en.mjs` (`--write` / `--check` / `--verify-rom` / `--ips-out=<path>`) |
+| Tests | `src/tests/debug-menu-en.test.mjs` |
+| Plan / report | `work/build/en/debug-en.report.json` (gitignored local output) |
+| Output | `work/build/en/en-debug-en.sfc` (gitignored local output) |
+| IPS patch | `work/build/en/en-debug-en.ips` (gitignored local output; applies to the pinned EN expanded Rev 1 ROM, 1,572,864 bytes, CRC32 `BAAA8625`) |
+
+```bash
+npm run debug-en:check       # module JSON matches the generator
+npm run debug-en:generate    # rewrite modules/debug-en/module.json
+npm run build:debug-en       # needs roms/romancing-saga-en.sfc; writes the ROM and IPS
+```
+
+The module currently carries 10 raw write patches (5,913 changed bytes on the pinned EN ROM): the field pad hook at `$01:86C4`, the `$27` extended stream table, trigger stub and SYS handler, four boundary-reader bank bytes, the `TextSys_Nop` hook at `$00:A223`, and the bank-`$28` stream blob. Scratch state lives at `$7F:E800-$7F:E81F`, not the `$7E:2000` lower map-layer buffer. The top page forces roster slot 1 for its portrait, restores the saved `$12F2` on exit, and prints the current save-screen area name from `$7E:11A3` via SYS `0x66`; sub-pages clear OAM so the portrait is not drawn over page text.
+
+**Controls.**
+
+| Screen | Input and effect |
+|---|---|
+| Field | **L + R + Start** opens the menu. Start alone keeps the normal field PAUSE stream. |
+| Top page | Up/Down selects a row; A confirms; B closes the menu and returns to the field. Rows: Map Warp, Edit Party, Edit Items, Edit Magic, Edit Money. The subtitle shows the current save-screen area name and the portrait follows roster slot 1's character id. |
+| Map Warp | Left/Right selects one of the four hex nibbles (high byte high/low, low byte high/low); Up/Down changes the selected nibble; A writes `$7E:1009-$7E:100A` and returns to the field with the warp applied; B cancels and returns to the top page without changing the word. |
+| Edit Items | Up/Down selects a slot or page row; A opens the selected slot; B returns to the top page. Pages 1-10 show six slots each and page 11 shows slots 61-62. Prev page and Next page wrap 1 <-> 11; Back returns to the top page. |
+| Item slot editor | Left/Right selects ID or QTY; Up/Down changes the value by 1; L decreases and R increases by 10; A saves `$7E:101D + 2*(slot-1)` (ID) and `+1` (QTY) and returns to the same page; B cancels the edit and returns to the same page. |
+| Placeholder rows | Edit Party, Edit Magic and Edit Money show "Not wired yet"; any button returns to the top page. |
+
+Known gaps: the three placeholder rows are unwired and item rows show numeric IDs and quantities without names. The release workflow builds `dist/en-debug-en.ips` from the module patch records and attaches it to GitHub releases; `npm run build:debug-en` emits the local diff patch with `--ips` (`work/build/en/en-debug-en.ips`), and `node tools/build-debug-menu-en.mjs --ips-out=<path>` writes a standalone patch without a ROM. The module JSON remains the patchable source.
+
 ## 11. Risks
 
 | Risk | Impact | Mitigation |
@@ -7012,6 +7094,7 @@ Generic names: six, IDs unmapped. Battle sprite IDs: Death `0x51`, male mage `0x
 `fated-parity` -> `fixes`, `qol`, `randomizer`.
 `expansion` -> restoration plus `systems`, `protagonists`, `minstrel`, `economy`.
 `mastered` -> all non-conflicting modules.
+`debug-en` -> `debug-en` (EN only; development, not a release preset).
 
 Dependency order is resolved from `requires`; the order above is the intended reading order.
 
@@ -7067,4 +7150,4 @@ It is a development tool, not a runtime dependency. `@gaialabs/core` stays the o
 - Defer `blocks` until the byte-exact wrapper is explicit and the baseline checks pass.
 - Defer a `games/rs1` game-folder layout, `aliases.json` rename tracking and upstream sync changes to a separate migration; this project keeps its native map and code indexes as the source of truth for EN work.
 
-**Sources.** [gaia-kit analysis README](https://github.com/GaiaLabsDev/gaia-kit/blob/main/packages/analysis/README.md), [analysis AGENTS.md](https://github.com/GaiaLabsDev/gaia-kit/blob/main/packages/analysis/AGENTS.md), [migration guide](https://gaialabsdev.github.io/docs/mapping/migration/), [gaia-games RS1](https://github.com/GaiaLabsDev/gaia-games/tree/dd3a93b96fd36d5396f8a3250094fd95b816b2b6/games/rs1). Local reference: `data/references/local/gaia-rs1-baserom/gaia.config.ts` (legacy clone `0dc75f8`).
+**Sources.** [gaia-kit analysis README](https://github.com/GaiaLabsDev/gaia-kit/blob/main/packages/analysis/README.md), [analysis AGENTS.md](https://github.com/GaiaLabsDev/gaia-kit/blob/main/packages/analysis/AGENTS.md), [migration guide](https://gaialabsdev.github.io/docs/mapping/migration/), [gaia-games RS1](https://github.com/GaiaLabsDev/gaia-games/tree/dd3a93b96fd36d5396f8a3250094fd95b816b2b6/games/rs1), [RS1 site](https://gaialabsdev.github.io/games/rs1/). Local reference: `data/references/local/gaia-rs1-baserom/gaia.config.ts` (legacy clone `0dc75f8`).

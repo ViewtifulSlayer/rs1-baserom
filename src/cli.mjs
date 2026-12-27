@@ -62,6 +62,7 @@ Options:
   --engine=native|gaia Engine for extract/rebuild/verify (default: native); Gaia is JP-only
   --rom=<path>         Override the ROM path for any ROM-reading command
   --out=<path>         Output path for extract/rebuild/build/verify/site/fonts
+  --ips                Also write an IPS patch alongside the build output
   --in=<path>          Extraction directory for rebuild/verify
   --en-rom=<path>      Override the EN ROM path for fonts
   --jp-rom=<path>      Override the JP ROM path for fonts

@@ -1,9 +1,15 @@
 import { join } from 'node:path';
 import { boolFlag, ensureDir, exists, PATHS, readFileSync, sha256, writeFileSync, writeJson } from '../lib/io.mjs';
 import { applyPatches, buildPlan, readManifest, rebuildFrom } from '../lib/pipeline.mjs';
+import { createIpsPatch } from '../lib/ips.mjs';
 import { loadModules, loadPresets, loadTiers, resolvePreset, targetsOf, validateModules } from '../lib/modules.mjs';
 import { loadTarget, validateTarget } from '../lib/rom.mjs';
 import { blocked, heading, info, kv, ok, printJson, warn } from '../lib/report.mjs';
+
+function ipsPathFor(outputPath) {
+  if (/\.(sfc|smc)$/i.test(outputPath)) return outputPath.replace(/\.(sfc|smc)$/i, '.ips');
+  return `${outputPath}.ips`;
+}
 
 function countChangedBytes(a, b) {
   const length = Math.min(a.length, b.length);
@@ -15,6 +21,7 @@ function countChangedBytes(a, b) {
 export function runBuild(targets, flags = {}) {
   const json = boolFlag(flags, 'json');
   const dryRun = boolFlag(flags, 'dry-run');
+  const writeIps = boolFlag(flags, 'ips');
   const presetName = flags.preset ? String(flags.preset) : 'vanilla';
   const modules = loadModules();
   const tiers = loadTiers();
@@ -119,6 +126,20 @@ export function runBuild(targets, flags = {}) {
     ensureDir(join(outputPath, '..'));
     writeFileSync(outputPath, patched.buffer);
 
+    let patchReport = null;
+    if (writeIps) {
+      const patchPath = ipsPathFor(outputPath);
+      const patch = createIpsPatch(baseline, patched.buffer);
+      ensureDir(join(patchPath, '..'));
+      writeFileSync(patchPath, patch);
+      patchReport = {
+        format: 'ips',
+        path: patchPath,
+        size: patch.length,
+        sha256: sha256(patch)
+      };
+    }
+
     const changedBytes = countChangedBytes(baseline, patched.buffer);
     const report = {
       schemaVersion: 1,
@@ -136,12 +157,14 @@ export function runBuild(targets, flags = {}) {
       implementedModules: targetPlan.implementedModules,
       moduleCount: plan.modules.length
     };
+    if (patchReport) report.patch = patchReport;
     writeJson(join(PATHS.build, target, `${presetName}.report.json`), report);
     results.push({ target, status: 'ok', ...report });
 
     if (!json) {
       kv('Baseline', baselineSource);
       kv('Output', outputPath);
+      if (patchReport) kv('IPS patch', patchReport.path);
       kv('Changed bytes', changedBytes);
       kv('Implemented modules', targetPlan.implementedModules.join(', ') || 'none');
       if (plan.patchCount === 0) {

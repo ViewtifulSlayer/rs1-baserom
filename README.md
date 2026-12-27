@@ -117,13 +117,41 @@ The save-editor tests are `npm run test:save-editor`, `npm run save-editor:winfo
 
 Full format and field notes are in [RUNBOOK.md](RUNBOOK.md) section 5.25.
 
+## EN debug menu (development)
+
+`debug-en` is an EN-only development preset that patches the expanded English-patched Rev 1 ROM with a Magic-style field debug menu. It is not part of any release preset, and a JP build is rejected before writing output.
+
+```bash
+# Check that modules/debug-en/module.json matches its generator
+npm run debug-en:check
+
+# Regenerate the module patches after editing the generator
+npm run debug-en:generate
+
+# Build the patched EN ROM (requires roms/romancing-saga-en.sfc)
+npm run build:debug-en
+```
+
+The build writes `work/build/en/en-debug-en.sfc`, `work/build/en/en-debug-en.ips` and `work/build/en/debug-en.report.json`; all are gitignored local outputs. `modules/debug-en/module.json` holds the raw module patch records and `tools/build-debug-menu-en.mjs` is the generator. The IPS file is a standard diff against the pinned expanded EN Rev 1 ROM (1,572,864 bytes, CRC32 `BAAA8625`); apply it to that ROM with any IPS patcher. `npm run build:debug-en` passes `--ips`; add `--ips` to any `build` invocation to emit a patch next to its output.
+
+**Controls.**
+
+- **Open:** press **L + R + Start** in the field. Start alone still opens the normal field pause menu.
+- **Top page:** Up/Down selects a row, A confirms and B returns to the field. The subtitle shows the current save-screen area name, and the portrait follows the character in roster slot 1 (whatever character id that slot holds).
+- **Map Warp:** Left/Right selects one of the four hex nibbles of the field-map word; Up/Down changes the selected nibble; A applies the new word and returns to the field; B cancels and returns to the top page.
+- **Edit Items:** Up/Down selects a slot or page row; A opens the selected inventory slot; B returns to the top page. There are 11 pages covering all 62 slots (six per page, two on page 11); Prev page and Next page wrap between page 1 and page 11, and Back returns to the top page.
+- **Item slot editor:** Left/Right selects ID or QTY; Up/Down changes the value by 1; L decreases and R increases the value by 10; A saves the pair to the inventory slot and returns to the same item page; B cancels the edit and returns to the same page.
+- **Placeholder rows:** Edit Party, Edit Magic and Edit Money show an unwired page; any button returns to the top page. Item rows show numeric IDs and quantities only.
+
+The preset is a development tool: its module lives at `modules/debug-en/module.json`, its automated tests are in `src/tests/debug-menu-en.test.mjs`. The release workflow builds `en-debug-en.ips` from the module patch records and attaches it to GitHub releases; `node tools/build-debug-menu-en.mjs --ips-out=<path>` produces a standalone patch without a ROM.
+
 ## Status
 
 | Tier | State | What exists |
 |---|---|---|
-| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character table, 28 JP / 5 EN registered data tables, 1,617-entry JP / 1,774-entry EN routine index, 120-entry RAM map per ROM, 98-page Tiger manifest, 41-entry patch inventory |
+| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character table, 28 JP / 5 EN registered data tables, 1,617-entry JP / 1,774-entry EN routine index, 124-entry RAM map per ROM, 98-page Tiger manifest, 41-entry patch inventory |
 | 2 Bugfix | Contract only | `modules/fixes`, acceptance criteria, no patches |
-| 3 QoL | Contract only | `modules/qol`, optional Fated-parity randomizer contract |
+| 3 QoL | Contract only (release) | `modules/qol`, optional Fated-parity randomizer contract; `modules/debug-en` EN-only development preset (not a release preset) |
 | 4 SFC Restoration | Contract only | Core, world and magic module contracts |
 | 5 Expansion | Contract only | Systems, protagonists, Minstrel, economy contracts |
 
@@ -162,13 +190,14 @@ JP adds twenty-three more:
 
 - The general code-index exporter renders all 1,617 JP entries (48,566 instructions) to `data/jp/code/code-asm.json` and `work/artifacts/dump/jp-code.asm`, and the 1,774-entry EN index (52,052 instructions) to `data/en/code/code-asm.json` and `work/artifacts/dump/en-code.asm` using the EN entry-point table in `tools/ghidra/entry-points-en.json` (1,452 JP-seeded records, 255 independent EN records including 42 bank-0x20 routines, 10 byte-identical partial-bank entries and 98 independently decoded partial-bank entries, 46 reviewed differing-body records with 159 decoded call sites, and 21 continuation records in partial banks 0 and 3 with 17 decoded call sites; all 1,774 EN entries confirmed, 3,192 call sites and 0 unresolved edges, with 775 byte-identical partial-bank bodies in `identicalBodies`).
 - The bank-1 `$87ED-$8929` gap is indexed: four complete MF=1 routines (130 instructions / 316 bytes), the four `$8680-$86B3` `$809F` dispatch stubs (27 instructions / 67 bytes) and their 15-instruction helper `$877D` (27 bytes) add nine entries and 172 instructions / 410 bytes. `$86B3` indexes its 16-byte body (`$86B3-$86C2`); the slot trailing `$86C3` byte is an unreachable RTS after `BRL $88EC`.
+- The `$03:8D5D-$03:8D62` gap after `jp-b03-8d07`/`en-b03-8d07` is the upstream `LoadGameZeroThenEnding` stub (`LDA #$00; JSL $00:802D`, bytes `A9 00 22 2D 80 00`), which falls through into `$03:8D63` (`EndingMain`). It is byte-identical in JP and EN, has no indexed caller and stays outside both indexes; its `$00:802D` target is the EN `en-b00-802d` slot (`JMP $8987`, forwarding to the `$00:8797` load path).
 - `$88E0` is the reachable `JSR $89FE` inside `jp-b01-8897`, recorded as a call site rather than an entry point; `jp-b01-89fe` lists it among its callers.
 
 **Code and RAM limits.** The code and RAM maps are the partial surface:
 
 - the JP code index covers 8 of 32 banks (6 with routine inventories, 2 classified as non-code),
 - the EN index covers 23 of 48 banks: 7 routine-bearing banks (including the independently decoded bank 0x20), 15 data-only expansion banks 0x21-0x2F and the empty bank-18 row; all 775 byte-identical JP bodies in the byte-different banks 0, 1 and 3 are transferred as partial entries, the 46 JP entries whose EN bodies differ were reviewed and recorded with EN boundaries and 159 decoded call sites, 21 continuation entries in banks 0 and 3 cover the bank-0x20 hook tails, bank-3 targets and three EN-only wrappers with 17 decoded call sites, and 98 independently decoded partial-bank entries decode uncovered blocks in those partial banks (26 bank-0 dispatch slots, 34 bank-1 handler/table targets and 38 bank-3 branch/tail entries) with 147 decoded call sites (14 in the first 50-entry slice, 102 in the deeper 42-entry batch and 31 in the 6-entry gap-closing batch),
-- each 120-entry RAM map still carries three mapping-debt questions (`gold_reader`, `event_rank_consumer`, `doradol_page_entry`).
+- each 124-entry RAM map still carries three mapping-debt questions (`gold_reader`, `event_rank_consumer`, `doradol_page_entry`).
 
 **Magic layout.**
 
@@ -188,8 +217,9 @@ JP adds twenty-three more:
 
 **Global state.** The global block now also records:
 
-- Jewels at `$7E:1008`, a map id at `$7E:1009`, and the coordinate pair at `$7E:100B-$7E:100C`.
-- The two unassigned bytes at `$7E:100A` and `$7E:100D` stay explicitly open.
+- Jewels at `$7E:1008`, the live-confirmed field-map word at `$7E:1009-$7E:100A`, and the coordinate pair at `$7E:100B-$7E:100C`.
+- The six current 3x3 formation cells at `$7E:1000-$7E:1005` (`party_formation_members_1_4` and `party_formation_members_5_6`), written by `$00:C0B0`, read by `$09:F44D` and saved at slot+0x0800..0x0805.
+- The four stored vehicle records at `$7E:100D-$7E:101C` (`vehicle_record_1` through `vehicle_record_4`), each a field-map word, X and Y.
 - The `$7E:10FA` scenario byte is recorded as a saved cave-overlay mirror, not a live selector.
 - The `$7E:109D-$10A8` region and area bitfields are recorded as one 16-bit region word and ten area bytes.
 - All ten bytes are confirmed by an eighty-case single-bit sweep: every named bit drew its record's tile pair and `+$0E` word, while the fifteen bits that drew nothing are exactly the bits whose country id and mask have no record, which is why the reference file calls them empty.
@@ -221,7 +251,7 @@ JP adds twenty-three more:
 
 ## Progress
 
-Tiers 2-5 have contracts but no implementation, so there is no honest single completion percentage. The Tier 1 research surface is tracked as separate axes; each denominator is the full set that axis is drawn from, and a newly discovered bank or address can move a percentage down.
+Tiers 2-5 have contracts but no release implementation (the EN-only `debug-en` preset is a development tool), so there is no honest single completion percentage. The Tier 1 research surface is tracked as separate axes; each denominator is the full set that axis is drawn from, and a newly discovered bank or address can move a percentage down.
 
 <!-- progress:start -->
 | Axis | JP | EN | Measured against |
@@ -231,7 +261,7 @@ Tiers 2-5 have contracts but no implementation, so there is no honest single com
 | Code banks inventoried | 25% (8 / 32) | 47.9% (23 / 48) | LoROM banks of 32 KiB |
 | Routine-body coverage, banks with routines | 52.1% (102,472 / 196,608) | 48% (110,046 / 229,376) | union of routine bodies over banks that have routines |
 | Call sites resolved | 100% (3,003 / 3,003) | 100% (3,192 / 3,192) | sites inside inventoried banks only |
-| RAM map entries confirmed | 28.3% (34 / 120) | 23.3% (28 / 120) | entries in that ROM's RAM map |
+| RAM map entries confirmed | 28.2% (35 / 124) | 23.4% (29 / 124) | entries in that ROM's RAM map |
 | Registered data tables | 28 | 5 | the table registry; the true table count is unknown |
 | Text families round-tripping | 6 / 6 | 3 / 3 | families with matching round-trip hashes |
 
@@ -307,7 +337,7 @@ The Tiger's Nest manifest records only page identity, provenance, hashes and der
 ## Quick start
 
 ```bash
-cd projects/current/rs1-baserom
+cd projects/rs1-baserom
 
 # Validate all project data without a ROM
 node src/cli.mjs check
@@ -348,7 +378,7 @@ npm test
 | `extract` | Split the ROM into a complete, non-overlapping region partition |
 | `rebuild` | Concatenate regions and refuse to write if the hash drifts |
 | `verify` | Recheck region hashes and rebuilt output |
-| `build --preset=<name>` | Compose modules; `--dry-run` writes a plan only |
+| `build --preset=<name>` | Compose modules; `--dry-run` writes a plan only; `--ips` writes a patch next to the output |
 | `parity` | Compare JP and EN structural maps |
 | `modules` | List contracts; `--preset=<name>` resolves dependencies and conflicts |
 | `characters discover` | Fingerprint the character table with the 25 known HP values |
@@ -379,7 +409,7 @@ npm test
 
 Add `--json` for machine-readable output where supported. `npm run ghidra:bank|index|transfer` drive the Ghidra harvest; `ghidra:index` writes `data/<target>/code/index.json`.
 
-**Gaia engine (optional).** `extract`, `rebuild` and `verify` accept `--engine=gaia` for the JP target. It lazily loads `@gaialabs/core` and reads the GaiaLabs JP mapping in `data/gaia/`, which comes from [GaiaLabsDev/gaia-games](https://github.com/GaiaLabsDev/gaia-games) under `games/rs1` (provenance and license notes are in [NOTICE.md](NOTICE.md)); native remains the default. Its outputs stay separate under `work/extracted/gaia/jp/` and `work/rebuilt/gaia/jp/jp-vanilla.sfc`. Run `npm run gaia` for the standard Gaia flow: it runs `extract:gaia`, `rebuild:gaia` and `verify:gaia` in sequence, and the individual scripts remain available. The `@gaialabs/analysis` adoption assessment is in [RUNBOOK.md](RUNBOOK.md) Appendix E. `extract:gaia` emits line-tracking comments (`--linetracking`). Rebuild refuses a hash mismatch by default; pass `--allow-modified` to write an edited ROM.
+**Gaia engine (optional).** `extract`, `rebuild` and `verify` accept `--engine=gaia` for the JP target. It lazily loads `@gaialabs/core` and reads the GaiaLabs JP mapping in `data/gaia/`, which comes from [GaiaLabsDev/gaia-games](https://github.com/GaiaLabsDev/gaia-games) under `games/rs1` (provenance and license notes are in [NOTICE.md](NOTICE.md)); native remains the default. Its outputs stay separate under `work/extracted/gaia/jp/` and `work/rebuilt/gaia/jp/jp-vanilla.sfc`. Run `npm run gaia` for the standard Gaia flow: it runs `extract:gaia`, `rebuild:gaia` and `verify:gaia` in sequence, and the individual scripts remain available. The `@gaialabs/analysis` adoption assessment is in [RUNBOOK.md](RUNBOOK.md) Appendix E. `extract:gaia` emits line-tracking comments (`--linetracking`). Rebuild refuses a hash mismatch by default; pass `--allow-modified` to write an edited ROM. The same upstream map is published as a static site at [gaialabsdev.github.io/games/rs1](https://gaialabsdev.github.io/games/rs1/) (ROM contents at [games/rs1/map/jp](https://gaialabsdev.github.io/games/rs1/map/jp/), docs at [games/rs1/docs](https://gaialabsdev.github.io/games/rs1/docs/)), built from `main` of [GaiaLabsDev/gaia-games](https://github.com/GaiaLabsDev/gaia-games) and [GaiaLabsDev/gaia-kit](https://github.com/GaiaLabsDev/gaia-kit) by [GaiaLabsDev/GaiaLabsDev.github.io](https://github.com/GaiaLabsDev/GaiaLabsDev.github.io); the site repo stores no copy of the map and republishes on merges to gaia-games `main` or on its hourly rebuild.
 
 ## Layout
 
@@ -389,7 +419,7 @@ data/jp/         JP config, region map, RAM map, tables, code index (incl. comma
 data/en/         EN config, region map, RAM map, tables, code index and code-ASM index, character locator, text map
 data/gaia/       GaiaLabs JP mapping from GaiaLabsDev/gaia-games games/rs1 (blocks, names, notes) for the optional Gaia engine
 data/references/ Tiger manifest, patch inventory, Fated behavior log, offset leads, JP site tables, map tables, character blocks
-modules/         one contract per module; no module is implemented yet
+modules/         one contract per module; debug-en is the EN-only development implementation
 docs/            static GitHub Pages landing page with a generated metrics block
 src/lib/         ROM, region, module, pipeline, character, Tiger logic
 src/engines/     optional GaiaLabs engine adapter
@@ -408,6 +438,21 @@ Local reference artifacts cited by the maps and runbook:
 - [data/references/jp-site-tables.md](data/references/jp-site-tables.md) - JP-sourced text glyphs, character graphics, gender/dominant hand, parents' occupations, magic proficiency, and item/equipment name tables.
 - [data/references/rs1-map-tables.md](data/references/rs1-map-tables.md) - region unlock PAR codes and map/area labels.
 - [data/references/RS1 Character Blocks.md](data/references/RS1%20Character%20Blocks.md) - human-facing party-slot record layouts; see [data/references/rs1-character-blocks.md](data/references/rs1-character-blocks.md) for the companion record-layout reference.
+- [data/references/rs1-warp-tables.md](data/references/rs1-warp-tables.md) - generated field-map warp table for all 1,024 words (`$0500-$08FF`) with Area Map, manual Sub Map labels and entry X/Y coordinates; manual labels live in [data/references/rs1-warp-tables.labels.json](data/references/rs1-warp-tables.labels.json).
+
+## Map warp tables
+
+`data/references/rs1-warp-tables.md` is generated from the ROM field-map tables: `map_entrances` at `$19:E800` (file `0xCE800`, 1,024 four-byte entries for words `$0500-$08FF`), the 276-word map-record pointer table at `$18:8000` (file `0xC0000`) and `tools/save-editor/area-names.csv`. Each row shows the low/high word bytes, Area Map, Sub Map and entry X/Y coordinates; zero entries are `*Unused*`, `$08FE`/`$08FF` are the previous-map sentinels, and records beyond the 276-entry table are marked stale.
+
+```bash
+# Regenerate the Markdown from the ROM and the manual-label sidecar
+npm run warp-tables:write
+
+# Verify the tracked Markdown matches the generator
+npm run warp-tables:check
+```
+
+Manual Sub Map labels and optional Area Map overrides live in `data/references/rs1-warp-tables.labels.json`, keyed by the four-digit hex word (`0500`-`08FF`); each entry takes `subMap` and/or `areaMap`. Edit the sidecar and rerun `npm run warp-tables:write`. The generator never rewrites the sidecar, so every manual label survives regeneration; `node tools/build-warp-tables.mjs --write` and `--check` are the direct tool commands.
 
 ## External references
 

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "description": "Manual labels for data/references/rs1-warp-tables.md. Keys are field-map words ($0500-$08FF). subMap fills the Sub Map column; areaMap overrides the ROM-derived Area Map label. The generator preserves these entries across --write runs.",
+  "labels": {
+    "0500": {
+      "subMap": "South Entrance"
+    },
+    "0501": {
+      "subMap": "Weapon Shop"
+    },
+    "0520": {
+      "subMap": "Pirate Entrance South"
+    },
+    "052F": {
+      "subMap": "Locked Room"
+    },
+    "0530": {
+      "areaMap": "*Brown Void*"
+    },
+    "0531": {
+      "subMap": "Monica's Room w/ Albert, Claudia, Sif, and Gray"
+    },
+    "0532": {
+      "subMap": "Outside Locked Room"
+    },
+    "0533": {
+      "subMap": "Secret Corridor?"
+    },
+    "0538": {
+      "subMap": "Brown Void"
+    },
+    "0539": {
+      "subMap": "Secret Corridor Stairs"
+    }
+  }
+}

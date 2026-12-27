@@ -10,12 +10,13 @@
  *   - TextSys_Nop hook at 0x2223 -> JML $27:9200
  *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x79)
  *
- * Deterministic and ROM-independent for --write/--check. Use --verify-rom to
- * assert the frozen table/free-space assumptions against the EN base ROM.
+ * Deterministic and ROM-independent for --write/--check/--ips-out. Use --verify-rom
+ * to assert the frozen table/free-space assumptions against the EN base ROM.
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createIpsPatchFromPatches } from '../src/lib/ips.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODULE_PATH = join(ROOT, 'modules', 'debug-en', 'module.json');
@@ -99,7 +100,8 @@ export const SCRATCH = {
   tmp3: SCRATCH_BASE + 0x1b,
   tmp4: SCRATCH_BASE + 0x1c,
   tmp5: SCRATCH_BASE + 0x1d,
-  curMember: SCRATCH_BASE + 0x1e
+  curMember: SCRATCH_BASE + 0x1e,
+  warpConfirmed: SCRATCH_BASE + 0x1f
 };
 
 const G = {};
@@ -413,12 +415,6 @@ export function buildStreams() {
 // Bank $27 code: trigger stub + custom SYS handler
 // ---------------------------------------------------------------------------
 
-function emitCompareAndBranchIfChanged(a, addrA, addrB, labelChanged) {
-  a.ldaLong(addrA);
-  a.cmpLong(addrB);
-  a.bne(labelChanged);
-}
-
 export function buildStub() {
   const a = new Asm(LAYOUT.stubCpu);
   let skipId = 0;
@@ -461,6 +457,7 @@ export function buildStub() {
   a.ldaImm(0x00);
   a.staLong(0x1202);
   a.staLong(0x1203);
+  a.staLong(SCRATCH.warpConfirmed);
 
   // Mirror FieldButtonStart's $80 bits #$34 around the stream call.
   a.ldaLong(0x1880);
@@ -483,22 +480,31 @@ export function buildStub() {
   // Restore the field screen through the field command dispatcher, which ends
   // in RTL and is safe to call from bank $27. FieldMapReload ($01:C164) is a
   // near (RTS) routine, so it is reached through FieldCmd_Field4 (kind 4).
-  emitCompareAndBranchIfChanged(a, 0x100a, SCRATCH.origHi, 'warpChanged');
-  a.ldaLong(0x1009);
+  // A confirmed Map Warp keeps its chosen word in scratch rather than writing
+  // $7E:1009-$100A here: FieldCmd_Map must see the current map word so it can
+  // copy it into the previous-map record ($7E:111D-$1120) before applying the
+  // new word itself.
+  a.ldaLong(SCRATCH.warpConfirmed);
+  a.beq('fieldReload');
+  a.ldaLong(SCRATCH.workLo);
   a.cmpLong(SCRATCH.origLo);
-  a.bne('warpChanged');
+  a.bne('applyWarp');
+  a.ldaLong(SCRATCH.workHi);
+  a.cmpLong(SCRATCH.origHi);
+  a.beq('fieldReload');
+  a.label('applyWarp');
+  a.ldaLong(SCRATCH.workLo);
+  a.staLong(0x15f0);
+  a.ldaLong(SCRATCH.workHi);
+  a.staLong(0x15f1);
+  a.jsl(0x018005); // FieldCommandDispatch -> FieldCmd_Map
+  a.bra('afterWarp');
+  a.label('fieldReload');
   a.ldaImm(0x00);
   a.staLong(0x15f0);
   a.ldaImm(0x04);
   a.staLong(0x15f1);
   a.jsl(0x018005); // FieldCommandDispatch -> FieldCmd_Field4 -> FieldMapReload
-  a.bra('afterWarp');
-  a.label('warpChanged');
-  a.ldaLong(0x1009);
-  a.staLong(0x15f0);
-  a.ldaLong(0x100a);
-  a.staLong(0x15f1);
-  a.jsl(0x018005); // FieldCommandDispatch -> FieldCmd_Map
   a.label('afterWarp');
 
   // FieldCmd_Map's FieldPositionReset clears $04 (STZ $04), and the normal
@@ -1297,10 +1303,8 @@ export function buildHandler() {
   a.bra('w08_loop');
 
   a.label('w08_confirm');
-  a.ldaLong(SCRATCH.workLo);
-  a.staLong(0x1009);
-  a.ldaLong(SCRATCH.workHi);
-  a.staLong(0x100a);
+  a.ldaImm(0x01);
+  a.staLong(SCRATCH.warpConfirmed);
   a.ldaImm(0x00);
   a.staLong(0x1614);
   a.staLong(0x1615);
@@ -1601,7 +1605,7 @@ export function buildDebugMenu() {
     mappingDebt: [
       'Edit Party, Edit Magic and Edit Money rows route to the placeholder page and remain unwired.',
       'Item rows show numeric IDs and quantities only; item-name lookup for dynamic slot display is deferred.',
-      'Warp apply path copies $7E:1009-$100A to $15F0-$15F1 and calls $01:8005; live confirmation is recorded in the session log.'
+      'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaving $7E:1009-$100A for FieldCmd_Map to record in the previous-map slot; live confirmation is recorded in the session log.'
     ],
     patches: [
       {
@@ -1717,10 +1721,20 @@ function verifyRom(built) {
   }
 }
 
+function optionValue(args, name) {
+  const prefix = `${name}=`;
+  const found = args.find((arg) => arg.startsWith(prefix));
+  if (!found) return null;
+  const value = found.slice(prefix.length);
+  if (!value) throw new Error(`${name} needs a path.`);
+  return value;
+}
+
 function main() {
   const args = process.argv.slice(2);
   const built = buildDebugMenu();
   const json = serializeModule(built.module);
+  const ipsOut = optionValue(args, '--ips-out');
   if (args.includes('--verify-rom')) {
     verifyRom(built);
     console.log('EN ROM base table and free-space assumptions verified.');
@@ -1736,7 +1750,14 @@ function main() {
     if (current !== json) throw new Error('modules/debug-en/module.json is out of date; run node tools/build-debug-menu-en.mjs --write');
     console.log('debug-en module JSON matches generator output.');
   }
-  if (!args.includes('--write') && !args.includes('--check') && !args.includes('--verify-rom')) {
+  if (ipsOut) {
+    const patchPath = resolve(ipsOut);
+    const patch = createIpsPatchFromPatches(built.module.patches);
+    mkdirSync(dirname(patchPath), { recursive: true });
+    writeFileSync(patchPath, patch);
+    console.log(`Wrote ${patchPath} (${patch.length} bytes)`);
+  }
+  if (!args.includes('--write') && !args.includes('--check') && !args.includes('--verify-rom') && !ipsOut) {
     console.log(JSON.stringify({
       tableBytes: built.tableBytes.length,
       stubBytes: built.stub.length,

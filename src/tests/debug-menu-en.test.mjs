@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
@@ -16,7 +17,9 @@ import {
   TOTAL_SLOTS,
   verifyRom
 } from '../../tools/build-debug-menu-en.mjs';
-import { PATHS } from '../lib/io.mjs';
+import { runBuild } from '../commands/build.mjs';
+import { PATHS, sha256 } from '../lib/io.mjs';
+import { applyIpsPatch, createIpsPatch, createIpsPatchFromPatches } from '../lib/ips.mjs';
 import { loadModules, loadPresets, loadTiers, resolvePreset, validateModules } from '../lib/modules.mjs';
 import { applyPatches } from '../lib/pipeline.mjs';
 
@@ -418,6 +421,34 @@ test('stub saves and restores $12F2 and handler uses the new scratch and layer-f
   }
 });
 
+test('map warp leaves $7E:1009-$100A for FieldCmd_Map to record the previous map', () => {
+  const { stub, handler } = built;
+  const code = Buffer.concat([stub, handler]);
+  for (const address of [0x7e1009, 0x7e100a]) {
+    assert.equal(
+      code.indexOf(Buffer.from([0x8f, ...le3(address)])),
+      -1,
+      `generated code must not pre-write $${address.toString(16).toUpperCase()} before FieldCmd_Map`
+    );
+  }
+  assert.ok(
+    stub.includes(Buffer.from([0xaf, ...le3(SCRATCH.warpConfirmed)])),
+    'stub should branch on the warp-confirmed flag'
+  );
+  assert.ok(
+    handler.includes(Buffer.from([0x8f, ...le3(SCRATCH.warpConfirmed)])),
+    'SYS 08 should set the warp-confirmed flag without changing $7E:1009-$100A'
+  );
+  assert.ok(
+    stub.includes(Buffer.from([0xaf, ...le3(SCRATCH.workLo), 0x8f, 0xf0, 0x15, 0x7e])),
+    'stub should copy the confirmed low word byte into $15F0'
+  );
+  assert.ok(
+    stub.includes(Buffer.from([0xaf, ...le3(SCRATCH.workHi), 0x8f, 0xf1, 0x15, 0x7e])),
+    'stub should copy the confirmed high word byte into $15F1'
+  );
+});
+
 test('debug-en patches apply to an EN-sized ROM and refuse JP', () => {
   const plan = resolvePreset('debug-en', loadModules(), loadPresets(), { target: 'en' });
   const base = Buffer.alloc(0x180000, 0x5a);
@@ -481,4 +512,134 @@ test('CLI refuses debug-en for JP before writing output', () => {
   assert.equal(payload.preset, 'debug-en');
   assert.deepEqual(payload.targets, ['en']);
   assert.match(payload.error, /targets en only/);
+});
+
+test('IPS emitter writes standard records and round-trips changed regions', () => {
+  const base = Buffer.from([0x00, 0x11, 0x22, 0x33, 0x44, 0x55]);
+  const changed = Buffer.from([0x00, 0x99, 0x22, 0xaa, 0xbb, 0x55]);
+  const ips = createIpsPatch(base, changed);
+  assert.equal(ips.toString('hex').toUpperCase(), '50415443480000010001990000030002AABB454F46');
+  assert.deepEqual(applyIpsPatch(base, ips), changed);
+
+  const empty = createIpsPatch(base, Buffer.from(base));
+  assert.equal(empty.toString('hex').toUpperCase(), '5041544348454F46');
+  assert.deepEqual(applyIpsPatch(base, empty), base);
+
+  assert.throws(() => createIpsPatch(base, Buffer.alloc(base.length + 1)), /equal-length/);
+});
+
+test('IPS emitter splits changed runs longer than the 16-bit record limit', () => {
+  const base = Buffer.alloc(0x10020, 0x00);
+  const changed = Buffer.from(base);
+  changed.fill(0xaa, 0x10, 0x10 + 0x10000 + 5);
+  const ips = createIpsPatch(base, changed);
+  assert.equal(ips.length, 5 + 5 + 0xffff + 5 + 6 + 3);
+  assert.deepEqual(applyIpsPatch(base, ips), changed);
+});
+
+test('debug-en module patches emit an IPS that reproduces the patched EN ROM', {
+  skip: existsSync(EN_ROM_PATH) ? false : 'local EN ROM not present'
+}, () => {
+  const rom = readFileSync(EN_ROM_PATH);
+  const plan = resolvePreset('debug-en', loadModules(), loadPresets(), { target: 'en' });
+  const patched = applyPatches(rom, plan, 'en');
+  const ips = createIpsPatch(rom, patched.buffer);
+  assert.equal(ips.subarray(0, 5).toString('ascii'), 'PATCH');
+  assert.equal(ips.subarray(-3).toString('ascii'), 'EOF');
+  assert.ok(ips.length < rom.length, 'IPS should contain only changed regions');
+  assert.deepEqual(applyIpsPatch(rom, ips), patched.buffer);
+  assert.deepEqual(applyIpsPatch(rom, createIpsPatchFromPatches(built.module.patches)), patched.buffer);
+});
+
+test('build --ips writes an IPS patch next to the built ROM', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rs1-debug-en-ips-'));
+  const originalPaths = { build: PATHS.build, artifacts: PATHS.artifacts, extracted: PATHS.extracted };
+  try {
+    const rom = Buffer.alloc(0x180000, 0x00);
+    Buffer.from('ROMANCING SAGA'.padEnd(21, ' '), 'ascii').copy(rom, 0x7fc0);
+    rom[0x7fd5] = 0x20;
+    rom[0x7fd6] = 0x02;
+    rom[0x7fd7] = 0x0c;
+    rom[0x7fd8] = 0x03;
+    rom[0x7fd9] = 0x01;
+    rom.writeUInt16LE(0x8000, 0x7ffc);
+    const romPath = join(dir, 'en.sfc');
+    const outPath = join(dir, 'en-debug-en.sfc');
+    writeFileSync(romPath, rom);
+
+    PATHS.build = join(dir, 'work', 'build');
+    PATHS.artifacts = join(dir, 'work', 'artifacts');
+    PATHS.extracted = join(dir, 'work', 'extracted');
+
+    const originalLog = console.log;
+    let result;
+    try {
+      console.log = () => {};
+      result = runBuild(['en'], { preset: 'debug-en', rom: romPath, out: outPath, ips: true, json: true });
+    } finally {
+      console.log = originalLog;
+    }
+
+    assert.equal(result.ok, true);
+    const entry = result.results[0];
+    assert.equal(entry.target, 'en');
+    assert.equal(entry.patch.format, 'ips');
+    assert.equal(entry.patch.path, join(dir, 'en-debug-en.ips'));
+    assert.ok(entry.patch.size > 8);
+    assert.equal(entry.patch.sha256, sha256(readFileSync(entry.patch.path)));
+    assert.ok(entry.changedBytes > 0);
+    assert.deepEqual(applyIpsPatch(rom, readFileSync(entry.patch.path)), readFileSync(outPath));
+  } finally {
+    PATHS.build = originalPaths.build;
+    PATHS.artifacts = originalPaths.artifacts;
+    PATHS.extracted = originalPaths.extracted;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('IPS emitter builds a patch from module patch records', () => {
+  const ips = createIpsPatchFromPatches([
+    { id: 'literal', op: 'write', offset: '0x000001', bytes: '99' },
+    { id: 'fill', op: 'fill', offset: '0x000004', length: 3, value: 'aa' }
+  ]);
+  assert.equal(ips.subarray(0, 5).toString('ascii'), 'PATCH');
+  assert.equal(ips.subarray(-3).toString('ascii'), 'EOF');
+  assert.equal(ips.length, 22);
+  assert.equal(ips.readUIntBE(11, 3), 4);
+  assert.equal(ips.readUInt16BE(14), 0);
+  assert.equal(ips.readUInt16BE(16), 3);
+  assert.equal(ips[18], 0xaa);
+  assert.deepEqual(applyIpsPatch(Buffer.alloc(8, 0), ips), Buffer.from([0x00, 0x99, 0x00, 0x00, 0xaa, 0xaa, 0xaa, 0x00]));
+  assert.throws(
+    () => createIpsPatchFromPatches([{ id: 'bad', op: 'write', offset: '0x000001', bytes: '9' }]),
+    /whole hex bytes/
+  );
+});
+
+test('debug-en generator emits a ROM-free IPS patch', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rs1-debug-en-generator-ips-'));
+  try {
+    const patchPath = join(dir, 'nested', 'en-debug-en.ips');
+    const result = spawnSync(process.execPath, [TOOL, `--ips-out=${patchPath}`], {
+      cwd: PATHS.root,
+      encoding: 'utf8',
+      env: { ...process.env, NO_COLOR: '1' }
+    });
+    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
+    assert.match(result.stdout, /en-debug-en\.ips/);
+    const rom = Buffer.alloc(0x180000, 0x00);
+    const plan = resolvePreset('debug-en', loadModules(), loadPresets(), { target: 'en' });
+    const patched = applyPatches(rom, plan, 'en');
+    assert.deepEqual(applyIpsPatch(rom, readFileSync(patchPath)), patched.buffer);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('release workflow builds and uploads the debug-en IPS patch', () => {
+  const workflow = readFileSync(join(PATHS.root, '.github', 'workflows', 'release.yml'), 'utf8');
+  assert.match(workflow, /build-debug-menu-en\.mjs --ips-out=dist\/en-debug-en\.ips/);
+  assert.match(workflow, /for file in dist\/\*\.exe dist\/\*\.ips/);
+  assert.match(workflow, /gh release upload[^\n]*dist\/\*\.ips/);
+  assert.match(workflow, /gh release create[^\n]*dist\/\*\.ips/);
 });
