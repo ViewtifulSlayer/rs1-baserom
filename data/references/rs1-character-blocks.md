@@ -7,6 +7,7 @@ Party-slot WRAM layout for Romancing SaGa (SNES). The six party records occupy `
 Confidence markers used in the tables:
 
 - **Confirmed** - live-observed and recorded in `data/jp/ram-map.json` / `data/en/ram-map.json`, or byte-checked in the evidence cited below.
+- **Observed** - read live or supported by static code plus saved fixtures, but not yet dynamically proven.
 - **Reported** - carried from the legacy note or an external table; not yet live-verified.
 - **Open** - observed gap or unknown semantics.
 
@@ -157,14 +158,13 @@ The weapon item ID indexes the 504-slot shared name table directly (JP ROM file 
 | Address | Bytes | Field | Status and notes |
 | --- | ---: | --- | --- |
 | `$7E:0F22-$7E:0F23` | 2 | Attract-sequence counters | Reported/legacy. Old note says both bytes count upward during the attract sequence and stop at `44 04`; exact width and meaning are unverified. |
-| `$7E:1000-$7E:1005` | 6 | Party formation slots 1-6 | Reported (CodeFrontier); not live-verified. Distinct from the pending formation cells at `$7E:1687-$7E:168C`. |
+| `$7E:1000-$7E:1005` | 6 | Current party formation cells 1-6 (3x3 grid positions) | Observed. Two RAM-map rows: `party_formation_members_1_4` (`$7E:1000-$7E:1003`) and `party_formation_members_5_6` (`$7E:1004-$7E:1005`). `$00:C0B0` copies the low nibble of the six pending cells at `$7E:1687-$7E:168C` into `$1000-$1005`; `$09:F44D` reads `$7E:1000 + member` (`LDA $00:1000,X` at `$09:F468`). Saved with the global block at `slot+0x800..0x805` (`world.formation` in the save editor). Distinct from the pending cells. |
 | `$7E:1006-$7E:1007` | 2 | Gold (`u16` LE) | Confirmed. The 9,999 display cap is enforced where gold is added; writing `FFFF` makes the display read past the cap. |
 | `$7E:1008` | 1 | Jewels | Confirmed live; the menu displayed 0 while this byte was `00`. |
-| `$7E:1009` | 1 | Global map ID | Observed, semantics reported. It read `12` at Crystal City while `$7E:1681` read `0F`, so it is not the current-map-number field. |
-| `$7E:100A` | 1 | Unassigned | Observed `06` at Crystal City; no meaning assigned. |
+| `$7E:1009-$7E:100A` | 2 | Field-map word (`u16` LE: low byte map id, high byte map kind/group) | Observed (RUNBOOK 5.26 69-block audit). `$01:801F` reads `$1009` into `$15F0` and calls map handler `$BAD6`; `$01:BB24`/`$01:BB70` write it back; the 4-byte map-table entries at `$19:E800` are indexed by `(word - $0500) * 4`. Saved at `slot+0x809..0x80A` and modeled as `world.mapWord` in the save editor. Distinct from `$7E:1681`. |
 | `$7E:100B` | 1 | Map coordinate X (left/right) | Confirmed live. Read `40` at Crystal City; walking right raises it. |
 | `$7E:100C` | 1 | Map coordinate Y (up/down) | Confirmed live. Read `34` at Crystal City; walking down raises it. |
-| `$7E:100D` | 1 | Unassigned | Observed `00` at Crystal City; no meaning assigned. |
+| `$7E:100D-$7E:101C` | 16 | Four stored vehicle records | Observed. Four 4-byte records (`vehicle_record_1`..`vehicle_record_4` at `$7E:100D/$1011/$1015/$1019`): 16-bit LE field-map word, X, Y. `$01:82B3` initializes all four to map `$08FE`, X `$38-$3B`, Y `$40`; `$01:846C/$846F` writes the map word and `$01:8472/$8475` writes X for record `(vehicle-1)*4`; `$01:BD85..$BD8E` updates the active vehicle record. Saved at `slot+0x80D..0x81C`; records 1-2 read map words `$0600` and `$069D` in the saved fixture. |
 | `$7E:101D-$7E:1098` | 124 | Party inventory (62 slots x 2 bytes) | Confirmed. Each slot is item ID then quantity. The ID indexes the 504-slot shared name table directly (JP `0x0E4A20`, stride 10); `FF` marks an empty slot. Slot n ID address = `$7E:101D + 2*(n-1)`. |
 | `$7E:109D-$7E:109E` | 2 | World-map region unlock bitfield | Confirmed. 16-bit LE bitfield with 13 map bits; see [rs1-map-tables.md](rs1-map-tables.md) for the bit list and safe-entry values. |
 | `$7E:109F-$7E:10A8` | 10 | Area-condition/unlock bytes | Confirmed per map table. One byte per pair of country IDs; see [rs1-map-tables.md](rs1-map-tables.md). |
@@ -179,12 +179,12 @@ The weapon item ID indexes the 504-slot shared name table directly (JP ROM file 
 - `+$13` is reportedly highlighted in the status screen; `+$14..+$15` is an observed state word with no known reader. Neither is explained.
 - Armor state bytes (`+$46`, `+$48`, ..., `+$52`) and `+$66..+$68` come from the legacy note and are not live-verified.
 - Individual status-flag labels are reported; only the active/empty values and the battle-copy display consumer are observed.
-- Legacy shared rows (`$7E:0F22-$7E:0F23`, `$7E:1000-$7E:1005`, `$7E:10FC`, `$7E:1122`) remain unverified.
+- Legacy shared rows (`$7E:0F22-$7E:0F23`, `$7E:10FC`, `$7E:1122`) remain unverified.
 
 ## Sources
 
-- `data/jp/ram-map.json` and `data/en/ram-map.json` (120 entries per target) are the canonical live-observed RAM map and hold the full evidence notes for the confirmed rows.
+- `data/jp/ram-map.json` and `data/en/ram-map.json` (124 entries per target) are the canonical live-observed RAM map and hold the full evidence notes for the confirmed rows.
 - [rs1-map-tables.md](rs1-map-tables.md) holds the map and area unlock bit tables.
 - [RS1 Character Blocks.md](RS1%20Character%20Blocks.md) is the human-facing per-address guide that this reference complements.
 - The raw appended scratch block from the legacy note was moved to `work/artifacts/character-blocks-raw-scratch.txt` (local, gitignored).
-- Legacy external source for the `$7E:1000-$7E:1005` formation rows: [CodeFrontier Romancing SaGa codes](http://www.codefrontier.com/kaizou_code/sfc_romancing_saga/code.htm).
+- Legacy lead for the `$7E:1000-$7E:1005` formation rows: [CodeFrontier Romancing SaGa codes](http://www.codefrontier.com/kaizou_code/sfc_romancing_saga/code.htm); the current evidence is the RAM-map code references and saved fixtures.

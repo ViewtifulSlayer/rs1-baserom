@@ -1030,21 +1030,36 @@
 | [*7E0300*] | *Unknown through:*   | [*7E0F21]* |
 | 7E0F22  | Counts upward during the attract sequence and rolls over every 256 ticks | Stops at 44 04 |
 | 7E0F23  | Counts upward during the attract sequence every 256 ticks | Stops at 44 04 |
-| [*7E0F24*] | *Unknown through:*    | [*7E1005]* |
-| 7E1000  | Party Formation (Slot 1) | Unverified (source: http://www.codefrontier.com/kaizou_code/sfc_romancing_saga/code.htm) |
-| 7E1001  | Party Formation (Slot 2) | Unverified |
-| 7E1002  | Party Formation (Slot 3) | Unverified |
-| 7E1003  | Party Formation (Slot 4) | Unverified |
-| 7E1004  | Party Formation (Slot 5) | Unverified |
-| 7E1005  | Party Formation (Slot 6) | Unverified |
+| [*7E0F24*] | *Unknown through:*    | [*7E0FFF*] |
+| 7E1000  | Formation cell 1 (current) | Observed; 3x3 grid position 0-8; $00:C0B0 copies low nibble from pending $7E:1687; $09:F44D reads by member; saved slot+0x800; RAM row party_formation_members_1_4 |
+| 7E1001  | Formation cell 2 (current) | Observed; 3x3 grid position 0-8; $00:C0B0 copies pending $7E:1688; saved slot+0x801 |
+| 7E1002  | Formation cell 3 (current) | Observed; 3x3 grid position 0-8; $00:C0B0 copies pending $7E:1689; saved slot+0x802 |
+| 7E1003  | Formation cell 4 (current) | Observed; 3x3 grid position 0-8; $00:C0B0 copies pending $7E:168A; saved slot+0x803 |
+| 7E1004  | Formation cell 5 (current) | Observed; 3x3 grid position 0-8; $00:C0B0 copies pending $7E:168B; saved slot+0x804; RAM row party_formation_members_5_6 |
+| 7E1005  | Formation cell 6 (current) | Observed; 3x3 grid position 0-8; $00:C0B0 copies pending $7E:168C; saved slot+0x805 |
 | 7E1006  | Gold (2nd Bit)
 | 7E1007  | Gold (1st Bit)
 | 7E1008  | Jewels
-| 7E1009  | Map ID
-| [*7E100A*]  | ??????
-| 7E100B  | Up/Down Coordinates
-| 7E100C  | Left/Right Coordinates
-| [*7E100D*]  | ??????
+| 7E1009  | Field-map word low byte / map id | Observed; 16-bit LE word $1009-$100A; $01:801F reads to $15F0; saved slot+0x809; see RUNBOOK 5.26 |
+| 7E100A  | Field-map word high byte / map kind | Observed; map kind/group; map handler $BAD6; saved slot+0x80A; see RUNBOOK 5.26 |
+| 7E100B  | Left/Right Coordinates (X)
+| 7E100C  | Up/Down Coordinates (Y)
+| 7E100D  | Vehicle record 1 map word low  | Observed; horse record; 16-bit LE field-map word at +0..+1; $01:82B3 init, $01:846C/$846F and $01:BD85..$BD8E write; saved slot+0x80D; RAM row vehicle_record_1 |
+| 7E100E  | Vehicle record 1 map word high | Observed; saved slot+0x80E |
+| 7E100F  | Vehicle record 1 X              | Observed; $01:8472/$8475 writes X; saved slot+0x80F |
+| 7E1010  | Vehicle record 1 Y              | Observed; saved slot+0x810 |
+| 7E1011  | Vehicle record 2 map word low  | Observed; wagon record; same 4-byte layout as record 1; $01:82B3 init, $01:846C/$846F and $01:BD85..$BD8E write; saved slot+0x811; RAM row vehicle_record_2 |
+| 7E1012  | Vehicle record 2 map word high | Observed; saved slot+0x812 |
+| 7E1013  | Vehicle record 2 X              | Observed; saved slot+0x813 |
+| 7E1014  | Vehicle record 2 Y              | Observed; saved slot+0x814 |
+| 7E1015  | Vehicle record 3 map word low  | Observed; ship record; same 4-byte layout as record 1; $01:82B3 init, $01:846C/$846F and $01:BD85..$BD8E write; saved slot+0x815; RAM row vehicle_record_3 |
+| 7E1016  | Vehicle record 3 map word high | Observed; saved slot+0x816 |
+| 7E1017  | Vehicle record 3 X              | Observed; saved slot+0x817 |
+| 7E1018  | Vehicle record 3 Y              | Observed; saved slot+0x818 |
+| 7E1019  | Vehicle record 4 map word low  | Observed; Lady Luck record; same 4-byte layout as record 1; $01:82B3 init, $01:846C/$846F and $01:BD85..$BD8E write; saved slot+0x819; RAM row vehicle_record_4 |
+| 7E101A  | Vehicle record 4 map word high | Observed; saved slot+0x81A |
+| 7E101B  | Vehicle record 4 X              | Observed; saved slot+0x81B |
+| 7E101C  | Vehicle record 4 Y              | Observed; saved slot+0x81C |
 
 ### Item List
 
@@ -1198,7 +1213,7 @@
 
 | Address | Function                 | Notes                        |
 |---------|--------------------------|------------------------------|
-| 7E10FC  | Vehicle                  | (00 walk, 01 horse, 02 wagon, 03 ship, 04 Lady Luck)
+| 7E10FC  | Vehicle                  | 00 walk, 01 horse, 02 wagon, 03 ship, 04 Lady Luck; selects record at $7E:100D + (vehicle-1)*4 |
 | [*7E10FD*]  | *Unknown through:*         | [*7E1121*] |
 | 7E1122  | Message Speed            | (00 = Fastest / 0F = Slowest, I think)
 | [*7E1123*]  | *Unknown through:*         | [*7E1124]* |
