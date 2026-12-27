@@ -341,27 +341,65 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
   assert.ok(glyphRuns(built.streams.get(STREAM_IDS.placeholder)).includes('Not wired yet'));
 });
 
-test('map warp preview data carries literal area names and Gaia scene keys', () => {
+test('map warp preview data carries interned area/scene rows, area IDs and manual Sub Map labels', () => {
   const data = built.gaiaPreview.data;
+  const area = (index) =>
+    decodePreviewString(data, built.gaiaPreview.areaOffsetTable.readUInt16LE(index * 2));
+  const scene = (index) =>
+    decodePreviewString(data, built.gaiaPreview.sceneOffsetTable.readUInt16LE(index * 2));
   const entry = (word) => {
-    const offset = (word - 0x0500) * 4;
+    const base = (word - 0x0500) * 2;
+    const areaByte = data[base];
     return {
-      area: decodePreviewString(data, data.readUInt16LE(offset)),
-      scene: decodePreviewString(data, data.readUInt16LE(offset + 2))
+      area: area(areaByte & GAIA_PREVIEW_LAYOUT.areaIndexMask),
+      scene: scene(data[base + 1]),
+      nonNormal: (areaByte & GAIA_PREVIEW_LAYOUT.nonNormalFlag) !== 0
     };
   };
-  assert.deepEqual(entry(0x0500), { area: 'Melvir', scene: 'melvir 01' });
-  assert.deepEqual(entry(0x0680), { area: 'Kant Isle', scene: 'assassins guild 01' });
-  assert.deepEqual(entry(0x0736), { area: 'Mazewood', scene: 'valhalland 01' });
-  assert.equal(entry(0x05f4).area, 'UNUSED');
-  assert.equal(entry(0x0854).area, 'STALE RECORD');
-  assert.equal(entry(0x08ff).area, 'PREVIOUS MAP');
-  assert.equal(entry(0x05f4).scene, 'NONE');
-  assert.equal(
-    decodePreviewString(data, GAIA_PREVIEW_LAYOUT.outOfRangeOffset),
-    'OUT OF RANGE'
-  );
+  assert.deepEqual(entry(0x0500), { area: '00 Melvir', scene: 'melvir 01', nonNormal: false });
+  assert.deepEqual(entry(0x0680), { area: '0A Kant Isle', scene: 'assassins guild 01', nonNormal: false });
+  assert.deepEqual(entry(0x0736), { area: '01 Mazewood', scene: 'valhalland 01', nonNormal: false });
+  assert.deepEqual(entry(0x0530), { area: '03 Loban', scene: 'loban 03', nonNormal: false });
+  assert.deepEqual(entry(0x05f4), { area: 'N/A UNUSED', scene: 'NONE', nonNormal: true });
+  assert.deepEqual(entry(0x0854), { area: 'N/A STALE RECORD', scene: 'NONE', nonNormal: true });
+  assert.deepEqual(entry(0x08ff), { area: 'N/A PREVIOUS MAP', scene: 'NONE', nonNormal: true });
+  assert.equal(decodePreviewString(data, GAIA_PREVIEW_LAYOUT.outOfRangeOffset), 'OUT OF RANGE');
   assert.equal(decodePreviewString(data, GAIA_PREVIEW_LAYOUT.noneOffset), 'NONE');
+  assert.equal(decodePreviewString(data, GAIA_PREVIEW_LAYOUT.unlabeledOffset), 'UNLABELED');
+  assert.ok(built.gaiaPreview.areaStrings <= GAIA_PREVIEW_LAYOUT.areaIndexLimit);
+  assert.ok(built.gaiaPreview.sceneStrings <= GAIA_PREVIEW_LAYOUT.sceneIndexLimit);
+
+  const labelTable = built.gaiaPreview.labelTable;
+  const labels = [];
+  for (let index = 0; index < GAIA_PREVIEW_LAYOUT.labelLimit; index += 1) {
+    const base = index * GAIA_PREVIEW_LAYOUT.labelEntryBytes;
+    const word = labelTable.readUInt16LE(base);
+    if (word === GAIA_PREVIEW_LAYOUT.labelSentinel) break;
+    labels.push({ word, text: decodePreviewString(data, labelTable.readUInt16LE(base + 2)) });
+  }
+  assert.equal(labels.length, 54);
+  assert.equal(
+    labelTable.readUInt16LE(labels.length * GAIA_PREVIEW_LAYOUT.labelEntryBytes),
+    GAIA_PREVIEW_LAYOUT.labelSentinel
+  );
+  for (let index = 1; index < labels.length; index += 1) {
+    assert.ok(labels[index - 1].word < labels[index].word, 'sparse Sub Map labels should be sorted by word');
+  }
+  const label = (word) => labels.find((item) => item.word === word)?.text;
+  assert.equal(label(0x0500), 'South Entrance');
+  assert.equal(label(0x050a), 'Temple Light');
+  assert.equal(label(0x0511), 'Patricks House');
+  assert.equal(label(0x0513), 'Melvir Pub Door');
+  assert.equal(label(0x0521), 'Patricks House Secret');
+  assert.equal(label(0x0530), 'VOID');
+  assert.equal(label(0x0531), 'Monicas Room w/ Protags');
+  assert.equal(label(0x0533), 'Secret Corridor');
+  assert.equal(label(0x0534), undefined, 'unlabelled rows fall back to UNLABELED');
+  assert.equal(label(0x0538), 'VOID');
+  for (const item of built.gaiaPreview.labelEntries) {
+    assert.ok(item.raw.length <= GAIA_PREVIEW_LAYOUT.maxSubMapLength);
+    assert.ok(item.display.length > 0 && item.display.length <= GAIA_PREVIEW_LAYOUT.maxSubMapLength);
+  }
 });
 
 test('field command preview data carries screen effects, event-battle records and city-overlay rows', () => {
@@ -459,6 +497,49 @@ test('map warp invalidates the field visual cache and renders SCENE in thin digi
     built.handler.includes(Buffer.from([0x18, 0x69, 0x3e])),
     'preview printer should map SCENE digits $80-$89 to the thin $BE-$C7 glyphs'
   );
+});
+
+test('map warp selector and rich preview emit the three-digit, red-digit and lookup code', () => {
+  const { handler } = built;
+  const pattern = (...bytes) => Buffer.from(bytes);
+  assert.ok(
+    handler.includes(pattern(0xbf, ...le3(LAYOUT.gaiaCpu + GAIA_PREVIEW_LAYOUT.areaOffsetTableOffset))),
+    'preview printer should resolve area strings through the interned offset table'
+  );
+  assert.ok(
+    handler.includes(pattern(0xbf, ...le3(LAYOUT.gaiaCpu + GAIA_PREVIEW_LAYOUT.sceneOffsetTableOffset))),
+    'preview printer should resolve scene strings through the interned offset table'
+  );
+  assert.ok(handler.includes(pattern(0xbf, 0x02, 0xe8, 0x19)), 'preview coordinates should read $19:E802 + index*4');
+  assert.ok(
+    handler.includes(pattern(0xa2, GAIA_PREVIEW_LAYOUT.labelTableOffset & 0xff, GAIA_PREVIEW_LAYOUT.labelTableOffset >> 8)),
+    'Sub Map preview should scan the sparse label table at $1300'
+  );
+  assert.ok(handler.includes(pattern(0xc9, 0xff, 0xff)), 'Sub Map scan should stop at the $FFFF label terminator');
+  assert.ok(
+    handler.includes(pattern(0xaf, ...le3(SCRATCH.nib), 0x0a, 0x18, 0x69, 0x04, 0x8f, 0x07, 0x16, 0x7e)),
+    'active digit should redraw at row 8, col 4 + 2*nibble'
+  );
+  assert.ok(
+    handler.includes(pattern(0xaf, 0x96, 0x12, 0x7e, 0x8f, ...le3(SCRATCH.textAttr))),
+    'active digit should save the inherited text attribute in $7F:E824'
+  );
+  assert.ok(
+    handler.includes(pattern(0xa9, 0x24, 0x8f, 0x96, 0x12, 0x7e)),
+    'active digit should use the red palette attribute $24'
+  );
+  assert.ok(
+    handler.includes(pattern(0xaf, ...le3(SCRATCH.textAttr), 0x8f, 0x96, 0x12, 0x7e)),
+    'active digit should restore the inherited text attribute after drawing'
+  );
+  assert.ok(handler.includes(pattern(0xc9, 0x00, 0x05, 0xb0)), 'out-of-range words should clamp to at least $0500');
+  assert.ok(handler.includes(pattern(0xc9, 0x00, 0x09, 0x90)), 'out-of-range words should clamp to at most $08FF');
+  const source = readFileSync(TOOL, 'utf8');
+  assert.match(source, /ldaImm\(3\); \/\/ start on the 1s digit/);
+  assert.match(source, /a\.cmpImm\(8\)/);
+  assert.match(source, /emitStringAt\(18, 3, 'LEFT\/RIGHT DIGIT'\)/);
+  assert.match(source, /emitStringAt\(20, 3, 'UP\/DOWN VALUE'\)/);
+  assert.equal(source.includes("'SELECT '"), false, 'the old Select 1-4 prompt should be removed');
 });
 
 test('debug-en choice tables route the top page, warp page and all item pages', () => {

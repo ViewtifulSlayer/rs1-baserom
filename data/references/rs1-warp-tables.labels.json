@@ -3,25 +3,25 @@
   "description": "Manual labels for data/references/rs1-warp-tables.md. Keys are field-map words ($0500-$08FF). subMap fills the Sub Map column; areaMap overrides the ROM-derived Area Map label. The generator preserves these entries across --write runs.",
   "labels": {
     "0500": {
-      "subMap": "Melvir South Entrance"
+      "subMap": "South Entrance"
     },
     "0501": {
-      "subMap": "Melvir Weapon Shop 1"
+      "subMap": "Weapon Shop 1"
     },
     "0502": {
-      "subMap": "Melvir Weapon Shop 2"
+      "subMap": "Weapon Shop 2"
     },
     "0503": {
-      "subMap": "Melvir Item Shop 1"
+      "subMap": "Item Shop 1"
     },
     "0504": {
-      "subMap": "Melvir Item Shop 2"
+      "subMap": "Item Shop 2"
     },
     "0505": {
-      "subMap": "Melvir Inn 1"
+      "subMap": "Inn 1"
     },
     "0506": {
-      "subMap": "Melvir Inn 2"
+      "subMap": "Inn 2"
     },
     "0507": {
       "subMap": "Magic Shop (Mirage)"
@@ -30,28 +30,28 @@
       "subMap": "Melvir Pub"
     },
     "0509": {
-      "subMap": "Melvir Guardhouse"
+      "subMap": "Guardhouse"
     },
     "050A": {
-      "subMap": "Light Temple"
+      "subMap": "Temple (Light)"
     },
     "050B": {
-      "subMap": "Water Temple"
+      "subMap": "Temple (Water)"
     },
     "050C": {
       "subMap": "Emperor's Palace"
     },
     "050D": {
-      "subMap": "North Sewer Entrance"
+      "subMap": "North Passage"
     },
     "050E": {
-      "subMap": "Middle Sewer Entrance"
+      "subMap": "East Passage"
     },
     "050F": {
-      "subMap": "West Sewer Entrance"
+      "subMap": "West Passage"
     },
     "0510": {
-      "subMap": "South Sewer Entrance"
+      "subMap": "South Passage"
     },
     "0511": {
       "subMap": "Patrick's House"
@@ -60,13 +60,13 @@
       "subMap": "Melvir Library"
     },
     "0513": {
-      "subMap": "Melvir Pub (Outside)"
+      "subMap": "Melvir Pub Door"
     },
     "0514": {
-      "subMap": "Melvir Guardhouse (Outside)"
+      "subMap": "Guardhouse Door"
     },
     "0515": {
-      "subMap": "Light Temple (Outside)"
+      "subMap": "Light Temple Door"
     },
     "0516": {
       "subMap": "Light Temple Basement"
@@ -75,91 +75,91 @@
       "subMap": "Light Temple Secret Room"
     },
     "0518": {
-      "subMap": "Water Temple (Outside)"
+      "subMap": "Temple (Water) Door"
     },
     "0519": {
-      "subMap": "Emperor's Palace (Outside)"
+      "subMap": "Emperor's Palace Gate"
     },
     "051A": {
-      "subMap": "Emperor's Palace 2F Stairs"
+      "subMap": "Emperor's Palace 2F"
     },
     "051B": {
-      "subMap": "Emperor's Palace 3F Stairs"
+      "subMap": "Emperor's Palace 3F"
     },
     "051C": {
-      "subMap": "Emperor's Palace 1F Stairs"
+      "subMap": "Emperor's Palace 1F"
     },
     "051D": {
-      "subMap": "Palace Secret Sewer Entrance"
+      "subMap": "Secret Passage (Palace)"
     },
     "051E": {
-      "subMap": "Patrick's House (Outside)"
+      "subMap": "Patrick's House Door"
     },
     "051F": {
-      "subMap": "Pirate Hideout (Outside)"
+      "subMap": "Pirate Hideout Door"
     },
     "0520": {
-      "subMap": "Pirate Hideout Entrance"
+      "subMap": "Pirate Hideout"
     },
     "0521": {
-      "subMap": "Patrick's House (Back Door)"
+      "subMap": "Patrick's House (Secret)"
     },
     "0522": {
-      "subMap": "North Sewer (Outside)"
+      "subMap": "North Sewer Passage"
     },
     "0523": {
-      "subMap": "Middle Sewer (Outside)"
+      "subMap": "East Sewer Passage"
     },
     "0524": {
-      "subMap": "Palace Sewer (Outside)"
+      "subMap": "West Sewer Passage"
     },
     "0525": {
-      "subMap": "South Sewer (Outside)"
+      "subMap": "South Sewer Passage"
     },
     "0526": {
-      "subMap": "Light Temple Sewer (Outside)"
+      "subMap": "Temple Sewer Passage"
     },
     "0527": {
-      "subMap": "Light Temple Sewer Entrance"
+      "subMap": "Temple Passage"
     },
     "0528": {
-      "subMap": "Palace Secret Sewer (Outside)"
+      "subMap": "Palace Sewer Passage"
     },
     "0529": {
       "subMap": "Secret Saruin Temple"
     },
     "052A": {
-      "subMap": "Loban South Entrance"
+      "subMap": "South Entrance"
     },
     "052B": {
-      "subMap": "Loban Weapon Shop"
+      "subMap": "Weapon Shop"
     },
     "052C": {
-      "subMap": "Loban Item Shop"
+      "subMap": "Item Shop"
     },
     "052D": {
-      "subMap": "Loban Inn"
+      "subMap": "Inn"
     },
     "052E": {
       "subMap": "Magic Shop (Water)"
     },
     "052F": {
-      "subMap": "Locked House Entrance"
+      "subMap": "Locked House Door"
     },
     "0530": {
-      "areaMap": "*Unused*"
+      "subMap": "*unused*"
     },
     "0531": {
-      "subMap": "Monica's Room w/ Albert, Claudia, Sif, and Gray"
+      "subMap": "Monica's Room w/ Protags"
     },
     "0532": {
       "subMap": "Outside Locked Room"
     },
     "0533": {
-      "subMap": "Secret Corridor?"
+      "subMap": "Secret Corridor"
     },
     "0538": {
-      "subMap": "Brown Void"
+      "subMap": "*unused*"
     },
     "0539": {
       "subMap": "Secret Corridor Stairs"

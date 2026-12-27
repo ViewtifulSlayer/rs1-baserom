@@ -22,6 +22,7 @@ import { FIELD_COMMAND_TABLES_PATH } from './build-field-command-tables.mjs';
 import {
   loadAreaNames,
   loadGaiaGroups,
+  loadWarpLabels,
   WARP_TABLES_PATH,
   WARP_WORD_COUNT,
   WARP_WORD_FIRST,
@@ -127,7 +128,8 @@ export const SCRATCH = {
   fieldCmdConfirmed: SCRATCH_BASE + 0x20,
   fxIndex: SCRATCH_BASE + 0x21,
   chosenLo: SCRATCH_BASE + 0x22,
-  chosenHi: SCRATCH_BASE + 0x23
+  chosenHi: SCRATCH_BASE + 0x23,
+  textAttr: SCRATCH_BASE + 0x24
 };
 
 // Screen-effect selector (SYS 0x0D) covers the decoded FieldSub_ScreenEffect
@@ -190,25 +192,54 @@ function wordBytes(value) {
   return [value & 0xff, (value >> 8) & 0xff];
 }
 
-// Map Warp preview data: 1024 entries of two 16-bit offsets (literal record
-// area name, Gaia scene variant) relative to $27:A000, a parallel 1024-word
-// return-hub table for previous-map repair, and strings in the debug menu's
-// glyph codes. Area names stay the literal record `+7` labels the game loads;
-// Gaia aliases keep their scene key separately. For a non-_01 scene the hub is
-// the lowest same-area _01 scene word (preferring the same literal area/block);
-// _01 scenes, sentinels, unused, stale and non-map words keep 0.
+// Map Warp preview data at $27:A000, in the debug menu's glyph codes:
+//   $0000  1,024 x 2-byte rows: byte 0 = area string index (bit 7 = non-normal
+//          row flag), byte 1 = Gaia scene string index
+//   $0800  1,024-word return-hub table for previous-map repair
+//   $1000  area string offset table (16-bit offsets, up to 128 strings)
+//   $1100  scene string offset table (16-bit offsets, up to 256 strings)
+//   $1300  sparse manual Sub Map table: sorted (word LE16, string offset LE16)
+//          entries terminated by word $FFFF
+//   $1500  OUT OF RANGE, $1520 NONE, $1540 UNLABELED, $1560 string pool
+// Area names stay the literal record `+7` labels the game loads and carry the
+// raw two-hex-digit Area ID prefix; Gaia aliases keep their scene key
+// separately. For a non-_01 scene the hub is the lowest same-area _01 scene
+// word (preferring the same literal area/block); _01 scenes, sentinels, unused,
+// stale and non-map words keep 0.
 export const GAIA_PREVIEW_LAYOUT = {
-  tableBytes: WARP_WORD_COUNT * 4,
-  returnTableOffset: WARP_WORD_COUNT * 4,
+  rowTableOffset: 0,
+  rowTableBytes: WARP_WORD_COUNT * 2,
+  returnTableOffset: 0x0800,
   returnTableBytes: WARP_WORD_COUNT * 2,
-  outOfRangeOffset: WARP_WORD_COUNT * 4 + WARP_WORD_COUNT * 2,
-  noneOffset: WARP_WORD_COUNT * 4 + WARP_WORD_COUNT * 2 + 0x20,
-  poolStart: WARP_WORD_COUNT * 4 + WARP_WORD_COUNT * 2 + 0x40
+  areaOffsetTableOffset: 0x1000,
+  areaOffsetTableBytes: 0x100,
+  areaIndexLimit: 128,
+  sceneOffsetTableOffset: 0x1100,
+  sceneOffsetTableBytes: 0x200,
+  sceneIndexLimit: 256,
+  labelTableOffset: 0x1300,
+  labelTableBytes: 0x200,
+  labelEntryBytes: 4,
+  labelSentinel: 0xffff,
+  labelLimit: 127,
+  outOfRangeOffset: 0x1500,
+  noneOffset: 0x1520,
+  unlabeledOffset: 0x1540,
+  poolStart: 0x1560,
+  specialStringBytes: 0x20,
+  nonNormalFlag: 0x80,
+  areaIndexMask: 0x7f,
+  maxSubMapLength: 24
 };
 
-function previewGlyphText(text) {
+// Preview strings use only the debug menu's fixed-width glyph set: A-Z, a-z,
+// 0-9, space and `/`. Apostrophes are dropped (`Monica's` -> `Monicas`); other
+// unsupported punctuation becomes a space and runs collapse (`*unused*` ->
+// `unused`, `Temple (Light)` -> `Temple Light`).
+export function previewGlyphText(text) {
   return String(text)
-    .replace(/['._]/g, ' ')
+    .replace(/['\u2019]/g, '')
+    .replace(/[^A-Za-z0-9/ ]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -241,19 +272,19 @@ function loadWarpPreviewEntries() {
       const areaName = areaNames.get(areaId);
       if (!areaName) throw new Error(`No area name for warp-table row ${cells[2]} area ${areaIdCell}`);
       type = 'normal';
-      areaText = areaName;
+      areaText = `${areaIdCell.slice(1)} ${areaName}`;
       sceneText = sceneKey || 'NONE';
     } else if (areaMap === '*Unused*') {
       type = 'unused';
-      areaText = 'UNUSED';
+      areaText = 'N/A UNUSED';
       sceneText = 'NONE';
     } else if (areaMap === '*Previous map*' || areaMap === '*Previous map (+1 Y)*') {
       type = 'special';
-      areaText = 'PREVIOUS MAP';
+      areaText = 'N/A PREVIOUS MAP';
       sceneText = 'NONE';
     } else if (areaMap.startsWith('*Stale record')) {
       type = 'stale';
-      areaText = 'STALE RECORD';
+      areaText = 'N/A STALE RECORD';
       sceneText = 'NONE';
     } else {
       throw new Error(`Unrecognized warp-table row for word ${cells[2]}`);
@@ -298,7 +329,7 @@ function buildReturnHubTable(rows) {
   return table;
 }
 
-export function buildGaiaPreviewData(rows = loadWarpPreviewEntries()) {
+export function buildGaiaPreviewData(rows = loadWarpPreviewEntries(), labels = loadWarpLabels()) {
   if (rows.length !== WARP_WORD_COUNT) {
     throw new Error(`Gaia preview needs ${WARP_WORD_COUNT} word entries, got ${rows.length}`);
   }
@@ -306,39 +337,99 @@ export function buildGaiaPreviewData(rows = loadWarpPreviewEntries()) {
   const chunks = [];
   let cursor = GAIA_PREVIEW_LAYOUT.poolStart;
   const intern = (text) => {
-    if (interned.has(text)) return interned.get(text);
-    const bytes = encodePreviewString(text);
-    if (cursor + bytes.length > 0x10000) throw new Error('Gaia preview string pool exceeds bank $27 offsets');
+    const display = previewGlyphText(text);
+    if (interned.has(display)) return interned.get(display);
+    const bytes = encodePreviewString(display);
+    if (cursor + bytes.length > 0x3000) throw new Error('Gaia preview string pool overlaps the handler at $27:D000');
     const offset = cursor;
-    interned.set(text, offset);
+    interned.set(display, offset);
     chunks.push({ offset, bytes });
     cursor += bytes.length;
     return offset;
   };
-  const table = Buffer.alloc(GAIA_PREVIEW_LAYOUT.tableBytes);
+  const areaIndex = new Map();
+  const areaOffsets = [];
+  const sceneIndex = new Map();
+  const sceneOffsets = [];
+  const indexOf = (map, offsets, limit, text, kind) => {
+    const display = previewGlyphText(text);
+    if (map.has(display)) return map.get(display);
+    const index = offsets.length;
+    if (index >= limit) throw new Error(`Gaia preview has too many unique ${kind} strings (${limit} max)`);
+    offsets.push(intern(display));
+    map.set(display, index);
+    return index;
+  };
+  const rowTable = Buffer.alloc(GAIA_PREVIEW_LAYOUT.rowTableBytes, 0xff);
   rows.forEach((row, index) => {
-    const areaOffset = intern(row.areaText);
-    const sceneOffset = intern(row.sceneText);
-    table.writeUInt16LE(areaOffset, index * 4);
-    table.writeUInt16LE(sceneOffset, index * 4 + 2);
+    const area = indexOf(areaIndex, areaOffsets, GAIA_PREVIEW_LAYOUT.areaIndexLimit, row.areaText, 'area');
+    const scene = indexOf(sceneIndex, sceneOffsets, GAIA_PREVIEW_LAYOUT.sceneIndexLimit, row.sceneText, 'scene');
+    rowTable[index * 2] = area | (row.type === 'normal' ? 0 : GAIA_PREVIEW_LAYOUT.nonNormalFlag);
+    rowTable[index * 2 + 1] = scene;
   });
+  const labelEntries = [];
+  for (const [word, entry] of [...labels.entries()].sort((a, b) => a[0] - b[0])) {
+    if (!entry.subMap) continue;
+    const raw = entry.subMap;
+    // The manual sidecar marks void rooms as *unused*; keep the sidecar text
+    // untouched and show VOID in the debug menu preview.
+    const display = /^\*unused\*$/i.test(raw.trim()) ? 'VOID' : previewGlyphText(raw);
+    if (raw.length > GAIA_PREVIEW_LAYOUT.maxSubMapLength || display.length > GAIA_PREVIEW_LAYOUT.maxSubMapLength) {
+      throw new Error(
+        `Warp label $${word.toString(16).toUpperCase().padStart(4, '0')} is longer than ` +
+          `${GAIA_PREVIEW_LAYOUT.maxSubMapLength} characters after display cleanup: ${JSON.stringify(raw)}`
+      );
+    }
+    if (display.length === 0) throw new Error(`Warp label $${word.toString(16).toUpperCase()} is empty after display cleanup`);
+    labelEntries.push({ word, offset: intern(display), raw, display });
+  }
+  if (labelEntries.length > GAIA_PREVIEW_LAYOUT.labelLimit) {
+    throw new Error(`Gaia preview has too many Sub Map labels (${GAIA_PREVIEW_LAYOUT.labelLimit} max)`);
+  }
+  const areaOffsetTable = Buffer.alloc(GAIA_PREVIEW_LAYOUT.areaOffsetTableBytes, 0xff);
+  areaOffsets.forEach((offset, index) => areaOffsetTable.writeUInt16LE(offset, index * 2));
+  const sceneOffsetTable = Buffer.alloc(GAIA_PREVIEW_LAYOUT.sceneOffsetTableBytes, 0xff);
+  sceneOffsets.forEach((offset, index) => sceneOffsetTable.writeUInt16LE(offset, index * 2));
+  const labelTable = Buffer.alloc(GAIA_PREVIEW_LAYOUT.labelTableBytes, 0xff);
+  labelEntries.forEach((entry, index) => {
+    const base = index * GAIA_PREVIEW_LAYOUT.labelEntryBytes;
+    labelTable.writeUInt16LE(entry.word, base);
+    labelTable.writeUInt16LE(entry.offset, base + 2);
+  });
+  if ((labelEntries.length + 1) * GAIA_PREVIEW_LAYOUT.labelEntryBytes > GAIA_PREVIEW_LAYOUT.labelTableBytes) {
+    throw new Error('Gaia preview Sub Map label table has no room for its terminator');
+  }
+  labelTable.writeUInt16LE(GAIA_PREVIEW_LAYOUT.labelSentinel, labelEntries.length * GAIA_PREVIEW_LAYOUT.labelEntryBytes);
   const returnTable = buildReturnHubTable(rows);
   const specials = [
     { offset: GAIA_PREVIEW_LAYOUT.outOfRangeOffset, bytes: encodePreviewString('OUT OF RANGE') },
-    { offset: GAIA_PREVIEW_LAYOUT.noneOffset, bytes: encodePreviewString('NONE') }
+    { offset: GAIA_PREVIEW_LAYOUT.noneOffset, bytes: encodePreviewString('NONE') },
+    { offset: GAIA_PREVIEW_LAYOUT.unlabeledOffset, bytes: encodePreviewString('UNLABELED') }
   ];
   for (const special of specials) {
-    if (special.bytes.length > 0x20) throw new Error('Gaia preview special string is too long');
+    if (special.bytes.length > GAIA_PREVIEW_LAYOUT.specialStringBytes) {
+      throw new Error('Gaia preview special string is too long');
+    }
   }
   const data = Buffer.alloc(cursor, 0xff);
-  table.copy(data, 0);
+  rowTable.copy(data, GAIA_PREVIEW_LAYOUT.rowTableOffset);
   returnTable.copy(data, GAIA_PREVIEW_LAYOUT.returnTableOffset);
+  areaOffsetTable.copy(data, GAIA_PREVIEW_LAYOUT.areaOffsetTableOffset);
+  sceneOffsetTable.copy(data, GAIA_PREVIEW_LAYOUT.sceneOffsetTableOffset);
+  labelTable.copy(data, GAIA_PREVIEW_LAYOUT.labelTableOffset);
   for (const special of specials) special.bytes.copy(data, special.offset);
   for (const chunk of chunks) chunk.bytes.copy(data, chunk.offset);
   return {
     data,
-    table,
+    table: rowTable,
+    rowTable,
     returnTable,
+    areaOffsetTable,
+    sceneOffsetTable,
+    labelTable,
+    labelEntries,
+    areaStrings: areaOffsets.length,
+    sceneStrings: sceneOffsets.length,
     stringCount: interned.size,
     specialStrings: specials.length
   };
@@ -1921,39 +2012,45 @@ export function buildHandler() {
   a.jmp('exitHandler');
 
   // -------------------------------------------------------------------------
-  // Map Warp preview: print the literal record area name or Gaia scene key
-  // for the current $0500-$08FF word. A = 0 selects area, A = 1 selects scene.
-  // Pointers are 16-bit offsets into the bank-$27 preview pool at $27:A000.
+  // Map Warp preview helpers. Pointers are 16-bit offsets into the bank-$27
+  // preview pool at $27:A000.
+  //
+  // printWarpPreview: A = 0 selects the Area ID + literal record area name,
+  // A = 1 selects the Gaia scene key for the current $0500-$08FF word.
+  // tmp0/tmp1 = string offset, tmp4 = selector (0 regular digits, 1 thin digits).
   // -------------------------------------------------------------------------
   a.label('printWarpPreview');
   a.staLong(SCRATCH.tmp4);
-  a.ldaLong(SCRATCH.workLo);
-  a.staLong(SCRATCH.tmp2);
-  a.ldaLong(SCRATCH.workHi);
-  a.staLong(SCRATCH.tmp3);
   a.emit(0xc2, 0x20); // REP #$20
-  a.ldaLong(SCRATCH.tmp2);
+  a.ldaLong(SCRATCH.workLo);
   a.emit(0x38); // SEC
-  a.emit(0xe9, WARP_WORD_FIRST & 0xff, (WARP_WORD_FIRST >> 8) & 0xff); // SBC #$0500
+  a.sbcImm16(WARP_WORD_FIRST); // SBC #$0500
   a.bcc('pwp_bad');
-  a.emit(0xc9, 0x00, 0x04); // CMP #$0400
+  a.cmpImm16(0x0400);
   a.bcs('pwp_bad');
-  a.emit(0x0a); // ASL A
-  a.emit(0x0a); // ASL A
+  a.emit(0x0a); // ASL -> row index * 2
   a.emit(0xaa); // TAX
   a.emit(0xe2, 0x20); // SEP #$20
   a.ldaLong(SCRATCH.tmp4);
   a.bne('pwp_scene');
   a.ldaLongX(LAYOUT.gaiaCpu);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.andImm16(GAIA_PREVIEW_LAYOUT.areaIndexMask);
+  a.emit(0x0a); // area index -> offset table byte offset
+  a.emit(0xaa); // TAX
+  a.ldaLongX(LAYOUT.gaiaCpu + GAIA_PREVIEW_LAYOUT.areaOffsetTableOffset);
   a.staLong(SCRATCH.tmp0);
-  a.ldaLongX(LAYOUT.gaiaCpu + 1);
-  a.staLong(SCRATCH.tmp1);
+  a.emit(0xe2, 0x20); // SEP #$20
   a.bra('pwp_print');
   a.label('pwp_scene');
-  a.ldaLongX(LAYOUT.gaiaCpu + 2);
+  a.ldaLongX(LAYOUT.gaiaCpu + 1);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.andImm16(0x00ff);
+  a.emit(0x0a); // scene index -> offset table byte offset
+  a.emit(0xaa); // TAX
+  a.ldaLongX(LAYOUT.gaiaCpu + GAIA_PREVIEW_LAYOUT.sceneOffsetTableOffset);
   a.staLong(SCRATCH.tmp0);
-  a.ldaLongX(LAYOUT.gaiaCpu + 3);
-  a.staLong(SCRATCH.tmp1);
+  a.emit(0xe2, 0x20); // SEP #$20
   a.bra('pwp_print');
   a.label('pwp_bad');
   a.emit(0xe2, 0x20); // SEP #$20
@@ -1970,75 +2067,146 @@ export function buildHandler() {
   a.ldaImm((GAIA_PREVIEW_LAYOUT.noneOffset >> 8) & 0xff);
   a.staLong(SCRATCH.tmp1);
   a.label('pwp_print');
+  a.jmp('printGaiaString');
+
+  // printGaiaString: tmp0/tmp1 = string offset, tmp4 = 0 (regular digits) or
+  // 1 (map digits $80-$89 to the thin $BE-$C7 glyphs). Ends with RTS.
+  a.label('printGaiaString');
   a.emit(0xc2, 0x20); // REP #$20
   a.ldaLong(SCRATCH.tmp0);
   a.emit(0xaa); // TAX
   a.emit(0xe2, 0x20); // SEP #$20
-  a.label('pwp_loop');
+  a.label('pgs_loop');
   a.ldaLongX(LAYOUT.gaiaCpu);
   a.cmpImm(0xff);
-  a.beq('pwp_done');
+  a.beq('pgs_done');
   a.staLong(SCRATCH.tmp5);
   a.ldaLong(SCRATCH.tmp4);
-  a.beq('pwp_emit_plain'); // area selector: keep regular digits
+  a.beq('pgs_emit_plain');
   a.ldaLong(SCRATCH.tmp5);
   a.cmpImm(0x80);
-  a.bcc('pwp_emit');
+  a.bcc('pgs_emit');
   a.cmpImm(0x8a);
-  a.bcs('pwp_emit');
+  a.bcs('pgs_emit');
   a.emit(0x18); // CLC
   a.adcImm(0x3e); // map digits $80-$89 to the thin $BE-$C7 glyphs
-  a.bra('pwp_emit');
-  a.label('pwp_emit_plain');
+  a.bra('pgs_emit');
+  a.label('pgs_emit_plain');
   a.ldaLong(SCRATCH.tmp5);
-  a.label('pwp_emit');
+  a.label('pgs_emit');
   a.jsr('putChar');
   a.emit(0xe8); // INX
-  a.bra('pwp_loop');
-  a.label('pwp_done');
+  a.bra('pgs_loop');
+  a.label('pgs_done');
+  a.emit(0x60); // RTS
+
+  // printWarpSubMap: scan the sparse (word LE16, string offset LE16) table at
+  // $1300 for the current word; print UNLABELED on a miss.
+  a.label('printWarpSubMap');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.workLo);
+  a.staLong(SCRATCH.tmp2);
+  a.ldxImm(GAIA_PREVIEW_LAYOUT.labelTableOffset);
+  a.label('pws_loop');
+  a.ldaLongX(LAYOUT.gaiaCpu);
+  a.cmpImm16(GAIA_PREVIEW_LAYOUT.labelSentinel);
+  a.beq('pws_missing');
+  a.cmpLong(SCRATCH.tmp2);
+  a.beq('pws_found');
+  a.emit(0xe8, 0xe8, 0xe8, 0xe8); // INX x4 -> next 4-byte entry
+  a.bra('pws_loop');
+  a.label('pws_found');
+  a.ldaLongX(LAYOUT.gaiaCpu + 2);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp4);
+  a.jmp('printGaiaString');
+  a.label('pws_missing');
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaImm(GAIA_PREVIEW_LAYOUT.unlabeledOffset & 0xff);
+  a.staLong(SCRATCH.tmp0);
+  a.ldaImm((GAIA_PREVIEW_LAYOUT.unlabeledOffset >> 8) & 0xff);
+  a.staLong(SCRATCH.tmp1);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp4);
+  a.jmp('printGaiaString');
+
+  // printWarpCoords: print either the 3-digit X/Y decimal pair from the ROM
+  // entrance record at $19:E802 + index*4, or N/A when the row is non-normal.
+  a.label('printWarpCoords');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.workLo);
+  a.emit(0x38); // SEC
+  a.sbcImm16(WARP_WORD_FIRST);
+  a.emit(0x0a); // ASL -> row index * 2
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(LAYOUT.gaiaCpu);
+  a.bitImm(GAIA_PREVIEW_LAYOUT.nonNormalFlag);
+  a.beq('pwc_normal');
+  emitChars('N/A  Y N/A');
+  a.emit(0x60); // RTS
+  a.label('pwc_normal');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.workLo);
+  a.emit(0x38); // SEC
+  a.sbcImm16(WARP_WORD_FIRST);
+  a.emit(0x0a); // ASL
+  a.emit(0x0a); // ASL -> index * 4
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(0x19e802); // start X byte
+  a.staLong(SCRATCH.tmp4);
+  a.emit(0xe8); // INX
+  a.ldaLongX(0x19e802); // start Y byte
+  a.staLong(SCRATCH.tmp5);
+  a.ldaLong(SCRATCH.tmp4);
+  a.jsr('printByte3');
+  emitChars('  Y ');
+  a.ldaLong(SCRATCH.tmp5);
+  a.jsr('printByte3');
   a.emit(0x60); // RTS
 
   // -------------------------------------------------------------------------
-  // SYS 08: Map Warp four-digit hex editor
+  // SYS 08: Map Warp three-digit hex editor (thousands nibble fixed at 0,
+  // hundreds 5-8, tens/ones 0-F; active digit highlighted red).
   // -------------------------------------------------------------------------
-  // Overlay draw routine
   a.label('drawWarpOverlay');
   a.jsr('beginOverlayDraw');
   emitStringAt(4, 3, 'MAP WARP');
   emitStringAt(6, 3, 'WORD');
-  emitSetCursor(8, 4);
-  // nibble 0: high byte high
-  a.ldaLong(SCRATCH.workHi);
-  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
-  a.andImm(0x0f);
+  emitSetCursor(8, 3);
+  a.jsr('printWorkWordSpaced');
+  // Redraw only the active digit in red (attribute $24 = palette 1 color 3).
+  a.ldaLong(SCRATCH.nib);
+  a.emit(0x0a); // ASL
+  a.emit(0x18);
+  a.adcImm(4); // col = 4 + 2*nib
+  a.staLong(0x1607);
+  a.ldaImm(8);
+  a.staLong(0x1608);
+  a.ldaLong(0x1296);
+  a.staLong(SCRATCH.textAttr);
+  a.ldaImm(0x24);
+  a.staLong(0x1296);
+  a.jsr('getNibble');
   a.jsr('putDigit');
-  emitChars(' ');
-  a.ldaLong(SCRATCH.workHi);
-  a.andImm(0x0f);
-  a.jsr('putDigit');
-  emitChars(' ');
-  a.ldaLong(SCRATCH.workLo);
-  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
-  a.andImm(0x0f);
-  a.jsr('putDigit');
-  emitChars(' ');
-  a.ldaLong(SCRATCH.workLo);
-  a.andImm(0x0f);
-  a.jsr('putDigit');
-  emitStringAt(10, 3, 'AREA ');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  emitStringAt(10, 3, 'AREA ID ');
   a.ldaImm(0);
   a.jsr('printWarpPreview');
   emitStringAt(12, 3, 'SCENE ');
   a.ldaImm(1);
   a.jsr('printWarpPreview');
-  emitStringAt(14, 3, 'SELECT ');
-  a.ldaLong(SCRATCH.nib);
-  a.emit(0x18);
-  a.adcImm(1);
-  a.jsr('putDigit');
-  emitStringAt(16, 3, 'LEFT/RIGHT');
-  emitStringAt(18, 3, 'UP/DOWN');
-  emitStringAt(20, 3, 'A APPLY  B BACK');
+  emitStringAt(14, 3, 'X ');
+  a.jsr('printWarpCoords');
+  emitStringAt(16, 3, 'SUB ');
+  a.jsr('printWarpSubMap');
+  emitStringAt(18, 3, 'LEFT/RIGHT DIGIT');
+  emitStringAt(20, 3, 'UP/DOWN VALUE');
+  emitStringAt(22, 3, 'A APPLY  B BACK');
   a.jsr('endOverlayDraw');
   a.emit(0x60);
 
@@ -2050,7 +2218,22 @@ export function buildHandler() {
   a.ldaLong(0x100a);
   a.staLong(SCRATCH.origHi);
   a.staLong(SCRATCH.workHi);
-  a.ldaImm(0);
+  // Clamp an out-of-range field word into $0500-$08FF and clear the high nibble.
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.workLo);
+  a.cmpImm16(WARP_WORD_FIRST);
+  a.bcs('w08_rangeHi');
+  a.ldaImm16(WARP_WORD_FIRST);
+  a.bra('w08_rangeStore');
+  a.label('w08_rangeHi');
+  a.cmpImm16(WARP_WORD_LAST + 1);
+  a.bcc('w08_rangeDone');
+  a.ldaImm16(WARP_WORD_LAST);
+  a.label('w08_rangeStore');
+  a.staLong(SCRATCH.workLo);
+  a.label('w08_rangeDone');
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaImm(3); // start on the 1s digit
   a.staLong(SCRATCH.nib);
   a.jsr('initPrevJoy');
 
@@ -2060,61 +2243,89 @@ export function buildHandler() {
   // A confirm? ($1200 bit 0x80)
   a.ldaLong(SCRATCH.edge0);
   a.bitImm(0x80);
-  a.bne('w08_confirm');
+  farBne('w08_confirm');
   // B cancel? ($1201 bit 0x80)
   a.ldaLong(SCRATCH.edge1);
   a.bitImm(0x80);
-  a.bne('w08_cancel');
+  farBne('w08_cancel');
   // Left ($1201 bit 0x02)
   a.ldaLong(SCRATCH.edge1);
   a.bitImm(0x02);
-  a.bne('w08_left');
+  farBne('w08_left');
   // Right ($1201 bit 0x01)
   a.ldaLong(SCRATCH.edge1);
   a.bitImm(0x01);
-  a.bne('w08_right');
+  farBne('w08_right');
   // Up ($1201 bit 0x08)
   a.ldaLong(SCRATCH.edge1);
   a.bitImm(0x08);
-  a.bne('w08_up');
+  farBne('w08_up');
   // Down ($1201 bit 0x04)
   a.ldaLong(SCRATCH.edge1);
   a.bitImm(0x04);
-  a.bne('w08_down');
+  farBne('w08_down');
   a.bra('w08_loop');
 
   a.label('w08_left');
   a.ldaLong(SCRATCH.nib);
-  a.beq('w08_leftWrap');
-  emitDec(SCRATCH.nib);
-  a.bra('w08_loop');
-  a.label('w08_leftWrap');
+  a.emit(0x3a); // DEC A (1 wraps to 3)
+  a.bne('w08_leftStore');
   a.ldaImm(3);
+  a.label('w08_leftStore');
   a.staLong(SCRATCH.nib);
-  a.bra('w08_loop');
+  a.jmp('w08_loop');
 
   a.label('w08_right');
   a.ldaLong(SCRATCH.nib);
-  a.emit(0x1a);
-  a.andImm(0x03);
+  a.emit(0x1a); // INC A (3 wraps to 1)
+  a.cmpImm(4);
+  a.bcc('w08_rightStore');
+  a.ldaImm(1);
+  a.label('w08_rightStore');
   a.staLong(SCRATCH.nib);
-  a.bra('w08_loop');
+  a.jmp('w08_loop');
 
   a.label('w08_up');
+  a.ldaLong(SCRATCH.nib);
+  a.cmpImm(1); // hundreds nibble
+  a.bne('w08_upGeneric');
   a.jsr('getNibble');
-  a.emit(0x18);
+  a.cmpImm(8);
+  a.bne('w08_upHundredsInc');
+  a.ldaImm(5); // wrap 8 -> 5
+  a.bra('w08_upSet');
+  a.label('w08_upHundredsInc');
+  a.emit(0x1a); // INC A
+  a.bra('w08_upSet');
+  a.label('w08_upGeneric');
+  a.jsr('getNibble');
+  a.emit(0x18); // CLC
   a.adcImm(1);
   a.andImm(0x0f);
+  a.label('w08_upSet');
   a.jsr('setNibble');
-  a.bra('w08_loop');
+  a.jmp('w08_loop');
 
   a.label('w08_down');
+  a.ldaLong(SCRATCH.nib);
+  a.cmpImm(1); // hundreds nibble
+  a.bne('w08_downGeneric');
   a.jsr('getNibble');
-  a.emit(0x38);
+  a.cmpImm(5);
+  a.bne('w08_downHundredsDec');
+  a.ldaImm(8); // wrap 5 -> 8
+  a.bra('w08_downSet');
+  a.label('w08_downHundredsDec');
+  a.emit(0x3a); // DEC A
+  a.bra('w08_downSet');
+  a.label('w08_downGeneric');
+  a.jsr('getNibble');
+  a.emit(0x38); // SEC
   a.sbcImm(1);
   a.andImm(0x0f);
+  a.label('w08_downSet');
   a.jsr('setNibble');
-  a.bra('w08_loop');
+  a.jmp('w08_loop');
 
   a.label('w08_confirm');
   a.ldaImm(0x01);
@@ -3066,7 +3277,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, four-digit hex map-warp editor, 11-page inventory editor, and field-command subpages for rewards, audio, the 0C city overlay, the 0D world-map picker, battles and screen effects.',
+    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, 11-page inventory editor, and field-command subpages for rewards, audio, the 0C city overlay, the 0D world-map picker, battles and screen effects.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -3094,7 +3305,7 @@ export function buildDebugMenu() {
       'Edit Party, Edit Magic and Edit Money rows route to the placeholder page and remain unwired.',
       'Item rows show numeric IDs and quantities only; item-name lookup for dynamic slot display is deferred.',
       'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaves $7E:1009-$100A for FieldCmd_Map, invalidates the $7E:15E4/$7E:18D8/$7E:18DA visual cache keys, then rewrites the previous-map record ($7E:111D-$1120/$7E:11A1) to a same-area _01 hub (or restores the pre-warp copy for hub, sentinel and unmapped targets) so real $08FE/$08FF exits do not bounce through recent warps.',
-      'Map Warp preview shows the literal record `+7` Area Map name plus the GaiaLabs scene key; shared-byte aliases (Kant Isle/Mazewood) keep literal area names and show the Gaia scene separately. Area digits use the regular $80-$89 glyphs and SCENE digits use the thin $BE-$C7 glyphs.',
+      'Map Warp edits only the three low hex nibbles of the field word (thousands fixed at 0; hundreds 5-8, tens/ones 0-F; starts on the 1s digit with Left/Right wrapping through the hundreds, tens and ones digits) and clamps out-of-range entry words into $0500-$08FF; the active digit is redrawn in red via $7E:1296=$24 and restored from $7F:E824. The preview shows AREA ID with the raw area byte and literal record `+7` area name, SCENE as the GaiaLabs scene key in thin digits, X/Y from $19:E802 + index*4, and the manual Sub Map label from the sparse sidecar table (VOID for *unused* sidecar labels, UNLABELED on a miss). Area and scene strings are interned into 1,024 x 2-byte row indexes plus offset tables; shared-byte aliases (Kant Isle/Mazewood) keep literal area names and show the Gaia scene separately.',
       'Field Cmds subpages cover $0900-$09FF item rewards, $0A00-$0AFF gold/jewel rewards, $0B00-$0BFF audio, $0C00-$0CFF city overlay, $0D00-$0DFF the world-map picker, $0E00-$0EFF battles, and the decoded $0Fxx screen-effect parameters; confirm reloads a clean field through kind 4 and then dispatches the selected word.',
       'The Field Cmds City Overlay page edits the 0Cxx low byte (left/right nibble, up/down value), previews the generated 32-entry $09:BC00 sound/field-word table for 0C60-0C7F, and classifies the eight event-script-12 special checks plus the $78 table gate: 0C60-0C77 fall through to $0FF1 while 0C78-0C7F play the row sound and dispatch the row field word.',
       'The Field Cmds World Map page edits the $0Dxx picker setup (left/right region 0-F, up/down starting entry 0-F) and opens the native MapScreenSelect picker through $01:8005. The stub captures the selected $15F0-$15F1 word, reloads the current field through kind 4, routes map words $0500-$08FF through the warp/hub path, dispatches other confirmed command classes, and treats a returned region-switch 0Dxx word as a clean reload.',
@@ -3127,7 +3338,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 warp nibble editor, SYS 09 print helper (mode 04 inline fixed-width glyphs), SYS 0A item slot editor, SYS 0C field-command editor, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs), SYS 0A item slot editor, SYS 0C field-command editor, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor; all other SYS ids fall through to code_0020D2.'
       },
       {
         id: 'debug-en.field-preview',
@@ -3141,7 +3352,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.gaiaFile.toString(16)}`,
         bytes: hex(gaiaPreview.data),
-        note: 'Map Warp preview lookup at $27:A000: 1024 x four-byte word entries pointing at glyph-encoded literal area names and Gaia scene keys.'
+        note: 'Map Warp preview lookup at $27:A000: 1,024 x two-byte interned area/scene row indexes, 1,024-word return-hub table, area/scene offset tables, sparse Sub Map label table (word, string offset, $FFFF terminator), special strings and glyph string pool.'
       },
       ...LAYOUT.boundaryReaderFiles.map((file, index) => ({
         id: `debug-en.boundary-reader-${index + 1}`,
@@ -3170,13 +3381,13 @@ export function buildDebugMenu() {
       'Static prototype verified in EN field state rs1-en-field-20261212.mss (2026-12-26); live verification of wired handlers recorded in session log.',
       'Scratch state moved to $7F:E800-$7F:E83F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
       'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.',
-      'Map Warp preview embeds 1024 word entries plus glyph strings at $27:A000 ($13A000): literal record `+7` area name shown as AREA and GaiaLabs scene key as SCENE while the hex word cycles; out-of-range words show OUT OF RANGE/NONE.',
+      `Map Warp preview block at $27:A000 ($13A000): 1,024 x 2-byte rows (area index + non-normal bit, scene index), 1,024-word return-hub table at $0800, area/scene offset tables at $1000/$1100, sparse sorted Sub Map label table at $1300 terminated by $FFFF, specials at $1500/$1520/$1540 and the glyph pool from $1560. AREA ID strings carry the raw two-hex-digit ID (00 Melvir), SCENE digits use the thin glyphs, coordinates read $19:E802 + index*4, and sidecar *unused* labels render VOID while missing labels render UNLABELED; ${gaiaPreview.areaStrings} area strings, ${gaiaPreview.sceneStrings} scene strings, ${gaiaPreview.labelEntries.length} Sub Map labels.`,
       'Field Cmds preview data at $27:F400 ($13F400): screen-effect low bytes and names, 128 event-battle W0/W1/W2 records, and 32 city-overlay sound/field-word records at $27:F800 read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C.',
       'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the eight-row Field Cmds page includes City Ovl (0C) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes.'
     ],
     acceptance: [
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
-      'Map Warp edits $7E:1009-$7E:100A through a four-digit hex nibble editor; the preview shows the literal record area name and Gaia scene key as the word cycles; A confirms and applies the warp, B restores and returns.',
+      'Map Warp edits $7E:1009-$7E:100A through a three-digit hex selector with the thousands digit fixed at 0 (hundreds 5-8, tens/ones 0-F, starting on the 1s digit with a red active-digit highlight); the preview shows AREA ID, SCENE, X/Y coordinates and the manual Sub Map label (UNLABELED when absent) as the digits change; A confirms and applies the warp, B cancels and returns.',
       'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
       'Edit Items pages through all 11 pages covering slots 1-62, edits ID and quantity at $7E:101D + 2*(slot-1), saves on A, and cancels on B.',
       'Field Cmds opens an eight-row page (Item Rwd 09, Gold Rwd 0A, Audio 0B, City Ovl 0C, World Map 0D, Battles 0E, Screen FX 0F, Back). The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show reward/item flags, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
@@ -3197,6 +3408,9 @@ export function buildDebugMenu() {
       gaiaPreview: {
         file: `0x${LAYOUT.gaiaFile.toString(16)}`,
         bytes: gaiaPreview.data.length,
+        areaStrings: gaiaPreview.areaStrings,
+        sceneStrings: gaiaPreview.sceneStrings,
+        subMapLabels: gaiaPreview.labelEntries.length,
         stringCount: gaiaPreview.stringCount
       },
       fieldPreview: {

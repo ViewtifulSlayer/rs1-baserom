@@ -9,7 +9,7 @@ the GaiaLabs scene variant from `data/gaia/jp/groups.json` for normal rows;
 `Sub Map` holds manual labels from `data/references/rs1-warp-tables.labels.json`;
 `Warp Destination` is the entry start X/Y pair (low byte X, high byte Y).
 
-Counts: 810 record entries, 200 unused, 12 stale, 2 sentinels, 53 manual Sub Map labels, 1 manual Area Map overrides, 812 Gaia-scene words (227 scenes, 70 areas, 7 shared-byte area mismatches).
+Counts: 810 record entries, 200 unused, 12 stale, 2 sentinels, 54 manual Sub Map labels, 0 manual Area Map overrides, 812 Gaia-scene words (227 scenes, 70 areas, 7 shared-byte area mismatches).
 
 Legend: `*Unused*` = zero entry (`00 00 00 00`); `*Previous map*` = `$08FF` sentinel;
 `*Previous map (+1 Y)*` = `$08FE` sentinel; `*Stale record $114*` = record index beyond
@@ -24,81 +24,81 @@ Shared-byte alias rows keep the literal record `+7` Area Map/Area ID the game lo
 
 ### $7E15F1 = $05 (words $0500-$05FF)
 
-| 00 | 01 | Word | Area Map     | Area ID | Scene           | Sub Map               | Warp Destination |
-|----|----|------|--------------|---------|-----------------|-----------------------|------------------|
-| 00 | 05 | 0500 | Melvir       | $00     | melvir_01       | Melvir South Entrance | X: 45 / Y: 79    |
-| 01 | 05 | 0501 | Melvir       | $00     | melvir_02       | Melvir Weapon Shop 1  | X: 7 / Y: 8      |
-| 02 | 05 | 0502 | Melvir       | $00     | melvir_03       | Melvir Weapon Shop 2  | X: 7 / Y: 8      |
-| 03 | 05 | 0503 | Melvir       | $00     | melvir_02       | Melvir Item Shop 1    | X: 36 / Y: 8     |
-| 04 | 05 | 0504 | Melvir       | $00     | melvir_03       | Melvir Item Shop 2    | X: 36 / Y: 8     |
-| 05 | 05 | 0505 | Melvir       | $00     | melvir_02       | Melvir Inn 1          | X: 7 / Y: 32     |
-| 06 | 05 | 0506 | Melvir       | $00     | melvir_03       | Melvir Inn 2          | X: 7 / Y: 32     |
-| 07 | 05 | 0507 | Melvir       | $00     | melvir_02       | Magic Shop (Mirage)   | X: 65 / Y: 8     |
-| 08 | 05 | 0508 | Melvir       | $00     | melvir_02       | Melvir Pub            | X: 94 / Y: 8     |
-| 09 | 05 | 0509 | Melvir       | $00     | melvir_03       | Melvir Guardhouse     | X: 97 / Y: 36    |
-| 0A | 05 | 050A | Melvir       | $00     | melvir_04       | Light Temple          | X: 12 / Y: 25    |
-| 0B | 05 | 050B | Melvir       | $00     | melvir_04       | Water Temple          | X: 49 / Y: 25    |
-| 0C | 05 | 050C | Melvir       | $00     | melvir_07       | Emperor's Palace      | X: 61 / Y: 103   |
-| 0D | 05 | 050D | Melvir Sewer | $3B     | melvir_sewer_01 | North Sewer Entrance  | X: 57 / Y: 22    |
-| 0E | 05 | 050E | Melvir Sewer | $3B     | melvir_sewer_01 | Middle Sewer Entrance | X: 61 / Y: 59    |
-| 0F | 05 | 050F | Melvir Sewer | $3B     | melvir_sewer_01 | West Sewer Entrance   | X: 23 / Y: 71    |
+| 00 | 01 | Word | Area Map     | Area ID | Scene           | Sub Map             | Warp Destination |
+|----|----|------|--------------|---------|-----------------|---------------------|------------------|
+| 00 | 05 | 0500 | Melvir       | $00     | melvir_01       | South Entrance      | X: 45 / Y: 79    |
+| 01 | 05 | 0501 | Melvir       | $00     | melvir_02       | Weapon Shop 1       | X: 7 / Y: 8      |
+| 02 | 05 | 0502 | Melvir       | $00     | melvir_03       | Weapon Shop 2       | X: 7 / Y: 8      |
+| 03 | 05 | 0503 | Melvir       | $00     | melvir_02       | Item Shop 1         | X: 36 / Y: 8     |
+| 04 | 05 | 0504 | Melvir       | $00     | melvir_03       | Item Shop 2         | X: 36 / Y: 8     |
+| 05 | 05 | 0505 | Melvir       | $00     | melvir_02       | Inn 1               | X: 7 / Y: 32     |
+| 06 | 05 | 0506 | Melvir       | $00     | melvir_03       | Inn 2               | X: 7 / Y: 32     |
+| 07 | 05 | 0507 | Melvir       | $00     | melvir_02       | Magic Shop (Mirage) | X: 65 / Y: 8     |
+| 08 | 05 | 0508 | Melvir       | $00     | melvir_02       | Melvir Pub          | X: 94 / Y: 8     |
+| 09 | 05 | 0509 | Melvir       | $00     | melvir_03       | Guardhouse          | X: 97 / Y: 36    |
+| 0A | 05 | 050A | Melvir       | $00     | melvir_04       | Temple (Light)      | X: 12 / Y: 25    |
+| 0B | 05 | 050B | Melvir       | $00     | melvir_04       | Temple (Water)      | X: 49 / Y: 25    |
+| 0C | 05 | 050C | Melvir       | $00     | melvir_07       | Emperor's Palace    | X: 61 / Y: 103   |
+| 0D | 05 | 050D | Melvir Sewer | $3B     | melvir_sewer_01 | North Passage       | X: 57 / Y: 22    |
+| 0E | 05 | 050E | Melvir Sewer | $3B     | melvir_sewer_01 | East Passage        | X: 61 / Y: 59    |
+| 0F | 05 | 050F | Melvir Sewer | $3B     | melvir_sewer_01 | West Passage        | X: 23 / Y: 71    |
 
-| 00 | 01 | Word | Area Map     | Area ID | Scene           | Sub Map                      | Warp Destination |
-|----|----|------|--------------|---------|-----------------|------------------------------|------------------|
-| 10 | 05 | 0510 | Melvir Sewer | $3B     | melvir_sewer_01 | South Sewer Entrance         | X: 47 / Y: 71    |
-| 11 | 05 | 0511 | Melvir       | $00     | melvir_05       | Patrick's House              | X: 63 / Y: 63    |
-| 12 | 05 | 0512 | Melvir       | $00     | melvir_06       | Melvir Library               | X: 66 / Y: 50    |
-| 13 | 05 | 0513 | Melvir       | $00     | melvir_01       | Melvir Pub (Outside)         | X: 40 / Y: 66    |
-| 14 | 05 | 0514 | Melvir       | $00     | melvir_01       | Melvir Guardhouse (Outside)  | X: 65 / Y: 50    |
-| 15 | 05 | 0515 | Melvir       | $00     | melvir_01       | Light Temple (Outside)       | X: 22 / Y: 56    |
-| 16 | 05 | 0516 | Melvir       | $00     | melvir_04       | Light Temple Basement        | X: 60 / Y: 52    |
-| 17 | 05 | 0517 | Melvir       | $00     | melvir_04       | Light Temple Secret Room     | X: 6 / Y: 7      |
-| 18 | 05 | 0518 | Melvir       | $00     | melvir_01       | Water Temple (Outside)       | X: 66 / Y: 75    |
-| 19 | 05 | 0519 | Melvir       | $00     | melvir_01       | Emperor's Palace (Outside)   | X: 47 / Y: 48    |
-| 1A | 05 | 051A | Melvir       | $00     | melvir_08       | Emperor's Palace 2F Stairs   | X: 43 / Y: 72    |
-| 1B | 05 | 051B | Melvir       | $00     | melvir_09       | Emperor's Palace 3F Stairs   | X: 43 / Y: 30    |
-| 1C | 05 | 051C | Melvir       | $00     | melvir_07       | Emperor's Palace 1F Stairs   | X: 43 / Y: 108   |
-| 1D | 05 | 051D | Melvir Sewer | $3B     | melvir_sewer_01 | Palace Secret Sewer Entrance | X: 44 / Y: 22    |
-| 1E | 05 | 051E | Melvir       | $00     | melvir_01       | Patrick's House (Outside)    | X: 51 / Y: 68    |
-| 1F | 05 | 051F | Melvir Sewer | $3B     | melvir_sewer_01 | Pirate Hideout (Outside)     | X: 39 / Y: 79    |
+| 00 | 01 | Word | Area Map     | Area ID | Scene           | Sub Map                  | Warp Destination |
+|----|----|------|--------------|---------|-----------------|--------------------------|------------------|
+| 10 | 05 | 0510 | Melvir Sewer | $3B     | melvir_sewer_01 | South Passage            | X: 47 / Y: 71    |
+| 11 | 05 | 0511 | Melvir       | $00     | melvir_05       | Patrick's House          | X: 63 / Y: 63    |
+| 12 | 05 | 0512 | Melvir       | $00     | melvir_06       | Melvir Library           | X: 66 / Y: 50    |
+| 13 | 05 | 0513 | Melvir       | $00     | melvir_01       | Melvir Pub Door          | X: 40 / Y: 66    |
+| 14 | 05 | 0514 | Melvir       | $00     | melvir_01       | Guardhouse Door          | X: 65 / Y: 50    |
+| 15 | 05 | 0515 | Melvir       | $00     | melvir_01       | Light Temple Door        | X: 22 / Y: 56    |
+| 16 | 05 | 0516 | Melvir       | $00     | melvir_04       | Light Temple Basement    | X: 60 / Y: 52    |
+| 17 | 05 | 0517 | Melvir       | $00     | melvir_04       | Light Temple Secret Room | X: 6 / Y: 7      |
+| 18 | 05 | 0518 | Melvir       | $00     | melvir_01       | Temple (Water) Door      | X: 66 / Y: 75    |
+| 19 | 05 | 0519 | Melvir       | $00     | melvir_01       | Emperor's Palace Gate    | X: 47 / Y: 48    |
+| 1A | 05 | 051A | Melvir       | $00     | melvir_08       | Emperor's Palace 2F      | X: 43 / Y: 72    |
+| 1B | 05 | 051B | Melvir       | $00     | melvir_09       | Emperor's Palace 3F      | X: 43 / Y: 30    |
+| 1C | 05 | 051C | Melvir       | $00     | melvir_07       | Emperor's Palace 1F      | X: 43 / Y: 108   |
+| 1D | 05 | 051D | Melvir Sewer | $3B     | melvir_sewer_01 | Secret Passage (Palace)  | X: 44 / Y: 22    |
+| 1E | 05 | 051E | Melvir       | $00     | melvir_01       | Patrick's House Door     | X: 51 / Y: 68    |
+| 1F | 05 | 051F | Melvir Sewer | $3B     | melvir_sewer_01 | Pirate Hideout Door      | X: 39 / Y: 79    |
 
-| 00 | 01 | Word | Area Map     | Area ID | Scene           | Sub Map                       | Warp Destination |
-|----|----|------|--------------|---------|-----------------|-------------------------------|------------------|
-| 20 | 05 | 0520 | Melvir Sewer | $3B     | melvir_sewer_02 | Pirate Hideout Entrance       | X: 50 / Y: 57    |
-| 21 | 05 | 0521 | Melvir       | $00     | melvir_05       | Patrick's House (Back Door)   | X: 66 / Y: 53    |
-| 22 | 05 | 0522 | Melvir       | $00     | melvir_01       | North Sewer (Outside)         | X: 69 / Y: 39    |
-| 23 | 05 | 0523 | Melvir       | $00     | melvir_01       | Middle Sewer (Outside)        | X: 62 / Y: 52    |
-| 24 | 05 | 0524 | Melvir       | $00     | melvir_01       | Palace Sewer (Outside)        | X: 50 / Y: 61    |
-| 25 | 05 | 0525 | Melvir       | $00     | melvir_01       | South Sewer (Outside)         | X: 70 / Y: 65    |
-| 26 | 05 | 0526 | Melvir       | $00     | melvir_04       | Light Temple Sewer (Outside)  | X: 38 / Y: 54    |
-| 27 | 05 | 0527 | Melvir Sewer | $3B     | melvir_sewer_01 | Light Temple Sewer Entrance   | X: 28 / Y: 19    |
-| 28 | 05 | 0528 | Melvir       | $00     | melvir_07       | Palace Secret Sewer (Outside) | X: 58 / Y: 122   |
-| 29 | 05 | 0529 | Melvir       | $00     | melvir_04       | Secret Saruin Temple          | X: 12 / Y: 62    |
-| 2A | 05 | 052A | Loban        | $03     | loban_01        | Loban South Entrance          | X: 38 / Y: 69    |
-| 2B | 05 | 052B | Loban        | $03     | loban_02        | Loban Weapon Shop             | X: 7 / Y: 8      |
-| 2C | 05 | 052C | Loban        | $03     | loban_02        | Loban Item Shop               | X: 36 / Y: 8     |
-| 2D | 05 | 052D | Loban        | $03     | loban_02        | Loban Inn                     | X: 7 / Y: 32     |
-| 2E | 05 | 052E | Loban        | $03     | loban_02        | Magic Shop (Water)            | X: 65 / Y: 8     |
-| 2F | 05 | 052F | Loban        | $03     | loban_02        | Locked House Entrance         | X: 65 / Y: 32    |
+| 00 | 01 | Word | Area Map     | Area ID | Scene           | Sub Map                  | Warp Destination |
+|----|----|------|--------------|---------|-----------------|--------------------------|------------------|
+| 20 | 05 | 0520 | Melvir Sewer | $3B     | melvir_sewer_02 | Pirate Hideout           | X: 50 / Y: 57    |
+| 21 | 05 | 0521 | Melvir       | $00     | melvir_05       | Patrick's House (Secret) | X: 66 / Y: 53    |
+| 22 | 05 | 0522 | Melvir       | $00     | melvir_01       | North Sewer Passage      | X: 69 / Y: 39    |
+| 23 | 05 | 0523 | Melvir       | $00     | melvir_01       | East Sewer Passage       | X: 62 / Y: 52    |
+| 24 | 05 | 0524 | Melvir       | $00     | melvir_01       | West Sewer Passage       | X: 50 / Y: 61    |
+| 25 | 05 | 0525 | Melvir       | $00     | melvir_01       | South Sewer Passage      | X: 70 / Y: 65    |
+| 26 | 05 | 0526 | Melvir       | $00     | melvir_04       | Temple Sewer Passage     | X: 38 / Y: 54    |
+| 27 | 05 | 0527 | Melvir Sewer | $3B     | melvir_sewer_01 | Temple Passage           | X: 28 / Y: 19    |
+| 28 | 05 | 0528 | Melvir       | $00     | melvir_07       | Palace Sewer Passage     | X: 58 / Y: 122   |
+| 29 | 05 | 0529 | Melvir       | $00     | melvir_04       | Secret Saruin Temple     | X: 12 / Y: 62    |
+| 2A | 05 | 052A | Loban        | $03     | loban_01        | South Entrance           | X: 38 / Y: 69    |
+| 2B | 05 | 052B | Loban        | $03     | loban_02        | Weapon Shop              | X: 7 / Y: 8      |
+| 2C | 05 | 052C | Loban        | $03     | loban_02        | Item Shop                | X: 36 / Y: 8     |
+| 2D | 05 | 052D | Loban        | $03     | loban_02        | Inn                      | X: 7 / Y: 32     |
+| 2E | 05 | 052E | Loban        | $03     | loban_02        | Magic Shop (Water)       | X: 65 / Y: 8     |
+| 2F | 05 | 052F | Loban        | $03     | loban_02        | Locked House Door        | X: 65 / Y: 32    |
 
-| 00 | 01 | Word | Area Map | Area ID | Scene      | Sub Map                                         | Warp Destination |
-|----|----|------|----------|---------|------------|-------------------------------------------------|------------------|
-| 30 | 05 | 0530 | *Unused* | $03     | loban_03   |                                                 | X: 49 / Y: 58    |
-| 31 | 05 | 0531 | Loban    | $03     | loban_05   | Monica's Room w/ Albert, Claudia, Sif, and Gray | X: 57 / Y: 57    |
-| 32 | 05 | 0532 | Loban    | $03     | loban_01   | Outside Locked Room                             | X: 44 / Y: 38    |
-| 33 | 05 | 0533 | Loban    | $03     | loban_03   | Secret Corridor?                                | X: 35 / Y: 90    |
-| 34 | 05 | 0534 | Loban    | $03     | loban_01   |                                                 | X: 33 / Y: 45    |
-| 35 | 05 | 0535 | Loban    | $03     | loban_04   |                                                 | X: 39 / Y: 21    |
-| 36 | 05 | 0536 | Loban    | $03     | loban_03   |                                                 | X: 44 / Y: 104   |
-| 37 | 05 | 0537 | Loban    | $03     | loban_03   |                                                 | X: 41 / Y: 47    |
-| 38 | 05 | 0538 | Loban    | $03     | loban_03   | Brown Void                                      | X: 58 / Y: 60    |
-| 39 | 05 | 0539 | Loban    | $03     | loban_02   | Secret Corridor Stairs                          | X: 60 / Y: 31    |
-| 3A | 05 | 053A | Loban    | $03     | loban_04   |                                                 | X: 67 / Y: 45    |
-| 3B | 05 | 053B | Loban    | $03     | loban_01   |                                                 | X: 18 / Y: 41    |
-| 3C | 05 | 053C | Bruelle  | $05     | bruelle_01 |                                                 | X: 28 / Y: 25    |
-| 3D | 05 | 053D | Bruelle  | $05     | bruelle_02 |                                                 | X: 7 / Y: 8      |
-| 3E | 05 | 053E | Bruelle  | $05     | bruelle_03 |                                                 | X: 7 / Y: 8      |
-| 3F | 05 | 053F | Bruelle  | $05     | bruelle_02 |                                                 | X: 36 / Y: 8     |
+| 00 | 01 | Word | Area Map | Area ID | Scene      | Sub Map                  | Warp Destination |
+|----|----|------|----------|---------|------------|--------------------------|------------------|
+| 30 | 05 | 0530 | Loban    | $03     | loban_03   | *unused*                 | X: 49 / Y: 58    |
+| 31 | 05 | 0531 | Loban    | $03     | loban_05   | Monica's Room w/ Protags | X: 57 / Y: 57    |
+| 32 | 05 | 0532 | Loban    | $03     | loban_01   | Outside Locked Room      | X: 44 / Y: 38    |
+| 33 | 05 | 0533 | Loban    | $03     | loban_03   | Secret Corridor          | X: 35 / Y: 90    |
+| 34 | 05 | 0534 | Loban    | $03     | loban_01   |                          | X: 33 / Y: 45    |
+| 35 | 05 | 0535 | Loban    | $03     | loban_04   |                          | X: 39 / Y: 21    |
+| 36 | 05 | 0536 | Loban    | $03     | loban_03   |                          | X: 44 / Y: 104   |
+| 37 | 05 | 0537 | Loban    | $03     | loban_03   |                          | X: 41 / Y: 47    |
+| 38 | 05 | 0538 | Loban    | $03     | loban_03   | *unused*                 | X: 58 / Y: 60    |
+| 39 | 05 | 0539 | Loban    | $03     | loban_02   | Secret Corridor Stairs   | X: 60 / Y: 31    |
+| 3A | 05 | 053A | Loban    | $03     | loban_04   |                          | X: 67 / Y: 45    |
+| 3B | 05 | 053B | Loban    | $03     | loban_01   |                          | X: 18 / Y: 41    |
+| 3C | 05 | 053C | Bruelle  | $05     | bruelle_01 |                          | X: 28 / Y: 25    |
+| 3D | 05 | 053D | Bruelle  | $05     | bruelle_02 |                          | X: 7 / Y: 8      |
+| 3E | 05 | 053E | Bruelle  | $05     | bruelle_03 |                          | X: 7 / Y: 8      |
+| 3F | 05 | 053F | Bruelle  | $05     | bruelle_02 |                          | X: 36 / Y: 8     |
 
 | 00 | 01 | Word | Area Map     | Area ID | Scene           | Sub Map | Warp Destination |
 |----|----|------|--------------|---------|-----------------|---------|------------------|
