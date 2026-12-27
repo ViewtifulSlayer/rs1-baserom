@@ -142,6 +142,7 @@ The build writes `work/build/en/en-debug-en.sfc`, `work/build/en/en-debug-en.ips
 - **Edit Items:** Up/Down selects a slot or page row; A opens the selected inventory slot; B returns to the top page. There are 11 pages covering all 62 slots (six per page, two on page 11); Prev page and Next page wrap between page 1 and page 11, and Back returns to the top page.
 - **Item slot editor:** Left/Right selects ID or QTY; Up/Down changes the value by 1; L decreases and R increases the value by 10; A saves the pair to the inventory slot and returns to the same item page; B cancels the edit and returns to the same page.
 - **Placeholder rows:** Edit Party, Edit Magic and Edit Money show an unwired page; any button returns to the top page. Item rows show numeric IDs and quantities only.
+- **Field Cmds:** Up/Down selects Item Rwd (`09xx`), Gold Rwd (`0Axx`), Audio (`0Bxx`), Battles (`0Exx`), Screen FX (`0Fxx`) or Back; A opens and B returns to the top page. The four hex subpages edit the low byte of the command word (Left selects its high nibble, Right its low nibble; Up/Down cycles 0-F) and preview item ID and flag state, gold/jewel reward and flag state, audio class, or normal-battle/event-battle type with W0/W1/W2; Screen FX selects the 16 decoded `$0Fxx` screen-effect parameters. A confirms and reloads the field cleanly through kind 4 before dispatching the chosen field word; B cancels back to Field Cmds.
 
 The preset is a development tool: its module lives at `modules/debug-en/module.json`, its automated tests are in `src/tests/debug-menu-en.test.mjs`. The release workflow builds `en-debug-en.ips` from the module patch records and attaches it to GitHub releases; `node tools/build-debug-menu-en.mjs --ips-out=<path>` produces a standalone patch without a ROM.
 
@@ -439,6 +440,7 @@ Local reference artifacts cited by the maps and runbook:
 - [data/references/rs1-map-tables.md](data/references/rs1-map-tables.md) - region unlock PAR codes and map/area labels.
 - [data/references/RS1 Character Blocks.md](data/references/RS1%20Character%20Blocks.md) - human-facing party-slot record layouts; see [data/references/rs1-character-blocks.md](data/references/rs1-character-blocks.md) for the companion record-layout reference.
 - [data/references/rs1-warp-tables.md](data/references/rs1-warp-tables.md) - generated field-map warp table for all 1,024 words (`$0500-$08FF`) with Area Map, Area ID, Gaia scene key, manual Sub Map labels and entry X/Y coordinates; manual labels live in [data/references/rs1-warp-tables.labels.json](data/references/rs1-warp-tables.labels.json).
+- [data/references/rs1-field-command-tables.md](data/references/rs1-field-command-tables.md) - generated 16-class field-command reference (`$0000-$0FFF`) with reward, audio, city-overlay and event-battle tables plus `$0Fxx` sub-commands and screen effects.
 
 ## Map warp tables
 
@@ -453,6 +455,20 @@ npm run warp-tables:check
 ```
 
 Manual Sub Map labels and optional Area Map overrides live in `data/references/rs1-warp-tables.labels.json`, keyed by the four-digit hex word (`0500`-`08FF`); each entry takes `subMap` and/or `areaMap`. Edit the sidecar and rerun `npm run warp-tables:write`. The generator never rewrites the sidecar, so every manual label survives regeneration; `node tools/build-warp-tables.mjs --write` and `--check` are the direct tool commands.
+
+## Field-command tables
+
+`data/references/rs1-field-command-tables.md` is generated from the ROM field-command dispatch table (`field_command_kinds` at `$01:BE8C`) and the tables its handlers index: the reward byte table at `$1D:FAC0`, audio pointers at `$04:C800`, city-overlay entries at `$09:BC00` and event-battle records at `$09:AC00`. It documents all 16 word classes (`$0000-$0FFF`), 256 reward bytes (231 gold, 25 jewel, all usable as item IDs), 128 audio low bytes (45 sequences, 19 zero, 64 out-of-bounds, 128 raw), 32 city-overlay entries and 128 event-battle records (46 all-`$00FF`), including the `$0Dxx` world-map picker and the `$0E80-$0EFF` event-battle split.
+
+```bash
+# Regenerate the Markdown field-command reference
+npm run field-command-tables:write
+
+# Verify the tracked Markdown matches the generator
+npm run field-command-tables:check
+```
+
+The generator itself is `tools/build-field-command-tables.mjs`; `node tools/build-field-command-tables.mjs --write` and `--check` are the direct tool forms.
 
 ## External references
 

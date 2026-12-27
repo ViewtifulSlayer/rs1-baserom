@@ -7,6 +7,8 @@ import test from 'node:test';
 import {
   buildDebugMenu,
   buildStreams,
+  FIELD_PREVIEW_LAYOUT,
+  FIELD_SCREEN_EFFECTS,
   GAIA_PREVIEW_LAYOUT,
   ITEM_PAGE_COUNT,
   LAYOUT,
@@ -135,6 +137,7 @@ test('debug-en generator output is deterministic and matches module JSON on disk
   assert.ok(first.stub.equals(second.stub));
   assert.ok(first.handler.equals(second.handler));
   assert.ok(first.gaiaPreview.data.equals(second.gaiaPreview.data));
+  assert.ok(first.fieldPreview.equals(second.fieldPreview));
   assert.deepEqual([...buildStreams()], [...first.streams]);
   assert.equal(serializeModule(first.module), readFileSync(MODULE_PATH, 'utf8'));
 
@@ -160,12 +163,12 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
   assert.equal(new Set(scratchValues).size, scratchValues.length, 'scratch slots must not overlap');
   for (const [name, address] of Object.entries(SCRATCH)) {
     assert.ok(
-      address >= SCRATCH_BASE && address < SCRATCH_BASE + 0x20,
+      address >= SCRATCH_BASE && address < SCRATCH_BASE + 0x40,
       `${name} should stay in the $7F:E800 scratch block`
     );
   }
 
-  assert.deepEqual(module.owns.ram, ['0x7FE800-0x7FE81F']);
+  assert.deepEqual(module.owns.ram, ['0x7FE800-0x7FE83F']);
   const ramRanges = module.owns.ram.map(parseRange);
   const oldScratch = { start: 0x7e2000, end: 0x7e201d };
   for (const range of ramRanges) {
@@ -197,12 +200,13 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
     offsets.set(patch.id, offset);
   }
 
-  assert.equal(module.patches.length, 11);
+  assert.equal(module.patches.length, 12);
   assert.equal(offsets.get('debug-en.pad-hook'), LAYOUT.padHookFile);
   assert.equal(offsets.get('debug-en.stream-table'), LAYOUT.tableFile);
   assert.equal(offsets.get('debug-en.trigger-stub'), LAYOUT.stubFile);
   assert.equal(offsets.get('debug-en.sys-handler'), LAYOUT.handlerFile);
   assert.equal(offsets.get('debug-en.gaia-preview'), LAYOUT.gaiaFile);
+  assert.equal(offsets.get('debug-en.field-preview'), LAYOUT.fieldPreviewFile);
   assert.equal(offsets.get('debug-en.sys-hook'), LAYOUT.sysNopFile);
   assert.equal(offsets.get('debug-en.streams'), LAYOUT.streamFile);
   LAYOUT.boundaryReaderFiles.forEach((file, index) => {
@@ -245,11 +249,11 @@ test('debug-en is absent from release presets and resolves for EN only', () => {
   );
 });
 
-test('debug-en stream table maps the 15 streams into the bank tail', () => {
+test('debug-en stream table maps the 21 streams into the bank tail', () => {
   const ids = [...built.streams.keys()];
-  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 4 }, (_, index) => STREAM_IDS.top + index);
+  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 10 }, (_, index) => STREAM_IDS.top + index);
   assert.deepEqual(ids, expectedIds);
-  assert.equal(ids.at(-1), STREAM_IDS.itemBase + ITEM_PAGE_COUNT - 1);
+  assert.equal(ids.at(-1), STREAM_IDS.fieldFx);
   assert.equal(built.table.length, ids.at(-1) + 2);
   assert.equal(built.tableBytes.length, built.table.length * 2);
   assert.equal(built.table[STREAM_IDS.top], LAYOUT.streamOffset);
@@ -306,7 +310,7 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
 
   const topLabels = glyphRuns(top);
   assert.ok(topLabels.includes('Debug Menu'));
-  for (const label of ['Map Warp', 'Edit Party', 'Edit Items', 'Edit Magic', 'Edit Money']) {
+  for (const label of ['Map Warp', 'Edit Party', 'Edit Items', 'Edit Magic', 'Edit Money', 'Field Cmds']) {
     assert.ok(topLabels.includes(label), `top stream is missing row "${label}"`);
   }
   assert.ok(!topLabels.includes('999/999'), 'top stream should use the area-name command, not the old static subtitle');
@@ -314,7 +318,13 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
   const subStreams = [
     ...Array.from({ length: ITEM_PAGE_COUNT }, (_, index) => STREAM_IDS.itemBase + index),
     STREAM_IDS.warp,
-    STREAM_IDS.placeholder
+    STREAM_IDS.placeholder,
+    STREAM_IDS.fieldMenu,
+    STREAM_IDS.fieldItem,
+    STREAM_IDS.fieldGold,
+    STREAM_IDS.fieldAudio,
+    STREAM_IDS.fieldBattles,
+    STREAM_IDS.fieldFx
   ];
   for (const id of subStreams) {
     const stream = built.streams.get(id);
@@ -350,6 +360,35 @@ test('map warp preview data carries literal area names and Gaia scene keys', () 
     'OUT OF RANGE'
   );
   assert.equal(decodePreviewString(data, GAIA_PREVIEW_LAYOUT.noneOffset), 'NONE');
+});
+
+test('field command preview data carries screen effects and event-battle records', () => {
+  const data = built.fieldPreview;
+  assert.equal(data.length, FIELD_PREVIEW_LAYOUT.battleRecordsOffset + FIELD_PREVIEW_LAYOUT.battleRecordCount * 6);
+  FIELD_SCREEN_EFFECTS.forEach((effect, index) => {
+    assert.equal(data[FIELD_PREVIEW_LAYOUT.fxValuesOffset + index], effect.low);
+    const offset = data[FIELD_PREVIEW_LAYOUT.fxNameOffsetsOffset + index];
+    assert.equal(decodePreviewString(data, offset), effect.name, `screen-effect name ${index}`);
+  });
+  const record = (low) => {
+    const base = FIELD_PREVIEW_LAYOUT.battleRecordsOffset + (low - 0x80) * FIELD_PREVIEW_LAYOUT.battleRecordBytes;
+    return [data.readUInt16LE(base), data.readUInt16LE(base + 2), data.readUInt16LE(base + 4)];
+  };
+  assert.deepEqual(record(0x80), [0x0123, 0x034e, 0x016e]);
+  assert.deepEqual(record(0xff), [0x00ff, 0x00ff, 0x00ff]);
+});
+
+test('field commands reload the field then dispatch the confirmed word', () => {
+  const { stub, handler } = built;
+  const dispatch = Buffer.from([0x22, 0x05, 0x80, 0x01]);
+  const positions = [];
+  for (let at = stub.indexOf(dispatch); at >= 0; at = stub.indexOf(dispatch, at + 1)) positions.push(at);
+  assert.equal(positions.length, 3, 'stub should dispatch map warp, field reload and the confirmed field command');
+  const confirmedLoad = Buffer.from([0xaf, ...le3(SCRATCH.fieldCmdConfirmed)]);
+  const confirmedAt = stub.indexOf(confirmedLoad);
+  assert.ok(confirmedAt > positions[1] && confirmedAt < positions[2], 'confirmed field-command flag gates the third dispatch');
+  const confirmedStore = Buffer.from([0x8f, ...le3(SCRATCH.fieldCmdConfirmed)]);
+  assert.ok(handler.includes(confirmedStore), 'SYS 0C/0D should set the field-command-confirmed flag');
 });
 
 test('map warp return-hub table maps non-hub scenes to same-area _01 scenes', () => {
@@ -408,11 +447,40 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
     STREAM_IDS.placeholder,
     STREAM_IDS.itemBase,
     STREAM_IDS.placeholder,
-    STREAM_IDS.placeholder
+    STREAM_IDS.placeholder,
+    STREAM_IDS.fieldMenu
   ]);
 
   const warp = built.streams.get(STREAM_IDS.warp);
   assert.deepEqual(choiceTargets(warp), [STREAM_IDS.top, STREAM_IDS.exit]);
+
+  const fieldMenu = built.streams.get(STREAM_IDS.fieldMenu);
+  assert.deepEqual(choiceTargets(fieldMenu), [
+    STREAM_IDS.top,
+    STREAM_IDS.fieldItem,
+    STREAM_IDS.fieldGold,
+    STREAM_IDS.fieldAudio,
+    STREAM_IDS.fieldBattles,
+    STREAM_IDS.fieldFx,
+    STREAM_IDS.top
+  ]);
+  const fieldMenuLabels = glyphRuns(fieldMenu);
+  for (const label of ['Field Cmds', 'Item Rwd', 'Gold Rwd', 'Audio', 'Battles', 'Screen FX', 'Back']) {
+    assert.ok(fieldMenuLabels.includes(label), `field menu is missing row "${label}"`);
+  }
+  for (const [id, page] of [
+    [STREAM_IDS.fieldItem, 0],
+    [STREAM_IDS.fieldGold, 1],
+    [STREAM_IDS.fieldAudio, 2],
+    [STREAM_IDS.fieldBattles, 3]
+  ]) {
+    const stream = built.streams.get(id);
+    assert.ok(stream.includes(Buffer.from([0x40, 0x0c, page])), `field page 0x${id.toString(16)} should pass class page ${page}`);
+    assert.deepEqual(choiceTargets(stream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
+  }
+  const fxStream = built.streams.get(STREAM_IDS.fieldFx);
+  assert.ok(fxStream.includes(Buffer.from([0x40, 0x0d])), 'screen FX stream should invoke SYS 0D');
+  assert.deepEqual(choiceTargets(fxStream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
 
   const expectedCounts = new Map(built.itemPages.map((entry) => [entry.page, entry.slotCount]));
   for (let page = 1; page <= ITEM_PAGE_COUNT; page += 1) {
@@ -499,14 +567,19 @@ test('stub saves and restores $12F2 and handler uses the new scratch and layer-f
   assert.ok(handler.includes(Buffer.from([0x5c, 0xd2, 0xa0, 0x00])), 'handler should fall through to the text dispatcher');
   assert.ok(handler.includes(Buffer.from([0xbf, 0x1d, 0x10, 0x7e])), 'handler should scan inventory at $7E:101D');
   assert.ok(handler.includes(Buffer.from([0xbf, 0x00, 0xa0, 0x27])), 'handler should read the bank-$27 Gaia preview table at $27:A000');
+  assert.ok(handler.includes(Buffer.from([0xbf, 0x00, 0xf0, 0x27])), 'handler should read the bank-$27 field preview block at $27:F000');
+  assert.ok(handler.includes(Buffer.from([0xbf, 0x00, 0xac, 0x09])), 'handler should read event-battle records at $09:AC00');
+  assert.ok(handler.includes(Buffer.from([0xbf, 0xc0, 0xfa, 0x1d])), 'handler should read reward bytes at $1D:FAC0');
+  assert.ok(handler.includes(Buffer.from([0xbf, 0xfd, 0x10, 0x7e])), 'handler should read reward flags at $7E:10FD');
   assert.ok(built.streams.get(STREAM_IDS.warp).includes(Buffer.from([0x20, 0x1c, 0x19])), 'warp page should use the 28-column box that syncs with the preview rows');
 
   const patches = new Map(module.patches.map((patch) => [patch.id, patch]));
   assert.equal(patches.get('debug-en.pad-hook').bytes, '5C009027EA');
-  assert.equal(patches.get('debug-en.sys-hook').bytes, '5C009227');
+  assert.equal(patches.get('debug-en.sys-hook').bytes, '5C00D027');
   assert.equal(patches.get('debug-en.stream-table').bytes, built.tableBytes.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.trigger-stub').bytes, stub.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.sys-handler').bytes, handler.toString('hex').toUpperCase());
+  assert.equal(patches.get('debug-en.field-preview').bytes, built.fieldPreview.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.streams').bytes, built.blob.toString('hex').toUpperCase());
   for (let index = 0; index < LAYOUT.boundaryReaderFiles.length; index += 1) {
     assert.equal(patches.get(`debug-en.boundary-reader-${index + 1}`).bytes, '27');
@@ -553,15 +626,19 @@ test('debug-en patches apply to an EN-sized ROM and refuse JP', () => {
   assert.deepEqual(changedOutsideRanges(base, patched.buffer, patched.changes), []);
 
   assert.equal(patched.buffer.subarray(0x86c4, 0x86c9).toString('hex').toUpperCase(), '5C009027EA');
-  assert.equal(patched.buffer.subarray(0x2223, 0x2227).toString('hex').toUpperCase(), '5C009227');
+  assert.equal(patched.buffer.subarray(0x2223, 0x2227).toString('hex').toUpperCase(), '5C00D027');
   for (const file of LAYOUT.boundaryReaderFiles) {
     assert.equal(patched.buffer[file], 0x27, `boundary reader at 0x${file.toString(16)}`);
   }
   assert.ok(
     patched.buffer.subarray(LAYOUT.tableFile, LAYOUT.tableFile + built.tableBytes.length).equals(built.tableBytes)
   );
-  assert.ok(patched.buffer.subarray(LAYOUT.stubFile, LAYOUT.stubFile + built.stub.length).equals(built.stub));
-  assert.ok(patched.buffer.subarray(LAYOUT.handlerFile, LAYOUT.handlerFile + built.handler.length).equals(built.handler));
+  assert.ok(patched.buffer.subarray(LAYOUT.stubFile, LAYOUT.stubFile + built.stub.length).equals(built.stub));  assert.ok(
+    patched.buffer.subarray(LAYOUT.handlerFile, LAYOUT.handlerFile + built.handler.length).equals(built.handler)
+  );
+  assert.ok(
+    patched.buffer.subarray(LAYOUT.fieldPreviewFile, LAYOUT.fieldPreviewFile + built.fieldPreview.length).equals(built.fieldPreview)
+  );
   assert.ok(patched.buffer.subarray(LAYOUT.streamFile, LAYOUT.streamFile + built.blob.length).equals(built.blob));
 
   assert.throws(
@@ -583,7 +660,7 @@ test('debug-en generator assumptions hold on the local EN ROM', {
   assert.equal(patched.changes.length, built.module.patches.length);
   assert.deepEqual(changedOutsideRanges(rom, patched.buffer, patched.changes), []);
   assert.equal(patched.buffer.subarray(0x86c4, 0x86c9).toString('hex').toUpperCase(), '5C009027EA');
-  assert.equal(patched.buffer.subarray(0x2223, 0x2227).toString('hex').toUpperCase(), '5C009227');
+  assert.equal(patched.buffer.subarray(0x2223, 0x2227).toString('hex').toUpperCase(), '5C00D027');
   for (const file of LAYOUT.boundaryReaderFiles) {
     assert.equal(patched.buffer[file], 0x27, `boundary reader at 0x${file.toString(16)}`);
   }

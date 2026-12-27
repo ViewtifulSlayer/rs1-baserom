@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import {
+  buildFieldCommandTables,
+  FIELD_COMMAND_TABLES_PATH,
+  renderFieldCommandTables
+} from '../../tools/build-field-command-tables.mjs';
+import { PATHS } from '../lib/io.mjs';
+import { loadTarget } from '../lib/rom.mjs';
+
+const TOOL = join(PATHS.root, 'tools', 'build-field-command-tables.mjs');
+const jp = loadTarget('jp');
+const built = buildFieldCommandTables(jp.data);
+const markdown = renderFieldCommandTables(built);
+
+test('field-command table generator output matches the tracked Markdown and --check passes', () => {
+  const onDisk = readFileSync(FIELD_COMMAND_TABLES_PATH, 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(onDisk, markdown);
+
+  const check = spawnSync(process.execPath, [TOOL, '--check'], {
+    cwd: PATHS.root,
+    encoding: 'utf8',
+    env: { ...process.env, NO_COLOR: '1' }
+  });
+  assert.equal(check.status, 0, `${check.stdout}\n${check.stderr}`);
+  assert.match(check.stdout, /rs1-field-command-tables\.md matches generator output/);
+});
+
+test('field-command table covers the 16 dispatch classes and their indexed tables', () => {
+  assert.deepEqual(built.counts, {
+    classes: 16,
+    rewardEntries: 256,
+    itemRewards: 256,
+    goldRewards: 231,
+    jewelRewards: 25,
+    audioSequences: 45,
+    audioZeroEntries: 19,
+    audioOutOfBounds: 64,
+    audioRaw: 128,
+    cityOverlayEntries: 32,
+    eventBattleRecords: 128,
+    eventBattleEmpty: 46
+  });
+  assert.deepEqual(
+    built.kinds.map((entry) => entry.handler),
+    [0xc0c4, 0xc0c4, 0xc0c4, 0xc0c4, 0xbef7, 0xbad6, 0xbad6, 0xbad6, 0xbad6, 0xc0ff, 0xc0ff, 0xc0aa, 0xc0ff, 0xbecc, 0xc11a, 0xbefc]
+  );
+
+  assert.deepEqual(built.rewards[0], {
+    index: 0,
+    raw: 0x05,
+    itemId: 5,
+    gold: 100,
+    jewels: null,
+    flagByte: 0x10fd,
+    flagBit: 0
+  });
+  const jewel = built.rewards.find((entry) => entry.index === 0x0d);
+  assert.equal(jewel.raw, 0xe1);
+  assert.equal(jewel.gold, null);
+  assert.equal(jewel.jewels, 97);
+
+  assert.equal(built.audio.length, 0x80);
+  assert.deepEqual(built.audio[0], { index: 0, pointer: 0x04d2c0, kind: 'sequence' });
+  assert.equal(built.audio[0x2c].kind, 'sequence');
+  assert.ok(built.audio[0x2c].pointer > 0);
+  assert.equal(built.audio[0x2d].kind, 'none');
+  assert.equal(built.audio[0x40].kind, 'out-of-bounds');
+
+  assert.deepEqual(built.city[0], { index: 0, param: 0x60, sound: 0x16, word: 0x0690 });
+  assert.equal(built.city[0x18].param, 0x78);
+  assert.equal(built.city[0x18].word, 0x06ab);
+
+  assert.deepEqual(built.battles[0], {
+    index: 0,
+    command: 0x0e80,
+    low: 0x80,
+    pre: 0x0123,
+    middle: 0x034e,
+    post: 0x016e
+  });
+  const lastBattle = built.battles.at(-1);
+  assert.equal(lastBattle.low, 0xff);
+  assert.deepEqual([lastBattle.pre, lastBattle.middle, lastBattle.post], [0x00ff, 0x00ff, 0x00ff]);
+});
+
+test('field-command Markdown documents the picker, battle split and screen-effect selectors', () => {
+  assert.match(markdown, /## \$0D00-\$0DFF world-map picker/);
+  assert.match(markdown, /kind `\$0D` at entry `\+3` switches/);
+  assert.match(markdown, /## \$0E00-\$0EFF battles/);
+  assert.match(markdown, /0E00-0E7F` are ordinary battle ids/);
+  assert.match(markdown, /\| FF\s+\| 0FFF\s+\| Field_FlashWhite when \$180D = \$FF; otherwise no-op\s+\|/);
+  assert.match(markdown, /`0EFF` \(record `\$7F`, all three words/);
+  assert.match(markdown, /231 gold, 25 jewel/);
+});

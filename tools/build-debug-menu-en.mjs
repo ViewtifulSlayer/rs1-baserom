@@ -5,10 +5,11 @@
  * Outputs modules/debug-en/module.json with raw patches:
  *   - field pad hook at 0x86C4 -> JML $27:9000
  *   - bank $27 extended system-stream table (file 0x138000)
- *   - bank $27 trigger stub (file 0x139000) and custom SYS handler (file 0x139200)
+ *   - bank $27 trigger stub (file 0x139000), Gaia preview (file 0x13A000)
+ *   - custom SYS handler (file 0x13D000) and field-command preview data (file 0x13F000)
  *   - four bank bytes in $20:84A0/$20:84C0 so system stream boundaries read $27
- *   - TextSys_Nop hook at 0x2223 -> JML $27:9200
- *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x79)
+ *   - TextSys_Nop hook at 0x2223 -> JML $27:D000
+ *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x7F)
  *
  * Deterministic and ROM-independent for --write/--check/--ips-out. Use --verify-rom
  * to assert the frozen table/free-space assumptions against the EN base ROM.
@@ -17,6 +18,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createIpsPatchFromPatches } from '../src/lib/ips.mjs';
+import { FIELD_COMMAND_TABLES_PATH } from './build-field-command-tables.mjs';
 import {
   loadAreaNames,
   loadGaiaGroups,
@@ -35,8 +37,6 @@ export const LAYOUT = {
   tableCpu: 0x278000,
   stubFile: 0x139000,
   stubCpu: 0x279000,
-  handlerFile: 0x139200,
-  handlerCpu: 0x279200,
   padHookFile: 0x86C4,
   padResumeCpu: 0x0186C9,
   sysNopFile: 0x2223,
@@ -45,6 +45,10 @@ export const LAYOUT = {
   boundaryReaderFiles: [0x1004A3, 0x1004A9, 0x1004C3, 0x1004CA],
   gaiaFile: 0x13a000,
   gaiaCpu: 0x27a000,
+  handlerFile: 0x13d000,
+  handlerCpu: 0x27d000,
+  fieldPreviewFile: 0x13f000,
+  fieldPreviewCpu: 0x27f000,
   streamFile: 0x140F87,
   streamOffset: 0x0F87,
   bank28EndFile: 0x148000
@@ -55,7 +59,13 @@ export const STREAM_IDS = {
   exit: 0x6c,
   warp: 0x6d,
   placeholder: 0x6e,
-  itemBase: 0x6f
+  itemBase: 0x6f,
+  fieldMenu: 0x7a,
+  fieldItem: 0x7b,
+  fieldGold: 0x7c,
+  fieldAudio: 0x7d,
+  fieldBattles: 0x7e,
+  fieldFx: 0x7f
 };
 
 export const ITEM_PAGE_COUNT = 11;
@@ -81,7 +91,7 @@ const BASE_BOUNDARY_WORDS = [
   0x0eec, 0x0efa, 0x0f07
 ];
 
-// Free WRAM scratch state in the untouched bank-$7F tail ($7F:E800-$7F:E81F).
+// Free WRAM scratch state in the untouched bank-$7F tail ($7F:E800-$7F:E83F).
 // $7E:2000 was the lower map-layer buffer: map builds zeroed it and menu writes
 // clobbered the layer. A 2026-12-27 access-counter survey of field, debug menu,
 // item/warp pages and normal menu showed $7F:E800-$7FFFF never read or written.
@@ -111,7 +121,44 @@ export const SCRATCH = {
   tmp4: SCRATCH_BASE + 0x1c,
   tmp5: SCRATCH_BASE + 0x1d,
   curMember: SCRATCH_BASE + 0x1e,
-  warpConfirmed: SCRATCH_BASE + 0x1f
+  warpConfirmed: SCRATCH_BASE + 0x1f,
+  fieldCmdConfirmed: SCRATCH_BASE + 0x20,
+  fxIndex: SCRATCH_BASE + 0x21
+};
+
+// Screen-effect selector (SYS 0x0D) covers the decoded FieldSub_ScreenEffect
+// parameters in the verified order. Each entry is the low byte of a $0Fxx word.
+export const FIELD_SCREEN_EFFECTS = [
+  { low: 0xe2, name: 'TINT OFF' },
+  { low: 0xe3, name: 'TINT ADD FADE IN' },
+  { low: 0xe4, name: 'TINT SUB NOW' },
+  { low: 0xe5, name: 'TINT SUB NOW' },
+  { low: 0xf0, name: 'FADE IN' },
+  { low: 0xf1, name: 'FADE OUT' },
+  { low: 0xf2, name: 'TINT ADD FADE OUT' },
+  { low: 0xf3, name: 'TINT ADD FADE IN' },
+  { low: 0xf4, name: 'TINT SUB FADE OUT' },
+  { low: 0xf5, name: 'TINT SUB FADE IN' },
+  { low: 0xf8, name: 'MOSAIC IN' },
+  { low: 0xf9, name: 'MOSAIC OUT' },
+  { low: 0xfa, name: 'SET 11AD BIT7' },
+  { low: 0xfb, name: 'CLEAR 11AD BIT7' },
+  { low: 0xfe, name: 'MOSAIC DARKEN' },
+  { low: 0xff, name: 'FLASH WHITE' }
+];
+
+// Field-command preview data at $27:F000: 16 screen-effect low bytes, 16
+// one-byte name offsets (relative to $27:F000), glyph names, then the three
+// 16-bit words (W0/W1/W2) of each of the 128 event-battle records at $09:AC00
+// copied from the generated reference table. The whole block stays inside one
+// bank-$27 page.
+export const FIELD_PREVIEW_LAYOUT = {
+  fxValuesOffset: 0x00,
+  fxNameOffsetsOffset: 0x10,
+  fxNamesOffset: 0x20,
+  battleRecordsOffset: 0x100,
+  battleRecordCount: 128,
+  battleRecordBytes: 6
 };
 
 const G = {};
@@ -289,6 +336,68 @@ export function buildGaiaPreviewData(rows = loadWarpPreviewEntries()) {
   };
 }
 
+function parseBattleWord(cell, label) {
+  if (cell === 'none') return 0x00ff;
+  if (!/^\$[0-9A-F]{4}$/.test(cell)) throw new Error(`Malformed event-battle word for ${label}: ${cell}`);
+  return Number.parseInt(cell.slice(1), 16);
+}
+
+function loadEventBattlePreviewRecords() {
+  if (!existsSync(FIELD_COMMAND_TABLES_PATH)) {
+    throw new Error('Missing data/references/rs1-field-command-tables.md; run node tools/build-field-command-tables.mjs --write');
+  }
+  const text = readFileSync(FIELD_COMMAND_TABLES_PATH, 'utf8');
+  const records = new Map();
+  for (const line of text.split(/\r?\n/)) {
+    if (!/^\| [0-9A-F]{2} +\| 0E[0-9A-F]{2} +\| \$[0-9A-F]{4} +\|/.test(line)) continue;
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+    if (cells.length !== 6) throw new Error(`Malformed event-battle row in rs1-field-command-tables.md: ${line}`);
+    const low = Number.parseInt(cells[0], 16);
+    if (low < 0x80) throw new Error(`Unexpected event-battle low byte ${cells[0]}`);
+    records.set(low, {
+      pre: parseBattleWord(cells[3], cells[1]),
+      middle: parseBattleWord(cells[4], cells[1]),
+      post: parseBattleWord(cells[5], cells[1])
+    });
+  }
+  if (records.size !== FIELD_PREVIEW_LAYOUT.battleRecordCount) {
+    throw new Error(`Field preview needs ${FIELD_PREVIEW_LAYOUT.battleRecordCount} event-battle records, got ${records.size}`);
+  }
+  return records;
+}
+
+export function buildFieldPreviewData() {
+  const nameBytes = [];
+  const nameOffsets = [];
+  for (const effect of FIELD_SCREEN_EFFECTS) {
+    const offset = FIELD_PREVIEW_LAYOUT.fxNamesOffset + nameBytes.length;
+    if (offset > 0xff) throw new Error('Screen-effect name pool exceeds one-byte offsets');
+    nameOffsets.push(offset);
+    for (const ch of effect.name) nameBytes.push(glyph(ch));
+    nameBytes.push(0xff);
+  }
+  if (FIELD_PREVIEW_LAYOUT.fxNamesOffset + nameBytes.length > FIELD_PREVIEW_LAYOUT.battleRecordsOffset) {
+    throw new Error('Screen-effect names overlap the event-battle records');
+  }
+  const battleRecords = loadEventBattlePreviewRecords();
+  const length = FIELD_PREVIEW_LAYOUT.battleRecordsOffset +
+    FIELD_PREVIEW_LAYOUT.battleRecordCount * FIELD_PREVIEW_LAYOUT.battleRecordBytes;
+  const data = Buffer.alloc(length, 0xff);
+  FIELD_SCREEN_EFFECTS.forEach((effect, index) => {
+    data[FIELD_PREVIEW_LAYOUT.fxValuesOffset + index] = effect.low;
+    data[FIELD_PREVIEW_LAYOUT.fxNameOffsetsOffset + index] = nameOffsets[index];
+  });
+  Buffer.from(nameBytes).copy(data, FIELD_PREVIEW_LAYOUT.fxNamesOffset);
+  for (let low = 0x80; low <= 0xff; low += 1) {
+    const record = battleRecords.get(low);
+    const base = FIELD_PREVIEW_LAYOUT.battleRecordsOffset + (low - 0x80) * FIELD_PREVIEW_LAYOUT.battleRecordBytes;
+    data.writeUInt16LE(record.pre, base);
+    data.writeUInt16LE(record.middle, base + 2);
+    data.writeUInt16LE(record.post, base + 4);
+  }
+  return data;
+}
+
 // ---------------------------------------------------------------------------
 // 65816 mini-emitter (M=8, X/Y=16 for all generated code unless noted)
 // ---------------------------------------------------------------------------
@@ -358,12 +467,16 @@ class Asm {
   adcLong(addr) { this.long(0x6f, Asm.longAddr(addr)); }
   sbcLong(addr) { this.long(0xef, Asm.longAddr(addr)); }
   ldaImm(v) { this.imm(0xa9, v); }
+  ldaImm16(v) { this.emit(0xa9, v & 0xff, (v >> 8) & 0xff); }
   andImm(v) { this.imm(0x29, v); }
+  andImm16(v) { this.emit(0x29, v & 0xff, (v >> 8) & 0xff); }
   oraImm(v) { this.imm(0x09, v); }
   eorImm(v) { this.imm(0x49, v); }
   cmpImm(v) { this.imm(0xc9, v); }
+  cmpImm16(v) { this.emit(0xc9, v & 0xff, (v >> 8) & 0xff); }
   adcImm(v) { this.imm(0x69, v); }
   sbcImm(v) { this.imm(0xe9, v); }
+  sbcImm16(v) { this.emit(0xe9, v & 0xff, (v >> 8) & 0xff); }
   bitImm(v) { this.imm(0x89, v); }
   ldxImm(v) { this.emit(0xa2, v & 0xff, (v >> 8) & 0xff); }
   ldyImm(v) { this.emit(0xa0, v & 0xff, (v >> 8) & 0xff); }
@@ -473,7 +586,8 @@ function buildTopStream() {
     { label: 'Edit Party', value: () => { s.emit(0x22, 13 - 2); s.text('42'); } },
     { label: 'Edit Items', value: () => { s.emit(0x22, 13 - 5); s.sys(0x09, 0x02); s.text('/62'); } },
     { label: 'Edit Magic', value: () => { s.emit(0x22, 13 - 1); s.text('8'); } },
-    { label: 'Edit Money', value: () => { s.emit(0x22, 13 - 1); s.text('7'); } }
+    { label: 'Edit Money', value: () => { s.emit(0x22, 13 - 1); s.text('7'); } },
+    { label: 'Field Cmds', value: () => { s.emit(0x22, 13 - 1); s.text('5'); } }
   ];
   rows.forEach((row, index) => {
     s.choice(row.label);
@@ -489,6 +603,7 @@ function buildTopStream() {
   s.emit(...pairGoto(STREAM_IDS.itemBase));
   s.emit(...pairGoto(STREAM_IDS.placeholder));
   s.emit(...pairGoto(STREAM_IDS.placeholder));
+  s.emit(...pairGoto(STREAM_IDS.fieldMenu));
   return s.bytesOut();
 }
 
@@ -507,6 +622,61 @@ function buildWarpStream() {
   s.emit(0x19); // OnChoice consumes $1614/$1615
   s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B) -> back to the top page
   s.emit(...pairGoto(STREAM_IDS.exit)); // confirm (A) -> Close/End, stub applies warp
+  return s.bytesOut();
+}
+
+function buildFieldMenuStream() {
+  const s = new Stream();
+  appendPreamble(s, 'Field Cmds', 'PICK PAGE', { boxWidth: 20 });
+  s.emit(0x17); // Menu: initialise the list menu (returns at once)
+  const rows = [
+    { label: 'Item Rwd', value: '09' },
+    { label: 'Gold Rwd', value: '0A' },
+    { label: 'Audio', value: '0B' },
+    { label: 'Battles', value: '0E' },
+    { label: 'Screen FX', value: '0F' },
+    { label: 'Back', value: null }
+  ];
+  rows.forEach((row, index) => {
+    s.choice(row.label);
+    if (row.value) {
+      s.emit(0x22, 13 - row.value.length);
+      s.text(row.value);
+    }
+    if (index !== rows.length - 1) s.emit(0x10);
+  });
+  s.emit(0x17); // Menu: wait for a pick or B cancel
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> pick + 1
+  s.emit(0x19); // OnChoice
+  s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B)
+  s.emit(...pairGoto(STREAM_IDS.fieldItem));
+  s.emit(...pairGoto(STREAM_IDS.fieldGold));
+  s.emit(...pairGoto(STREAM_IDS.fieldAudio));
+  s.emit(...pairGoto(STREAM_IDS.fieldBattles));
+  s.emit(...pairGoto(STREAM_IDS.fieldFx));
+  s.emit(...pairGoto(STREAM_IDS.top)); // Back
+  return s.bytesOut();
+}
+
+function buildFieldCommandPageStream(page) {
+  const s = new Stream();
+  appendPreamble(s, 'Field Cmds', 'HEX EDIT', { boxWidth: 28 });
+  s.sys(0x0c, page);
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
+  s.emit(0x19); // OnChoice consumes $1614/$1615
+  s.emit(...pairGoto(STREAM_IDS.fieldMenu)); // cancel (B) -> back to Field Cmds
+  s.emit(...pairGoto(STREAM_IDS.exit)); // confirm (A) -> stub applies the field command
+  return s.bytesOut();
+}
+
+function buildScreenFxStream() {
+  const s = new Stream();
+  appendPreamble(s, 'Field Cmds', 'SCREEN FX', { boxWidth: 28 });
+  s.sys(0x0d);
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
+  s.emit(0x19); // OnChoice consumes $1614/$1615
+  s.emit(...pairGoto(STREAM_IDS.fieldMenu)); // cancel (B) -> back to Field Cmds
+  s.emit(...pairGoto(STREAM_IDS.exit)); // confirm (A) -> stub applies the field command
   return s.bytesOut();
 }
 
@@ -572,6 +742,12 @@ export function buildStreams() {
   for (let page = 1; page <= ITEM_PAGE_COUNT; page += 1) {
     streams.set(STREAM_IDS.itemBase + (page - 1), buildItemPageStream(page));
   }
+  streams.set(STREAM_IDS.fieldMenu, buildFieldMenuStream());
+  streams.set(STREAM_IDS.fieldItem, buildFieldCommandPageStream(0));
+  streams.set(STREAM_IDS.fieldGold, buildFieldCommandPageStream(1));
+  streams.set(STREAM_IDS.fieldAudio, buildFieldCommandPageStream(2));
+  streams.set(STREAM_IDS.fieldBattles, buildFieldCommandPageStream(3));
+  streams.set(STREAM_IDS.fieldFx, buildScreenFxStream());
   return streams;
 }
 
@@ -622,6 +798,7 @@ export function buildStub() {
   a.staLong(0x1202);
   a.staLong(0x1203);
   a.staLong(SCRATCH.warpConfirmed);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
 
   // Mirror FieldButtonStart's $80 bits #$34 around the stream call.
   a.ldaLong(0x1880);
@@ -747,6 +924,15 @@ export function buildStub() {
   a.ldaImm(0x04);
   a.staLong(0x15f1);
   a.jsl(0x018005); // FieldCommandDispatch -> FieldCmd_Field4 -> FieldMapReload
+  // Clean field restored (palette/VRAM/menu tiles): now run the confirmed
+  // non-warp field command, if any. Map Warp has its own apply path above.
+  a.ldaLong(SCRATCH.fieldCmdConfirmed);
+  farBeq('afterWarp');
+  a.ldaLong(SCRATCH.workLo);
+  a.staLong(0x15f0);
+  a.ldaLong(SCRATCH.workHi);
+  a.staLong(0x15f1);
+  a.jsl(0x018005); // FieldCommandDispatch -> confirmed reward/audio/battle/FX command
   a.label('afterWarp');
 
   // FieldCmd_Map's FieldPositionReset clears $04 (STZ $04), and the normal
@@ -856,6 +1042,10 @@ export function buildHandler() {
   farBeq('sys0a');
   a.cmpImm(0x0b);
   farBeq('sys0b');
+  a.cmpImm(0x0c);
+  farBeq('sys0c');
+  a.cmpImm(0x0d);
+  farBeq('sys0d');
   a.jmp('exitHandler');
 
   // --- common exit -----------------------------------------------------------
@@ -1058,6 +1248,145 @@ export function buildHandler() {
   a.jsr('putDigit');
   a.ldaLong(SCRATCH.tmp2);
   a.jsr('putDigit');
+  a.emit(0x60);
+
+  // printHexByte: A = byte -> two hex digits at current cursor
+  a.label('printHexByte');
+  a.emit(0x48); // PHA
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a); // LSR A x4
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  a.emit(0x68); // PLA
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  a.emit(0x60);
+
+  // printHexWordTmp0: print the 16-bit word in tmp0/tmp1 as four hex digits
+  a.label('printHexWordTmp0');
+  a.ldaLong(SCRATCH.tmp1);
+  a.jsr('printHexByte');
+  a.ldaLong(SCRATCH.tmp0);
+  a.jsr('printHexByte');
+  a.emit(0x60);
+
+  // printWorkWordSpaced: print workHi/workLo as " 0 6 1 2" (same style as
+  // the Map Warp word row)
+  a.label('printWorkWordSpaced');
+  emitChars(' ');
+  a.ldaLong(SCRATCH.workHi);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  emitChars(' ');
+  a.ldaLong(SCRATCH.workHi);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  emitChars(' ');
+  a.ldaLong(SCRATCH.workLo);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  emitChars(' ');
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.jsr('putDigit');
+  a.emit(0x60);
+
+  // printDec16: print the 16-bit word in tmp0/tmp1 as four decimal digits
+  // (entry and exit M=8; uses tmp0/tmp1 value and tmp4/tmp5 digit counter)
+  a.label('printDec16');
+  a.emit(0xc2, 0x20); // REP #$20
+  for (const div of [1000, 100, 10]) {
+    const loop = `pd_${div}_loop`;
+    const done = `pd_${div}_done`;
+    a.ldaImm16(0);
+    a.staLong(SCRATCH.tmp4);
+    a.label(loop);
+    a.ldaLong(SCRATCH.tmp0);
+    a.cmpImm16(div);
+    a.bcc(done);
+    a.emit(0x38); // SEC
+    a.sbcImm16(div);
+    a.staLong(SCRATCH.tmp0);
+    a.ldaLong(SCRATCH.tmp4);
+    a.emit(0x1a); // INC A
+    a.staLong(SCRATCH.tmp4);
+    a.bra(loop);
+    a.label(done);
+    a.emit(0xe2, 0x20); // SEP #$20
+    a.ldaLong(SCRATCH.tmp4);
+    a.jsr('putDigit');
+    a.emit(0xc2, 0x20); // REP #$20
+  }
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.jsr('putDigit');
+  a.emit(0x60);
+
+  // rewardFlagSet: return A=1 when the 256-bit flag for workLo's low byte is
+  // set in $10FD-$111C, else A=0 (Z reflects the result)
+  a.label('rewardFlagSet');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm16(0x00ff);
+  a.staLong(SCRATCH.tmp4);
+  for (let i = 0; i < 3; i += 1) a.emit(0x4a); // LSR x3 -> byte index
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(0x7e10fd);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp4);
+  a.andImm16(0x0007);
+  a.emit(0xaa); // TAX = bit index
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.label('rfs_loop');
+  a.emit(0xe0, 0x00, 0x00); // CPX #$0000
+  a.beq('rfs_done');
+  a.emit(0x4a); // LSR A
+  a.emit(0xca); // DEX
+  a.bra('rfs_loop');
+  a.label('rfs_done');
+  a.andImm(0x01);
+  a.emit(0x60);
+
+  // loadFxValue: workLo/workHi = $0F + FIELD_SCREEN_EFFECTS[fxIndex].low
+  a.label('loadFxValue');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.fxIndex);
+  a.andImm16(0x00ff);
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(LAYOUT.fieldPreviewCpu + FIELD_PREVIEW_LAYOUT.fxValuesOffset);
+  a.staLong(SCRATCH.workLo);
+  a.ldaImm(0x0f);
+  a.staLong(SCRATCH.workHi);
+  a.emit(0x60);
+
+  // printFxName: print the current screen-effect name at the cursor
+  a.label('printFxName');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.fxIndex);
+  a.andImm16(0x00ff);
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(LAYOUT.fieldPreviewCpu + FIELD_PREVIEW_LAYOUT.fxNameOffsetsOffset);
+  a.staLong(SCRATCH.tmp0);
+  a.ldaImm(0x00);
+  a.staLong(SCRATCH.tmp1);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.emit(0xaa); // TAX = name offset
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.label('pfn_loop');
+  a.ldaLongX(LAYOUT.fieldPreviewCpu);
+  a.cmpImm(0xff);
+  a.beq('pfn_done');
+  a.jsr('putChar');
+  a.emit(0xe8); // INX
+  a.bra('pfn_loop');
+  a.label('pfn_done');
   a.emit(0x60);
 
   // buildAddress: read hi,lo operands into tmp1,tmp0; leave X = 16-bit address
@@ -1843,6 +2172,375 @@ export function buildHandler() {
   a.jmp('exitHandler');
 
   // -------------------------------------------------------------------------
+  // SYS 0C <class>: field-command overlay editor for $09xx/$0Axx/$0Bxx/$0Exx.
+  // The class byte is fixed in workHi; left/right selects the high or low
+  // nibble of workLo and up/down changes it.
+  // -------------------------------------------------------------------------
+  a.label('drawFieldOverlay');
+  a.jsr('beginOverlayDraw');
+  emitStringAt(4, 3, 'FIELD COMMANDS');
+  a.ldaLong(SCRATCH.field);
+  a.cmpImm(0);
+  farBeq('dfo_titleItem');
+  a.cmpImm(1);
+  farBeq('dfo_titleGold');
+  a.cmpImm(2);
+  farBeq('dfo_titleAudio');
+  emitStringAt(6, 3, 'BATTLES');
+  a.jmp('dfo_titleDone');
+  a.label('dfo_titleItem');
+  emitStringAt(6, 3, 'ITEM REWARD');
+  a.jmp('dfo_titleDone');
+  a.label('dfo_titleGold');
+  emitStringAt(6, 3, 'GOLD REWARD');
+  a.jmp('dfo_titleDone');
+  a.label('dfo_titleAudio');
+  emitStringAt(6, 3, 'AUDIO');
+  a.label('dfo_titleDone');
+  emitStringAt(8, 3, 'WORD');
+  emitSetCursor(10, 4);
+  a.jsr('printWorkWordSpaced');
+  a.ldaLong(SCRATCH.field);
+  a.cmpImm(0);
+  farBeq('dfo_item');
+  a.cmpImm(1);
+  farBeq('dfo_gold');
+  a.cmpImm(2);
+  farBeq('dfo_audio');
+  a.jmp('dfo_battle');
+
+  a.label('dfo_item');
+  emitStringAt(12, 3, 'ITEM ID ');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm16(0x00ff);
+  a.emit(0xaa); // TAX = low byte
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(0x1dfac0); // reward byte table
+  a.jsr('printByte3');
+  emitStringAt(14, 3, 'FLAG ');
+  a.jsr('rewardFlagSet');
+  farBne('dfo_item_set');
+  emitChars('NEW');
+  a.jmp('dfo_controls');
+  a.label('dfo_item_set');
+  emitChars('SET');
+  a.jmp('dfo_controls');
+
+  a.label('dfo_gold');
+  emitStringAt(12, 3, 'GOLD ');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm16(0x00ff);
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(0x1dfac0);
+  a.staLong(SCRATCH.tmp0);
+  a.ldaImm(0x00);
+  a.staLong(SCRATCH.tmp1);
+  a.ldaLong(SCRATCH.tmp0);
+  a.bitImm(0x80);
+  farBne('dfo_gold_jewels');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0); // 16-bit byte value (tmp1 is zero)
+  a.emit(0x0a);
+  a.emit(0x0a); // *4
+  a.staLong(SCRATCH.tmp2);
+  a.emit(0x0a);
+  a.emit(0x0a); // *16
+  a.emit(0x18);
+  a.adcLong(SCRATCH.tmp2); // *20
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.jsr('printDec16');
+  a.jmp('dfo_gold_flag');
+  a.label('dfo_gold_jewels');
+  a.ldaLong(SCRATCH.tmp0);
+  a.andImm(0x7f);
+  a.jsr('printByte3');
+  a.label('dfo_gold_flag');
+  emitStringAt(14, 3, 'FLAG ');
+  a.jsr('rewardFlagSet');
+  farBne('dfo_gold_set');
+  emitChars('NEW');
+  a.jmp('dfo_controls');
+  a.label('dfo_gold_set');
+  emitChars('SET');
+  a.jmp('dfo_controls');
+
+  a.label('dfo_audio');
+  emitStringAt(12, 3, 'TYPE ');
+  a.ldaLong(SCRATCH.workLo);
+  a.cmpImm(0x2d);
+  farBcc('dfo_audio_seq');
+  a.cmpImm(0x40);
+  farBcc('dfo_audio_zero');
+  a.cmpImm(0x80);
+  farBcc('dfo_audio_oob');
+  emitChars('RAW SOUND');
+  a.jmp('dfo_controls');
+  a.label('dfo_audio_seq');
+  emitChars('SEQUENCE');
+  a.jmp('dfo_controls');
+  a.label('dfo_audio_zero');
+  emitChars('ZERO POINTER');
+  a.jmp('dfo_controls');
+  a.label('dfo_audio_oob');
+  emitChars('OUT OF BOUNDS');
+  a.jmp('dfo_controls');
+
+  a.label('dfo_battle');
+  a.ldaLong(SCRATCH.workLo);
+  a.cmpImm(0x80);
+  farBcc('dfo_battle_normal');
+  emitStringAt(12, 3, 'TYPE EVENT BATTLE');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm16(0x00ff);
+  a.emit(0x38); // SEC
+  a.sbcImm16(0x0080);
+  a.staLong(SCRATCH.tmp4); // offset index (low-0x80)
+  a.emit(0x0a); // *2
+  a.staLong(SCRATCH.tmp2);
+  a.emit(0x0a); // *4
+  a.emit(0x18); // CLC
+  a.adcLong(SCRATCH.tmp2); // *6
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(0x09ac00);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe8); // INX
+  a.ldaLongX(0x09ac00);
+  a.staLong(SCRATCH.tmp1);
+  a.emit(0xe8); // INX
+  emitStringAt(14, 3, 'W0 ');
+  a.jsr('printHexWordTmp0');
+  a.ldaLongX(0x09ac00);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe8);
+  a.ldaLongX(0x09ac00);
+  a.staLong(SCRATCH.tmp1);
+  a.emit(0xe8);
+  emitChars(' ');
+  emitChars('W1 ');
+  a.jsr('printHexWordTmp0');
+  a.ldaLongX(0x09ac00);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe8);
+  a.ldaLongX(0x09ac00);
+  a.staLong(SCRATCH.tmp1);
+  emitChars(' ');
+  emitChars('W2 ');
+  a.jsr('printHexWordTmp0');
+  a.jmp('dfo_controls');
+  a.label('dfo_battle_normal');
+  emitStringAt(12, 3, 'TYPE NORMAL BATTLE');
+
+  a.label('dfo_controls');
+  emitStringAt(18, 3, 'L/R DIGIT');
+  emitStringAt(20, 3, 'U/D VALUE');
+  emitStringAt(22, 3, 'A APPLY  B BACK');
+  a.jsr('endOverlayDraw');
+  a.emit(0x60);
+
+  a.label('sys0c');
+  a.jsr('readByte');
+  a.staLong(SCRATCH.field);
+  a.cmpImm(4);
+  farBcs('s0c_noop');
+  a.jsr('saveTextState');
+  a.ldaLong(SCRATCH.field);
+  a.cmpImm(0);
+  farBeq('s0c_initItem');
+  a.cmpImm(1);
+  farBeq('s0c_initGold');
+  a.cmpImm(2);
+  farBeq('s0c_initAudio');
+  a.ldaImm(0x00);
+  a.staLong(SCRATCH.workLo);
+  a.ldaImm(0x0e);
+  a.staLong(SCRATCH.workHi);
+  a.bra('s0c_initDone');
+  a.label('s0c_initItem');
+  a.ldaImm(0x00);
+  a.staLong(SCRATCH.workLo);
+  a.ldaImm(0x09);
+  a.staLong(SCRATCH.workHi);
+  a.bra('s0c_initDone');
+  a.label('s0c_initGold');
+  a.ldaImm(0x00);
+  a.staLong(SCRATCH.workLo);
+  a.ldaImm(0x0a);
+  a.staLong(SCRATCH.workHi);
+  a.bra('s0c_initDone');
+  a.label('s0c_initAudio');
+  a.ldaImm(0x00);
+  a.staLong(SCRATCH.workLo);
+  a.ldaImm(0x0b);
+  a.staLong(SCRATCH.workHi);
+  a.label('s0c_initDone');
+  a.ldaImm(3);
+  a.staLong(SCRATCH.nib);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.jsr('initPrevJoy');
+
+  a.label('s0c_loop');
+  a.jsr('drawFieldOverlay');
+  a.jsr('waitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  a.bne('s0c_confirm');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  a.bne('s0c_cancel');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02);
+  a.bne('s0c_left');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01);
+  a.bne('s0c_right');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08);
+  a.bne('s0c_up');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04);
+  a.bne('s0c_down');
+  a.bra('s0c_loop');
+
+  a.label('s0c_left');
+  a.ldaImm(2);
+  a.staLong(SCRATCH.nib);
+  a.bra('s0c_loop');
+  a.label('s0c_right');
+  a.ldaImm(3);
+  a.staLong(SCRATCH.nib);
+  a.bra('s0c_loop');
+  a.label('s0c_up');
+  a.jsr('getNibble');
+  a.emit(0x18);
+  a.adcImm(1);
+  a.andImm(0x0f);
+  a.jsr('setNibble');
+  a.bra('s0c_loop');
+  a.label('s0c_down');
+  a.jsr('getNibble');
+  a.emit(0x38);
+  a.sbcImm(1);
+  a.andImm(0x0f);
+  a.jsr('setNibble');
+  a.bra('s0c_loop');
+
+  a.label('s0c_confirm');
+  a.ldaImm(1);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.staLong(0x1615);
+  a.bra('s0c_finish');
+  a.label('s0c_cancel');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.ldaImm(0xff);
+  a.staLong(0x1615);
+  a.label('s0c_finish');
+  a.jsr('restoreTextState');
+  a.jmp('exitHandlerClearTriggers');
+  a.label('s0c_noop');
+  a.jmp('exitHandler');
+
+  // -------------------------------------------------------------------------
+  // SYS 0D: screen-effect selector (fixed FieldSub_ScreenEffect parameters)
+  // -------------------------------------------------------------------------
+  a.label('drawFxOverlay');
+  a.jsr('beginOverlayDraw');
+  emitStringAt(4, 3, 'FIELD COMMANDS');
+  emitStringAt(6, 3, 'SCREEN FX');
+  emitStringAt(8, 3, 'WORD');
+  emitSetCursor(10, 4);
+  a.jsr('printWorkWordSpaced');
+  emitStringAt(12, 3, 'FX ');
+  a.ldaLong(SCRATCH.fxIndex);
+  a.emit(0x18);
+  a.adcImm(1);
+  a.jsr('printByte2');
+  emitChars('/16');
+  emitStringAt(14, 3, 'NAME ');
+  a.jsr('printFxName');
+  emitStringAt(18, 3, 'U/D SELECT');
+  emitStringAt(20, 3, 'A APPLY  B BACK');
+  a.jsr('endOverlayDraw');
+  a.emit(0x60);
+
+  a.label('sys0d');
+  a.jsr('saveTextState');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fxIndex);
+  a.jsr('loadFxValue');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.jsr('initPrevJoy');
+
+  a.label('s0d_loop');
+  a.jsr('drawFxOverlay');
+  a.jsr('waitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  a.bne('s0d_confirm');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  a.bne('s0d_cancel');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08);
+  a.bne('s0d_up');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04);
+  a.bne('s0d_down');
+  a.bra('s0d_loop');
+
+  a.label('s0d_up');
+  a.ldaLong(SCRATCH.fxIndex);
+  a.cmpImm(FIELD_SCREEN_EFFECTS.length - 1);
+  farBcc('s0d_upInc');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fxIndex);
+  a.bra('s0d_changed');
+  a.label('s0d_upInc');
+  emitInc(SCRATCH.fxIndex);
+  a.bra('s0d_changed');
+  a.label('s0d_down');
+  a.ldaLong(SCRATCH.fxIndex);
+  a.beq('s0d_downWrap');
+  emitDec(SCRATCH.fxIndex);
+  a.bra('s0d_changed');
+  a.label('s0d_downWrap');
+  a.ldaImm(FIELD_SCREEN_EFFECTS.length - 1);
+  a.staLong(SCRATCH.fxIndex);
+  a.label('s0d_changed');
+  a.jsr('loadFxValue');
+  a.bra('s0d_loop');
+
+  a.label('s0d_confirm');
+  a.ldaImm(1);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.staLong(0x1615);
+  a.bra('s0d_finish');
+  a.label('s0d_cancel');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.ldaImm(0xff);
+  a.staLong(0x1615);
+  a.label('s0d_finish');
+  a.jsr('restoreTextState');
+  a.jmp('exitHandlerClearTriggers');
+
+  // -------------------------------------------------------------------------
   // SYS 0B: no-op between the page's selection and OnChoice.
   // OnChoice itself treats $1614 as the 0-based row (it skips $1614+1 pairs,
   // with pair 0 as the cancel target) and checks $1615 for cancel, so the
@@ -1857,6 +2555,7 @@ export function buildHandler() {
 
 export function buildDebugMenu() {
   const gaiaPreview = buildGaiaPreviewData();
+  const fieldPreview = buildFieldPreviewData();
   const streams = buildStreams();
   const ids = [...streams.keys()].sort((a, b) => a - b);
   const firstId = STREAM_IDS.top;
@@ -1885,9 +2584,10 @@ export function buildDebugMenu() {
   const tableEndFile = LAYOUT.tableFile + tableBytes.length;
   const gaiaEndFile = LAYOUT.gaiaFile + gaiaPreview.data.length;
   if (tableEndFile > LAYOUT.stubFile) throw new Error('Stream table overlaps code');
-  if (LAYOUT.handlerFile + handler.length > LAYOUT.gaiaFile) throw new Error('Handler overlaps Gaia preview data');
-  if (gaiaEndFile > 0x140000) throw new Error('Gaia preview data does not fit bank $27');
-  if (LAYOUT.stubFile + stub.length > LAYOUT.handlerFile) throw new Error('Stub overlaps handler');
+  if (LAYOUT.stubFile + stub.length > LAYOUT.gaiaFile) throw new Error('Stub overlaps Gaia preview data');
+  if (gaiaEndFile > LAYOUT.handlerFile) throw new Error('Gaia preview data overlaps handler');
+  if (LAYOUT.handlerFile + handler.length > LAYOUT.fieldPreviewFile) throw new Error('Handler overlaps field preview data');
+  if (LAYOUT.fieldPreviewFile + fieldPreview.length > 0x140000) throw new Error('Field preview data does not fit bank $27');
   if (LAYOUT.streamFile + blob.length > LAYOUT.bank28EndFile) throw new Error('Stream blob does not fit bank $28 tail');
 
   const padHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.stubCpu & 0xffff), 0x27, 0xea]);
@@ -1908,7 +2608,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, four-digit hex map-warp editor, and 11-page editor covering all 62 inventory slots.',
+    summary: 'EN-only development debug menu: Magic-style top page, four-digit hex map-warp editor, 11-page inventory editor, and field-command subpages for rewards, audio, battles and screen effects.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -1918,15 +2618,17 @@ export function buildDebugMenu() {
       rom: [
         '0x86C4-0x86C8',
         '0x2223-0x2226',
-        '0x138000-0x1380FF',
+        `0x138000-0x${(LAYOUT.tableFile + tableBytes.length - 1).toString(16).toUpperCase()}`,
         `0x139000-0x${(gaiaEndFile - 1).toString(16).toUpperCase()}`,
-        '0x140F87-0x141FFF',
+        `0x${LAYOUT.handlerFile.toString(16).toUpperCase()}-0x${(LAYOUT.handlerFile + handler.length - 1).toString(16).toUpperCase()}`,
+        `0x${LAYOUT.fieldPreviewFile.toString(16).toUpperCase()}-0x${(LAYOUT.fieldPreviewFile + fieldPreview.length - 1).toString(16).toUpperCase()}`,
+        `0x140F87-0x${(LAYOUT.streamFile + blob.length - 1).toString(16).toUpperCase()}`,
         '0x1004A3-0x1004A3',
         '0x1004A9-0x1004A9',
         '0x1004C3-0x1004C3',
         '0x1004CA-0x1004CA'
       ],
-      ram: ['0x7FE800-0x7FE81F'],
+      ram: ['0x7FE800-0x7FE83F'],
       flags: [],
       text: []
     },
@@ -1934,7 +2636,8 @@ export function buildDebugMenu() {
       'Edit Party, Edit Magic and Edit Money rows route to the placeholder page and remain unwired.',
       'Item rows show numeric IDs and quantities only; item-name lookup for dynamic slot display is deferred.',
       'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaves $7E:1009-$100A for FieldCmd_Map, invalidates the $7E:15E4/$7E:18D8/$7E:18DA visual cache keys, then rewrites the previous-map record ($7E:111D-$1120/$7E:11A1) to a same-area _01 hub (or restores the pre-warp copy for hub, sentinel and unmapped targets) so real $08FE/$08FF exits do not bounce through recent warps.',
-      'Map Warp preview shows the literal record `+7` Area Map name plus the GaiaLabs scene key; shared-byte aliases (Kant Isle/Mazewood) keep literal area names and show the Gaia scene separately. Area digits use the regular $80-$89 glyphs and SCENE digits use the thin $BE-$C7 glyphs.'
+      'Map Warp preview shows the literal record `+7` Area Map name plus the GaiaLabs scene key; shared-byte aliases (Kant Isle/Mazewood) keep literal area names and show the Gaia scene separately. Area digits use the regular $80-$89 glyphs and SCENE digits use the thin $BE-$C7 glyphs.',
+      'Field Cmds subpages cover $0900-$09FF item rewards, $0A00-$0AFF gold/jewel rewards, $0B00-$0BFF audio, $0E00-$0EFF battles, and the decoded $0Fxx screen-effect parameters; confirm reloads a clean field through kind 4 and then dispatches the selected word.'
     ],
     patches: [
       {
@@ -1963,7 +2666,14 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 warp nibble editor, SYS 09 print helper, SYS 0A item slot editor; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 warp nibble editor, SYS 09 print helper, SYS 0A item slot editor, SYS 0C field-command editor, SYS 0D screen-effect selector; all other SYS ids fall through to code_0020D2.'
+      },
+      {
+        id: 'debug-en.field-preview',
+        op: 'write',
+        offset: `0x${LAYOUT.fieldPreviewFile.toString(16)}`,
+        bytes: hex(fieldPreview),
+        note: 'Field-command preview data at $27:F000: 16 screen-effect values, one-byte name offsets and glyph names, then 128 event-battle W0/W1/W2 records copied from the generated reference table.'
       },
       {
         id: 'debug-en.gaia-preview',
@@ -1984,7 +2694,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.sysNopFile.toString(16)}`,
         bytes: hex(sysHook),
-        note: 'TextSys_Nop ($00:A223): JML $27:9200.'
+        note: `TextSys_Nop ($00:A223): JML $27:${LAYOUT.handlerCpu.toString(16).toUpperCase()}.`
       },
       {
         id: 'debug-en.streams',
@@ -1995,17 +2705,19 @@ export function buildDebugMenu() {
       }
     ],
     evidence: [
-      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; stub ${stub.length} bytes; handler ${handler.length} bytes; stream blob ${blob.length} bytes.`,
+      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; stub ${stub.length} bytes; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes.`,
       'Static prototype verified in EN field state rs1-en-field-20261212.mss (2026-12-26); live verification of wired handlers recorded in session log.',
-      'Scratch state moved to $7F:E800-$7F:E81F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
+      'Scratch state moved to $7F:E800-$7F:E83F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
       'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.',
-      'Map Warp preview embeds 1024 word entries plus glyph strings at $27:A000 ($13A000): literal record `+7` area name shown as AREA and GaiaLabs scene key as SCENE while the hex word cycles; out-of-range words show OUT OF RANGE/NONE.'
+      'Map Warp preview embeds 1024 word entries plus glyph strings at $27:A000 ($13A000): literal record `+7` area name shown as AREA and GaiaLabs scene key as SCENE while the hex word cycles; out-of-range words show OUT OF RANGE/NONE.',
+      'Field Cmds preview data at $27:F000 ($13F000): screen-effect low bytes and names, plus 128 event-battle W0/W1/W2 records read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C.'
     ],
     acceptance: [
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
       'Map Warp edits $7E:1009-$7E:100A through a four-digit hex nibble editor; the preview shows the literal record area name and Gaia scene key as the word cycles; A confirms and applies the warp, B restores and returns.',
       'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
       'Edit Items pages through all 11 pages covering slots 1-62, edits ID and quantity at $7E:101D + 2*(slot-1), saves on A, and cancels on B.',
+      'Field Cmds opens a six-row page (Item Rwd 09, Gold Rwd 0A, Audio 0B, Battles 0E, Screen FX 0F, Back). The four hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Exx and show reward/item flags or audio/battle previews; Screen FX selects the 16 decoded $0Fxx parameters. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
     ],
     generator: {
@@ -2016,6 +2728,7 @@ export function buildDebugMenu() {
         tableFile: `0x${LAYOUT.tableFile.toString(16)}`,
         stubFile: `0x${LAYOUT.stubFile.toString(16)}`,
         handlerFile: `0x${LAYOUT.handlerFile.toString(16)}`,
+        fieldPreviewFile: `0x${LAYOUT.fieldPreviewFile.toString(16)}`,
         gaiaFile: `0x${LAYOUT.gaiaFile.toString(16)}`,
         streamFile: `0x${LAYOUT.streamFile.toString(16)}`
       },
@@ -2023,10 +2736,16 @@ export function buildDebugMenu() {
         file: `0x${LAYOUT.gaiaFile.toString(16)}`,
         bytes: gaiaPreview.data.length,
         stringCount: gaiaPreview.stringCount
+      },
+      fieldPreview: {
+        file: `0x${LAYOUT.fieldPreviewFile.toString(16)}`,
+        bytes: fieldPreview.length,
+        screenEffects: FIELD_SCREEN_EFFECTS.length,
+        eventBattleRecords: FIELD_PREVIEW_LAYOUT.battleRecordCount
       }
     }
   };
-  return { module, streams, tableBytes, blob, stub, handler, table, itemPages, gaiaPreview };
+  return { module, streams, tableBytes, blob, stub, handler, table, itemPages, gaiaPreview, fieldPreview };
 }
 
 export function serializeModule(module) {
@@ -2061,6 +2780,12 @@ function verifyRom(built) {
   if (built.blob.length > LAYOUT.bank28EndFile - LAYOUT.streamFile) throw new Error('Stream blob does not fit');
   for (let i = LAYOUT.gaiaFile; i < LAYOUT.gaiaFile + built.gaiaPreview.data.length; i += 1) {
     if (rom[i] !== 0xff) throw new Error(`Bank $27 Gaia preview area not free at 0x${i.toString(16)}`);
+  }
+  for (let i = LAYOUT.handlerFile; i < LAYOUT.fieldPreviewFile; i += 1) {
+    if (rom[i] !== 0xff) throw new Error(`Bank $27 handler area not free at 0x${i.toString(16)}`);
+  }
+  for (let i = LAYOUT.fieldPreviewFile; i < LAYOUT.fieldPreviewFile + built.fieldPreview.length; i += 1) {
+    if (rom[i] !== 0xff) throw new Error(`Bank $27 field preview area not free at 0x${i.toString(16)}`);
   }
   for (const file of LAYOUT.boundaryReaderFiles) {
     if (rom[file] !== 0x28 && rom[file] !== 0x27) throw new Error(`Unexpected boundary reader byte at 0x${file.toString(16)}`);
@@ -2110,6 +2835,7 @@ function main() {
       handlerBytes: built.handler.length,
       streamBytes: built.blob.length,
       gaiaBytes: built.gaiaPreview.data.length,
+      fieldPreviewBytes: built.fieldPreview.length,
       streamIds: built.module.generator.streamIds,
       itemPages: built.itemPages
     }, null, 2));

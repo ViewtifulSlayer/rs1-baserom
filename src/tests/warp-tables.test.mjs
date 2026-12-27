@@ -72,7 +72,7 @@ test('warp tables cover all 1,024 words and classify the ROM entries', () => {
     unused: 200,
     special: 2,
     stale: 12,
-    subMapLabels: 9,
+    subMapLabels: 53,
     areaMapOverrides: 1,
     gaiaMapped: 812,
     gaiaScenes: 227,
@@ -96,18 +96,18 @@ test('warp tables cover all 1,024 words and classify the ROM entries', () => {
   assert.equal(first.gaiaAreaCode, '$00');
   assert.equal(first.gaiaAreaMap, 'Melvir');
   assert.equal(first.gaiaAreaMismatch, false);
-  assert.equal(first.subMap, 'South Entrance');
+  assert.equal(first.subMap, 'Melvir South Entrance');
   assert.equal(first.warpDestination, 'X: 45 / Y: 79');
 
   const sewer = byWord.get(0x0520);
   assert.equal(sewer.areaId, 0x3b);
   assert.equal(sewer.areaMap, 'Melvir Sewer');
-  assert.equal(sewer.subMap, 'Pirate Entrance South');
+  assert.equal(sewer.subMap, 'Pirate Hideout Entrance');
   assert.equal(sewer.warpDestination, 'X: 50 / Y: 57');
 
   const override = byWord.get(0x0530);
   assert.equal(override.areaId, 0x03);
-  assert.equal(override.areaMap, '*Brown Void*');
+  assert.equal(override.areaMap, '*Unused*');
   assert.equal(override.warpDestination, 'X: 49 / Y: 58');
 
   const sentinelMap = byWord.get(0x08fe);
@@ -141,10 +141,12 @@ test('warp tables cover all 1,024 words and classify the ROM entries', () => {
 
 test('manual Sub Map labels recovered from git HEAD and the working copy are preserved', () => {
   const expectedSubMaps = {
-    0x0500: 'South Entrance',
-    0x0501: 'Weapon Shop',
-    0x0520: 'Pirate Entrance South',
-    0x052f: 'Locked Room',
+    0x0500: 'Melvir South Entrance',
+    0x0501: 'Melvir Weapon Shop 1',
+    0x0502: 'Melvir Weapon Shop 2',
+    0x0511: "Patrick's House",
+    0x0520: 'Pirate Hideout Entrance',
+    0x052f: 'Locked House Entrance',
     0x0531: "Monica's Room w/ Albert, Claudia, Sif, and Gray",
     0x0532: 'Outside Locked Room',
     0x0533: 'Secret Corridor?',
@@ -155,19 +157,20 @@ test('manual Sub Map labels recovered from git HEAD and the working copy are pre
     assert.equal(labels.get(Number(word)).subMap, label);
     assert.equal(byWord.get(Number(word)).subMap, label);
   }
-  assert.deepEqual(labels.get(0x0530), { areaMap: '*Brown Void*' });
-  assert.equal(labels.size, 10);
+  assert.deepEqual(labels.get(0x0530), { areaMap: '*Unused*' });
+  assert.equal(labels.size, 54);
 
   const rows = tableRows(markdown);
-  assert.equal(rows.get(0x0500).subMap, 'South Entrance');
-  assert.equal(rows.get(0x0501).subMap, 'Weapon Shop');
-  assert.equal(rows.get(0x0530).areaMap, '*Brown Void*');
+  assert.equal(rows.get(0x0500).subMap, 'Melvir South Entrance');
+  assert.equal(rows.get(0x0501).subMap, 'Melvir Weapon Shop 1');
+  assert.equal(rows.get(0x0530).areaMap, '*Unused*');
   assert.equal(rows.get(0x0531).subMap, "Monica's Room w/ Albert, Claudia, Sif, and Gray");
 
   const sidecar = JSON.parse(readFileSync(WARP_LABELS_PATH, 'utf8'));
   assert.equal(sidecar.schemaVersion, 1);
-  assert.equal(sidecar.labels['0500'].subMap, 'South Entrance');
-  assert.equal(sidecar.labels['0530'].areaMap, '*Brown Void*');
+  assert.equal(sidecar.labels['0500'].subMap, 'Melvir South Entrance');
+  assert.equal(sidecar.labels['0502'].subMap, 'Melvir Weapon Shop 2');
+  assert.equal(sidecar.labels['0530'].areaMap, '*Unused*');
 });
 
 test('sidecar labels survive regeneration and new manual labels are kept', () => {
@@ -175,9 +178,9 @@ test('sidecar labels survive regeneration and new manual labels are kept', () =>
   extended.set(0x0600, { subMap: 'New Manual Label' });
   const rebuilt = buildWarpTables({ data: jp.data, areaNames, labels: extended, gaiaGroups });
   const rows = tableRows(renderWarpTables(rebuilt));
-  assert.equal(rows.get(0x0500).subMap, 'South Entrance');
+  assert.equal(rows.get(0x0500).subMap, 'Melvir South Entrance');
   assert.equal(rows.get(0x0600).subMap, 'New Manual Label');
-  assert.equal(rebuilt.counts.subMapLabels, 10);
+  assert.equal(rebuilt.counts.subMapLabels, 54);
 });
 
 test('Gaia groups add scene variants and area ids without overriding literal record areas', () => {
