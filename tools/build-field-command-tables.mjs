@@ -13,6 +13,10 @@
  *   - city overlay table: 32 x 3-byte entries at $09:BC00 (file 0x4BC00).
  *   - event-battle records: 128 x 6-byte records at $09:AC00 (file 0x4AC00),
  *     indexed by ((low byte) - 0x80) * 6 for commands $0E80-$0EFF.
+ *   - shop stock: 64 x 4 item-id bytes at $09:AF00 (file 0x4AF00), indexed by
+ *     low byte for commands $0C00-$0C3F; prices are 320 little-endian words at
+ *     $1D:F840 (file 0xEF840), indexed by item id.
+ *   - item names: data/jp/item-technique-names.json slots[].en.
  *
  * Usage:
  *   node tools/build-field-command-tables.mjs --write
@@ -32,11 +36,17 @@ export const REWARD_TABLE_FILE_OFFSET = 0xefac0;
 export const AUDIO_POINTERS_FILE_OFFSET = 0x24800;
 export const CITY_OVERLAY_TABLE_FILE_OFFSET = 0x4bc00;
 export const EVENT_BATTLE_TABLE_FILE_OFFSET = 0x4ac00;
+export const SHOP_TABLE_FILE_OFFSET = 0x4af00;
+export const SHOP_PRICE_TABLE_FILE_OFFSET = 0xef840;
+export const ITEM_NAMES_PATH = join(ROOT, 'data', 'jp', 'item-technique-names.json');
 
 export const REWARD_TABLE_COUNT = 0x100;
 export const AUDIO_SEQUENCE_COUNT = 45;
 export const CITY_OVERLAY_COUNT = 32;
 export const EVENT_BATTLE_COUNT = 128;
+export const SHOP_COUNT = 0x40;
+export const SHOP_ITEM_SLOTS = 4;
+export const SHOP_PRICE_COUNT = 320;
 
 const EXPECTED_HANDLERS = [
   { kind: 0, handler: 0xc0c4, name: 'FieldCmd_Kind0to3' },
@@ -268,10 +278,47 @@ export function eventBattleTable(data) {
   return rows;
 }
 
-export function buildFieldCommandTables(data) {
+export function itemNameTable(path = ITEM_NAMES_PATH) {
+  const parsed = JSON.parse(readFileSync(path, 'utf8'));
+  if (!Array.isArray(parsed.slots)) throw new Error('item-technique-names.json needs a slots array.');
+  return parsed.slots.map((slot) => (slot && typeof slot.en === 'string' && slot.en.length > 0 ? slot.en : null));
+}
+
+export function shopTable(data, itemNames = []) {
+  const rows = [];
+  for (let index = 0; index < SHOP_COUNT; index += 1) {
+    const base = SHOP_TABLE_FILE_OFFSET + index * SHOP_ITEM_SLOTS;
+    const items = [];
+    for (let slot = 0; slot < SHOP_ITEM_SLOTS; slot += 1) {
+      const itemId = data[base + slot];
+      if (itemId === undefined) throw new Error(`Shop entry ${index} slot ${slot} is outside the ROM image.`);
+      if (itemId >= SHOP_PRICE_COUNT) {
+        throw new Error(`Shop entry ${index} slot ${slot} item id ${itemId} is outside the ${SHOP_PRICE_COUNT}-entry price table.`);
+      }
+      const price = readU16(data, SHOP_PRICE_TABLE_FILE_OFFSET + itemId * 2, `shop entry ${index} price`);
+      const name = itemNames[itemId] ?? null;
+      if (itemId !== 0 && name === null) {
+        throw new Error(`Shop entry ${index} slot ${slot} item id ${itemId} has no name in item-technique-names.json.`);
+      }
+      items.push({ slot, itemId, name, price });
+    }
+    rows.push({
+      index,
+      low: index,
+      command: 0x0c00 | index,
+      empty: items.every((item) => item.itemId === 0),
+      items
+    });
+  }
+  return rows;
+}
+
+export function buildFieldCommandTables(data, options = {}) {
+  const itemNames = options.itemNames ?? itemNameTable();
   const kinds = fieldCommandKindTable(data);
   const rewards = rewardTable(data);
   const audio = audioPointerTable(data);
+  const shops = shopTable(data, itemNames);
   const city = cityOverlayTable(data);
   const battles = eventBattleTable(data);
   const counts = {
@@ -284,11 +331,14 @@ export function buildFieldCommandTables(data) {
     audioZeroEntries: audio.filter((entry) => entry.kind === 'none').length,
     audioOutOfBounds: audio.filter((entry) => entry.kind === 'out-of-bounds').length,
     audioRaw: 0x80,
+    shopEntries: shops.length,
+    shopStockItems: shops.filter((entry) => !entry.empty).reduce((total, entry) => total + entry.items.length, 0),
+    shopUnusedEntries: shops.filter((entry) => entry.empty).length,
     cityOverlayEntries: city.length,
     eventBattleRecords: battles.length,
     eventBattleEmpty: battles.filter((entry) => entry.pre === 0x00ff && entry.middle === 0x00ff && entry.post === 0x00ff).length
   };
-  return { kinds, rewards, audio, city, battles, counts };
+  return { kinds, rewards, audio, shops, city, battles, counts };
 }
 
 function formatTable(headers, rows) {
@@ -307,6 +357,7 @@ export function renderFieldCommandTables(built) {
   lines.push('- `field_command_kinds` at `$01:BE8C` (file `0xBE8C`, 16 words).');
   lines.push('- Reward byte table at `$1D:FAC0` (file `0xEFAC0`, 256 bytes).');
   lines.push('- Audio sequence pointers at `$04:C800` (file `0x24800`, 45 3-byte entries plus 19 zero entries).');
+  lines.push('- Shop stock at `$09:AF00` (file `0x4AF00`, 64 entries x 4 item ids) and item prices at `$1D:F840` (file `0xEF840`, 320 words for item ids 0-319); names from `data/jp/item-technique-names.json`.');
   lines.push('- City-overlay table at `$09:BC00` (file `0x4BC00`, 32 3-byte entries).');
   lines.push('- Event-battle records at `$09:AC00` (file `0x4AC00`, 128 6-byte records).');
   lines.push('');
@@ -335,6 +386,7 @@ export function renderFieldCommandTables(built) {
       `(${built.counts.goldRewards} gold, ${built.counts.jewelRewards} jewel, ${built.counts.itemRewards} item-id entries), ` +
       `${built.counts.audioSequences} audio sequences, ${built.counts.audioZeroEntries} zero audio triples, ` +
       `${built.counts.audioOutOfBounds} out-of-bounds audio lookups, ${built.counts.audioRaw} raw sound commands, ` +
+      `${built.counts.shopEntries} shop entries (${built.counts.shopStockItems} stocked items, ${built.counts.shopUnusedEntries} unused), ` +
       `${built.counts.cityOverlayEntries} city-overlay table entries, ${built.counts.eventBattleRecords} event-battle records ` +
       `(${built.counts.eventBattleEmpty} all-00FF records).`
   );
@@ -386,6 +438,35 @@ export function renderFieldCommandTables(built) {
   );
   lines.push('');
   lines.push('`0B80-0BFF` are raw commands passed unchanged to the sound driver.');
+  lines.push('');
+  lines.push('## $0C00-$0C3F shop stock');
+  lines.push('');
+  lines.push('`$0C00-$0C3F` (`low < $40`) takes event script 12\'s `$1D:BA8D` shop branch.');
+  lines.push('`event_script_0EBAC6` builds the stock pointer `$09:AF00 + low * 4` under bank `$09`;');
+  lines.push('`event_script_0EBAE5` loops the four slots and reads each price word at `$1D:F840 + 2 * item`.');
+  lines.push('Prices are 16-bit little-endian words for item ids `0-319`; the table ends at `$1D:FABF`,');
+  lines.push('immediately before the `$1D:FAC0` reward byte table. Item names come from');
+  lines.push('`data/jp/item-technique-names.json`. An all-zero entry (`$18`, `$3A-$3F`) is unused;');
+  lines.push('item id 0 is Rapier, so those zero bytes would otherwise read as four Rapiers.');
+  lines.push('');
+  const shopRows = [];
+  for (const entry of built.shops) {
+    if (entry.empty) {
+      shopRows.push([byteHex(entry.low), wordHex(entry.command), '-', '-', 'unused', '-']);
+      continue;
+    }
+    for (const item of entry.items) {
+      shopRows.push([
+        byteHex(entry.low),
+        wordHex(entry.command),
+        String(item.slot + 1),
+        String(item.itemId),
+        item.name ?? '?',
+        String(item.price)
+      ]);
+    }
+  }
+  lines.push(formatTable(['Low', 'Word', 'Slot', 'Item id', 'Item', 'Price'], shopRows));
   lines.push('');
   lines.push('## $0C00-$0CFF city overlay');
   lines.push('');

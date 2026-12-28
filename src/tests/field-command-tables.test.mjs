@@ -41,6 +41,9 @@ test('field-command table covers the 16 dispatch classes and their indexed table
     audioZeroEntries: 19,
     audioOutOfBounds: 64,
     audioRaw: 128,
+    shopEntries: 64,
+    shopStockItems: 228,
+    shopUnusedEntries: 7,
     cityOverlayEntries: 32,
     eventBattleRecords: 128,
     eventBattleEmpty: 46
@@ -63,6 +66,42 @@ test('field-command table covers the 16 dispatch classes and their indexed table
   assert.equal(jewel.raw, 0xe1);
   assert.equal(jewel.gold, null);
   assert.equal(jewel.jewels, 97);
+
+  assert.equal(built.shops.length, 0x40);
+  assert.deepEqual(built.shops[0], {
+    index: 0,
+    low: 0,
+    command: 0x0c00,
+    empty: false,
+    items: [
+      { slot: 0, itemId: 4, name: 'Iron Sword', price: 180 },
+      { slot: 1, itemId: 8, name: 'Axe', price: 490 },
+      { slot: 2, itemId: 20, name: 'Bow', price: 260 },
+      { slot: 3, itemId: 129, name: 'Bronze Armor', price: 440 }
+    ]
+  });
+  assert.deepEqual(
+    built.shops.filter((entry) => entry.empty).map((entry) => entry.low),
+    [0x18, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f]
+  );
+  assert.deepEqual(
+    built.shops[0x39].items.map((item) => [item.itemId, item.name, item.price]),
+    [
+      [88, 'Raincloud Armlet', 10000],
+      [167, 'Squall Shoes', 10000],
+      [150, "Fire God's Halo", 10000],
+      [15, 'Ice Sword', 30000]
+    ]
+  );
+  assert.deepEqual(
+    built.shops[0x1a].items.map((item) => [item.itemId, item.name, item.price]),
+    [
+      [2, 'Vernie Rapier', 1600],
+      [14, 'Vernie Sword', 9690],
+      [30, 'Vernie Shield', 1330],
+      [136, 'Vernie Armor', 4000]
+    ]
+  );
 
   assert.equal(built.audio.length, 0x80);
   assert.deepEqual(built.audio[0], { index: 0, pointer: 0x04d2c0, kind: 'sequence' });
@@ -109,6 +148,15 @@ test('city-overlay reference maps event script 12\'s eight special branches and 
   assert.match(markdown, /Rows `\$60-\$77` are present in the table but are skipped by this dispatcher/);
   assert.match(markdown, /fall through to `\$15F0 = \$0FF1`/);
   assert.match(markdown, /rows `\$78-\$7F` play the row sound id/);
+});
+
+test('field-command Markdown lists the 0C00-0C3F shop stock with ROM prices', () => {
+  assert.match(markdown, /## \$0C00-\$0C3F shop stock/);
+  assert.match(markdown, /64 shop entries \(228 stocked items, 7 unused\)/);
+  assert.match(markdown, /\| 00\s+\| 0C00\s+\| 1\s+\| 4\s+\| Iron Sword\s+\| 180\s+\|/);
+  assert.match(markdown, /\| 1A\s+\| 0C1A\s+\| 4\s+\| 136\s+\| Vernie Armor\s+\| 4000\s+\|/);
+  assert.match(markdown, /\| 18\s+\| 0C18\s+\| -\s+\| -\s+\| unused\s+\| -\s+\|/);
+  assert.match(markdown, /\| 3F\s+\| 0C3F\s+\| -\s+\| -\s+\| unused\s+\| -\s+\|/);
 });
 
 test('field-command Markdown documents the picker, battle split and screen-effect selectors', () => {
