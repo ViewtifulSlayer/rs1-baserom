@@ -6,9 +6,9 @@
  *   - field pad hook at 0x86C4 -> JML $27:9000
  *   - bank $27 extended system-stream table (file 0x138000)
  *   - bank $27 trigger stub (file 0x139000), Gaia preview (file 0x13A000)
- *   - custom SYS handler (file 0x13D000) and field-command preview data (file 0x13F400)
+ *   - custom SYS handler (file 0x13CA00) and field-command preview data (file 0x13F400)
  *   - four bank bytes in $20:84A0/$20:84C0 so system stream boundaries read $27
- *   - TextSys_Nop hook at 0x2223 -> JML $27:D000
+ *   - TextSys_Nop hook at 0x2223 -> JML $27:CA00
  *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x81)
  *
  * Deterministic and ROM-independent for --write/--check/--ips-out. Use --verify-rom
@@ -46,8 +46,8 @@ export const LAYOUT = {
   boundaryReaderFiles: [0x1004A3, 0x1004A9, 0x1004C3, 0x1004CA],
   gaiaFile: 0x13a000,
   gaiaCpu: 0x27a000,
-  handlerFile: 0x13d000,
-  handlerCpu: 0x27d000,
+  handlerFile: 0x13ca00,
+  handlerCpu: 0x27ca00,
   fieldPreviewFile: 0x13f400,
   fieldPreviewCpu: 0x27f400,
   streamFile: 0x140F87,
@@ -340,7 +340,9 @@ export function buildGaiaPreviewData(rows = loadWarpPreviewEntries(), labels = l
     const display = previewGlyphText(text);
     if (interned.has(display)) return interned.get(display);
     const bytes = encodePreviewString(display);
-    if (cursor + bytes.length > 0x3000) throw new Error('Gaia preview string pool overlaps the handler at $27:D000');
+    if (cursor + bytes.length > LAYOUT.handlerCpu - LAYOUT.gaiaCpu) {
+      throw new Error(`Gaia preview string pool overlaps the handler at $27:${LAYOUT.handlerCpu.toString(16).toUpperCase()}`);
+    }
     const offset = cursor;
     interned.set(display, offset);
     chunks.push({ offset, bytes });
@@ -1624,6 +1626,38 @@ export function buildHandler() {
   a.andImm(0x01);
   a.emit(0x60);
 
+  // rewardFlagClear: clear the 256-bit flag for workLo's low byte in
+  // $10FD-$111C (same indexing as rewardFlagSet) so the reward can fire again.
+  a.label('rewardFlagClear');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm16(0x00ff);
+  a.staLong(SCRATCH.tmp4);
+  for (let i = 0; i < 3; i += 1) a.emit(0x4a); // LSR x3 -> byte index
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0xaa); // TAX = byte index
+  a.emit(0xda); // PHX
+  a.ldaLongX(0x7e10fd);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp4);
+  a.andImm16(0x0007);
+  a.emit(0xaa); // TAX = bit index
+  a.ldaImm16(0x0001); // 16-bit mask
+  a.label('rfc_shift');
+  a.emit(0xe0, 0x00, 0x00); // CPX #$0000
+  a.beq('rfc_shiftDone');
+  a.emit(0x0a); // ASL A
+  a.emit(0xca); // DEX
+  a.bra('rfc_shift');
+  a.label('rfc_shiftDone');
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x49, 0xff); // EOR #$FF -> inverted mask
+  a.andLong(SCRATCH.tmp0);
+  a.emit(0xfa); // PLX = byte index
+  a.staLongX(0x7e10fd);
+  a.emit(0x60);
+
   // loadFxValue: workLo/workHi = $0F + FIELD_SCREEN_EFFECTS[fxIndex].low
   a.label('loadFxValue');
   a.emit(0xc2, 0x20); // REP #$20
@@ -2764,8 +2798,16 @@ export function buildHandler() {
   emitStringAt(12, 3, 'TYPE NORMAL BATTLE');
 
   a.label('dfo_controls');
+  a.ldaLong(SCRATCH.field);
+  a.cmpImm(2);
+  farBcs('dfo_controls_plain');
+  emitStringAt(18, 3, 'L/R DIGIT  U/D VALUE');
+  emitStringAt(20, 3, 'X RESET FLAG');
+  a.bra('dfo_controls_end');
+  a.label('dfo_controls_plain');
   emitStringAt(18, 3, 'L/R DIGIT');
   emitStringAt(20, 3, 'U/D VALUE');
+  a.label('dfo_controls_end');
   emitStringAt(22, 3, 'A APPLY  B BACK');
   a.jsr('endOverlayDraw');
   a.emit(0x60);
@@ -2833,6 +2875,9 @@ export function buildHandler() {
   a.ldaLong(SCRATCH.edge1);
   a.bitImm(0x04);
   a.bne('s0c_down');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x40);
+  a.bne('s0c_reset');
   a.bra('s0c_loop');
 
   a.label('s0c_left');
@@ -2857,6 +2902,13 @@ export function buildHandler() {
   a.andImm(0x0f);
   a.jsr('setNibble');
   a.bra('s0c_loop');
+
+  a.label('s0c_reset');
+  a.ldaLong(SCRATCH.field);
+  a.cmpImm(2);
+  farBcs('s0c_loop');
+  a.jsr('rewardFlagClear');
+  a.jmp('s0c_loop');
 
   a.label('s0c_confirm');
   a.ldaImm(1);
@@ -3367,7 +3419,8 @@ export function buildDebugMenu() {
       'The Field Cmds World Map page edits the $0Dxx picker setup (left/right region 0-F, up/down starting entry 0-F) and opens the native MapScreenSelect picker through $01:8005. The stub captures the selected $15F0-$15F1 word, reloads the current field through kind 4, routes map words $0500-$08FF through the warp/hub path, dispatches other confirmed command classes, and treats a returned region-switch 0Dxx word as a clean reload.',
       'Right-aligned debug values use SYS 09 mode 04 fixed-width putChar glyphs (ending at $FF), so mid-row Col jumps no longer leave the EN variable-width-font pixel cursor stale and garble the Field Cmds labels.',
       'Item names come from the untouched EN name table at $21:8000 (file 0x108000, 504 x 16 bytes): SYS 09 mode 05 reads the slot ID at the operand $7E address and printItemName walks at most 16 DDST glyph bytes until $FF, with an EMPTY fallback for $FF or an empty slot.',
-      'The Field Cmds Item Rwd overlay adds a NAME row at row 14 col 3 (up to 16 glyphs) that prints the $21:8000 name for the reward byte at $1D:FAC0[workLo low] through the same printItemName helper as Edit Items (EMPTY for $FF or an empty record), and moves FLAG NEW/SET to row 16.'
+      'The Field Cmds Item Rwd overlay adds a NAME row at row 14 col 3 (up to 16 glyphs) that prints the $21:8000 name for the reward byte at $1D:FAC0[workLo low] through the same printItemName helper as Edit Items (EMPTY for $FF or an empty record), and moves FLAG NEW/SET to row 16.',
+      'Field Cmds Item Rwd and Gold Rwd add an X RESET FLAG control that clears the 256-bit wear flag for the selected low byte in $10FD-$111C ($10FD + (low >> 3), bit low & 7) through rewardFlagClear so 09xx/0Axx rewards can re-trigger; the display flips back to FLAG NEW immediately, and Audio/Battles keep the original two control rows. The SYS handler moved to $27:CA00 (file 0x13CA00) to make room before the field preview at $27:F400.'
     ],
     patches: [
       {
@@ -3396,7 +3449,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview and X reward-flag reset, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor; all other SYS ids fall through to code_0020D2.'
       },
       {
         id: 'debug-en.field-preview',
@@ -3424,7 +3477,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.sysNopFile.toString(16)}`,
         bytes: hex(sysHook),
-        note: `TextSys_Nop ($00:A223): JML $27:${LAYOUT.handlerCpu.toString(16).toUpperCase()}.`
+        note: `TextSys_Nop ($00:A223): JML $27:${(LAYOUT.handlerCpu & 0xffff).toString(16).toUpperCase().padStart(4, '0')}.`
       },
       {
         id: 'debug-en.streams',
@@ -3441,14 +3494,14 @@ export function buildDebugMenu() {
       'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.',
       `Map Warp preview block at $27:A000 ($13A000): 1,024 x 2-byte rows (area index + non-normal bit, scene index), 1,024-word return-hub table at $0800, area/scene offset tables at $1000/$1100, sparse sorted Sub Map label table at $1300 terminated by $FFFF, specials at $1500/$1520/$1540 and the glyph pool from $1560. AREA ID strings carry the raw two-hex-digit ID (00 Melvir), SCENE digits use the thin glyphs, coordinates read $19:E802 + index*4, and sidecar *unused* labels render VOID while missing labels render UNLABELED; ${gaiaPreview.areaStrings} area strings, ${gaiaPreview.sceneStrings} scene strings, ${gaiaPreview.labelEntries.length} Sub Map labels.`,
       'Field Cmds preview data at $27:F400 ($13F400): screen-effect low bytes and names, 128 event-battle W0/W1/W2 records, and 32 city-overlay sound/field-word records at $27:F800 read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C.',
-      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the eight-row Field Cmds page includes City Ovl (0C) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes; the Item Rwd hex overlay shows ITEM ID, the ROM item name (printItemName from $21:8000) and FLAG NEW/SET.'
+      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the eight-row Field Cmds page includes City Ovl (0C) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes; the Item Rwd hex overlay shows ITEM ID, the ROM item name (printItemName from $21:8000) and FLAG NEW/SET. The SYS handler starts at $27:CA00 (file 0x13CA00), leaving a 10,752-byte window to the $27:F400 field preview; Item Rwd and Gold Rwd show X RESET FLAG and clear the workLo low-byte bit in $10FD-$111C through rewardFlagClear.'
     ],
     acceptance: [
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
       'Map Warp edits $7E:1009-$7E:100A through a three-digit hex selector with the thousands digit fixed at 0 (hundreds 5-8, tens/ones 0-F, starting on the 1s digit with a red active-digit highlight); the preview shows AREA ID, SCENE, X/Y coordinates and the manual Sub Map label (UNLABELED when absent) as the digits change; A confirms and applies the warp, B cancels and returns.',
       'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
       'Edit Items pages through all 11 pages covering slots 1-62 in 29-column boxes (27 interior columns) showing slot, three-digit ID, three-digit quantity and the ROM item name (or EMPTY); it edits ID and quantity at $7E:101D + 2*(slot-1), shows the live name in the slot editor, saves on A, and cancels on B.',
-      'Field Cmds opens an eight-row page (Item Rwd 09, Gold Rwd 0A, Audio 0B, City Ovl 0C, World Map 0D, Battles 0E, Screen FX 0F, Back). The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, gold/jewel reward and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
+      'Field Cmds opens an eight-row page (Item Rwd 09, Gold Rwd 0A, Audio 0B, City Ovl 0C, World Map 0D, Battles 0E, Screen FX 0F, Back). The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, gold/jewel reward and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
     ],
     generator: {

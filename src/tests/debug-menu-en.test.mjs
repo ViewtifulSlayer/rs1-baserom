@@ -694,6 +694,40 @@ test('field cmds Item Rwd preview prints the ROM item name through the shared lo
   );
 });
 
+test('field cmds reward pages clear the $10FD-$111C flag on X', () => {
+  const { handler } = built;
+  const source = readFileSync(TOOL, 'utf8');
+  assert.match(source, /a\.label\('rewardFlagClear'\);/);
+  assert.match(
+    source,
+    /a\.label\('s0c_reset'\);\s*a\.ldaLong\(SCRATCH\.field\);\s*a\.cmpImm\(2\);\s*farBcs\('s0c_loop'\);\s*a\.jsr\('rewardFlagClear'\);\s*a\.jmp\('s0c_loop'\);/,
+    'X should clear the reward flag only on the Item Rwd and Gold Rwd pages'
+  );
+  assert.match(
+    source,
+    /a\.ldaLong\(SCRATCH\.edge0\);\s*a\.bitImm\(0x40\);\s*a\.bne\('s0c_reset'\);/,
+    'SYS 0C should route the X button edge to s0c_reset'
+  );
+  assert.match(
+    source,
+    /farBcs\('dfo_controls_plain'\);\s*emitStringAt\(18, 3, 'L\/R DIGIT  U\/D VALUE'\);\s*emitStringAt\(20, 3, 'X RESET FLAG'\);/,
+    'reward overlays should show the X RESET FLAG control'
+  );
+  assert.match(
+    source,
+    /a\.label\('dfo_controls_plain'\);\s*emitStringAt\(18, 3, 'L\/R DIGIT'\);\s*emitStringAt\(20, 3, 'U\/D VALUE'\);/,
+    'non-reward overlays should keep the original control rows'
+  );
+  assert.ok(
+    handler.includes(Buffer.from([0xbf, 0xfd, 0x10, 0x7e])),
+    'reward flag helpers should index $7E:10FD with the long,X read'
+  );
+  assert.ok(
+    handler.includes(Buffer.from([0x9f, 0xfd, 0x10, 0x7e])),
+    'rewardFlagClear should write the cleared bit back to $7E:10FD'
+  );
+});
+
 test('stub saves and restores $12F2 and handler uses the new scratch and layer-fill fix', () => {
   const { stub, handler, module } = built;
   const code = Buffer.concat([stub, handler]);
@@ -756,7 +790,7 @@ test('stub saves and restores $12F2 and handler uses the new scratch and layer-f
 
   const patches = new Map(module.patches.map((patch) => [patch.id, patch]));
   assert.equal(patches.get('debug-en.pad-hook').bytes, '5C009027EA');
-  assert.equal(patches.get('debug-en.sys-hook').bytes, '5C00D027');
+  assert.equal(patches.get('debug-en.sys-hook').bytes, '5C00CA27');
   assert.equal(patches.get('debug-en.stream-table').bytes, built.tableBytes.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.trigger-stub').bytes, stub.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.sys-handler').bytes, handler.toString('hex').toUpperCase());
@@ -807,7 +841,7 @@ test('debug-en patches apply to an EN-sized ROM and refuse JP', () => {
   assert.deepEqual(changedOutsideRanges(base, patched.buffer, patched.changes), []);
 
   assert.equal(patched.buffer.subarray(0x86c4, 0x86c9).toString('hex').toUpperCase(), '5C009027EA');
-  assert.equal(patched.buffer.subarray(0x2223, 0x2227).toString('hex').toUpperCase(), '5C00D027');
+  assert.equal(patched.buffer.subarray(0x2223, 0x2227).toString('hex').toUpperCase(), '5C00CA27');
   for (const file of LAYOUT.boundaryReaderFiles) {
     assert.equal(patched.buffer[file], 0x27, `boundary reader at 0x${file.toString(16)}`);
   }
@@ -841,7 +875,7 @@ test('debug-en generator assumptions hold on the local EN ROM', {
   assert.equal(patched.changes.length, built.module.patches.length);
   assert.deepEqual(changedOutsideRanges(rom, patched.buffer, patched.changes), []);
   assert.equal(patched.buffer.subarray(0x86c4, 0x86c9).toString('hex').toUpperCase(), '5C009027EA');
-  assert.equal(patched.buffer.subarray(0x2223, 0x2227).toString('hex').toUpperCase(), '5C00D027');
+  assert.equal(patched.buffer.subarray(0x2223, 0x2227).toString('hex').toUpperCase(), '5C00CA27');
   for (const file of LAYOUT.boundaryReaderFiles) {
     assert.equal(patched.buffer[file], 0x27, `boundary reader at 0x${file.toString(16)}`);
   }
