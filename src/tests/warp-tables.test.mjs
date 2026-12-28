@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
@@ -18,13 +18,15 @@ import { PATHS } from '../lib/io.mjs';
 import { loadTarget } from '../lib/rom.mjs';
 
 const TOOL = join(PATHS.root, 'tools', 'build-warp-tables.mjs');
-const jp = loadTarget('jp');
+const jpRomPath = join(PATHS.roms, 'romancing-saga-jp.sfc');
+const hasRom = existsSync(jpRomPath);
+const jp = hasRom ? loadTarget('jp', { rom: jpRomPath }) : null;
 const areaNames = loadAreaNames();
 const labels = loadWarpLabels();
 const gaiaGroups = loadGaiaGroups();
-const built = buildWarpTables({ data: jp.data, areaNames, labels, gaiaGroups });
-const markdown = renderWarpTables(built);
-const byWord = new Map(built.entries.map((entry) => [entry.word, entry]));
+const built = jp ? buildWarpTables({ data: jp.data, areaNames, labels, gaiaGroups }) : null;
+const markdown = built ? renderWarpTables(built) : null;
+const byWord = built ? new Map(built.entries.map((entry) => [entry.word, entry])) : null;
 
 function tableRows(text) {
   const rows = new Map();
@@ -45,7 +47,9 @@ function tableRows(text) {
   return rows;
 }
 
-test('warp-table generator output matches the tracked Markdown and --check passes', () => {
+test('warp-table generator output matches the tracked Markdown and --check passes', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   const onDisk = readFileSync(WARP_TABLES_PATH, 'utf8').replace(/\r\n/g, '\n');
   assert.equal(onDisk, markdown);
 
@@ -58,7 +62,9 @@ test('warp-table generator output matches the tracked Markdown and --check passe
   assert.match(check.stdout, /rs1-warp-tables\.md matches generator output/);
 });
 
-test('warp tables cover all 1,024 words and classify the ROM entries', () => {
+test('warp tables cover all 1,024 words and classify the ROM entries', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   assert.equal(built.entries.length, 1024);
   assert.equal(built.entries[0].word, 0x0500);
   assert.equal(built.entries[1023].word, 0x08ff);
@@ -141,7 +147,9 @@ test('warp tables cover all 1,024 words and classify the ROM entries', () => {
   }
 });
 
-test('manual Sub Map labels recovered from git HEAD and the working copy are preserved', () => {
+test('manual Sub Map labels recovered from git HEAD and the working copy are preserved', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   const expectedSubMaps = {
     0x0500: 'South Entrance',
     0x0501: 'Weapon Shop 1',
@@ -185,7 +193,9 @@ test('manual Sub Map labels recovered from git HEAD and the working copy are pre
   assert.equal(sidecar.labels['0530'].areaMap, undefined);
 });
 
-test('sidecar labels survive regeneration and new manual labels are kept', () => {
+test('sidecar labels survive regeneration and new manual labels are kept', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   const extended = new Map(labels);
   extended.set(0x0600, { subMap: 'New Manual Label' });
   const rebuilt = buildWarpTables({ data: jp.data, areaNames, labels: extended, gaiaGroups });
@@ -195,7 +205,9 @@ test('sidecar labels survive regeneration and new manual labels are kept', () =>
   assert.equal(rebuilt.counts.subMapLabels, 55);
 });
 
-test('Gaia groups add scene variants and area ids without overriding literal record areas', () => {
+test('Gaia groups add scene variants and area ids without overriding literal record areas', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   assert.equal(gaiaGroups.scenes.size, 227);
   assert.equal(gaiaGroups.words.size, 812);
 
@@ -263,7 +275,9 @@ test('Gaia group parsing rejects duplicate words', () => {
   );
 });
 
-test('warp-table Markdown has all banks and 64 low-nibble blocks', () => {
+test('warp-table Markdown has all banks and 64 low-nibble blocks', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   assert.match(markdown, /^[\x00-\x7F]*$/);
   assert.equal((markdown.match(/^### \$7E15F1 = \$0[5-8] \(words \$0[5-8]00-\$0[5-8]FF\)$/gm) ?? []).length, 4);
   assert.equal(

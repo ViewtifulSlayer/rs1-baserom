@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
@@ -13,11 +13,15 @@ import { PATHS } from '../lib/io.mjs';
 import { loadTarget } from '../lib/rom.mjs';
 
 const TOOL = join(PATHS.root, 'tools', 'build-field-command-tables.mjs');
-const jp = loadTarget('jp');
-const built = buildFieldCommandTables(jp.data);
-const markdown = renderFieldCommandTables(built);
+const jpRomPath = join(PATHS.roms, 'romancing-saga-jp.sfc');
+const hasRom = existsSync(jpRomPath);
+const jp = hasRom ? loadTarget('jp', { rom: jpRomPath }) : null;
+const built = jp ? buildFieldCommandTables(jp.data) : null;
+const markdown = built ? renderFieldCommandTables(built) : null;
 
-test('field-command table generator output matches the tracked Markdown and --check passes', () => {
+test('field-command table generator output matches the tracked Markdown and --check passes', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   const onDisk = readFileSync(FIELD_COMMAND_TABLES_PATH, 'utf8').replace(/\r\n/g, '\n');
   assert.equal(onDisk, markdown);
 
@@ -30,7 +34,9 @@ test('field-command table generator output matches the tracked Markdown and --ch
   assert.match(check.stdout, /rs1-field-command-tables\.md matches generator output/);
 });
 
-test('field-command table covers the 16 dispatch classes and their indexed tables', () => {
+test('field-command table covers the 16 dispatch classes and their indexed tables', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   assert.deepEqual(built.counts, {
     classes: 16,
     rewardEntries: 256,
@@ -179,7 +185,9 @@ test('field-command table covers the 16 dispatch classes and their indexed table
   assert.deepEqual([lastBattle.pre, lastBattle.middle, lastBattle.post], [0x00ff, 0x00ff, 0x00ff]);
 });
 
-test('city-overlay reference maps event script 12\'s eight special branches and table gate', () => {
+test('city-overlay reference maps event script 12\'s eight special branches and table gate', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   assert.equal(CITY_OVERLAY_BRANCHES.length, 8);
   assert.deepEqual(
     CITY_OVERLAY_BRANCHES.map((entry) => [entry.order, entry.special, entry.check, entry.handler]),
@@ -202,7 +210,9 @@ test('city-overlay reference maps event script 12\'s eight special branches and 
   assert.match(markdown, /rows `\$78-\$7F` play the row sound id/);
 });
 
-test('field-command Markdown lists the 0C00-0C3F shop stock with ROM prices', () => {
+test('field-command Markdown lists the 0C00-0C3F shop stock with ROM prices', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   assert.match(markdown, /## \$0C00-\$0C3F shop stock/);
   assert.match(markdown, /64 shop entries \(228 stocked items, 7 unused\)/);
   assert.match(markdown, /\| 00\s+\| 0C00\s+\| 1\s+\| 4\s+\| Iron Sword\s+\| 180\s+\|/);
@@ -211,7 +221,9 @@ test('field-command Markdown lists the 0C00-0C3F shop stock with ROM prices', ()
   assert.match(markdown, /\| 3F\s+\| 0C3F\s+\| -\s+\| -\s+\| unused\s+\| -\s+\|/);
 });
 
-test('field-command Markdown lists the 0C40-0C5F magic-shop basic and advanced school stocks', () => {
+test('field-command Markdown lists the 0C40-0C5F magic-shop basic and advanced school stocks', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   assert.match(markdown, /## \$0C40-\$0C5F magic shops/);
   assert.match(markdown, /10 magic schools \(80 stock rows across 32 entries, 12 filler\)/);
   assert.match(markdown, /\| 0\s+\| Fire\s+\| 0C40\s+\| 0C50\s+\| Incinerate \(9200\)\s+\|/);
@@ -222,7 +234,9 @@ test('field-command Markdown lists the 0C40-0C5F magic-shop basic and advanced s
   assert.match(markdown, /\| F\s+\| 0C4F\s+\| 0C5F\s+\| 376-383\s+\| Tomahawk, Full Moon Slash/);
 });
 
-test('field-command Markdown decodes the 0C60-0C7F city-overlay entries and table gate', () => {
+test('field-command Markdown decodes the 0C60-0C7F city-overlay entries and table gate', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   assert.match(markdown, /The eight live rows `\$78-\$7F` dispatch to Old Castle,/);
   assert.match(markdown, /\| 60\s+\| 0C60\s+\| \$16\s+\| \$0690\s+\| \$052FFE\s+\| fallback \$0FF1 \| Water D\. Temple\s+\| \$32\s+\| water_d_temple_01\s+\|\s+\| X: 7 \/ Y: 14\s+\|/);
   assert.match(markdown, /\| 68\s+\| 0C68\s+\| \$0C\s+\| \$0522\s+\| \$05095A\s+\| fallback \$0FF1 \| Melvir\s+\| \$00\s+\| melvir_01\s+\| North Sewer Passage \| X: 69 \/ Y: 39\s+\|/);
@@ -231,7 +245,9 @@ test('field-command Markdown decodes the 0C60-0C7F city-overlay entries and tabl
   assert.match(markdown, /\| 7F\s+\| 0C7F\s+\| \$11\s+\| \$0600\s+\| \$051592\s+\| dispatch\s+\| Crystal City\s+\| \$2B\s+\| crystal_city_01\s+\|\s+\| X: 63 \/ Y: 95\s+\|/);
 });
 
-test('field-command Markdown documents the picker, battle split and screen-effect selectors', () => {
+test('field-command Markdown documents the picker, battle split and screen-effect selectors', {
+  skip: hasRom ? false : 'local JP ROM not present'
+}, () => {
   assert.match(markdown, /## \$0D00-\$0DFF world-map picker/);
   assert.match(markdown, /kind `\$0D` at entry `\+3` switches/);
   assert.match(markdown, /## \$0E00-\$0EFF battles/);
