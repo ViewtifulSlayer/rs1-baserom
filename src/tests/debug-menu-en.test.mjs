@@ -542,7 +542,18 @@ test('SYS 0x5A magic-shop preview lives in the $27:9400 block and fits before Ga
   assert.match(source, /a\.eorImm\(0x10\);/);
   assert.match(source, /a\.cmpImm\(7\);/);
   assert.match(source, /emitStringAt\(22, 3, 'U\/D SCHOOL L\/R MODE A\/B'\);/);
-  assert.match(source, /emitStringAt\(8, 3, 'NO STOCK FILLER ROW'\);/);
+  assert.doesNotMatch(source, /NO STOCK FILLER ROW/);
+  assert.ok(!source.includes("emitChars('FILLER')"), 'magic-shop preview should not draw filler pages');
+  assert.match(
+    source,
+    /a\.label\('m10_up'\);[\s\S]*?a\.cmpImm\(10\);\s*a\.bcc\('m10_upStore'\);[\s\S]*?a\.ldaImm\(0\);/,
+    'Up should wrap the school nibble from 9 to 0'
+  );
+  assert.match(
+    source,
+    /a\.label\('m10_down'\);[\s\S]*?a\.sbcImm\(1\);\s*a\.bcs\('m10_downStore'\);[\s\S]*?a\.ldaImm\(9\);/,
+    'Down should wrap the school nibble from 0 to 9'
+  );
   for (const key of ['magicBase', 'magicSlot', 'magicIndex']) {
     assert.ok(key in SCRATCH, `${key} should be in scratch`);
   }

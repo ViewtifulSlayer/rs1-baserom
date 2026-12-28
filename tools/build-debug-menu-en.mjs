@@ -4310,11 +4310,12 @@ export function buildMoneyEditor(handlerProgram) {
   return a.resolve();
 }
 
-// SYS 0x5A: 0C40-0C5F magic-shop stock preview. Runs in the $27:9400 gap
-// between the trigger stub and the Gaia preview block so the main handler
-// stays inside its $27:CA00-$27:F3FF window. workLo holds the low byte (school
-// nibble 0-F plus bit 4 basic/advanced), workHi stays $0C; Up/Down changes the
-// school nibble, Left/Right toggles basic/advanced, and A/B confirm/cancel.
+// SYS 0x5A: 0C40-0C5F magic-shop stock preview for schools 0-9. Runs in the
+// $27:9400 gap between the trigger stub and the Gaia preview block so the main
+// handler stays inside its $27:CA00-$27:F3FF window. workLo holds the low byte
+// (school nibble 0-9 plus bit 4 basic/advanced), workHi stays $0C; Up/Down
+// wraps the ten real schools (skipping the 0C4A-0C4F/0C5A-0C5F filler
+// nibbles), Left/Right toggles basic/advanced, and A/B confirm/cancel.
 export function buildMagicShopPreview(handlerProgram) {
   const a = new Asm(LAYOUT.magicPreviewCpu);
   let skipId = 0;
@@ -4452,13 +4453,6 @@ export function buildMagicShopPreview(handlerProgram) {
   jsrHelper('printHexByte');
   emitChars(' ');
   a.ldaLong(SCRATCH.workLo);
-  a.andImm(0x0f);
-  a.cmpImm(10);
-  farBcc('m10_headerShop');
-  emitChars('FILLER');
-  a.jmp('m10_headerDone');
-  a.label('m10_headerShop');
-  a.ldaLong(SCRATCH.workLo);
   a.bitImm(0x10);
   farBne('m10_headerAdvanced');
   emitChars('BASIC ');
@@ -4470,17 +4464,9 @@ export function buildMagicShopPreview(handlerProgram) {
   a.andImm(0x0f);
   a.staLong(SCRATCH.magicIndex);
   a.jsr('magicPrintSchoolName');
-  a.label('m10_headerDone');
 
-  // Filler schools A-F have no stock rows.
-  a.ldaLong(SCRATCH.workLo);
-  a.andImm(0x0f);
-  a.cmpImm(10);
-  farBcc('m10_shopBody');
-  emitStringAt(8, 3, 'NO STOCK FILLER ROW');
-  a.jmp('m10_footer');
-
-  a.label('m10_shopBody');
+  // The selector visits only the ten real schools (nibbles 0-9), so the draw
+  // path always has stock rows for slots 1-7 basic or 1-8 advanced.
   a.ldaLong(SCRATCH.workLo);
   a.andImm(0x0f);
   a.emit(0x0a, 0x0a, 0x0a); // ASL x3 -> school * 8
@@ -4577,14 +4563,19 @@ export function buildMagicShopPreview(handlerProgram) {
   jsrHelper('getNibble');
   a.emit(0x18); // CLC
   a.adcImm(1);
-  a.andImm(0x0f);
+  a.cmpImm(10);
+  a.bcc('m10_upStore');
+  a.ldaImm(0); // wrap 9 -> 0, skipping the filler nibbles A-F
+  a.label('m10_upStore');
   jsrHelper('setNibble');
   a.jmp('m10_loop');
   a.label('m10_down');
   jsrHelper('getNibble');
   a.emit(0x38); // SEC
   a.sbcImm(1);
-  a.andImm(0x0f);
+  a.bcs('m10_downStore');
+  a.ldaImm(9); // wrap 0 -> 9, skipping the filler nibbles A-F
+  a.label('m10_downStore');
   jsrHelper('setNibble');
   a.jmp('m10_loop');
 
@@ -4702,7 +4693,7 @@ export function buildDebugMenu() {
       'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaves $7E:1009-$100A for FieldCmd_Map, invalidates the $7E:15E4/$7E:18D8/$7E:18DA visual cache keys, then rewrites the previous-map record ($7E:111D-$1120/$7E:11A1) to a same-area _01 hub (or restores the pre-warp copy for hub, sentinel and unmapped targets) so real $08FE/$08FF exits do not bounce through recent warps.',
       'Map Warp edits only the three low hex nibbles of the field word (thousands fixed at 0; hundreds 5-8, tens/ones 0-F; starts on the 1s digit with Left/Right wrapping through the hundreds, tens and ones digits) and clamps out-of-range entry words into $0500-$08FF; the active digit is redrawn in red via $7E:1296=$24 and restored from $7F:E824. The preview shows AREA ID with the raw area byte and literal record `+7` area name, SCENE as the GaiaLabs scene key in thin digits, X/Y from $19:E802 + index*4, and the manual Sub Map label from the sparse sidecar table (VOID for *unused* sidecar labels, UNLABELED on a miss). Area and scene strings are interned into 1,024 x 2-byte row indexes plus offset tables; shared-byte aliases (Kant Isle/Mazewood) keep literal area names and show the Gaia scene separately.',
       'Field Cmds subpages cover $0900-$09FF item rewards, $0A00-$0AFF gold/jewel rewards, $0B00-$0BFF audio, $0C00-$0CFF city overlay, the $0C40-$0C5F magic-shop stocks, $0D00-$0DFF the world-map picker, $0E00-$0EFF battles, the decoded $0Fxx screen-effect parameters, and the $10FD-$111C reward-flag overview; confirm reloads a clean field through kind 4 and then dispatches the selected word.',
-      'The Field Cmds top menu adds Magic Shops between City Ovl and World Map; it opens the 0C40-0C5F magic-shop stock preview through SYS 0x5A at $27:9400 ($139400). workLo holds the low byte 0C40 (school nibble 0-F plus bit 4 for basic/advanced); Up/Down wraps the school nibble, Left/Right toggles basic/advanced (0C4x/0C5x), and the header shows the word plus BASIC/ADVANCED/FILLER and the school name. Basic rows show slots 1-7, advanced rows add slot 8 (the ultimate); each row shows slot, spell name (up to 18 glyphs), price and level, and filler rows 0C4A-0C4F/0C5A-0C5F show NO STOCK FILLER ROW. A confirms the selected 0C4x/0C5x word for dispatch through the clean kind-4 reload, and B returns to Field Cmds.',
+      'The Field Cmds top menu adds Magic Shops between City Ovl and World Map; it opens the 0C40-0C5F magic-shop stock preview through SYS 0x5A at $27:9400 ($139400). workLo holds the low byte 0C40 (school nibble 0-9 plus bit 4 for basic/advanced); Up/Down wraps the ten real schools (Fire through Mirage), skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F, Left/Right toggles basic/advanced (0C4x/0C5x), and the header shows the word plus BASIC/ADVANCED and the school name. Basic rows show slots 1-7, advanced rows add slot 8 (the ultimate); each row shows slot, spell name (up to 18 glyphs), price and level. A confirms the selected 0C4x/0C5x word for dispatch through the clean kind-4 reload, and B returns to Field Cmds.',
       'Reward Flags (SYS 0x20) browses the 256 reward flags in $10FD-$111C as 8 pages of 4 bytes. Each row shows the byte address and its 8 bits (bit 0 left); Up/Down wraps the 4 rows, Left/Right wraps the 8 bits, L/R wraps the 8 pages, A toggles the selected bit through rewardFlagToggle, and B returns to the caller without dispatching a field command (Field Cmds for direct entry, or the originating reward page after the Y shortcut). Item Rwd/Gold Rwd show X RESET FLAG  Y FLAGS; Y calls loadRewardFlagPos (low >> 5, (low >> 3) & 3, low & 7) and shares flagOverviewLoop with SYS 0x20, saving/restoring workLo/workHi through origLo/origHi so B returns to the same reward page. The packed glyph-string helper reads $FF-terminated strings from bank $27 so the new overlay stays inside the $27:CA00 window.',
       'The Field Cmds City Overlay page edits the 0Cxx low byte (left/right nibble, up/down value), previews the generated 32-entry $09:BC00 sound/field-word table for 0C60-0C7F, and classifies the eight event-script-12 special checks plus the $78 table gate: 0C60-0C77 fall through to $0FF1 while 0C78-0C7F play the row sound and dispatch the row field word.',
       'The Field Cmds World Map page edits the $0Dxx picker setup (left/right region 0-F, up/down starting entry 0-F) and opens the native MapScreenSelect picker through $01:8005. The stub captures the selected $15F0-$15F1 word, reloads the current field through kind 4, routes map words $0500-$08FF through the warp/hub path, dispatches other confirmed command classes, and treats a returned region-switch 0Dxx word as a clean reload.',
@@ -4738,7 +4729,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.magicPreviewFile.toString(16)}`,
         bytes: hex(magicPreview),
-        note: 'SYS 0x5A magic-shop stock preview at $27:9400: browses 0C40-0C5F (Up/Down school 0-F, Left/Right basic/advanced), draws 8 stock rows with slot, spell name, 4-digit price and level for schools 0-9, or a filler message for nibbles A-F; A confirms the field word and B cancels.'
+        note: 'SYS 0x5A magic-shop stock preview at $27:9400: browses the ten real schools 0-9 (0C40-0C49/0C50-0C59; Up/Down wraps 0-9 and skips the 0C4A-0C4F/0C5A-0C5F filler nibbles, Left/Right basic/advanced), draws 7 basic or 8 advanced stock rows with slot, spell name, 4-digit price and level; A confirms the field word and B cancels.'
       },
       {
         id: 'debug-en.trigger-stub',
@@ -4796,8 +4787,8 @@ export function buildDebugMenu() {
       'Scratch state moved to $7F:E800-$7F:E83F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
       'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.',
       `Map Warp preview block at $27:A000 ($13A000): 1,024 x 2-byte rows (area index + non-normal bit, scene index), 1,024-word return-hub table at $0800, area/scene offset tables at $1000/$1100, sparse sorted Sub Map label table at $1300 terminated by $FFFF, specials at $1500/$1520/$1540 and the glyph pool from $1560. AREA ID strings carry the raw two-hex-digit ID (00 Melvir), SCENE digits use the thin glyphs, coordinates read $19:E802 + index*4, and sidecar *unused* labels render VOID while missing labels render UNLABELED; ${gaiaPreview.areaStrings} area strings, ${gaiaPreview.sceneStrings} scene strings, ${gaiaPreview.labelEntries.length} Sub Map labels.`,
-      'Field Cmds preview data at $27:F400 ($13F400): screen-effect low bytes and names, 128 event-battle W0/W1/W2 records, and 32 city-overlay sound/field-word records at $27:F800 read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C. Magic-shop preview data at $27:9400 ($139400) is ${magicPreview.length} bytes carrying 10 schools x 8 spell names, prices and levels (80 rows) plus school names for the 0C40-0C5F selector; the preview opens on 0C40 (basic Fire), shows slots 1-7 for basic and 1-8 for advanced, and leaves filler schools A-F with NO STOCK FILLER ROW.',
-      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the nine-row Field Cmds page (B returns to the top page) includes Reward Flags, City Ovl (0C), Magic Shops (SYS 0x5A) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes. Magic Shops opens a 30-column 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down wraps school 0-F, Left/Right toggles basic/advanced, header shows MAGIC word + BASIC/ADVANCED/FILLER + school name, slots 1-7 are listed for basic and 1-8 for advanced (ultimate), filler A-F shows NO STOCK FILLER ROW, A confirms and B returns; the Item Rwd hex overlay shows ITEM ID, the ROM item name (printItemName from $21:8000) and FLAG NEW/SET, and the Gold Rwd overlay shows GOLD dddd (reward byte * 20) when bit 7 is clear or JEWELS ddd (reward byte & $7F) when bit 7 is set, with FLAG NEW/SET. SYS 0x20 shows the $10FD-$111C bits as 8 pages x 4 byte rows (address + 8 bits, bit 0 left) with a red cursor, Up/Down rows, Left/Right bits, L/R pages, A toggling through rewardFlagToggle and B returning to Field Cmds; the selected-bit readout shows ITEM ddd and GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0[low], and packed glyph strings live in bank $27. The SYS handler starts at $27:CA00 (file 0x13CA00), leaving a 10,752-byte window to the $27:F400 field preview (30 bytes free after the 10,722-byte handler); its SYS 0x53 branch jumps to a separate $27:8200 (file 0x138200) Edit Money editor and its SYS 0x5A branch jumps to the separate $27:9400 (file 0x139400) magic-shop preview block. Edit Money decomposes $7E:1006-$1007 (gold LE16, 0000-9999) and $7E:1008 (jewels byte, 000-255) into seven decimal digits, starts on the gold 1s digit, draws the active digit red via $7E:1296=$24 (inherited attribute saved in $7F:E824), wraps Left/Right across all seven digits, cycles Up/Down within valid ranges (jewel ranges clamp lower digits on entering 2xx so the byte stays <=255), writes the recomputed gold bytes and jewel byte on A, and discards edits on B; both return to the top page; Item Rwd and Gold Rwd show X RESET FLAG  Y FLAGS: X clears the workLo low-byte bit in $10FD-$111C through rewardFlagClear, and Y opens the Reward Flags overview at that bit and returns to the reward page on B through the shared flagOverviewLoop (restoring workLo/workHi through origLo/origHi).'
+      'Field Cmds preview data at $27:F400 ($13F400): screen-effect low bytes and names, 128 event-battle W0/W1/W2 records, and 32 city-overlay sound/field-word records at $27:F800 read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C. Magic-shop preview data at $27:9400 ($139400) is ${magicPreview.length} bytes carrying 10 schools x 8 spell names, prices and levels (80 rows) plus school names for the 0C40-0C5F selector; the preview opens on 0C40 (basic Fire), shows slots 1-7 for basic and 1-8 for advanced, and cycles only the ten real schools (Up/Down wraps 0-9 and skips the filler nibbles 0C4A-0C4F/0C5A-0C5F).',
+      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the nine-row Field Cmds page (B returns to the top page) includes Reward Flags, City Ovl (0C), Magic Shops (SYS 0x5A) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes. Magic Shops opens a 30-column 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down wraps the ten real schools 0-9 (skipping the filler nibbles A-F and wrapping 9<->0), Left/Right toggles basic/advanced, header shows MAGIC word + BASIC/ADVANCED + school name, slots 1-7 are listed for basic and 1-8 for advanced (ultimate), A confirms and B returns; the Item Rwd hex overlay shows ITEM ID, the ROM item name (printItemName from $21:8000) and FLAG NEW/SET, and the Gold Rwd overlay shows GOLD dddd (reward byte * 20) when bit 7 is clear or JEWELS ddd (reward byte & $7F) when bit 7 is set, with FLAG NEW/SET. SYS 0x20 shows the $10FD-$111C bits as 8 pages x 4 byte rows (address + 8 bits, bit 0 left) with a red cursor, Up/Down rows, Left/Right bits, L/R pages, A toggling through rewardFlagToggle and B returning to Field Cmds; the selected-bit readout shows ITEM ddd and GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0[low], and packed glyph strings live in bank $27. The SYS handler starts at $27:CA00 (file 0x13CA00), leaving a 10,752-byte window to the $27:F400 field preview (30 bytes free after the 10,722-byte handler); its SYS 0x53 branch jumps to a separate $27:8200 (file 0x138200) Edit Money editor and its SYS 0x5A branch jumps to the separate $27:9400 (file 0x139400) magic-shop preview block. Edit Money decomposes $7E:1006-$1007 (gold LE16, 0000-9999) and $7E:1008 (jewels byte, 000-255) into seven decimal digits, starts on the gold 1s digit, draws the active digit red via $7E:1296=$24 (inherited attribute saved in $7F:E824), wraps Left/Right across all seven digits, cycles Up/Down within valid ranges (jewel ranges clamp lower digits on entering 2xx so the byte stays <=255), writes the recomputed gold bytes and jewel byte on A, and discards edits on B; both return to the top page; Item Rwd and Gold Rwd show X RESET FLAG  Y FLAGS: X clears the workLo low-byte bit in $10FD-$111C through rewardFlagClear, and Y opens the Reward Flags overview at that bit and returns to the reward page on B through the shared flagOverviewLoop (restoring workLo/workHi through origLo/origHi).'
     ],
     acceptance: [
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
@@ -4805,7 +4796,7 @@ export function buildDebugMenu() {
       'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
       'Edit Items pages through all 11 pages covering slots 1-62 in 29-column boxes (27 interior columns) showing slot, three-digit ID, three-digit quantity and the ROM item name (or EMPTY); it edits ID and quantity at $7E:101D + 2*(slot-1), shows the live name in the slot editor, saves on A, and cancels on B.',
       'Edit Money shows GOLD dddd and JEWELS ddd with a red active digit (7 digits, starting on the gold 1s digit); Left/Right wraps digits and Up/Down cycles the active digit, jewel ranges stay within 000-255, A saves to $7E:1006-$1007 and $7E:1008 and B cancels without writing, both returning to the top page.',
-      'Field Cmds opens a nine-row page (Item Rwd 09, Gold Rwd 0A, Reward Flags, Audio 0B, City Ovl 0C, Magic Shops, World Map 0D, Battles 0E, Screen FX 0F); B returns to the top page. The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, the Gold Rwd GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) label and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Magic Shops opens the 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down picks school 0-F (Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage, then filler A-F), Left/Right toggles basic/advanced (0C4x/0C5x), the header shows MAGIC word plus BASIC/ADVANCED/FILLER and the school name, and the 8 stock rows show slot, spell name, price and level for slots 1-7 (basic) or 1-8 (advanced, adding the ultimate), with NO STOCK FILLER ROW for schools A-F; A confirms the selected word and B returns to Field Cmds. Reward Flags opens the 256-bit overview over $10FD-$111C in 8 pages of 4 byte rows showing address and 8 bits (bit 0 left, red cursor); Up/Down wraps rows, Left/Right wraps bits, L/R wraps pages, A toggles the selected bit, and B returns to Field Cmds; the readout shows the selected low byte, bit state and ITEM ddd plus GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0. Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again, plus Y FLAGS, which opens the overview at that entry\'s bit and returns to the reward page on B. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
+      'Field Cmds opens a nine-row page (Item Rwd 09, Gold Rwd 0A, Reward Flags, Audio 0B, City Ovl 0C, Magic Shops, World Map 0D, Battles 0E, Screen FX 0F); B returns to the top page. The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, the Gold Rwd GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) label and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Magic Shops opens the 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down picks one of the ten real schools 0-9 (Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage; wrapping 9<->0 and skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F), Left/Right toggles basic/advanced (0C4x/0C5x), the header shows MAGIC word plus BASIC/ADVANCED and the school name, and the 8 stock rows show slot, spell name, price and level for slots 1-7 (basic) or 1-8 (advanced, adding the ultimate); A confirms the selected word and B returns to Field Cmds. Reward Flags opens the 256-bit overview over $10FD-$111C in 8 pages of 4 byte rows showing address and 8 bits (bit 0 left, red cursor); Up/Down wraps rows, Left/Right wraps bits, L/R wraps pages, A toggles the selected bit, and B returns to Field Cmds; the readout shows the selected low byte, bit state and ITEM ddd plus GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0. Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again, plus Y FLAGS, which opens the overview at that entry\'s bit and returns to the reward page on B. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
     ],
     generator: {
