@@ -25,6 +25,8 @@
     "build": "node src/cli.mjs build",
     "debug-en:generate": "node tools/build-debug-menu-en.mjs --write",
     "debug-en:check": "node tools/build-debug-menu-en.mjs --check",
+    "debug-en-layout:write": "node tools/build-debug-en-layout.mjs --write",
+    "debug-en-layout:check": "node tools/build-debug-en-layout.mjs --check",
     "build:debug-en": "node src/cli.mjs build --preset=debug-en --target=en --ips",
     "parity": "node src/cli.mjs parity",
     "modules": "node src/cli.mjs modules",

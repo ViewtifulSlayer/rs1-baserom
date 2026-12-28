@@ -157,8 +157,8 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 |---|---|---:|---|
 | `0x0000-0x000F` | `$27:F400-$27:F40F` | 16 | 16 screen-effect low bytes (`$0Fxx`) |
 | `0x0010-0x001F` | `$27:F410-$27:F41F` | 16 | 16 one-byte screen-effect name offsets (relative to `$27:F400`) |
-| `0x0020-0x00F8` | `$27:F420-$27:F4F8` | 217 | 16 `$FF`-terminated glyph names (used name pool, 217 bytes) |
-| `0x00F9-0x00FF` | `$27:F4F9-$27:F4FF` | 7 | 7 bytes of `$FF` padding |
+| `0x0020-0x00F7` | `$27:F420-$27:F4F7` | 216 | 16 `$FF`-terminated glyph names (used name pool, 216 bytes) |
+| `0x00F8-0x00FF` | `$27:F4F8-$27:F4FF` | 8 | 8 bytes of `$FF` padding |
 | `0x0100-0x03FF` | `$27:F500-$27:F7FF` | 768 | 128 event-battle records x 6 bytes (W0/W1/W2) |
 | `0x0400-0x045F` | `$27:F800-$27:F85F` | 96 | 32 city-overlay records x 3 bytes (sound byte + field word) |
 | `0x0460-0x04FF` | `$27:F860-$27:F8FF` | 160 | 80 magic-shop spell name pointers x 2 bytes |

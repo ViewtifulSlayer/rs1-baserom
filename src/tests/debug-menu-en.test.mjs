@@ -21,6 +21,7 @@ import {
   verifyRom
 } from '../../tools/build-debug-menu-en.mjs';
 import { MAGIC_SCHOOL_NAMES } from '../../tools/build-field-command-tables.mjs';
+import { buildDebugEnLayout, DEBUG_EN_LAYOUT_PATH } from '../../tools/build-debug-en-layout.mjs';
 import { runBuild } from '../commands/build.mjs';
 import { PATHS, sha256 } from '../lib/io.mjs';
 import { applyIpsPatch, createIpsPatch, createIpsPatchFromPatches } from '../lib/ips.mjs';
@@ -30,6 +31,7 @@ import { applyPatches } from '../lib/pipeline.mjs';
 const MODULE_PATH = join(PATHS.modules, 'debug-en', 'module.json');
 const EN_ROM_PATH = join(PATHS.roms, 'romancing-saga-en.sfc');
 const TOOL = join(PATHS.root, 'tools', 'build-debug-menu-en.mjs');
+const LAYOUT_TOOL = join(PATHS.root, 'tools', 'build-debug-en-layout.mjs');
 const CLI = join(PATHS.src, 'cli.mjs');
 const built = buildDebugMenu();
 
@@ -151,6 +153,44 @@ test('debug-en generator output is deterministic and matches module JSON on disk
   });
   assert.equal(check.status, 0, `${check.stdout}\n${check.stderr}`);
   assert.match(check.stdout, /matches generator output/);
+});
+
+test('debug-en layout map matches module output and --check passes', () => {
+  const module = JSON.parse(readFileSync(MODULE_PATH, 'utf8'));
+  const first = buildDebugEnLayout(module);
+  const second = buildDebugEnLayout(module);
+  assert.equal(first.markdown, second.markdown);
+  assert.equal(readFileSync(DEBUG_EN_LAYOUT_PATH, 'utf8').replace(/\r\n/g, '\n'), first.markdown);
+
+  const check = spawnSync(process.execPath, [LAYOUT_TOOL, '--check'], {
+    cwd: PATHS.root,
+    encoding: 'utf8',
+    env: { ...process.env, NO_COLOR: '1' }
+  });
+  assert.equal(check.status, 0, `${check.stdout}\n${check.stderr}`);
+  assert.match(check.stdout, /rs1-debug-en-layout\.md matches the debug-en module layout/);
+});
+
+test('debug-en layout generator tracks moved block sizes and rejects unmapped patches', () => {
+  const module = JSON.parse(readFileSync(MODULE_PATH, 'utf8'));
+  const original = buildDebugEnLayout(module);
+
+  const resized = JSON.parse(JSON.stringify(module));
+  const stub = resized.patches.find((patch) => patch.id === 'debug-en.trigger-stub');
+  stub.bytes += 'EAEAEAEA';
+  const changed = buildDebugEnLayout(resized);
+  assert.notEqual(changed.markdown, original.markdown);
+  assert.match(changed.markdown, /\| 625 \| debug-en \| \*\*Trigger stub\*\*/);
+  assert.match(changed.markdown, /\| 0x1271-0x13FF \| \$27:9271-\$27:93FF \| 0x139271-0x1393FF \| 399 \| FREE \|/);
+  assert.equal(changed.summary.total.debug, original.summary.total.debug + 4);
+  assert.equal(changed.summary.total.free, original.summary.total.free - 4);
+
+  const unknown = JSON.parse(JSON.stringify(module));
+  unknown.patches.push({ id: 'debug-en.unmapped', op: 'write', offset: '0x13d000', bytes: 'EA' });
+  assert.throws(
+    () => buildDebugEnLayout(unknown),
+    /Unrecognized bank \$27 patch debug-en\.unmapped/
+  );
 });
 
 test('debug-en module contract is EN-only and scratch avoids the map-layer buffer', () => {

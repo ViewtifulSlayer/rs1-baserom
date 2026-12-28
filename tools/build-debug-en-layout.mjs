@@ -1,0 +1,981 @@
+#!/usr/bin/env node
+/**
+ * Build or check data/references/rs1-debug-en-layout.md from the debug-en
+ * module's raw patch records.
+ *
+ * The map is derived from modules/debug-en/module.json (bank $27/$28 block
+ * sizes, gaps, stream boundary table, hook patches) and the layout constants
+ * exported by tools/build-debug-menu-en.mjs. It does not need either ROM.
+ *
+ * Usage:
+ *   node tools/build-debug-en-layout.mjs --write
+ *   node tools/build-debug-en-layout.mjs --check
+ *   node tools/build-debug-en-layout.mjs
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ROOT, writeText } from '../src/lib/io.mjs';
+import {
+  FIELD_PREVIEW_LAYOUT,
+  FIELD_SCREEN_EFFECTS,
+  GAIA_PREVIEW_LAYOUT
+} from './build-debug-menu-en.mjs';
+
+export const DEBUG_EN_LAYOUT_PATH = join(ROOT, 'data', 'references', 'rs1-debug-en-layout.md');
+export const DEBUG_EN_MODULE_PATH = join(ROOT, 'modules', 'debug-en', 'module.json');
+
+const BANK_WINDOW = 0x8000;
+const BANK27_FILE = 0x138000;
+const BANK28_FILE = 0x140000;
+const BASE_STREAM_LAST = 0x6a;
+const STREAM_PATCH_ID = 'debug-en.streams';
+
+const STREAM_NAMES = {
+  0x6b: 'Top page',
+  0x6c: 'Exit stream',
+  0x6d: 'Map Warp three-digit selector',
+  0x6e: 'Placeholder page',
+  0x7a: 'Field Cmds menu',
+  0x7b: 'Field Cmds: Item Rwd',
+  0x7c: 'Field Cmds: Gold Rwd',
+  0x7d: 'Field Cmds: Audio',
+  0x7e: 'Field Cmds: Battles',
+  0x7f: 'Field Cmds: Screen FX',
+  0x80: 'Field Cmds: World Map',
+  0x81: 'Field Cmds: City Ovl',
+  0x82: 'Field Cmds: Reward Flags',
+  0x83: 'Edit Money page',
+  0x84: 'Field Cmds: Magic Shops'
+};
+
+const SYS_HANDLER_PARTS = [
+  [0x0000, 0x0076, 'Dispatch, exit, and stack/stream baseline'],
+  [0x0077, 0x078a, 'Shared helpers (stream reader, glyph/print, item names, reward flags, layer/DMA, input, nibbles)'],
+  [0x078b, 0x0c15, 'SYS 0x09 print helper (mode 04 fixed-width glyphs, mode 05 item-name lookup)'],
+  [0x0c16, 0x0f50, 'SYS 0x08 Map Warp three-digit selector and rich preview'],
+  [0x0f51, 0x1867, 'SYS 0x0A Edit Items slot editor'],
+  [0x1868, 0x219c, 'SYS 0x0C Field Cmds editor (Item/Gold Rwd, Audio, Battles, etc.)'],
+  [0x219d, 0x249b, 'SYS 0x0D screen-effect selector'],
+  [0x249c, 0x257f, 'SYS 0x0E world-map picker setup'],
+  [0x2580, 0x285f, 'SYS 0x0F city-overlay editor'],
+  [0x2860, 0x2955, 'SYS 0x20 reward-flag overview'],
+  [0x2956, 0x2958, 'SYS 0x0B no-op return'],
+  [0x2959, 0x29e1, 'SYS 0x20 packed glyph string pool']
+];
+
+const NUMBER_WORDS = [
+  'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'
+];
+
+const hex = (n, digits = 0) => n.toString(16).toUpperCase().padStart(digits, '0');
+const h2 = (n) => hex(n, 2);
+const h4 = (n) => hex(n, 4);
+const tone = (n) => n.toLocaleString('en-US');
+const rng = (a, b) => `0x${hex(a)}-0x${hex(b)}`;
+const rng4 = (a, b) => `0x${h4(a)}-0x${h4(b)}`;
+const cpu24 = (addr) => `$${hex((addr >> 16) & 0xff, 2)}:${h4(addr & 0xffff)}`;
+const cpuLow = (bank, low) => `$${hex(bank, 2)}:${h4(low)}`;
+const span = (bank, lowStart, lowEnd) => `$${hex(bank, 2)}:${h4(lowStart)}-$${hex(bank, 2)}:${h4(lowEnd)}`;
+const numberWord = (n) => NUMBER_WORDS[n] ?? String(n);
+const lowerFirst = (text) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+
+function joinAnd(items) {
+  if (items.length === 0) return '';
+  if (items.length === 1) return items[0];
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+}
+
+function fileToCpu24(file) {
+  const bank = Math.floor(file / BANK_WINDOW);
+  const low = 0x8000 + (file % BANK_WINDOW);
+  return (bank << 16) | low;
+}
+
+function fileToCpu(file) {
+  return cpu24(fileToCpu24(file));
+}
+
+function parsePatch(raw) {
+  if (!raw || typeof raw.id !== 'string') throw new Error('debug-en patch is missing an id');
+  if (raw.op !== 'write') throw new Error(`${raw.id} uses unsupported op "${raw.op}"`);
+  if (typeof raw.bytes !== 'string' || raw.bytes.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(raw.bytes)) {
+    throw new Error(`${raw.id} bytes are not whole hex bytes`);
+  }
+  const offset = Number(raw.offset);
+  if (!Number.isInteger(offset) || offset < 0) throw new Error(`${raw.id} has an invalid offset`);
+  const bytes = Buffer.from(raw.bytes, 'hex');
+  return { id: raw.id, offset, bytes, length: bytes.length, end: offset + bytes.length - 1 };
+}
+
+function parseStreamIds(moduleJson) {
+  const raw = moduleJson?.generator?.streamIds;
+  if (!Array.isArray(raw) || raw.length === 0) throw new Error('debug-en module generator.streamIds is missing');
+  return raw.map((value) => {
+    if (typeof value === 'number' && Number.isInteger(value)) return value;
+    if (typeof value === 'string' && /^0x[0-9a-f]+$/i.test(value)) return Number.parseInt(value, 16);
+    throw new Error(`Invalid debug-en stream id ${JSON.stringify(value)}`);
+  });
+}
+
+function describeEntryJump(patch, bank) {
+  const bytes = patch.bytes;
+  if (bytes.length < 3) throw new Error(`${patch.id} is too short for an entry jump`);
+  if (bytes[0] === 0x4c) {
+    const target = (bank << 16) | bytes.readUInt16LE(1);
+    return { text: `JMP ${cpu24(target)}`, target };
+  }
+  if (bytes[0] === 0x5c) {
+    const target = bytes.readUIntLE(1, 3);
+    return { text: `JML ${cpu24(target)}`, target };
+  }
+  throw new Error(`${patch.id} does not start with a JMP/JML entry`);
+}
+
+function assertInsidePatch(target, patch, label) {
+  const start = fileToCpu24(patch.offset);
+  const end = fileToCpu24(patch.end);
+  if (target < start || target > end) {
+    throw new Error(`${label} target ${cpu24(target)} is outside ${patch.id}`);
+  }
+}
+
+function jmlTarget(bytes, patchId) {
+  if (bytes.length < 4 || bytes[0] !== 0x5c) throw new Error(`${patchId} is not a JML patch`);
+  return bytes.readUIntLE(1, 3);
+}
+
+function jmlInstructions(bytes) {
+  const result = [];
+  for (let i = 0; i + 3 < bytes.length; i += 1) {
+    if (bytes[i] === 0x5c) result.push({ offset: i, target: bytes.readUIntLE(i + 1, 3) });
+  }
+  return result;
+}
+
+function row27(off, end, kind, contents) {
+  return `| ${rng4(off, end)} | ${span(0x27, 0x8000 + off, 0x8000 + end)} | ${rng(BANK27_FILE + off, BANK27_FILE + end)} | ${tone(end - off + 1)} | ${kind} | ${contents} |`;
+}
+
+function row28(off, end, kind, contents) {
+  return `| ${rng4(off, end)} | ${span(0x28, 0x8000 + off, 0x8000 + end)} | ${rng(BANK28_FILE + off, BANK28_FILE + end)} | ${tone(end - off + 1)} | ${kind} | ${contents} |`;
+}
+
+function buildFieldPreviewRows(patch, cpuLabel) {
+  const data = patch.bytes;
+  const layout = FIELD_PREVIEW_LAYOUT;
+  const count = FIELD_SCREEN_EFFECTS.length;
+  const rows = [];
+  const add = (offset, size, desc) => {
+    if (!Number.isInteger(size) || size <= 0) throw new Error(`Invalid field preview row size ${size}: ${desc}`);
+    rows.push({ offset, size, desc });
+  };
+
+  add(layout.fxValuesOffset, count, `${count} screen-effect low bytes (\`$0Fxx\`)`);
+  add(
+    layout.fxNameOffsetsOffset,
+    count,
+    `${count} one-byte screen-effect name offsets (relative to \`${cpuLabel}\`)`
+  );
+
+  let namePoolEnd = -1;
+  for (let index = 0; index < count; index += 1) {
+    const start = data[layout.fxNameOffsetsOffset + index];
+    if (start < layout.fxNamesOffset || start >= layout.battleRecordsOffset) {
+      throw new Error(`Screen-effect name ${index} offset 0x${hex(start)} is outside the name pool`);
+    }
+    let cursor = start;
+    while (cursor < layout.battleRecordsOffset && data[cursor] !== 0xff) cursor += 1;
+    if (cursor >= layout.battleRecordsOffset) {
+      throw new Error(`Screen-effect name ${index} is not $FF-terminated before the battle records`);
+    }
+    namePoolEnd = Math.max(namePoolEnd, cursor);
+  }
+  const namePoolSize = namePoolEnd - layout.fxNamesOffset + 1;
+  add(
+    layout.fxNamesOffset,
+    namePoolSize,
+    `${count} \`$FF\`-terminated glyph names (used name pool, ${tone(namePoolSize)} bytes)`
+  );
+
+  const namePaddingSize = layout.battleRecordsOffset - (layout.fxNamesOffset + namePoolSize);
+  if (namePaddingSize > 0) {
+    for (let i = layout.fxNamesOffset + namePoolSize; i < layout.battleRecordsOffset; i += 1) {
+      if (data[i] !== 0xff) throw new Error('Field preview screen-effect name padding is not $FF');
+    }
+    add(
+      layout.fxNamesOffset + namePoolSize,
+      namePaddingSize,
+      `${tone(namePaddingSize)} bytes of \`$FF\` padding`
+    );
+  }
+
+  add(
+    layout.battleRecordsOffset,
+    layout.battleRecordCount * layout.battleRecordBytes,
+    `${layout.battleRecordCount} event-battle records x ${layout.battleRecordBytes} bytes (W0/W1/W2)`
+  );
+  add(
+    layout.cityRecordsOffset,
+    layout.cityRecordCount * layout.cityRecordBytes,
+    `${layout.cityRecordCount} city-overlay records x ${layout.cityRecordBytes} bytes (sound byte + field word)`
+  );
+  add(
+    layout.magicNameOffsetsOffset,
+    layout.magicRecordCount * 2,
+    `${layout.magicRecordCount} magic-shop spell name pointers x 2 bytes`
+  );
+  add(
+    layout.magicPricesOffset,
+    layout.magicRecordCount * 2,
+    `${layout.magicRecordCount} magic-shop spell prices x 2 bytes`
+  );
+  add(
+    layout.magicLevelsOffset,
+    layout.magicRecordCount,
+    `${layout.magicRecordCount} magic-shop spell levels x 1 byte`
+  );
+  add(
+    layout.magicSchoolOffsetsOffset,
+    layout.magicSchoolCount * 2,
+    `${layout.magicSchoolCount} magic-shop school name pointers x 2 bytes`
+  );
+
+  const magicPaddingStart = layout.magicSchoolOffsetsOffset + layout.magicSchoolCount * 2;
+  const magicPaddingSize = layout.magicStringsOffset - magicPaddingStart;
+  if (magicPaddingSize > 0) {
+    for (let i = magicPaddingStart; i < layout.magicStringsOffset; i += 1) {
+      if (data[i] !== 0xff) throw new Error('Field preview magic-shop padding is not $FF');
+    }
+    add(magicPaddingStart, magicPaddingSize, `${tone(magicPaddingSize)} bytes of \`$FF\` padding`);
+  }
+
+  const poolSize = data.length - layout.magicStringsOffset;
+  add(layout.magicStringsOffset, poolSize, `Magic-shop glyph string pool (${tone(poolSize)} bytes)`);
+
+  let expected = 0;
+  for (const row of rows) {
+    if (row.offset !== expected) {
+      throw new Error(
+        `Field preview internal layout expected offset 0x${hex(expected)}, got 0x${hex(row.offset)}: ${row.desc}`
+      );
+    }
+    expected += row.size;
+  }
+  if (expected !== data.length) {
+    throw new Error(
+      `Field preview internal layout covers ${expected} bytes, but debug-en.field-preview is ${data.length} bytes`
+    );
+  }
+  return rows;
+}
+
+function buildGaiaPreviewRows(patch) {
+  const layout = GAIA_PREVIEW_LAYOUT;
+  const rows = [];
+  const add = (offset, size, desc) => {
+    if (!Number.isInteger(size) || size <= 0) throw new Error(`Invalid Gaia preview row size ${size}: ${desc}`);
+    rows.push({ offset, size, desc });
+  };
+
+  add(layout.rowTableOffset, layout.rowTableBytes, `\`rowTable\`: ${tone(layout.rowTableBytes / 2)} x 2-byte interned area/scene rows`);
+  add(layout.returnTableOffset, layout.returnTableBytes, `\`returnTable\`: ${tone(layout.returnTableBytes / 2)}-word return-hub table`);
+  add(layout.areaOffsetTableOffset, layout.areaOffsetTableBytes, `Area string offset table (${tone(layout.areaOffsetTableBytes / 2)} words)`);
+  add(layout.sceneOffsetTableOffset, layout.sceneOffsetTableBytes, `Scene string offset table (${tone(layout.sceneOffsetTableBytes / 2)} words)`);
+  add(
+    layout.labelTableOffset,
+    layout.labelTableBytes,
+    `Sparse Sub Map label table, ${layout.labelEntryBytes}-byte entries, \`$${hex(layout.labelSentinel)}\` terminator`
+  );
+  add(layout.outOfRangeOffset, layout.specialStringBytes, '`OUT OF RANGE` string');
+  add(layout.noneOffset, layout.specialStringBytes, '`NONE` string');
+  add(layout.unlabeledOffset, layout.specialStringBytes, '`UNLABELED` string');
+  add(layout.poolStart, patch.length - layout.poolStart, 'Glyph string pool (area, scene, Sub Map strings)');
+
+  let expected = 0;
+  for (const row of rows) {
+    if (row.offset !== expected) {
+      throw new Error(
+        `Gaia preview internal layout expected offset 0x${hex(expected)}, got 0x${hex(row.offset)}: ${row.desc}`
+      );
+    }
+    expected += row.size;
+  }
+  if (expected !== patch.length) {
+    throw new Error(
+      `Gaia preview internal layout covers ${expected} bytes, but debug-en.gaia-preview is ${patch.length} bytes`
+    );
+  }
+  return rows;
+}
+
+function assertSysHandlerParts(handlerLength) {
+  if (SYS_HANDLER_PARTS[0][0] !== 0) throw new Error('SYS handler parts must start at offset 0');
+  let expected = 0;
+  for (const [start, end, desc] of SYS_HANDLER_PARTS) {
+    if (start !== expected || end < start) {
+      throw new Error(
+        `SYS handler parts are not contiguous at 0x${hex(start)}-0x${hex(end)} (${desc}); update SYS_HANDLER_PARTS`
+      );
+    }
+    expected = end + 1;
+  }
+  if (expected !== handlerLength) {
+    throw new Error(
+      `SYS handler internal layout ends at 0x${hex(expected - 1)} (${expected} bytes), ` +
+        `but debug-en.sys-handler is ${handlerLength} bytes; update SYS_HANDLER_PARTS in tools/build-debug-en-layout.mjs`
+    );
+  }
+}
+
+export function buildDebugEnLayout(moduleJson) {
+  if (!Array.isArray(moduleJson?.patches)) throw new Error('debug-en module has no patches array');
+  const patches = moduleJson.patches.map(parsePatch);
+  const patchById = new Map();
+  for (const patch of patches) {
+    if (patchById.has(patch.id)) throw new Error(`Duplicate debug-en patch id ${patch.id}`);
+    patchById.set(patch.id, patch);
+    if (Math.floor(patch.offset / BANK_WINDOW) !== Math.floor(patch.end / BANK_WINDOW)) {
+      throw new Error(`${patch.id} crosses a LoROM bank boundary`);
+    }
+  }
+  const requirePatch = (id) => {
+    const patch = patchById.get(id);
+    if (!patch) throw new Error(`Missing debug-en patch ${id}`);
+    return patch;
+  };
+
+  const streamTable = requirePatch('debug-en.stream-table');
+  if (streamTable.length % 2 !== 0) throw new Error('debug-en.stream-table should be 16-bit words');
+  const words = [];
+  for (let i = 0; i < streamTable.length; i += 2) words.push(streamTable.bytes.readUInt16LE(i));
+
+  const streamIds = parseStreamIds(moduleJson);
+  const firstDebug = streamIds[0];
+  const lastDebug = streamIds.at(-1);
+  if (firstDebug !== BASE_STREAM_LAST + 1) {
+    throw new Error(`First debug-en stream id should be 0x${h2(BASE_STREAM_LAST + 1)}, got 0x${h2(firstDebug)}`);
+  }
+  for (let index = 0; index < streamIds.length; index += 1) {
+    if (streamIds[index] !== firstDebug + index) {
+      throw new Error(`Debug-en stream ids are not contiguous at index ${index}: 0x${h2(streamIds[index])}`);
+    }
+  }
+  const lastWordIndex = lastDebug + 1;
+  if (words.length !== lastWordIndex + 1) {
+    throw new Error(
+      `Stream boundary table has ${words.length} words, expected ${lastWordIndex + 1} (words 0x00-0x${h2(lastWordIndex)})`
+    );
+  }
+
+  const streamsPatch = requirePatch(STREAM_PATCH_ID);
+  if (Math.floor(streamsPatch.offset / BANK_WINDOW) !== 0x28) {
+    throw new Error(`${STREAM_PATCH_ID} must live in bank $28`);
+  }
+  const streamStart = streamsPatch.offset - BANK28_FILE;
+  const streamEndExclusive = streamStart + streamsPatch.length;
+  if (streamEndExclusive > BANK_WINDOW) throw new Error('debug-en stream payloads do not fit bank $28');
+  if (words[firstDebug] !== streamStart) {
+    throw new Error(
+      `Stream boundary word 0x${h2(firstDebug)} is 0x${h4(words[firstDebug])}, ` +
+        `but debug-en.streams starts at 0x${h4(streamStart)}`
+    );
+  }
+  if (words[lastWordIndex] !== streamEndExclusive) {
+    throw new Error(
+      `Stream boundary end word 0x${h2(lastWordIndex)} is 0x${h4(words[lastWordIndex])}, ` +
+        `but debug-en.streams ends at 0x${h4(streamEndExclusive)}`
+    );
+  }
+  for (let id = firstDebug; id <= lastDebug; id += 1) {
+    if (words[id + 1] <= words[id]) {
+      throw new Error(`Stream boundary words are not increasing at 0x${h2(id)}: 0x${h4(words[id])} -> 0x${h4(words[id + 1])}`);
+    }
+  }
+
+  const baseBoundaryBytes = (BASE_STREAM_LAST + 1) * 2;
+  const basePayloadStart = words[0];
+  const boundaryTableEnd = baseBoundaryBytes + 2;
+  if (basePayloadStart <= boundaryTableEnd) {
+    throw new Error(
+      `Base stream payload start 0x${h4(basePayloadStart)} overlaps boundary words ending at 0x${h4(boundaryTableEnd - 1)}`
+    );
+  }
+  const headerStart = boundaryTableEnd;
+  const headerEnd = basePayloadStart - 1;
+  const headerSize = headerEnd - headerStart + 1;
+  const basePayloadSize = streamStart - basePayloadStart;
+
+  const streamNames = new Map();
+  for (const [key, value] of Object.entries(STREAM_NAMES)) streamNames.set(Number(key), value);
+  for (const page of moduleJson?.generator?.itemPages ?? []) {
+    if (!Number.isInteger(page.streamId) || !Number.isInteger(page.page)) {
+      throw new Error('debug-en generator.itemPages has a malformed page');
+    }
+    streamNames.set(page.streamId, `Edit Items page ${page.page}`);
+  }
+  for (const id of streamIds) {
+    if (!streamNames.has(id)) {
+      throw new Error(`No layout label for debug-en stream 0x${h2(id)}; add it in tools/build-debug-en-layout.mjs`);
+    }
+  }
+
+  const moneyEditor = requirePatch('debug-en.money-editor');
+  const magicPreview = requirePatch('debug-en.magic-preview');
+  const triggerStub = requirePatch('debug-en.trigger-stub');
+  const gaiaPreview = requirePatch('debug-en.gaia-preview');
+  const sysHandler = requirePatch('debug-en.sys-handler');
+  const fieldPreview = requirePatch('debug-en.field-preview');
+  const moneyEntry = describeEntryJump(moneyEditor, 0x27);
+  assertInsidePatch(moneyEntry.target, moneyEditor, 'Edit Money entry');
+  const magicEntry = describeEntryJump(magicPreview, 0x27);
+  assertInsidePatch(magicEntry.target, magicPreview, 'Magic-shop preview entry');
+
+  const blockMeta = {
+    'debug-en.stream-table': {
+      name: 'Stream boundary table',
+      noteName: 'Stream boundary table',
+      desc: () =>
+        `${words.length} words (0x00-0x${h2(lastWordIndex)}); words 0x00-0x${h2(BASE_STREAM_LAST)} copied from base EN, ` +
+        `0x${h2(firstDebug)}-0x${h2(lastDebug)} debug streams, 0x${h2(lastWordIndex)} end word`
+    },
+    'debug-en.money-editor': {
+      name: 'Edit Money editor',
+      noteName: 'Edit Money',
+      desc: () => `SYS 0x53 7-digit gold/jewel editor; entry ${moneyEntry.text} at +0x000`
+    },
+    'debug-en.trigger-stub': {
+      name: 'Trigger stub',
+      noteName: 'the trigger stub',
+      desc: () => 'L+R+Start trigger, stream runner, field reload, warp apply, world-picker result handling'
+    },
+    'debug-en.magic-preview': {
+      name: 'Magic-shop preview',
+      noteName: 'Magic-shop preview',
+      desc: () => `SYS 0x5A stock browser; entry ${magicEntry.text} at +0x000`
+    },
+    'debug-en.gaia-preview': {
+      name: 'Gaia preview data',
+      noteName: 'Gaia preview',
+      desc: () => 'Map Warp lookup data; internal layout below'
+    },
+    'debug-en.sys-handler': {
+      name: 'SYS handler',
+      noteName: 'the SYS handler',
+      desc: () => 'Dispatch, shared helpers and SYS 0x08-0x20 screens; internal layout below'
+    },
+    'debug-en.field-preview': {
+      name: 'Field preview data',
+      noteName: 'the Field preview data',
+      desc: () => 'Screen FX, event-battle, city-overlay and magic-shop tables; internal layout below'
+    }
+  };
+
+  const bank27Patches = patches.filter((patch) => Math.floor(patch.offset / BANK_WINDOW) === 0x27);
+  const bank28Patches = patches.filter((patch) => Math.floor(patch.offset / BANK_WINDOW) === 0x28);
+  for (const id of Object.keys(blockMeta)) {
+    if (!bank27Patches.some((patch) => patch.id === id)) {
+      throw new Error(`Expected bank $27 patch ${id} is missing or outside bank $27`);
+    }
+  }
+  for (const patch of bank27Patches) {
+    if (!blockMeta[patch.id]) {
+      throw new Error(
+        `Unrecognized bank $27 patch ${patch.id}; add it to blockMeta in tools/build-debug-en-layout.mjs`
+      );
+    }
+  }
+  for (const patch of bank28Patches) {
+    if (patch.id !== STREAM_PATCH_ID) {
+      throw new Error(
+        `Unrecognized bank $28 patch ${patch.id}; add it to blockMeta in tools/build-debug-en-layout.mjs`
+      );
+    }
+  }
+
+  const blocks27 = bank27Patches
+    .map((patch) => {
+      const meta = blockMeta[patch.id];
+      return {
+        id: patch.id,
+        fileStart: patch.offset,
+        fileEnd: patch.end,
+        len: patch.length,
+        off: patch.offset - BANK27_FILE,
+        name: meta.name,
+        noteName: meta.noteName,
+        desc: meta.desc(patch)
+      };
+    })
+    .sort((a, b) => a.off - b.off);
+
+  for (let i = 1; i < blocks27.length; i += 1) {
+    const previous = blocks27[i - 1];
+    const current = blocks27[i];
+    if (previous.off + previous.len > current.off) {
+      throw new Error(`Bank $27 blocks overlap: ${previous.id} and ${current.id}`);
+    }
+  }
+  if (blocks27.length === 0 || blocks27[0].off < 0 || blocks27.at(-1).off + blocks27.at(-1).len > BANK_WINDOW) {
+    throw new Error('Bank $27 blocks fall outside the 32 KB LoROM window');
+  }
+
+  const boundaryReaders = patches
+    .filter((patch) => patch.id.startsWith('debug-en.boundary-reader-'))
+    .sort((a, b) => a.offset - b.offset);
+  const padHook = requirePatch('debug-en.pad-hook');
+  const sysHook = requirePatch('debug-en.sys-hook');
+  const knownHookIds = new Set(['debug-en.pad-hook', 'debug-en.sys-hook', ...boundaryReaders.map((p) => p.id)]);
+  for (const patch of patches) {
+    const bank = Math.floor(patch.offset / BANK_WINDOW);
+    if (bank === 0x27 || bank === 0x28) continue;
+    if (!knownHookIds.has(patch.id)) {
+      throw new Error(
+        `Unrecognized debug-en patch ${patch.id} outside banks $27/$28; add it to the layout map generator`
+      );
+    }
+  }
+  if (boundaryReaders.length === 0) throw new Error('No debug-en.boundary-reader-* patches found');
+  for (const reader of boundaryReaders) {
+    if (reader.bytes.length !== 1 || reader.bytes[0] !== 0x27) {
+      throw new Error(`${reader.id} should be the single bank-byte value $27`);
+    }
+  }
+
+  const triggerStubCpu24 = fileToCpu24(triggerStub.offset);
+  const sysHandlerCpu24 = fileToCpu24(sysHandler.offset);
+  const padTarget = jmlTarget(padHook.bytes, 'debug-en.pad-hook');
+  if (padTarget !== triggerStubCpu24) {
+    throw new Error(`debug-en.pad-hook points at ${cpu24(padTarget)}, expected trigger stub ${cpu24(triggerStubCpu24)}`);
+  }
+  const sysTarget = jmlTarget(sysHook.bytes, 'debug-en.sys-hook');
+  if (sysTarget !== sysHandlerCpu24) {
+    throw new Error(`debug-en.sys-hook points at ${cpu24(sysTarget)}, expected SYS handler ${cpu24(sysHandlerCpu24)}`);
+  }
+
+  const gaps27 = [];
+  let cursor = 0;
+  let previousBlock = null;
+  for (const block of blocks27) {
+    if (block.off > cursor) {
+      gaps27.push({
+        bank: 0x27,
+        off: cursor,
+        end: block.off - 1,
+        size: block.off - cursor,
+        note: `Between ${previousBlock ? previousBlock.name : 'bank start'} and ${block.name}`,
+        prev: previousBlock,
+        next: block
+      });
+    }
+    cursor = block.off + block.len;
+    previousBlock = block;
+  }
+  if (cursor < BANK_WINDOW) {
+    gaps27.push({
+      bank: 0x27,
+      off: cursor,
+      end: BANK_WINDOW - 1,
+      size: BANK_WINDOW - cursor,
+      note: `After ${previousBlock.name} to bank end`,
+      prev: previousBlock,
+      next: null
+    });
+  }
+
+  const used27 = blocks27.reduce((sum, block) => sum + block.len, 0);
+  const free27 = gaps27.reduce((sum, gap) => sum + gap.size, 0);
+  const base27 = 0;
+  if (used27 + free27 !== BANK_WINDOW) {
+    throw new Error(`Bank $27 accounting mismatch: ${used27} used + ${free27} free != ${BANK_WINDOW}`);
+  }
+  const debug28 = streamsPatch.length;
+  const base28 = baseBoundaryBytes + 2 + headerSize + basePayloadSize;
+  const free28 = BANK_WINDOW - streamEndExclusive;
+  if (base28 !== streamStart) {
+    throw new Error(`Bank $28 base accounting mismatch: ${base28} != ${streamStart}`);
+  }
+  if (base28 + debug28 + free28 !== BANK_WINDOW) {
+    throw new Error(`Bank $28 accounting mismatch: ${base28} base + ${debug28} debug + ${free28} free != ${BANK_WINDOW}`);
+  }
+
+  const freeRegions = [...gaps27];
+  if (free28 > 0) {
+    freeRegions.push({
+      bank: 0x28,
+      off: streamEndExclusive,
+      end: BANK_WINDOW - 1,
+      size: free28,
+      note: 'After debug-en stream payloads to bank end',
+      prev: null,
+      next: null
+    });
+  }
+  const largestGap = (gaps) => gaps.reduce((best, gap) => (gap.size > best.size ? gap : best));
+  const largest27 = largestGap(gaps27);
+  const largest28 = freeRegions.find((gap) => gap.bank === 0x28);
+
+  assertSysHandlerParts(sysHandler.length);
+  const fieldRows = buildFieldPreviewRows(fieldPreview, fileToCpu(fieldPreview.offset));
+  const gaiaRows = buildGaiaPreviewRows(gaiaPreview);
+
+  const lines = [];
+  lines.push('# Debug-EN Bank $27 and Bank $28 Layout');
+  lines.push('');
+  lines.push('Byte-level map of the EN debug-menu ROM layout in banks `$27` and `$28`,');
+  lines.push('derived from `modules/debug-en/module.json` and `tools/build-debug-menu-en.mjs`');
+  lines.push('(2026-12-28 snapshot). Every range marked **FREE** is `$FF` in the pinned EN');
+  lines.push('Rev 1 base ROM and is not written by the current module. All base-EN ranges are');
+  lines.push('pre-existing content and are left untouched by the module.');
+  lines.push('');
+  lines.push('## Address model');
+  lines.push('');
+  lines.push('LoROM maps each 32 KB ROM bank into CPU `$8000-$FFFF`. Do not treat a bank as');
+  lines.push('a 64 KB placement window.');
+  lines.push('');
+  lines.push('- Bank `$27`: bank offset `0x0000` = CPU `$27:8000` = file `0x138000`; bank end = CPU `$27:FFFF` = file `0x13FFFF`.');
+  lines.push('- Bank `$28`: bank offset `0x0000` = CPU `$28:8000` = file `0x140000`; bank end = CPU `$28:FFFF` = file `0x147FFF`.');
+  lines.push('- For either bank: file = bank file base + bank offset; CPU low 16 bits = `$8000` + bank offset.');
+  lines.push('');
+  lines.push('## Capacity summary');
+  lines.push('');
+  lines.push('| Bank | Window | Debug-EN blocks | Base EN content | Free | Largest contiguous free |');
+  lines.push('|---|---:|---:|---:|---:|---|');
+  lines.push(
+    `| \`$27\` | ${tone(BANK_WINDOW)} | ${tone(used27)} | ${tone(base27)} | ${tone(free27)} | ` +
+      `${tone(largest27.size)} bytes (\`${span(0x27, 0x8000 + largest27.off, 0x8000 + largest27.end)}\`) |`
+  );
+  lines.push(
+    `| \`$28\` | ${tone(BANK_WINDOW)} | ${tone(debug28)} | ${tone(base28)} | ${tone(free28)} | ` +
+      `${tone(largest28.size)} bytes (\`${span(0x28, 0x8000 + largest28.off, 0x8000 + largest28.end)}\`) |`
+  );
+  lines.push(
+    `| **Total** | **${tone(BANK_WINDOW * 2)}** | **${tone(used27 + debug28)}** | **${tone(base28)}** | ` +
+      `**${tone(free27 + free28)}** | |`
+  );
+  lines.push('');
+  lines.push('Bank `$27` is completely `$FF` in the base EN ROM, so all of its non-free');
+  lines.push('regions are debug-en allocations. Bank `$28` also holds the untouched base');
+  lines.push('stream boundary words and base stream payloads.');
+  lines.push('');
+  lines.push('## Bank `$27` sequential map');
+  lines.push('');
+  lines.push('| Bank offset | CPU | File | Bytes | Kind | Contents |');
+  lines.push('|---|---|---:|---:|---|---|');
+  cursor = 0;
+  for (const block of blocks27) {
+    if (block.off > cursor) {
+      lines.push(row27(cursor, block.off - 1, 'FREE', 'Erased-space gap (all `$FF` in base ROM)'));
+    }
+    lines.push(
+      row27(block.off, block.off + block.len - 1, 'debug-en', `**${block.name}** (\`${block.id}\`): ${block.desc}`)
+    );
+    cursor = block.off + block.len;
+  }
+  if (cursor < BANK_WINDOW) {
+    lines.push(row27(cursor, BANK_WINDOW - 1, 'FREE', 'Erased-space gap (all `$FF` in base ROM)'));
+  }
+  lines.push('');
+  lines.push('## Bank `$28` sequential map');
+  lines.push('');
+  lines.push('| Bank offset | CPU | File | Bytes | Kind | Contents |');
+  lines.push('|---|---|---:|---:|---|---|');
+  lines.push(
+    row28(
+      0x0000,
+      baseBoundaryBytes - 1,
+      'base EN',
+      `Stream boundary words \`0x00-0x${h2(BASE_STREAM_LAST)}\` (${BASE_STREAM_LAST + 1} words); ` +
+        `copied unchanged into the bank \`$27\` table at \`${span(0x27, 0x8000, 0x8000 + baseBoundaryBytes - 1)}\``
+    )
+  );
+  lines.push(
+    row28(
+      baseBoundaryBytes,
+      baseBoundaryBytes + 1,
+      'base EN',
+      `Boundary word \`0x${h2(firstDebug)}\` = \`$${h4(words[firstDebug])}\`: end of base streams / start of the former free tail`
+    )
+  );
+  lines.push(
+    row28(
+      headerStart,
+      headerEnd,
+      'base EN',
+      `**Base header tail, ${tone(headerSize)} bytes non-\`$FF\`**; purpose not identified; ` +
+        'not a boundary word or stream payload, untouched by debug-en, **not free**'
+    )
+  );
+  lines.push(
+    row28(
+      basePayloadStart,
+      streamStart - 1,
+      'base EN',
+      `Base EN system-stream payloads \`0x00-0x${h2(BASE_STREAM_LAST)}\` (${BASE_STREAM_LAST + 1} streams, untouched)`
+    )
+  );
+  lines.push(
+    row28(
+      streamStart,
+      streamEndExclusive - 1,
+      'debug-en',
+      `**Stream payloads \`0x${h2(firstDebug)}-0x${h2(lastDebug)}\`** (\`${STREAM_PATCH_ID}\`, ` +
+        `${tone(streamIds.length)} streams; per-stream directory below)`
+    )
+  );
+  if (free28 > 0) {
+    lines.push(
+      row28(
+        streamEndExclusive,
+        BANK_WINDOW - 1,
+        'FREE',
+        `Erased-space tail (all \`$FF\` in base ROM); ${tone(free28)} contiguous bytes`
+      )
+    );
+  }
+  lines.push('');
+  lines.push('## Free regions');
+  lines.push('');
+  lines.push('| CPU | File | Bytes | Position |');
+  lines.push('|---|---|---:|---|');
+  for (const region of freeRegions) {
+    const bankFile = region.bank === 0x27 ? BANK27_FILE : BANK28_FILE;
+    lines.push(
+      `| \`${span(region.bank, 0x8000 + region.off, 0x8000 + region.end)}\` | ` +
+        `${rng(bankFile + region.off, bankFile + region.end)} | ${tone(region.size)} | ${region.note} |`
+    );
+  }
+  lines.push('');
+  lines.push(
+    `- Bank \`$27\` free subtotal: **${tone(free27)} bytes** across ${gaps27.length} gaps; ` +
+      `largest contiguous gap is **${tone(largest27.size)} bytes** ` +
+      `(\`${span(0x27, 0x8000 + largest27.off, 0x8000 + largest27.end)}\`, ${lowerFirst(largest27.note)}).`
+  );
+  lines.push(
+    `- Bank \`$28\` free subtotal: **${tone(free28)} bytes** in one contiguous tail ` +
+      `(\`${span(0x28, 0x8000 + largest28.off, 0x8000 + largest28.end)}\`).`
+  );
+  lines.push(`- Combined free subtotal: **${tone(free27 + free28)} bytes** (~${((free27 + free28) / 1024).toFixed(1)} KiB).`);
+  lines.push(
+    `- The ${tone(headerSize)} bytes at \`${span(0x28, 0x8000 + headerStart, 0x8000 + headerEnd)}\` are **not** included in free space.`
+  );
+  lines.push('');
+  lines.push('## Internal layouts');
+  lines.push('');
+  lines.push(
+    `### Bank \`$27\` stream boundary table (\`${span(0x27, 0x8000, 0x8000 + streamTable.length - 1)}\`, ` +
+      `${tone(streamTable.length)} bytes)`
+  );
+  lines.push('');
+  lines.push('| Block offset | CPU | Bytes | Contents |');
+  lines.push('|---|---|---:|---|');
+  const debugWordsStart = firstDebug * 2;
+  const debugWordsEnd = lastDebug * 2 + 1;
+  const endWordOffset = (lastDebug + 1) * 2;
+  lines.push(
+    `| \`${rng4(0x0000, baseBoundaryBytes - 1)}\` | \`${span(0x27, 0x8000, 0x8000 + baseBoundaryBytes - 1)}\` | ` +
+      `${tone(baseBoundaryBytes)} | Words \`0x00-0x${h2(BASE_STREAM_LAST)}\`: base EN stream boundaries, copied unchanged |`
+  );
+  lines.push(
+    `| \`${rng4(debugWordsStart, debugWordsEnd)}\` | \`${span(0x27, 0x8000 + debugWordsStart, 0x8000 + debugWordsEnd)}\` | ` +
+      `${tone(debugWordsEnd - debugWordsStart + 1)} | Words \`0x${h2(firstDebug)}-0x${h2(lastDebug)}\`: ` +
+      `${tone(streamIds.length)} debug-en stream starts |`
+  );
+  lines.push(
+    `| \`${rng4(endWordOffset, endWordOffset + 1)}\` | \`${span(0x27, 0x8000 + endWordOffset, 0x8000 + endWordOffset + 1)}\` | ` +
+      `2 | Word \`0x${h2(lastWordIndex)}\` = \`$${h4(words[lastWordIndex])}\`: end of debug-en stream payloads |`
+  );
+  lines.push('');
+  lines.push(
+    `The table is ${tone(words.length)} little-endian 16-bit words ` +
+      `\`0x00-0x${h2(lastWordIndex)}\` (${tone(streamTable.length)} bytes).`
+  );
+  lines.push(
+    `The ${numberWord(boundaryReaders.length)} bank-byte patches at ` +
+      joinAnd(boundaryReaders.map((patch) => `\`${fileToCpu(patch.offset)}\``))
+  );
+  lines.push('redirect the boundary readers from bank `$28` to this table in bank `$27`.');
+  lines.push('');
+  lines.push(
+    `### Debug-en stream payloads (\`${span(0x28, 0x8000 + streamStart, 0x8000 + streamEndExclusive - 1)}\`, ` +
+      `${tone(debug28)} bytes)`
+  );
+  lines.push('');
+  lines.push('| Stream ID | Contents | Bank offset | CPU | File | Bytes |');
+  lines.push('|---|---|---:|---|---|---:|');
+  for (const id of streamIds) {
+    const start = words[id];
+    const end = words[id + 1];
+    lines.push(
+      `| \`0x${h2(id)}\` | ${streamNames.get(id)} | ${rng4(start, end - 1)} | ` +
+        `${span(0x28, 0x8000 + start, 0x8000 + end - 1)} | ` +
+        `${rng(BANK28_FILE + start, BANK28_FILE + end - 1)} | ${end - start} |`
+    );
+  }
+  lines.push('');
+  const gaiaCpuLow = 0x8000 + gaiaPreview.offset - BANK27_FILE;
+  lines.push(
+    `### Gaia preview data (\`${span(0x27, gaiaCpuLow, gaiaCpuLow + gaiaPreview.length - 1)}\`, ` +
+      `${tone(gaiaPreview.length)} bytes)`
+  );
+  lines.push('');
+  lines.push('| Block offset | CPU | Bytes | Contents |');
+  lines.push('|---|---|---:|---|');
+  for (const row of gaiaRows) {
+    const end = row.offset + row.size - 1;
+    lines.push(
+      `| \`${rng4(row.offset, end)}\` | \`${span(0x27, gaiaCpuLow + row.offset, gaiaCpuLow + end)}\` | ` +
+        `${tone(row.size)} | ${row.desc} |`
+    );
+  }
+  lines.push('');
+  const handlerOff = sysHandler.offset - BANK27_FILE;
+  const handlerCpuLow = 0x8000 + handlerOff;
+  lines.push(
+    `### SYS handler (\`${span(0x27, handlerCpuLow, handlerCpuLow + sysHandler.length - 1)}\`, ` +
+      `${tone(sysHandler.length)} bytes)`
+  );
+  lines.push('');
+  lines.push('| Handler offset | CPU | Bytes | Contents |');
+  lines.push('|---|---|---:|---|');
+  for (const [start, end, desc] of SYS_HANDLER_PARTS) {
+    lines.push(
+      `| \`${rng4(start, end)}\` | \`${span(0x27, handlerCpuLow + start, handlerCpuLow + end)}\` | ` +
+        `${tone(end - start + 1)} | ${desc} |`
+    );
+  }
+  lines.push('');
+  const fieldOff = fieldPreview.offset - BANK27_FILE;
+  const fieldCpuLow = 0x8000 + fieldOff;
+  lines.push(
+    `### Field preview data (\`${span(0x27, fieldCpuLow, fieldCpuLow + fieldPreview.length - 1)}\`, ` +
+      `${tone(fieldPreview.length)} bytes)`
+  );
+  lines.push('');
+  lines.push('| Block offset | CPU | Bytes | Contents |');
+  lines.push('|---|---|---:|---|');
+  for (const row of fieldRows) {
+    const end = row.offset + row.size - 1;
+    lines.push(
+      `| \`${rng4(row.offset, end)}\` | \`${span(0x27, fieldCpuLow + row.offset, fieldCpuLow + end)}\` | ` +
+        `${tone(row.size)} | ${row.desc} |`
+    );
+  }
+  lines.push('');
+  lines.push('## Entry points and hooks');
+  lines.push('');
+  lines.push('| Location | Bytes | Reference |');
+  lines.push('|---|---:|---|');
+  const padExtra = padHook.length >= 5 && padHook.bytes[4] === 0xea ? ' + `NOP`' : '';
+  lines.push(
+    `| \`${fileToCpu(padHook.offset)}\` | ${padHook.length} | Field pad hook: \`JML ${cpu24(padTarget)}\`${padExtra} (trigger stub) |`
+  );
+  lines.push(
+    `| \`${fileToCpu(sysHook.offset)}\` | ${sysHook.length} | \`TextSys_Nop\` hook: \`JML ${cpu24(sysTarget)}\` (SYS handler) |`
+  );
+  for (const reader of boundaryReaders) {
+    lines.push(
+      `| \`${fileToCpu(reader.offset)}\` | ${reader.length} | Boundary reader bank byte changed ` +
+        `\`$28\` -> \`$${h2(reader.bytes[0])}\` |`
+    );
+  }
+  const handlerStartCpu = fileToCpu(sysHandler.offset);
+  const handlerJmls = jmlInstructions(sysHandler.bytes);
+  const dispatchHooks = [
+    { id: 'debug-en.money-editor', sys: '0x53' },
+    { id: 'debug-en.magic-preview', sys: '0x5A' }
+  ];
+  for (const hook of dispatchHooks) {
+    const targetPatch = requirePatch(hook.id);
+    const targetCpu = fileToCpu24(targetPatch.offset);
+    const hits = handlerJmls.filter((entry) => entry.target === targetCpu);
+    if (hits.length !== 1) {
+      throw new Error(
+        `Expected one JML from debug-en.sys-handler to ${hook.id} (${cpu24(targetCpu)}), found ${hits.length}`
+      );
+    }
+    const targetBlock = blocks27.find((block) => block.id === hook.id);
+    lines.push(
+      `| \`${handlerStartCpu}\` SYS \`${hook.sys}\` dispatch | 4 | \`JML ${cpu24(targetCpu)}\` (${targetBlock.name}) |`
+    );
+  }
+  lines.push('');
+  lines.push('## Placement notes');
+  lines.push('');
+  const secondLargest = [...gaps27].sort((a, b) => b.size - a.size)[1];
+  if (!secondLargest) throw new Error('Expected at least two free gaps in bank $27');
+  lines.push(`- Bank \`$27\` free gaps are fragmented. The largest is ${tone(largest27.size)} bytes between the`);
+  lines.push(`  ${largest27.prev.noteName} and ${largest27.next.noteName}; the second largest is ${tone(secondLargest.size)} bytes between`);
+  lines.push(`  ${secondLargest.prev.noteName} and ${secondLargest.next.noteName}. New blocks in bank \`$27\` must fit one of the`);
+  lines.push('  listed gaps or move an existing block.');
+  const tailStartCpu = cpuLow(0x28, 0x8000 + streamEndExclusive);
+  const tailEndCpu = cpuLow(0x28, 0x8000 + BANK_WINDOW - 1);
+  lines.push(`- Bank \`$28\` has one ${tone(free28)}-byte contiguous free tail from \`${tailStartCpu}\` to`);
+  lines.push(`  \`${tailEndCpu}\`. Stream IDs beyond \`0x${h2(lastDebug)}\` would start at \`${tailStartCpu}\` and extend`);
+  lines.push('  the bank `$27` boundary table; code or data placed there must not overlap');
+  lines.push('  those stream slots.');
+  lines.push(`- The ${tone(headerSize)} bytes at \`${span(0x28, 0x8000 + headerStart, 0x8000 + headerEnd)}\` are non-\`$FF\` base data in the pinned EN`);
+  lines.push('  ROM. They are not boundary words or stream payloads and are not free space.');
+  lines.push(
+    `- The base bank-\`$28\` boundary table at \`${span(0x28, 0x8000, 0x8000 + baseBoundaryBytes + 1)}\` remains in the ROM;`
+  );
+  lines.push(`  debug-en readers use the copy at \`${span(0x27, 0x8000, 0x8000 + streamTable.length - 1)}\` instead.`);
+  lines.push('');
+
+  const markdown = `${lines.join('\n')}\n`;
+  const summary = {
+    module: 'modules/debug-en/module.json',
+    banks: {
+      '0x27': { debug: used27, base: base27, free: free27, largestFree: largest27.size },
+      '0x28': { debug: debug28, base: base28, free: free28, largestFree: largest28.size }
+    },
+    total: {
+      debug: used27 + debug28,
+      base: base27 + base28,
+      free: free27 + free28
+    },
+    streams: streamIds.length
+  };
+  return { markdown, summary };
+}
+
+function loadLayout() {
+  if (!existsSync(DEBUG_EN_MODULE_PATH)) throw new Error(`Missing ${DEBUG_EN_MODULE_PATH}`);
+  return buildDebugEnLayout(JSON.parse(readFileSync(DEBUG_EN_MODULE_PATH, 'utf8')));
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const write = args.includes('--write');
+  const check = args.includes('--check');
+  const built = loadLayout();
+
+  if (write) {
+    writeText(DEBUG_EN_LAYOUT_PATH, built.markdown);
+    console.log(
+      `Wrote data/references/rs1-debug-en-layout.md (${built.summary.streams} streams, ` +
+        `${tone(built.summary.total.free)} free bytes).`
+    );
+  }
+  if (check) {
+    if (!existsSync(DEBUG_EN_LAYOUT_PATH)) {
+      throw new Error('Missing data/references/rs1-debug-en-layout.md; run node tools/build-debug-en-layout.mjs --write');
+    }
+    const current = readFileSync(DEBUG_EN_LAYOUT_PATH, 'utf8').replace(/\r\n/g, '\n');
+    if (current !== built.markdown) {
+      throw new Error(
+        'data/references/rs1-debug-en-layout.md is out of date with modules/debug-en/module.json; ' +
+          'run node tools/build-debug-en-layout.mjs --write'
+      );
+    }
+    console.log('rs1-debug-en-layout.md matches the debug-en module layout.');
+  }
+  if (!write && !check) {
+    console.log(JSON.stringify(built.summary, null, 2));
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main();
+}
