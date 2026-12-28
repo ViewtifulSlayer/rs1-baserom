@@ -4,12 +4,12 @@
  *
  * Outputs modules/debug-en/module.json with raw patches:
  *   - field pad hook at 0x86C4 -> JML $27:9000
- *   - bank $27 extended system-stream table (file 0x138000)
+ *   - bank $27 extended system-stream table (file 0x138000) and Edit Money editor (file 0x138200)
  *   - bank $27 trigger stub (file 0x139000), Gaia preview (file 0x13A000)
  *   - custom SYS handler (file 0x13CA00) and field-command preview data (file 0x13F400)
  *   - four bank bytes in $20:84A0/$20:84C0 so system stream boundaries read $27
  *   - TextSys_Nop hook at 0x2223 -> JML $27:CA00
- *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x81)
+ *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x83)
  *
  * Deterministic and ROM-independent for --write/--check/--ips-out. Use --verify-rom
  * to assert the frozen table/free-space assumptions against the EN base ROM.
@@ -36,6 +36,8 @@ const EN_ROM_PATH = join(ROOT, 'roms', 'romancing-saga-en.sfc');
 export const LAYOUT = {
   tableFile: 0x138000,
   tableCpu: 0x278000,
+  moneyEditorFile: 0x138200,
+  moneyEditorCpu: 0x278200,
   stubFile: 0x139000,
   stubCpu: 0x279000,
   padHookFile: 0x86C4,
@@ -69,7 +71,8 @@ export const STREAM_IDS = {
   fieldFx: 0x7f,
   fieldWorld: 0x80,
   fieldCity: 0x81,
-  fieldFlags: 0x82
+  fieldFlags: 0x82,
+  money: 0x83
 };
 
 export const ITEM_PAGE_COUNT = 11;
@@ -133,7 +136,15 @@ export const SCRATCH = {
   textAttr: SCRATCH_BASE + 0x24,
   flagPage: SCRATCH_BASE + 0x25,
   flagRow: SCRATCH_BASE + 0x26,
-  flagBit: SCRATCH_BASE + 0x27
+  flagBit: SCRATCH_BASE + 0x27,
+  moneyD0: SCRATCH_BASE + 0x28, // gold thousands
+  moneyD1: SCRATCH_BASE + 0x29, // gold hundreds
+  moneyD2: SCRATCH_BASE + 0x2a, // gold tens
+  moneyD3: SCRATCH_BASE + 0x2b, // gold ones
+  moneyD4: SCRATCH_BASE + 0x2c, // jewels hundreds
+  moneyD5: SCRATCH_BASE + 0x2d, // jewels tens
+  moneyD6: SCRATCH_BASE + 0x2e, // jewels ones
+  moneyDigit: SCRATCH_BASE + 0x2f // active digit 0..6
 };
 
 // Screen-effect selector (SYS 0x0D) covers the decoded FieldSub_ScreenEffect
@@ -774,7 +785,7 @@ function buildTopStream() {
   s.emit(...pairGoto(STREAM_IDS.placeholder));
   s.emit(...pairGoto(STREAM_IDS.itemBase));
   s.emit(...pairGoto(STREAM_IDS.placeholder));
-  s.emit(...pairGoto(STREAM_IDS.placeholder));
+  s.emit(...pairGoto(STREAM_IDS.money));
   s.emit(...pairGoto(STREAM_IDS.fieldMenu));
   return s.bytesOut();
 }
@@ -794,6 +805,17 @@ function buildWarpStream() {
   s.emit(0x19); // OnChoice consumes $1614/$1615
   s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B) -> back to the top page
   s.emit(...pairGoto(STREAM_IDS.exit)); // confirm (A) -> Close/End, stub applies warp
+  return s.bytesOut();
+}
+
+function buildMoneyStream() {
+  const s = new Stream();
+  appendPreamble(s, 'Debug Menu', 'EDIT MONEY', { boxWidth: 24 });
+  s.sys(0x53); // gold/jewel digit editor overlay
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
+  s.emit(0x19); // OnChoice consumes $1614/$1615
+  s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B) -> back to the top page
+  s.emit(...pairGoto(STREAM_IDS.top)); // confirm (A) -> save and return to the top page
   return s.bytesOut();
 }
 
@@ -964,6 +986,7 @@ export function buildStreams() {
   streams.set(STREAM_IDS.fieldWorld, buildWorldMapStream());
   streams.set(STREAM_IDS.fieldCity, buildCityOverlayStream());
   streams.set(STREAM_IDS.fieldFlags, buildRewardFlagsStream());
+  streams.set(STREAM_IDS.money, buildMoneyStream());
   return streams;
 }
 
@@ -1232,7 +1255,7 @@ export function buildStub() {
   return a.resolve();
 }
 
-export function buildHandler() {
+function buildHandlerProgram() {
   const a = new Asm(LAYOUT.handlerCpu);
   let skipId = 0;
   const farBeq = (label) => {
@@ -1344,6 +1367,11 @@ export function buildHandler() {
   farBeq('sys0f');
   a.cmpImm(0x20);
   farBeq('sys20');
+  a.cmpImm(0x53);
+  const skip53 = `handler_skip_${skipId++}`;
+  a.bne(skip53);
+  a.jml(LAYOUT.moneyEditorCpu);
+  a.label(skip53);
   a.jmp('exitHandler');
 
   // --- common exit -----------------------------------------------------------
@@ -3753,6 +3781,408 @@ export function buildHandler() {
     a.emit(0xff);
   }
 
+  return a;
+}
+
+export function buildHandler() {
+  return buildHandlerProgram().resolve();
+}
+
+// SYS 0x53: Edit Money digit selector. The 7-decimal-digit editor runs from
+// the free $27:8200 gap so the main handler keeps its remaining bytes; it
+// calls the shared overlay/input/text helpers in the $27:CA00 handler.
+export function buildMoneyEditor(handlerProgram) {
+  const a = new Asm(LAYOUT.moneyEditorCpu);
+  let skipId = 0;
+  const farBne = (label) => {
+    const skip = `money_skip_${skipId++}`;
+    a.beq(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const farBeq = (label) => {
+    const skip = `money_skip_${skipId++}`;
+    a.bne(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const helperCpu = (name) => {
+    const pos = handlerProgram.labels.get(name);
+    if (pos === undefined) throw new Error(`Money editor needs handler label ${name}`);
+    return handlerProgram.baseCpu + pos;
+  };
+  const jsrHelper = (name) => {
+    const cpu = helperCpu(name);
+    a.emit(0x20, cpu & 0xff, (cpu >> 8) & 0xff);
+  };
+  const emitSetCursor = (row, col) => {
+    a.ldaImm(col);
+    a.staLong(0x1607);
+    a.ldaImm(row);
+    a.staLong(0x1608);
+  };
+  const emitChars = (str) => {
+    for (const ch of str) {
+      a.ldaImm(glyph(ch));
+      jsrHelper('putChar');
+    }
+  };
+  const emitStringAt = (row, col, str) => {
+    emitSetCursor(row, col);
+    emitChars(str);
+  };
+  const emitInc = (addr) => {
+    a.ldaLong(addr);
+    a.emit(0x1a); // INC A
+    a.staLong(addr);
+  };
+  const decompose = (prefix, divisors, digits, remainderAddr) => {
+    divisors.forEach((div, index) => {
+      a.ldaImm(0);
+      a.staLong(digits[index]);
+      a.label(`${prefix}_${div}_loop`);
+      a.emit(0xc2, 0x20); // REP #$20
+      a.ldaLong(SCRATCH.tmp0);
+      a.cmpImm16(div);
+      a.bcc(`${prefix}_${div}_done16`);
+      a.emit(0x38); // SEC
+      a.sbcImm16(div);
+      a.staLong(SCRATCH.tmp0);
+      a.emit(0xe2, 0x20); // SEP #$20
+      emitInc(digits[index]);
+      a.bra(`${prefix}_${div}_loop`);
+      a.label(`${prefix}_${div}_done16`);
+      a.emit(0xe2, 0x20); // SEP #$20
+    });
+    a.ldaLong(SCRATCH.tmp0);
+    a.staLong(remainderAddr);
+  };
+
+  // $27:8200 entry: the SYS 0x53 JML lands here; skip the draw subroutine.
+  a.jmp('sys53');
+  a.label('drawMoneyOverlay');
+  jsrHelper('beginOverlayDraw');
+  emitStringAt(4, 3, 'DEBUG MENU');
+  emitStringAt(6, 3, 'EDIT MONEY');
+  emitStringAt(8, 3, 'GOLD ');
+  emitStringAt(10, 3, 'JEWELS ');
+  a.ldaLong(0x1296);
+  a.staLong(SCRATCH.textAttr);
+  const digitCells = [
+    { row: 8, col: 8, addr: SCRATCH.moneyD0 },
+    { row: 8, col: 9, addr: SCRATCH.moneyD1 },
+    { row: 8, col: 10, addr: SCRATCH.moneyD2 },
+    { row: 8, col: 11, addr: SCRATCH.moneyD3 },
+    { row: 10, col: 10, addr: SCRATCH.moneyD4 },
+    { row: 10, col: 11, addr: SCRATCH.moneyD5 },
+    { row: 10, col: 12, addr: SCRATCH.moneyD6 }
+  ];
+  digitCells.forEach((cell, index) => {
+    emitSetCursor(cell.row, cell.col);
+    a.ldaLong(SCRATCH.moneyDigit);
+    a.cmpImm(index);
+    a.bne(`dm_plain_${index}`);
+    a.ldaImm(0x24);
+    a.staLong(0x1296);
+    a.label(`dm_plain_${index}`);
+    a.ldaLong(cell.addr);
+    jsrHelper('putDigit');
+    a.ldaLong(SCRATCH.textAttr);
+    a.staLong(0x1296);
+  });
+  emitStringAt(12, 3, 'LEFT/RIGHT DIGIT');
+  emitStringAt(14, 3, 'UP/DOWN VALUE');
+  emitStringAt(16, 3, 'A SAVE  B BACK');
+  jsrHelper('endOverlayDraw');
+  a.emit(0x60); // RTS
+
+  // moneyAppendDigit: A = digit 0..9; tmp0/tmp1 = tmp0/tmp1 * 10 + digit.
+  a.label('moneyAppendDigit');
+  a.staLong(SCRATCH.origLo);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.staLong(SCRATCH.tmp2); // save old value pair
+  a.emit(0x0a, 0x0a, 0x0a); // ASL x3 -> *8
+  a.staLong(SCRATCH.tmp0);
+  a.ldaLong(SCRATCH.tmp2);
+  a.emit(0x0a); // ASL -> *2
+  a.emit(0x18); // CLC
+  a.adcLong(SCRATCH.tmp0); // *8 + *2 -> *10
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLong(SCRATCH.origLo);
+  a.staLong(SCRATCH.tmp2);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp3);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.emit(0x18); // CLC
+  a.adcLong(SCRATCH.tmp2);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x60); // RTS
+
+  a.label('sys53');
+  jsrHelper('saveTextState');
+  a.ldaLong(0x1006); // gold low byte
+  a.staLong(SCRATCH.tmp0);
+  a.ldaLong(0x1007); // gold high byte
+  a.staLong(SCRATCH.tmp1);
+  decompose('mg', [1000, 100, 10], [SCRATCH.moneyD0, SCRATCH.moneyD1, SCRATCH.moneyD2], SCRATCH.moneyD3);
+  a.ldaLong(0x1008); // jewel counter
+  a.staLong(SCRATCH.tmp0);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp1);
+  decompose('mj', [100, 10], [SCRATCH.moneyD4, SCRATCH.moneyD5], SCRATCH.moneyD6);
+  a.ldaImm(3); // start on the gold 1s digit
+  a.staLong(SCRATCH.moneyDigit);
+  jsrHelper('initPrevJoy');
+
+  a.label('s53_loop');
+  a.jsr('drawMoneyOverlay');
+  jsrHelper('waitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  farBne('s53_confirm');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  farBne('s53_cancel');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02);
+  farBne('s53_left');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01);
+  farBne('s53_right');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08);
+  farBne('s53_up');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04);
+  farBne('s53_down');
+  a.jmp('s53_loop');
+
+  a.label('s53_left');
+  a.ldaLong(SCRATCH.moneyDigit);
+  a.bne('s53_left_dec');
+  a.ldaImm(6);
+  a.bra('s53_left_store');
+  a.label('s53_left_dec');
+  a.emit(0x3a); // DEC A
+  a.label('s53_left_store');
+  a.staLong(SCRATCH.moneyDigit);
+  a.jmp('s53_loop');
+  a.label('s53_right');
+  a.ldaLong(SCRATCH.moneyDigit);
+  a.emit(0x1a); // INC A
+  a.cmpImm(7);
+  a.bcc('s53_right_store');
+  a.ldaImm(0);
+  a.label('s53_right_store');
+  a.staLong(SCRATCH.moneyDigit);
+  a.jmp('s53_loop');
+
+  a.label('s53_up');
+  a.ldaLong(SCRATCH.moneyDigit);
+  for (let i = 0; i < 7; i += 1) {
+    a.cmpImm(i);
+    farBeq(`s53_up_${i}`);
+  }
+  a.jmp('s53_loop');
+  a.label('s53_down');
+  a.ldaLong(SCRATCH.moneyDigit);
+  for (let i = 0; i < 7; i += 1) {
+    a.cmpImm(i);
+    farBeq(`s53_down_${i}`);
+  }
+  a.jmp('s53_loop');
+
+  const simpleDigit = (id, addr) => {
+    a.label(`s53_up_${id}`);
+    a.ldaLong(addr);
+    a.cmpImm(9);
+    a.bne(`s53_up_${id}_inc`);
+    a.ldaImm(0);
+    a.bra(`s53_up_${id}_store`);
+    a.label(`s53_up_${id}_inc`);
+    a.emit(0x1a);
+    a.label(`s53_up_${id}_store`);
+    a.staLong(addr);
+    a.jmp('s53_loop');
+    a.label(`s53_down_${id}`);
+    a.ldaLong(addr);
+    a.bne(`s53_down_${id}_dec`);
+    a.ldaImm(9);
+    a.bra(`s53_down_${id}_store`);
+    a.label(`s53_down_${id}_dec`);
+    a.emit(0x3a);
+    a.label(`s53_down_${id}_store`);
+    a.staLong(addr);
+    a.jmp('s53_loop');
+  };
+  simpleDigit(0, SCRATCH.moneyD0);
+  simpleDigit(1, SCRATCH.moneyD1);
+  simpleDigit(2, SCRATCH.moneyD2);
+  simpleDigit(3, SCRATCH.moneyD3);
+
+  // Jewel hundreds (0..2). Entering 2 clamps lower digits to 55 (max 255).
+  a.label('s53_up_4');
+  a.ldaLong(SCRATCH.moneyD4);
+  a.cmpImm(2);
+  a.bne('s53_up_4_inc');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.moneyD4);
+  a.jmp('s53_loop');
+  a.label('s53_up_4_inc');
+  a.emit(0x1a);
+  a.staLong(SCRATCH.moneyD4);
+  a.cmpImm(2);
+  a.beq('s53_j4_fix');
+  a.jmp('s53_loop');
+  a.label('s53_down_4');
+  a.ldaLong(SCRATCH.moneyD4);
+  a.bne('s53_down_4_dec');
+  a.ldaImm(2);
+  a.staLong(SCRATCH.moneyD4);
+  a.jmp('s53_j4_fix');
+  a.label('s53_down_4_dec');
+  a.emit(0x3a);
+  a.staLong(SCRATCH.moneyD4);
+  a.jmp('s53_loop');
+  a.label('s53_j4_fix');
+  a.ldaLong(SCRATCH.moneyD5);
+  a.cmpImm(5);
+  a.bcc('s53_j4_done');
+  a.bne('s53_j4_clamp');
+  a.ldaLong(SCRATCH.moneyD6);
+  a.cmpImm(5);
+  a.bcc('s53_j4_done');
+  a.label('s53_j4_clamp');
+  a.ldaImm(5);
+  a.staLong(SCRATCH.moneyD5);
+  a.staLong(SCRATCH.moneyD6);
+  a.label('s53_j4_done');
+  a.jmp('s53_loop');
+
+  const maxForTens = (prefix) => {
+    a.ldaImm(9);
+    a.staLong(SCRATCH.tmp2);
+    a.ldaLong(SCRATCH.moneyD4);
+    a.cmpImm(2);
+    a.bne(`${prefix}_maxDone`);
+    a.ldaImm(5);
+    a.staLong(SCRATCH.tmp2);
+    a.label(`${prefix}_maxDone`);
+  };
+  const maxForOnes = (prefix) => {
+    a.ldaImm(9);
+    a.staLong(SCRATCH.tmp2);
+    a.ldaLong(SCRATCH.moneyD4);
+    a.cmpImm(2);
+    a.bne(`${prefix}_maxDone`);
+    a.ldaLong(SCRATCH.moneyD5);
+    a.cmpImm(5);
+    a.bne(`${prefix}_maxDone`);
+    a.ldaImm(5);
+    a.staLong(SCRATCH.tmp2);
+    a.label(`${prefix}_maxDone`);
+  };
+
+  // Jewel tens: 0..5 when hundreds is 2, else 0..9. Entering 5 clamps ones.
+  a.label('s53_up_5');
+  maxForTens('s53_up5');
+  a.ldaLong(SCRATCH.moneyD5);
+  a.cmpLong(SCRATCH.tmp2);
+  a.bne('s53_up_5_inc');
+  a.ldaImm(0);
+  a.bra('s53_up_5_store');
+  a.label('s53_up_5_inc');
+  a.emit(0x1a);
+  a.label('s53_up_5_store');
+  a.staLong(SCRATCH.moneyD5);
+  a.ldaLong(SCRATCH.moneyD4);
+  a.cmpImm(2);
+  a.bne('s53_up_5_done');
+  a.ldaLong(SCRATCH.moneyD5);
+  a.cmpImm(5);
+  a.bne('s53_up_5_done');
+  a.ldaLong(SCRATCH.moneyD6);
+  a.cmpImm(5);
+  a.bcc('s53_up_5_done');
+  a.ldaImm(5);
+  a.staLong(SCRATCH.moneyD6);
+  a.label('s53_up_5_done');
+  a.jmp('s53_loop');
+  a.label('s53_down_5');
+  maxForTens('s53_down5');
+  a.ldaLong(SCRATCH.moneyD5);
+  a.bne('s53_down_5_dec');
+  a.ldaLong(SCRATCH.tmp2);
+  a.bra('s53_down_5_store');
+  a.label('s53_down_5_dec');
+  a.emit(0x3a);
+  a.label('s53_down_5_store');
+  a.staLong(SCRATCH.moneyD5);
+  a.jmp('s53_loop');
+
+  // Jewel ones: 0..5 at 255-ish, else 0..9.
+  a.label('s53_up_6');
+  maxForOnes('s53_up6');
+  a.ldaLong(SCRATCH.moneyD6);
+  a.cmpLong(SCRATCH.tmp2);
+  a.bne('s53_up_6_inc');
+  a.ldaImm(0);
+  a.bra('s53_up_6_store');
+  a.label('s53_up_6_inc');
+  a.emit(0x1a);
+  a.label('s53_up_6_store');
+  a.staLong(SCRATCH.moneyD6);
+  a.jmp('s53_loop');
+  a.label('s53_down_6');
+  maxForOnes('s53_down6');
+  a.ldaLong(SCRATCH.moneyD6);
+  a.bne('s53_down_6_dec');
+  a.ldaLong(SCRATCH.tmp2);
+  a.bra('s53_down_6_store');
+  a.label('s53_down_6_dec');
+  a.emit(0x3a);
+  a.label('s53_down_6_store');
+  a.staLong(SCRATCH.moneyD6);
+  a.jmp('s53_loop');
+
+  a.label('s53_confirm');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp0);
+  a.staLong(SCRATCH.tmp1);
+  for (const addr of [SCRATCH.moneyD0, SCRATCH.moneyD1, SCRATCH.moneyD2, SCRATCH.moneyD3]) {
+    a.ldaLong(addr);
+    a.jsr('moneyAppendDigit');
+  }
+  a.ldaLong(SCRATCH.tmp0);
+  a.staLong(0x1006);
+  a.ldaLong(SCRATCH.tmp1);
+  a.staLong(0x1007);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp0);
+  a.staLong(SCRATCH.tmp1);
+  for (const addr of [SCRATCH.moneyD4, SCRATCH.moneyD5, SCRATCH.moneyD6]) {
+    a.ldaLong(addr);
+    a.jsr('moneyAppendDigit');
+  }
+  a.ldaLong(SCRATCH.tmp0);
+  a.staLong(0x1008);
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.staLong(0x1615);
+  a.jmp('s53_finish');
+  a.label('s53_cancel');
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.ldaImm(0xff);
+  a.staLong(0x1615);
+  a.label('s53_finish');
+  jsrHelper('restoreTextState');
+  a.jml(helperCpu('exitHandlerClearTriggers'));
+
   return a.resolve();
 }
 
@@ -3783,10 +4213,14 @@ export function buildDebugMenu() {
   table.forEach((value, i) => tableBytes.writeUInt16LE(value, i * 2));
 
   const stub = buildStub();
-  const handler = buildHandler();
+  const handlerProgram = buildHandlerProgram();
+  const handler = handlerProgram.resolve();
+  const moneyEditor = buildMoneyEditor(handlerProgram);
   const tableEndFile = LAYOUT.tableFile + tableBytes.length;
+  const moneyEndFile = LAYOUT.moneyEditorFile + moneyEditor.length;
   const gaiaEndFile = LAYOUT.gaiaFile + gaiaPreview.data.length;
-  if (tableEndFile > LAYOUT.stubFile) throw new Error('Stream table overlaps code');
+  if (tableEndFile > LAYOUT.moneyEditorFile) throw new Error('Stream table overlaps money editor code');
+  if (moneyEndFile > LAYOUT.stubFile) throw new Error('Money editor code overlaps trigger stub');
   if (LAYOUT.stubFile + stub.length > LAYOUT.gaiaFile) throw new Error('Stub overlaps Gaia preview data');
   if (gaiaEndFile > LAYOUT.handlerFile) throw new Error('Gaia preview data overlaps handler');
   if (LAYOUT.handlerFile + handler.length > LAYOUT.fieldPreviewFile) throw new Error('Handler overlaps field preview data');
@@ -3811,7 +4245,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, 11-page inventory editor with ROM item names, field-command subpages for rewards, audio, the 0C city overlay, the 0D world-map picker, battles and screen effects, and a 256-bit reward-flag overview.',
+    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0D world-map picker, battles and screen effects, and a 256-bit reward-flag overview.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -3822,6 +4256,7 @@ export function buildDebugMenu() {
         '0x86C4-0x86C8',
         '0x2223-0x2226',
         `0x138000-0x${(LAYOUT.tableFile + tableBytes.length - 1).toString(16).toUpperCase()}`,
+        `0x${LAYOUT.moneyEditorFile.toString(16).toUpperCase()}-0x${(moneyEndFile - 1).toString(16).toUpperCase()}`,
         `0x139000-0x${(gaiaEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.handlerFile.toString(16).toUpperCase()}-0x${(LAYOUT.handlerFile + handler.length - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.fieldPreviewFile.toString(16).toUpperCase()}-0x${(LAYOUT.fieldPreviewFile + fieldPreview.length - 1).toString(16).toUpperCase()}`,
@@ -3836,7 +4271,8 @@ export function buildDebugMenu() {
       text: []
     },
     mappingDebt: [
-      'Edit Party, Edit Magic and Edit Money rows route to the placeholder page and remain unwired.',
+      'Edit Party and Edit Magic rows route to the placeholder page and remain unwired.',
+      'Edit Money opens a 7-decimal-digit editor over the live counters: gold is the 16-bit little-endian value at $7E:1006-$1007 (0000-9999) and jewels is the byte at $7E:1008 (000-255). The overlay shows GOLD dddd and JEWELS ddd with the active digit red; Left/Right wraps the 7 digits (starting on the gold 1s digit), Up/Down cycles the active digit, jewel digit ranges keep the value inside 0-255 (hundreds 0-2; tens 0-5 and ones 0-5 as needed, clamping lower digits at 255), A writes the computed gold bytes and jewel byte on confirm, and B cancels without writing; both return to the top page. Code lives in a separate $27:8200 block reached by SYS 0x53 from the $27:CA00 handler so the handler stays inside its remaining window.',
       'Edit Items shows each slot as slot, decimal ID, decimal quantity and the EN item name read live from the base-ROM 504-slot table at $21:8000 (16-byte records; EMPTY for ID $FF or an empty slot); the 29-column box has 27 interior columns and rows stop at 16 name glyphs so the longest entry fits.',
       'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaves $7E:1009-$100A for FieldCmd_Map, invalidates the $7E:15E4/$7E:18D8/$7E:18DA visual cache keys, then rewrites the previous-map record ($7E:111D-$1120/$7E:11A1) to a same-area _01 hub (or restores the pre-warp copy for hub, sentinel and unmapped targets) so real $08FE/$08FF exits do not bounce through recent warps.',
       'Map Warp edits only the three low hex nibbles of the field word (thousands fixed at 0; hundreds 5-8, tens/ones 0-F; starts on the 1s digit with Left/Right wrapping through the hundreds, tens and ones digits) and clamps out-of-range entry words into $0500-$08FF; the active digit is redrawn in red via $7E:1296=$24 and restored from $7F:E824. The preview shows AREA ID with the raw area byte and literal record `+7` area name, SCENE as the GaiaLabs scene key in thin digits, X/Y from $19:E802 + index*4, and the manual Sub Map label from the sparse sidecar table (VOID for *unused* sidecar labels, UNLABELED on a miss). Area and scene strings are interned into 1,024 x 2-byte row indexes plus offset tables; shared-byte aliases (Kant Isle/Mazewood) keep literal area names and show the Gaia scene separately.',
@@ -3865,6 +4301,13 @@ export function buildDebugMenu() {
         note: `Bank $27 system-stream boundary table: words 0x00..0x${(lastId + 1).toString(16)}; existing streams 0..0x6A copied unchanged.`
       },
       {
+        id: 'debug-en.money-editor',
+        op: 'write',
+        offset: `0x${LAYOUT.moneyEditorFile.toString(16)}`,
+        bytes: hex(moneyEditor),
+        note: 'SYS 0x53 Edit Money digit editor at $27:8200: decomposes $7E:1006-$1007 (gold 0000-9999) and $7E:1008 (jewels 000-255) into seven decimal digits, red active digit, Left/Right selects, Up/Down changes, A saves the counters and B cancels, all returning to the top page.'
+      },
+      {
         id: 'debug-en.trigger-stub',
         op: 'write',
         offset: `0x${LAYOUT.stubFile.toString(16)}`,
@@ -3876,7 +4319,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, dynamic GOLD/JEWELS reward label and X reward-flag reset, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor, SYS 0x20 reward-flag overview with selected reward readout and packed glyph strings; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, dynamic GOLD/JEWELS reward label and X reward-flag reset, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor, SYS 0x20 reward-flag overview with selected reward readout and packed glyph strings, and SYS 0x53 dispatch to the $27:8200 gold/jewel editor; all other SYS ids fall through to code_0020D2.'
       },
       {
         id: 'debug-en.field-preview',
@@ -3915,19 +4358,20 @@ export function buildDebugMenu() {
       }
     ],
     evidence: [
-      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; stub ${stub.length} bytes; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes.`,
+      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes.`,
       'Static prototype verified in EN field state rs1-en-field-20261212.mss (2026-12-26); live verification of wired handlers recorded in session log.',
       'Scratch state moved to $7F:E800-$7F:E83F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
       'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.',
       `Map Warp preview block at $27:A000 ($13A000): 1,024 x 2-byte rows (area index + non-normal bit, scene index), 1,024-word return-hub table at $0800, area/scene offset tables at $1000/$1100, sparse sorted Sub Map label table at $1300 terminated by $FFFF, specials at $1500/$1520/$1540 and the glyph pool from $1560. AREA ID strings carry the raw two-hex-digit ID (00 Melvir), SCENE digits use the thin glyphs, coordinates read $19:E802 + index*4, and sidecar *unused* labels render VOID while missing labels render UNLABELED; ${gaiaPreview.areaStrings} area strings, ${gaiaPreview.sceneStrings} scene strings, ${gaiaPreview.labelEntries.length} Sub Map labels.`,
       'Field Cmds preview data at $27:F400 ($13F400): screen-effect low bytes and names, 128 event-battle W0/W1/W2 records, and 32 city-overlay sound/field-word records at $27:F800 read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C.',
-      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the nine-row Field Cmds page includes Reward Flags, City Ovl (0C) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes; the Item Rwd hex overlay shows ITEM ID, the ROM item name (printItemName from $21:8000) and FLAG NEW/SET, and the Gold Rwd overlay shows GOLD dddd (reward byte * 20) when bit 7 is clear or JEWELS ddd (reward byte & $7F) when bit 7 is set, with FLAG NEW/SET. SYS 0x20 shows the $10FD-$111C bits as 8 pages x 4 byte rows (address + 8 bits, bit 0 left) with a red cursor, Up/Down rows, Left/Right bits, L/R pages, A toggling through rewardFlagToggle and B returning to Field Cmds; the selected-bit readout shows ITEM ddd and GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0[low], and packed glyph strings live in bank $27. The SYS handler starts at $27:CA00 (file 0x13CA00), leaving a 10,752-byte window to the $27:F400 field preview; Item Rwd and Gold Rwd show X RESET FLAG  Y FLAGS: X clears the workLo low-byte bit in $10FD-$111C through rewardFlagClear, and Y opens the Reward Flags overview at that bit and returns to the reward page on B through the shared flagOverviewLoop (restoring workLo/workHi through origLo/origHi).'
+      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the nine-row Field Cmds page includes Reward Flags, City Ovl (0C) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes; the Item Rwd hex overlay shows ITEM ID, the ROM item name (printItemName from $21:8000) and FLAG NEW/SET, and the Gold Rwd overlay shows GOLD dddd (reward byte * 20) when bit 7 is clear or JEWELS ddd (reward byte & $7F) when bit 7 is set, with FLAG NEW/SET. SYS 0x20 shows the $10FD-$111C bits as 8 pages x 4 byte rows (address + 8 bits, bit 0 left) with a red cursor, Up/Down rows, Left/Right bits, L/R pages, A toggling through rewardFlagToggle and B returning to Field Cmds; the selected-bit readout shows ITEM ddd and GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0[low], and packed glyph strings live in bank $27. The SYS handler starts at $27:CA00 (file 0x13CA00), leaving a 10,752-byte window to the $27:F400 field preview; its SYS 0x53 branch jumps to a separate $27:8200 (file 0x138200) Edit Money editor. Edit Money decomposes $7E:1006-$1007 (gold LE16, 0000-9999) and $7E:1008 (jewels byte, 000-255) into seven decimal digits, starts on the gold 1s digit, draws the active digit red via $7E:1296=$24 (inherited attribute saved in $7F:E824), wraps Left/Right across all seven digits, cycles Up/Down within valid ranges (jewel ranges clamp lower digits on entering 2xx so the byte stays <=255), writes the recomputed gold bytes and jewel byte on A, and discards edits on B; both return to the top page; Item Rwd and Gold Rwd show X RESET FLAG  Y FLAGS: X clears the workLo low-byte bit in $10FD-$111C through rewardFlagClear, and Y opens the Reward Flags overview at that bit and returns to the reward page on B through the shared flagOverviewLoop (restoring workLo/workHi through origLo/origHi).'
     ],
     acceptance: [
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
       'Map Warp edits $7E:1009-$7E:100A through a three-digit hex selector with the thousands digit fixed at 0 (hundreds 5-8, tens/ones 0-F, starting on the 1s digit with a red active-digit highlight); the preview shows AREA ID, SCENE, X/Y coordinates and the manual Sub Map label (UNLABELED when absent) as the digits change; A confirms and applies the warp, B cancels and returns.',
       'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
       'Edit Items pages through all 11 pages covering slots 1-62 in 29-column boxes (27 interior columns) showing slot, three-digit ID, three-digit quantity and the ROM item name (or EMPTY); it edits ID and quantity at $7E:101D + 2*(slot-1), shows the live name in the slot editor, saves on A, and cancels on B.',
+      'Edit Money shows GOLD dddd and JEWELS ddd with a red active digit (7 digits, starting on the gold 1s digit); Left/Right wraps digits and Up/Down cycles the active digit, jewel ranges stay within 000-255, A saves to $7E:1006-$1007 and $7E:1008 and B cancels without writing, both returning to the top page.',
       'Field Cmds opens a nine-row page (Item Rwd 09, Gold Rwd 0A, Reward Flags, Audio 0B, City Ovl 0C, World Map 0D, Battles 0E, Screen FX 0F, Back). The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, the Gold Rwd GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) label and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Reward Flags opens the 256-bit overview over $10FD-$111C in 8 pages of 4 byte rows showing address and 8 bits (bit 0 left, red cursor); Up/Down wraps rows, Left/Right wraps bits, L/R wraps pages, A toggles the selected bit, and B returns to Field Cmds; the readout shows the selected low byte, bit state and ITEM ddd plus GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0. Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again, plus Y FLAGS, which opens the overview at that entry\'s bit and returns to the reward page on B. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
     ],
@@ -3937,6 +4381,7 @@ export function buildDebugMenu() {
       itemPages,
       layout: {
         tableFile: `0x${LAYOUT.tableFile.toString(16)}`,
+        moneyEditorFile: `0x${LAYOUT.moneyEditorFile.toString(16)}`,
         stubFile: `0x${LAYOUT.stubFile.toString(16)}`,
         handlerFile: `0x${LAYOUT.handlerFile.toString(16)}`,
         fieldPreviewFile: `0x${LAYOUT.fieldPreviewFile.toString(16)}`,
@@ -3960,7 +4405,7 @@ export function buildDebugMenu() {
       }
     }
   };
-  return { module, streams, tableBytes, blob, stub, handler, table, itemPages, gaiaPreview, fieldPreview };
+  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, table, itemPages, gaiaPreview, fieldPreview };
 }
 
 export function serializeModule(module) {

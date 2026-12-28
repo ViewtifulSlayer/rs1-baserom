@@ -136,6 +136,7 @@ test('debug-en generator output is deterministic and matches module JSON on disk
   assert.ok(first.blob.equals(second.blob));
   assert.ok(first.stub.equals(second.stub));
   assert.ok(first.handler.equals(second.handler));
+  assert.ok(first.moneyEditor.equals(second.moneyEditor));
   assert.ok(first.gaiaPreview.data.equals(second.gaiaPreview.data));
   assert.ok(first.fieldPreview.equals(second.fieldPreview));
   assert.deepEqual([...buildStreams()], [...first.streams]);
@@ -200,9 +201,10 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
     offsets.set(patch.id, offset);
   }
 
-  assert.equal(module.patches.length, 12);
+  assert.equal(module.patches.length, 13);
   assert.equal(offsets.get('debug-en.pad-hook'), LAYOUT.padHookFile);
   assert.equal(offsets.get('debug-en.stream-table'), LAYOUT.tableFile);
+  assert.equal(offsets.get('debug-en.money-editor'), LAYOUT.moneyEditorFile);
   assert.equal(offsets.get('debug-en.trigger-stub'), LAYOUT.stubFile);
   assert.equal(offsets.get('debug-en.sys-handler'), LAYOUT.handlerFile);
   assert.equal(offsets.get('debug-en.gaia-preview'), LAYOUT.gaiaFile);
@@ -249,11 +251,11 @@ test('debug-en is absent from release presets and resolves for EN only', () => {
   );
 });
 
-test('debug-en stream table maps the 24 streams into the bank tail', () => {
+test('debug-en stream table maps the 25 streams into the bank tail', () => {
   const ids = [...built.streams.keys()];
-  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 13 }, (_, index) => STREAM_IDS.top + index);
+  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 14 }, (_, index) => STREAM_IDS.top + index);
   assert.deepEqual(ids, expectedIds);
-  assert.equal(ids.at(-1), STREAM_IDS.fieldFlags);
+  assert.equal(ids.at(-1), STREAM_IDS.money);
   assert.equal(built.table.length, ids.at(-1) + 2);
   assert.equal(built.tableBytes.length, built.table.length * 2);
   assert.equal(built.table[STREAM_IDS.top], LAYOUT.streamOffset);
@@ -327,7 +329,8 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
     STREAM_IDS.fieldFx,
     STREAM_IDS.fieldWorld,
     STREAM_IDS.fieldCity,
-    STREAM_IDS.fieldFlags
+    STREAM_IDS.fieldFlags,
+    STREAM_IDS.money
   ];
   for (const id of subStreams) {
     const stream = built.streams.get(id);
@@ -340,6 +343,48 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
   assert.ok(warp.indexOf(Buffer.from([0x40, 0x08])) >= 0, 'warp stream should invoke the nibble editor');
   assert.ok(glyphRuns(warp).includes('HEX EDIT'));
   assert.ok(glyphRuns(built.streams.get(STREAM_IDS.placeholder)).includes('Not wired yet'));
+});
+
+test('Edit Money edits the live gold and jewel counters through SYS 0x53', () => {
+  const { handler, moneyEditor } = built;
+  const source = readFileSync(TOOL, 'utf8');
+  assert.ok(handler.includes(Buffer.from([0xc9, 0x53])), 'handler should dispatch SYS 0x53');
+  assert.ok(
+    handler.includes(Buffer.from([0x5c, ...le3(LAYOUT.moneyEditorCpu)])),
+    'SYS 0x53 should jump to the $27:8200 money editor'
+  );
+  assert.ok(
+    LAYOUT.moneyEditorFile + moneyEditor.length <= LAYOUT.stubFile,
+    'money editor code should stay before the trigger stub'
+  );
+  assert.equal(moneyEditor[0], 0x4c, 'money editor block should jump to the SYS 0x53 entry at $27:8200');
+  for (const address of [0x7e1006, 0x7e1007, 0x7e1008]) {
+    assert.ok(
+      moneyEditor.includes(Buffer.from([0xaf, ...le3(address)])),
+      `money editor should read $${address.toString(16).toUpperCase()}`
+    );
+    assert.ok(
+      moneyEditor.includes(Buffer.from([0x8f, ...le3(address)])),
+      `money editor should write $${address.toString(16).toUpperCase()}`
+    );
+  }
+  assert.ok(
+    moneyEditor.includes(Buffer.from([0xa9, 0x24, 0x8f, 0x96, 0x12, 0x7e])),
+    'money editor active digit should use the red palette attribute $24'
+  );
+  assert.match(source, /a\.ldaImm\(3\); \/\/ start on the gold 1s digit/);
+  assert.match(source, /a\.label\('moneyAppendDigit'\);/);
+  assert.match(source, /emitStringAt\(8, 3, 'GOLD '\);/);
+  assert.match(source, /emitStringAt\(10, 3, 'JEWELS '\);/);
+  assert.match(source, /emitStringAt\(16, 3, 'A SAVE  B BACK'\);/);
+  assert.match(source, /a\.label\('s53_j4_fix'\);/);
+  assert.match(source, /a\.label\('s53_up_5'\);/);
+  assert.match(source, /a\.label\('s53_confirm'\);/);
+  assert.match(source, /a\.label\('s53_cancel'\);/);
+  assert.match(source, /a\.jml\(helperCpu\('exitHandlerClearTriggers'\)\);/);
+  for (const key of ['moneyD0', 'moneyD1', 'moneyD2', 'moneyD3', 'moneyD4', 'moneyD5', 'moneyD6', 'moneyDigit']) {
+    assert.ok(key in SCRATCH, `${key} should be in scratch`);
+  }
 });
 
 test('map warp preview data carries interned area/scene rows, area IDs and manual Sub Map labels', () => {
@@ -551,12 +596,17 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
     STREAM_IDS.placeholder,
     STREAM_IDS.itemBase,
     STREAM_IDS.placeholder,
-    STREAM_IDS.placeholder,
+    STREAM_IDS.money,
     STREAM_IDS.fieldMenu
   ]);
 
   const warp = built.streams.get(STREAM_IDS.warp);
   assert.deepEqual(choiceTargets(warp), [STREAM_IDS.top, STREAM_IDS.exit]);
+
+  const money = built.streams.get(STREAM_IDS.money);
+  assert.ok(money.includes(Buffer.from([0x40, 0x53])), 'Edit Money stream should invoke SYS 0x53');
+  assert.deepEqual(choiceTargets(money), [STREAM_IDS.top, STREAM_IDS.top]);
+  assert.ok(glyphRuns(money).includes('EDIT MONEY'));
 
   const fieldMenu = built.streams.get(STREAM_IDS.fieldMenu);
   assert.deepEqual(choiceTargets(fieldMenu), [
@@ -902,6 +952,7 @@ test('stub saves and restores $12F2 and handler uses the new scratch and layer-f
   assert.equal(patches.get('debug-en.pad-hook').bytes, '5C009027EA');
   assert.equal(patches.get('debug-en.sys-hook').bytes, '5C00CA27');
   assert.equal(patches.get('debug-en.stream-table').bytes, built.tableBytes.toString('hex').toUpperCase());
+  assert.equal(patches.get('debug-en.money-editor').bytes, built.moneyEditor.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.trigger-stub').bytes, stub.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.sys-handler').bytes, handler.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.field-preview').bytes, built.fieldPreview.toString('hex').toUpperCase());
@@ -957,6 +1008,11 @@ test('debug-en patches apply to an EN-sized ROM and refuse JP', () => {
   }
   assert.ok(
     patched.buffer.subarray(LAYOUT.tableFile, LAYOUT.tableFile + built.tableBytes.length).equals(built.tableBytes)
+  );
+  assert.ok(
+    patched.buffer
+      .subarray(LAYOUT.moneyEditorFile, LAYOUT.moneyEditorFile + built.moneyEditor.length)
+      .equals(built.moneyEditor)
   );
   assert.ok(patched.buffer.subarray(LAYOUT.stubFile, LAYOUT.stubFile + built.stub.length).equals(built.stub));  assert.ok(
     patched.buffer.subarray(LAYOUT.handlerFile, LAYOUT.handlerFile + built.handler.length).equals(built.handler)
