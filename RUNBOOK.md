@@ -5174,16 +5174,28 @@ and the tables its handlers index: reward bytes at `$1D:FAC0` (file `0xEFAC0`, 2
 pointers at `$04:C800` (file `0x24800`, 45 sequence pointers plus 19 zero entries), shop stock at
 `$09:AF00` (file `0x4AF00`, 64 x 4 item-id bytes indexed by low byte for `$0C00-$0C3F`) with item
 prices at `$1D:F840` (file `0xEF840`, 320 little-endian words for item ids `0-319`, ending at
-`$1D:FABF` just before the reward byte table), city-overlay entries at `$09:BC00` (file `0x4BC00`,
+`$1D:FABF` just before the reward byte table), magic-shop name slots 256-383 at `$1C:D420` (file
+`0xE5420`, 10 bytes per slot in `data/jp/item-technique-names.json`), magic prices at `$1D:FA20`
+(file `0xEFA20`, 80 words `$FA20-$FABF`), spell records at `$1D:E180` (file `0xEE180`, 80 x 12
+bytes `$E180-$E53F`), city-overlay entries at `$09:BC00` (file `0x4BC00`,
 32 x 3 bytes) and event-battle records at `$09:AC00` (file `0x4AC00`, 128 x 6 bytes). It lists all
 16 word classes (`$0000-$0FFF`), the 256 reward bytes (231 gold, 25 jewel, every byte also an item
 id), 128 audio low bytes (45 sequences, 19 zero pointers, 64 out-of-bounds lookups, 128 raw sound
-commands), 64 shop entries (228 stocked items, 7 unused), 32 city-overlay entries, 128 event-battle
+commands), 64 shop entries (228 stocked items, 7 unused), 10 magic schools (80 stock rows across 32
+command entries, 12 filler), 32 city-overlay entries, 128 event-battle
 records (46 all-`$00FF`) and the `$0Fxx` sub-command/screen-effect parameters. The new
 `$0C00-$0C3F` section lists each shop's four item ids, English names (from
 `data/jp/item-technique-names.json`) and ROM prices; all-zero entries (`$18`, `$3A-$3F`) are marked
 unused (item id 0 is Rapier, so zero bytes would otherwise decode as four Rapiers), and
-`event_script_0EBAC6`/`0EBAE5` are the stock and price readers.
+`event_script_0EBAC6`/`0EBAE5` are the stock and price readers. The `$0C40-$0C5F` section decodes
+the magic-shop block: low nibbles 0-9 pick the ten schools (Fire, Water, Earth, Wind, Light, Dark,
+Evil, Spirit, Sorcery, Mirage), `0C40-0C49` are the basic shops (`$13:F2 < $50`, pool entry `$0119`,
+slots 1-7) and `0C50-0C59` the advanced shops (`$13:F2 >= $50`, pool entry `$011A`, slots 1-8 with
+the ultimate); `$1D:EC211` fills the eight name/price rows from name slots `256-383`, the 80-word
+`$1D:FA20` price table and the 80 x 12-byte `$1D:E180` spell records (byte `+0 & $3F` shown as
+`Level`). Nibbles 10-15 (`0C4A-0C4F`, `0C5A-0C5F`) are filler: the same formula resolves to weapon
+technique name slots `336-383`, while the price word runs into the `$1D:FAC0` reward bytes and the
+spell record runs past `$1D:E53F` into `$1D:E540`.
 The `$0D00-$0DFF` section records the world-map picker (low nibble = region, high nibble =
 starting entry; kind-`$0D` entries switch regions; A stores the selected entry word in
 `$15F0-$15F1` and sets `$15F2=1`; B restores the opening entry saved at `$7F:5410-$5411` and also

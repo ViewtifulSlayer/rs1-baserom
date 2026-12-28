@@ -44,6 +44,10 @@ test('field-command table covers the 16 dispatch classes and their indexed table
     shopEntries: 64,
     shopStockItems: 228,
     shopUnusedEntries: 7,
+    magicSchools: 10,
+    magicShopEntries: 32,
+    magicStockRows: 80,
+    magicFillerEntries: 12,
     cityOverlayEntries: 32,
     eventBattleRecords: 128,
     eventBattleEmpty: 46
@@ -103,6 +107,34 @@ test('field-command table covers the 16 dispatch classes and their indexed table
     ]
   );
 
+  assert.equal(built.magicShops.length, 0x20);
+  const fireBasic = built.magicShops.find((entry) => entry.low === 0x40);
+  assert.equal(fireBasic.mode, 'basic');
+  assert.equal(fireBasic.schoolName, 'Fire');
+  assert.deepEqual(fireBasic.entries[0], {
+    slot: 0,
+    index: 0,
+    nameSlot: 256,
+    name: 'Hellfire',
+    price: 150,
+    level: 1,
+    stock: true
+  });
+  const mirageAdvanced = built.magicShops.find((entry) => entry.low === 0x59);
+  assert.equal(mirageAdvanced.mode, 'advanced');
+  assert.equal(mirageAdvanced.schoolName, 'Mirage');
+  assert.equal(mirageAdvanced.entries[7].name, 'Phantom Dragon');
+  assert.equal(mirageAdvanced.entries[7].price, 9900);
+  assert.equal(mirageAdvanced.entries[7].level, 10);
+  const filler = built.magicShops.find((entry) => entry.low === 0x4a);
+  assert.equal(filler.filler, true);
+  assert.equal(filler.schoolName, null);
+  assert.equal(filler.entries[0].name, 'Hypno-Blade');
+  assert.equal(filler.entries[0].price, null);
+  assert.equal(filler.entries[0].level, null);
+  assert.equal(filler.entries[0].stock, false);
+  assert.equal(built.magicShops.filter((entry) => entry.filler).length, 12);
+
   assert.equal(built.audio.length, 0x80);
   assert.deepEqual(built.audio[0], { index: 0, pointer: 0x04d2c0, kind: 'sequence' });
   assert.equal(built.audio[0x2c].kind, 'sequence');
@@ -157,6 +189,17 @@ test('field-command Markdown lists the 0C00-0C3F shop stock with ROM prices', ()
   assert.match(markdown, /\| 1A\s+\| 0C1A\s+\| 4\s+\| 136\s+\| Vernie Armor\s+\| 4000\s+\|/);
   assert.match(markdown, /\| 18\s+\| 0C18\s+\| -\s+\| -\s+\| unused\s+\| -\s+\|/);
   assert.match(markdown, /\| 3F\s+\| 0C3F\s+\| -\s+\| -\s+\| unused\s+\| -\s+\|/);
+});
+
+test('field-command Markdown lists the 0C40-0C5F magic-shop basic and advanced school stocks', () => {
+  assert.match(markdown, /## \$0C40-\$0C5F magic shops/);
+  assert.match(markdown, /10 magic schools \(80 stock rows across 32 entries, 12 filler\)/);
+  assert.match(markdown, /\| 0\s+\| Fire\s+\| 0C40\s+\| 0C50\s+\| Incinerate \(9200\)\s+\|/);
+  assert.match(markdown, /\| 9\s+\| Mirage\s+\| 0C49\s+\| 0C59\s+\| Phantom Dragon \(9900\)\s+\|/);
+  assert.match(markdown, /\| Fire\s+\| 1\s+\| 0\s+\| 256\s+\| Hellfire\s+\| 150\s+\| 1\s+\| basic \+ advanced\s+\|/);
+  assert.match(markdown, /\| Mirage\s+\| 8\s+\| 79\s+\| 335\s+\| Phantom Dragon\s+\| 9900\s+\| 10\s+\| advanced only\s+\|/);
+  assert.match(markdown, /\| A\s+\| 0C4A\s+\| 0C5A\s+\| 336-343\s+\| Hypno-Blade, Blade Dance/);
+  assert.match(markdown, /\| F\s+\| 0C4F\s+\| 0C5F\s+\| 376-383\s+\| Tomahawk, Full Moon Slash/);
 });
 
 test('field-command Markdown documents the picker, battle split and screen-effect selectors', () => {

@@ -16,6 +16,10 @@
  *   - shop stock: 64 x 4 item-id bytes at $09:AF00 (file 0x4AF00), indexed by
  *     low byte for commands $0C00-$0C3F; prices are 320 little-endian words at
  *     $1D:F840 (file 0xEF840), indexed by item id.
+ *   - magic-shop names: 10-byte name slots 256-383 at $1C:D420 (file 0xE5420),
+ *     decoded in data/jp/item-technique-names.json; prices are 80 words at
+ *     $1D:FA20 (file 0xEFA20); spell records are 80 x 12 bytes at $1D:E180
+ *     (file 0xEE180).
  *   - item names: data/jp/item-technique-names.json slots[].en.
  *
  * Usage:
@@ -38,6 +42,9 @@ export const CITY_OVERLAY_TABLE_FILE_OFFSET = 0x4bc00;
 export const EVENT_BATTLE_TABLE_FILE_OFFSET = 0x4ac00;
 export const SHOP_TABLE_FILE_OFFSET = 0x4af00;
 export const SHOP_PRICE_TABLE_FILE_OFFSET = 0xef840;
+export const MAGIC_NAME_TABLE_FILE_OFFSET = 0xe5420;
+export const MAGIC_PRICE_TABLE_FILE_OFFSET = 0xefa20;
+export const MAGIC_SPELL_RECORD_FILE_OFFSET = 0xee180;
 export const ITEM_NAMES_PATH = join(ROOT, 'data', 'jp', 'item-technique-names.json');
 
 export const REWARD_TABLE_COUNT = 0x100;
@@ -47,6 +54,28 @@ export const EVENT_BATTLE_COUNT = 128;
 export const SHOP_COUNT = 0x40;
 export const SHOP_ITEM_SLOTS = 4;
 export const SHOP_PRICE_COUNT = 320;
+export const MAGIC_SCHOOL_COUNT = 10;
+export const MAGIC_SLOTS_PER_SCHOOL = 8;
+export const MAGIC_NAME_SLOT_BASE = 256;
+export const MAGIC_NAME_SLOT_COUNT = 16 * MAGIC_SLOTS_PER_SCHOOL;
+export const MAGIC_PRICE_COUNT = MAGIC_SCHOOL_COUNT * MAGIC_SLOTS_PER_SCHOOL;
+export const MAGIC_SPELL_RECORD_COUNT = MAGIC_SCHOOL_COUNT * MAGIC_SLOTS_PER_SCHOOL;
+export const MAGIC_SPELL_RECORD_SIZE = 12;
+export const MAGIC_SHOP_FIRST_LOW = 0x40;
+export const MAGIC_SHOP_ADVANCED_LOW = 0x50;
+export const MAGIC_SHOP_LAST_LOW = 0x5f;
+export const MAGIC_SCHOOL_NAMES = [
+  'Fire',
+  'Water',
+  'Earth',
+  'Wind',
+  'Light',
+  'Dark',
+  'Evil',
+  'Spirit',
+  'Sorcery',
+  'Mirage'
+];
 
 const EXPECTED_HANDLERS = [
   { kind: 0, handler: 0xc0c4, name: 'FieldCmd_Kind0to3' },
@@ -284,6 +313,50 @@ export function itemNameTable(path = ITEM_NAMES_PATH) {
   return parsed.slots.map((slot) => (slot && typeof slot.en === 'string' && slot.en.length > 0 ? slot.en : null));
 }
 
+export function magicShopTable(data, itemNames = []) {
+  if (itemNames.length < MAGIC_NAME_SLOT_BASE + MAGIC_NAME_SLOT_COUNT) {
+    throw new Error(`item-technique-names.json needs at least ${MAGIC_NAME_SLOT_BASE + MAGIC_NAME_SLOT_COUNT} name slots for the magic-shop block.`);
+  }
+  const rows = [];
+  for (let low = MAGIC_SHOP_FIRST_LOW; low <= MAGIC_SHOP_LAST_LOW; low += 1) {
+    const school = low & 0x0f;
+    const mode = low >= MAGIC_SHOP_ADVANCED_LOW ? 'advanced' : 'basic';
+    const filler = school >= MAGIC_SCHOOL_COUNT;
+    const entries = [];
+    for (let slot = 0; slot < MAGIC_SLOTS_PER_SCHOOL; slot += 1) {
+      const index = school * MAGIC_SLOTS_PER_SCHOOL + slot;
+      const nameSlot = MAGIC_NAME_SLOT_BASE + index;
+      const name = itemNames[nameSlot];
+      if (typeof name !== 'string' || name.length === 0) {
+        throw new Error(`Magic shop low $${byteHex(low)} slot ${slot} name slot ${nameSlot} has no name in item-technique-names.json.`);
+      }
+      if (filler) {
+        entries.push({ slot, index, nameSlot, name, price: null, level: null, stock: false });
+        continue;
+      }
+      if (index >= MAGIC_PRICE_COUNT) throw new Error(`Magic shop price index ${index} is outside the ${MAGIC_PRICE_COUNT}-word table.`);
+      const price = readU16(data, MAGIC_PRICE_TABLE_FILE_OFFSET + index * 2, `magic shop low $${byteHex(low)} price`);
+      if (index >= MAGIC_SPELL_RECORD_COUNT) {
+        throw new Error(`Magic shop spell record ${index} is outside the ${MAGIC_SPELL_RECORD_COUNT}-record table.`);
+      }
+      const recordOffset = MAGIC_SPELL_RECORD_FILE_OFFSET + index * MAGIC_SPELL_RECORD_SIZE;
+      const levelByte = data[recordOffset];
+      if (levelByte === undefined) throw new Error(`Magic shop spell record ${index} is outside the ROM image.`);
+      entries.push({ slot, index, nameSlot, name, price, level: levelByte & 0x3f, stock: true });
+    }
+    rows.push({
+      low,
+      command: 0x0c00 | low,
+      mode,
+      school,
+      schoolName: filler ? null : MAGIC_SCHOOL_NAMES[school],
+      filler,
+      entries
+    });
+  }
+  return rows;
+}
+
 export function shopTable(data, itemNames = []) {
   const rows = [];
   for (let index = 0; index < SHOP_COUNT; index += 1) {
@@ -319,6 +392,7 @@ export function buildFieldCommandTables(data, options = {}) {
   const rewards = rewardTable(data);
   const audio = audioPointerTable(data);
   const shops = shopTable(data, itemNames);
+  const magicShops = magicShopTable(data, itemNames);
   const city = cityOverlayTable(data);
   const battles = eventBattleTable(data);
   const counts = {
@@ -334,11 +408,15 @@ export function buildFieldCommandTables(data, options = {}) {
     shopEntries: shops.length,
     shopStockItems: shops.filter((entry) => !entry.empty).reduce((total, entry) => total + entry.items.length, 0),
     shopUnusedEntries: shops.filter((entry) => entry.empty).length,
+    magicSchools: MAGIC_SCHOOL_COUNT,
+    magicShopEntries: magicShops.length,
+    magicStockRows: MAGIC_SCHOOL_COUNT * MAGIC_SLOTS_PER_SCHOOL,
+    magicFillerEntries: magicShops.filter((entry) => entry.filler).length,
     cityOverlayEntries: city.length,
     eventBattleRecords: battles.length,
     eventBattleEmpty: battles.filter((entry) => entry.pre === 0x00ff && entry.middle === 0x00ff && entry.post === 0x00ff).length
   };
-  return { kinds, rewards, audio, shops, city, battles, counts };
+  return { kinds, rewards, audio, shops, magicShops, city, battles, counts };
 }
 
 function formatTable(headers, rows) {
@@ -358,6 +436,7 @@ export function renderFieldCommandTables(built) {
   lines.push('- Reward byte table at `$1D:FAC0` (file `0xEFAC0`, 256 bytes).');
   lines.push('- Audio sequence pointers at `$04:C800` (file `0x24800`, 45 3-byte entries plus 19 zero entries).');
   lines.push('- Shop stock at `$09:AF00` (file `0x4AF00`, 64 entries x 4 item ids) and item prices at `$1D:F840` (file `0xEF840`, 320 words for item ids 0-319); names from `data/jp/item-technique-names.json`.');
+  lines.push('- Magic-shop names at `$1C:D420` (file `0xE5420`, 10-byte name slots 256-383 via `data/jp/item-technique-names.json`), prices at `$1D:FA20` (file `0xEFA20`, 80 words) and spell records at `$1D:E180` (file `0xEE180`, 80 x 12 bytes).');
   lines.push('- City-overlay table at `$09:BC00` (file `0x4BC00`, 32 3-byte entries).');
   lines.push('- Event-battle records at `$09:AC00` (file `0x4AC00`, 128 6-byte records).');
   lines.push('');
@@ -387,6 +466,7 @@ export function renderFieldCommandTables(built) {
       `${built.counts.audioSequences} audio sequences, ${built.counts.audioZeroEntries} zero audio triples, ` +
       `${built.counts.audioOutOfBounds} out-of-bounds audio lookups, ${built.counts.audioRaw} raw sound commands, ` +
       `${built.counts.shopEntries} shop entries (${built.counts.shopStockItems} stocked items, ${built.counts.shopUnusedEntries} unused), ` +
+      `${built.counts.magicSchools} magic schools (${built.counts.magicStockRows} stock rows across ${built.counts.magicShopEntries} entries, ${built.counts.magicFillerEntries} filler), ` +
       `${built.counts.cityOverlayEntries} city-overlay table entries, ${built.counts.eventBattleRecords} event-battle records ` +
       `(${built.counts.eventBattleEmpty} all-00FF records).`
   );
@@ -467,6 +547,91 @@ export function renderFieldCommandTables(built) {
     }
   }
   lines.push(formatTable(['Low', 'Word', 'Slot', 'Item id', 'Item', 'Price'], shopRows));
+  lines.push('');
+  lines.push('## $0C40-$0C5F magic shops');
+  lines.push('');
+  lines.push('Low bytes `$40-$5F` take event script 12\'s default `$1D:C1C3` overlay path (`low < $60`).');
+  lines.push('The path stores the low byte in `$13:F2` and masks `$13:B6 = low & $0F` as the school index');
+  lines.push('(`$13:D6` is the adjacent school, `B6+1` when even and `B6-1` when odd; `$13:00/$13:02` are');
+  lines.push('`B6*$100+$3F` and `D6*$100+$3F`), runs pool entry `$0106`, and then fills the shop arrays via');
+  lines.push('`event_script_0EC211`. That routine copies eight rows: name pointer');
+  lines.push('`$1C:D420 + (school * 8 + slot) * 10` (shared name slots `256-383`) and price word');
+  lines.push('`$1D:FA20 + 2 * (school * 8 + slot)`. The price table is the 80 words `$1D:FA20-$1D:FABF`,');
+  lines.push('ending immediately before the `$1D:FAC0` reward byte table; the matching 80 x 12-byte spell');
+  lines.push('records live at `$1D:E180-$1D:E53F`, whose byte `+0 & $3F` is listed as `Level` (the byte');
+  lines.push('tested at `$1D:EC332`).');
+  lines.push('');
+  lines.push('`event_script_0EC250` selects the UI job from `$13:F2`: below `$50` runs pool entry `$0119`');
+  lines.push('(basic shop, slots 1-7) and `$50` or above runs `$011A` (advanced shop, slots 1-8). Both');
+  lines.push('modes copy the same eight name/price rows; the slot-8 ultimate is the advanced-only stock.');
+  lines.push('');
+  const magicByLow = new Map(built.magicShops.map((entry) => [entry.low, entry]));
+  const basicMagicSchools = built.magicShops.filter((entry) => entry.mode === 'basic' && !entry.filler);
+  lines.push(
+    formatTable(
+      ['Nibble', 'School', 'Basic word', 'Advanced word', 'Ultimate (slot 8)'],
+      basicMagicSchools.map((entry) => {
+        const advanced = magicByLow.get(entry.low + 0x10);
+        const ultimate = advanced.entries[MAGIC_SLOTS_PER_SCHOOL - 1];
+        return [
+          hex(entry.school, 1),
+          entry.schoolName,
+          wordHex(entry.command),
+          wordHex(advanced.command),
+          `${ultimate.name} (${ultimate.price})`
+        ];
+      })
+    )
+  );
+  lines.push('');
+  lines.push('Slot 1 is the first spell and slot 8 is the ultimate. `basic + advanced` rows are sold by both');
+  lines.push('the basic and advanced command; the `advanced only` row is slot 8.');
+  lines.push('');
+  const magicStockRows = [];
+  for (const basic of basicMagicSchools) {
+    const advanced = magicByLow.get(basic.low + 0x10);
+    for (let slot = 0; slot < MAGIC_SLOTS_PER_SCHOOL; slot += 1) {
+      const item = advanced.entries[slot];
+      magicStockRows.push([
+        basic.schoolName,
+        String(slot + 1),
+        String(item.index),
+        String(item.nameSlot),
+        item.name,
+        String(item.price),
+        String(item.level),
+        slot < MAGIC_SLOTS_PER_SCHOOL - 1 ? 'basic + advanced' : 'advanced only'
+      ]);
+    }
+  }
+  lines.push(formatTable(['School', 'Slot', 'Spell id', 'Name slot', 'Spell', 'Price', 'Level', 'Sold by'], magicStockRows));
+  lines.push('');
+  lines.push('### Filler nibbles `$A-$F`');
+  lines.push('');
+  lines.push('Low bytes `$4A-$4F` and `$5A-$5F` set `$13:B6` to school indices `10-15`. The script still');
+  lines.push('computes `(school * 8 + slot)`, so the names resolve to shared name slots `336-383` (weapon');
+  lines.push('techniques), the price word reads past `$1D:FABF` into the `$1D:FAC0` reward bytes and the spell');
+  lines.push('record reads past `$1D:E53F` into `$1D:E540`. These are filler/trash rows, not purchasable');
+  lines.push('magic schools.');
+  lines.push('');
+  const fillerMagic = built.magicShops.filter((entry) => entry.mode === 'basic' && entry.filler);
+  lines.push(
+    formatTable(
+      ['Nibble', 'Basic word', 'Advanced word', 'Name slots', 'Name-table entries'],
+      fillerMagic.map((entry) => {
+        const advanced = magicByLow.get(entry.low + 0x10);
+        const first = entry.entries[0].nameSlot;
+        const last = entry.entries[MAGIC_SLOTS_PER_SCHOOL - 1].nameSlot;
+        return [
+          hex(entry.school, 1),
+          wordHex(entry.command),
+          wordHex(advanced.command),
+          `${first}-${last}`,
+          entry.entries.map((item) => item.name).join(', ')
+        ];
+      })
+    )
+  );
   lines.push('');
   lines.push('## $0C00-$0CFF city overlay');
   lines.push('');
