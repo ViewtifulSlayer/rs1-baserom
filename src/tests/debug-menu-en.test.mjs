@@ -674,6 +674,26 @@ test('edit items displays ROM item names and falls back to EMPTY', () => {
   assert.match(source, /a\.ldaLong\(SCRATCH\.itemId\);\s*a\.jsr\('printItemName'\);/);
 });
 
+test('field cmds Item Rwd preview prints the ROM item name through the shared lookup', () => {
+  const { handler } = built;
+  const source = readFileSync(TOOL, 'utf8');
+  assert.match(source, /a\.label\('dfo_item'\);/);
+  assert.match(
+    source,
+    /a\.ldaLongX\(0x1dfac0\); \/\/ reward byte table -> item id\s*a\.staLong\(SCRATCH\.tmp5\); \/\/ printByte3 clobbers tmp2\/tmp3; keep the id for the NAME row\s*a\.jsr\('printByte3'\);\s*emitStringAt\(14, 3, 'NAME '\);\s*a\.ldaLong\(SCRATCH\.tmp5\);\s*a\.jsr\('printItemName'\);\s*emitStringAt\(16, 3, 'FLAG '\);/,
+    'Item Rwd should print the reward byte ROM item name above the flag row'
+  );
+  assert.match(
+    source,
+    /a\.label\('dfo_gold'\);[\s\S]*?emitStringAt\(14, 3, 'FLAG '\);/,
+    'Gold Rwd should keep its FLAG row at row 14'
+  );
+  assert.ok(
+    handler.includes(Buffer.from([0xbf, 0xc0, 0xfa, 0x1d, 0x8f, ...le3(SCRATCH.tmp5)])),
+    'Item Rwd should save the reward byte to scratch before printByte3'
+  );
+});
+
 test('stub saves and restores $12F2 and handler uses the new scratch and layer-fill fix', () => {
   const { stub, handler, module } = built;
   const code = Buffer.concat([stub, handler]);

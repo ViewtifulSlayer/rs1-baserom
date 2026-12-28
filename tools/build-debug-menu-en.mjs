@@ -2639,9 +2639,13 @@ export function buildHandler() {
   a.andImm16(0x00ff);
   a.emit(0xaa); // TAX = low byte
   a.emit(0xe2, 0x20); // SEP #$20
-  a.ldaLongX(0x1dfac0); // reward byte table
+  a.ldaLongX(0x1dfac0); // reward byte table -> item id
+  a.staLong(SCRATCH.tmp5); // printByte3 clobbers tmp2/tmp3; keep the id for the NAME row
   a.jsr('printByte3');
-  emitStringAt(14, 3, 'FLAG ');
+  emitStringAt(14, 3, 'NAME ');
+  a.ldaLong(SCRATCH.tmp5);
+  a.jsr('printItemName');
+  emitStringAt(16, 3, 'FLAG ');
   a.jsr('rewardFlagSet');
   farBne('dfo_item_set');
   emitChars('NEW');
@@ -3362,7 +3366,8 @@ export function buildDebugMenu() {
       'The Field Cmds City Overlay page edits the 0Cxx low byte (left/right nibble, up/down value), previews the generated 32-entry $09:BC00 sound/field-word table for 0C60-0C7F, and classifies the eight event-script-12 special checks plus the $78 table gate: 0C60-0C77 fall through to $0FF1 while 0C78-0C7F play the row sound and dispatch the row field word.',
       'The Field Cmds World Map page edits the $0Dxx picker setup (left/right region 0-F, up/down starting entry 0-F) and opens the native MapScreenSelect picker through $01:8005. The stub captures the selected $15F0-$15F1 word, reloads the current field through kind 4, routes map words $0500-$08FF through the warp/hub path, dispatches other confirmed command classes, and treats a returned region-switch 0Dxx word as a clean reload.',
       'Right-aligned debug values use SYS 09 mode 04 fixed-width putChar glyphs (ending at $FF), so mid-row Col jumps no longer leave the EN variable-width-font pixel cursor stale and garble the Field Cmds labels.',
-      'Item names come from the untouched EN name table at $21:8000 (file 0x108000, 504 x 16 bytes): SYS 09 mode 05 reads the slot ID at the operand $7E address and printItemName walks at most 16 DDST glyph bytes until $FF, with an EMPTY fallback for $FF or an empty slot.'
+      'Item names come from the untouched EN name table at $21:8000 (file 0x108000, 504 x 16 bytes): SYS 09 mode 05 reads the slot ID at the operand $7E address and printItemName walks at most 16 DDST glyph bytes until $FF, with an EMPTY fallback for $FF or an empty slot.',
+      'The Field Cmds Item Rwd overlay adds a NAME row at row 14 col 3 (up to 16 glyphs) that prints the $21:8000 name for the reward byte at $1D:FAC0[workLo low] through the same printItemName helper as Edit Items (EMPTY for $FF or an empty record), and moves FLAG NEW/SET to row 16.'
     ],
     patches: [
       {
@@ -3391,7 +3396,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor; all other SYS ids fall through to code_0020D2.'
       },
       {
         id: 'debug-en.field-preview',
@@ -3436,14 +3441,14 @@ export function buildDebugMenu() {
       'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.',
       `Map Warp preview block at $27:A000 ($13A000): 1,024 x 2-byte rows (area index + non-normal bit, scene index), 1,024-word return-hub table at $0800, area/scene offset tables at $1000/$1100, sparse sorted Sub Map label table at $1300 terminated by $FFFF, specials at $1500/$1520/$1540 and the glyph pool from $1560. AREA ID strings carry the raw two-hex-digit ID (00 Melvir), SCENE digits use the thin glyphs, coordinates read $19:E802 + index*4, and sidecar *unused* labels render VOID while missing labels render UNLABELED; ${gaiaPreview.areaStrings} area strings, ${gaiaPreview.sceneStrings} scene strings, ${gaiaPreview.labelEntries.length} Sub Map labels.`,
       'Field Cmds preview data at $27:F400 ($13F400): screen-effect low bytes and names, 128 event-battle W0/W1/W2 records, and 32 city-overlay sound/field-word records at $27:F800 read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C.',
-      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the eight-row Field Cmds page includes City Ovl (0C) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes.'
+      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the eight-row Field Cmds page includes City Ovl (0C) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes; the Item Rwd hex overlay shows ITEM ID, the ROM item name (printItemName from $21:8000) and FLAG NEW/SET.'
     ],
     acceptance: [
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
       'Map Warp edits $7E:1009-$7E:100A through a three-digit hex selector with the thousands digit fixed at 0 (hundreds 5-8, tens/ones 0-F, starting on the 1s digit with a red active-digit highlight); the preview shows AREA ID, SCENE, X/Y coordinates and the manual Sub Map label (UNLABELED when absent) as the digits change; A confirms and applies the warp, B cancels and returns.',
       'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
       'Edit Items pages through all 11 pages covering slots 1-62 in 29-column boxes (27 interior columns) showing slot, three-digit ID, three-digit quantity and the ROM item name (or EMPTY); it edits ID and quantity at $7E:101D + 2*(slot-1), shows the live name in the slot editor, saves on A, and cancels on B.',
-      'Field Cmds opens an eight-row page (Item Rwd 09, Gold Rwd 0A, Audio 0B, City Ovl 0C, World Map 0D, Battles 0E, Screen FX 0F, Back). The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show reward/item flags, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
+      'Field Cmds opens an eight-row page (Item Rwd 09, Gold Rwd 0A, Audio 0B, City Ovl 0C, World Map 0D, Battles 0E, Screen FX 0F, Back). The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, gold/jewel reward and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
     ],
     generator: {
