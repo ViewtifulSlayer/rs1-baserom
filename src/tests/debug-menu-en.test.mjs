@@ -141,6 +141,7 @@ test('debug-en generator output is deterministic and matches module JSON on disk
   assert.ok(first.handler.equals(second.handler));
   assert.ok(first.moneyEditor.equals(second.moneyEditor));
   assert.ok(first.magicPreview.equals(second.magicPreview));
+  assert.ok(first.partyEditor.equals(second.partyEditor));
   assert.ok(first.gaiaPreview.data.equals(second.gaiaPreview.data));
   assert.ok(first.fieldPreview.equals(second.fieldPreview));
   assert.deepEqual([...buildStreams()], [...first.streams]);
@@ -243,11 +244,12 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
     offsets.set(patch.id, offset);
   }
 
-  assert.equal(module.patches.length, 14);
+  assert.equal(module.patches.length, 15);
   assert.equal(offsets.get('debug-en.pad-hook'), LAYOUT.padHookFile);
   assert.equal(offsets.get('debug-en.stream-table'), LAYOUT.tableFile);
   assert.equal(offsets.get('debug-en.money-editor'), LAYOUT.moneyEditorFile);
   assert.equal(offsets.get('debug-en.magic-preview'), LAYOUT.magicPreviewFile);
+  assert.equal(offsets.get('debug-en.party-editor'), LAYOUT.partyEditorFile);
   assert.equal(offsets.get('debug-en.trigger-stub'), LAYOUT.stubFile);
   assert.equal(offsets.get('debug-en.sys-handler'), LAYOUT.handlerFile);
   assert.equal(offsets.get('debug-en.gaia-preview'), LAYOUT.gaiaFile);
@@ -294,12 +296,13 @@ test('debug-en is absent from release presets and resolves for EN only', () => {
   );
 });
 
-test('debug-en stream table maps the 26 streams into the bank tail', () => {
+test('debug-en stream table maps the 27 streams into the bank tail', () => {
   const ids = [...built.streams.keys()];
-  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 15 }, (_, index) => STREAM_IDS.top + index);
+  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 16 }, (_, index) => STREAM_IDS.top + index);
   assert.deepEqual(ids, expectedIds);
-  assert.equal(ids.at(-1), STREAM_IDS.fieldMagic);
+  assert.equal(ids.at(-1), STREAM_IDS.party);
   assert.equal(STREAM_IDS.money, 0x83);
+  assert.equal(STREAM_IDS.party, 0x85);
   assert.equal(built.table.length, ids.at(-1) + 2);
   assert.equal(built.tableBytes.length, built.table.length * 2);
   assert.equal(built.table[STREAM_IDS.top], LAYOUT.streamOffset);
@@ -375,7 +378,8 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
     STREAM_IDS.fieldCity,
     STREAM_IDS.fieldFlags,
     STREAM_IDS.money,
-    STREAM_IDS.fieldMagic
+    STREAM_IDS.fieldMagic,
+    STREAM_IDS.party
   ];
   for (const id of subStreams) {
     const stream = built.streams.get(id);
@@ -430,6 +434,59 @@ test('Edit Money edits the live gold and jewel counters through SYS 0x53', () =>
   for (const key of ['moneyD0', 'moneyD1', 'moneyD2', 'moneyD3', 'moneyD4', 'moneyD5', 'moneyD6', 'moneyDigit']) {
     assert.ok(key in SCRATCH, `${key} should be in scratch`);
   }
+});
+
+test('Edit Party opens from the top page and edits the live party records through SYS 09 mode 06', () => {
+  const { handler, magicPreview, partyEditor, streams } = built;
+  const source = readFileSync(TOOL, 'utf8');
+  const stream = streams.get(STREAM_IDS.party);
+  assert.ok(stream.includes(Buffer.from([0x40, 0x09, 0x06])), 'party stream should invoke SYS 09 mode 06');
+  assert.ok(stream.includes(Buffer.from([0x20, 30, 0x19])), 'party overlay should use the 30-column box');
+  assert.deepEqual(choiceTargets(stream), [STREAM_IDS.top, STREAM_IDS.top]);
+  assert.ok(glyphRuns(stream).includes('EDIT PARTY'));
+  assert.ok(handler.includes(Buffer.from([0xc9, 0x06])), 'SYS 09 should compare mode 06');
+  assert.ok(handler.includes(Buffer.from([0x5c, ...le3(LAYOUT.partyEditorCpu)])), 'SYS 09 mode 06 should jump to $27:970F');
+  assert.equal(partyEditor[0], 0x4c, 'party editor block should jump to its entry');
+  assert.ok(
+    LAYOUT.magicPreviewFile + magicPreview.length <= LAYOUT.partyEditorFile,
+    'party editor should follow the magic preview block'
+  );
+  assert.ok(
+    LAYOUT.partyEditorFile + partyEditor.length <= LAYOUT.gaiaFile,
+    'party editor should stay before Gaia preview data'
+  );
+  for (const offset of [0x0a, 0x0e, 0x0f, 0x10, 0x11, 0x16, 0x1d]) {
+    assert.ok(
+      partyEditor.includes(Buffer.from([0xbf, offset, 0x00, 0x7e])),
+      `party editor should read record +$${offset.toString(16).toUpperCase()}`
+    );
+  }
+  for (const offset of [0x0a, 0x0e, 0x0f, 0x10, 0x11, 0x16, 0x1d, 0x1e, 0x25]) {
+    assert.ok(
+      partyEditor.includes(Buffer.from([0x9f, offset, 0x00, 0x7e])),
+      `party editor should write record +$${offset.toString(16).toUpperCase()}`
+    );
+  }
+  assert.ok(
+    partyEditor.includes(Buffer.from([0xa9, 0x24, 0x8f, 0x96, 0x12, 0x7e])),
+    'active field should use the red palette attribute $24'
+  );
+  assert.ok(partyEditor.includes(Buffer.from([0xc9, 59])), 'character ID should wrap at 59');
+  assert.ok(partyEditor.includes(Buffer.from([0xc9, 0xe7, 0x03])), 'HP should wrap at 999');
+  assert.ok(partyEditor.includes(Buffer.from([0xc9, 0x63])), 'stats should wrap at 99');
+  assert.match(source, /export function buildPartyEditor\(handlerProgram\)/);
+  assert.match(source, /a\.label\('partySetAttr'\);/);
+  assert.match(source, /a\.label\('drawPartyEdit'\);/);
+  assert.match(source, /a\.label\('savePartyWork'\);/);
+  assert.match(source, /a\.staLongX\(record \+ OFF_STATS_LIVE \+ index\);/);
+  assert.match(source, /emitByteInc\(0, SCRATCH\.partyId, 59\);/);
+  assert.match(source, /emitWordInc\(1, SCRATCH\.partyHpLo, 999\);/);
+  const module = JSON.parse(readFileSync(MODULE_PATH, 'utf8'));
+  assert.ok(
+    !module.mappingDebt.some((item) => /Edit Party and Edit Magic/.test(item)),
+    'mapping debt should no longer list Edit Party as unwired'
+  );
+  assert.ok(module.mappingDebt.some((item) => /^Edit Party \(SYS 0x09 mode 0x06/.test(item)));
 });
 
 test('map warp preview data carries interned area/scene rows, area IDs and manual Sub Map labels', () => {
@@ -715,7 +772,7 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
   assert.deepEqual(choiceTargets(top), [
     STREAM_IDS.exit,
     STREAM_IDS.warp,
-    STREAM_IDS.placeholder,
+    STREAM_IDS.party,
     STREAM_IDS.itemBase,
     STREAM_IDS.placeholder,
     STREAM_IDS.money,
@@ -1080,6 +1137,7 @@ test('stub saves and restores $12F2 and handler uses the new scratch and layer-f
   assert.equal(patches.get('debug-en.stream-table').bytes, built.tableBytes.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.money-editor').bytes, built.moneyEditor.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.magic-preview').bytes, built.magicPreview.toString('hex').toUpperCase());
+  assert.equal(patches.get('debug-en.party-editor').bytes, built.partyEditor.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.trigger-stub').bytes, stub.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.sys-handler').bytes, handler.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.field-preview').bytes, built.fieldPreview.toString('hex').toUpperCase());
@@ -1143,6 +1201,10 @@ test('debug-en patches apply to an EN-sized ROM and refuse JP', () => {
   assert.ok(
     patched.buffer.subarray(LAYOUT.magicPreviewFile, LAYOUT.magicPreviewFile + built.magicPreview.length)
       .equals(built.magicPreview)
+  );
+  assert.ok(
+    patched.buffer.subarray(LAYOUT.partyEditorFile, LAYOUT.partyEditorFile + built.partyEditor.length)
+      .equals(built.partyEditor)
   );
   assert.ok(patched.buffer.subarray(LAYOUT.stubFile, LAYOUT.stubFile + built.stub.length).equals(built.stub));
   assert.ok(

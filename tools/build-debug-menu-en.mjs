@@ -5,11 +5,11 @@
  * Outputs modules/debug-en/module.json with raw patches:
  *   - field pad hook at 0x86C4 -> JML $27:9000
  *   - bank $27 extended system-stream table (file 0x138000) and Edit Money editor (file 0x138200)
- *   - bank $27 trigger stub (file 0x139000), magic-shop preview (file 0x139400), Gaia preview (file 0x13A000)
+ *   - bank $27 trigger stub (file 0x139000), magic-shop preview (file 0x139400), party editor (file 0x13970F), Gaia preview (file 0x13A000)
  *   - custom SYS handler (file 0x13CA00) and field-command preview data (file 0x13F400)
  *   - four bank bytes in $20:84A0/$20:84C0 so system stream boundaries read $27
  *   - TextSys_Nop hook at 0x2223 -> JML $27:CA00
- *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x84)
+ *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x85)
  *
  * Deterministic and ROM-independent for --write/--check/--ips-out. Use --verify-rom
  * to assert the frozen table/free-space assumptions against the EN base ROM.
@@ -47,6 +47,8 @@ export const LAYOUT = {
   stubCpu: 0x279000,
   magicPreviewFile: 0x139400,
   magicPreviewCpu: 0x279400,
+  partyEditorFile: 0x13970f,
+  partyEditorCpu: 0x27970f,
   padHookFile: 0x86C4,
   padResumeCpu: 0x0186C9,
   sysNopFile: 0x2223,
@@ -80,7 +82,8 @@ export const STREAM_IDS = {
   fieldCity: 0x81,
   fieldFlags: 0x82,
   money: 0x83,
-  fieldMagic: 0x84
+  fieldMagic: 0x84,
+  party: 0x85
 };
 
 export const ITEM_PAGE_COUNT = 11;
@@ -155,7 +158,20 @@ export const SCRATCH = {
   moneyDigit: SCRATCH_BASE + 0x2f, // active digit 0..6
   magicBase: SCRATCH_BASE + 0x30, // magic-shop school base row index (school * 8)
   magicSlot: SCRATCH_BASE + 0x31, // magic-shop slot 0..7
-  magicIndex: SCRATCH_BASE + 0x32 // magic-shop row index 0..79
+  magicIndex: SCRATCH_BASE + 0x32, // magic-shop row index 0..79
+  partyId: SCRATCH_BASE + 0x33, // party editor: character id working byte
+  partyHpLo: SCRATCH_BASE + 0x34, // party editor: current HP LE16 low
+  partyHpHi: SCRATCH_BASE + 0x35, // party editor: current HP LE16 high
+  partyMaxLo: SCRATCH_BASE + 0x36, // party editor: max HP LE16 low
+  partyMaxHi: SCRATCH_BASE + 0x37, // party editor: max HP LE16 high
+  partyStat0: SCRATCH_BASE + 0x38, // party editor: stats STR..CHA working bytes
+  partyStat1: SCRATCH_BASE + 0x39,
+  partyStat2: SCRATCH_BASE + 0x3a,
+  partyStat3: SCRATCH_BASE + 0x3b,
+  partyStat4: SCRATCH_BASE + 0x3c,
+  partyStat5: SCRATCH_BASE + 0x3d,
+  partyStat6: SCRATCH_BASE + 0x3e,
+  partyStat7: SCRATCH_BASE + 0x3f
 };
 
 // Screen-effect selector (SYS 0x0D) covers the decoded FieldSub_ScreenEffect
@@ -889,7 +905,7 @@ function buildTopStream() {
   s.emit(0x19); // OnChoice
   s.emit(...pairGoto(STREAM_IDS.exit)); // cancel (B)
   s.emit(...pairGoto(STREAM_IDS.warp));
-  s.emit(...pairGoto(STREAM_IDS.placeholder));
+  s.emit(...pairGoto(STREAM_IDS.party));
   s.emit(...pairGoto(STREAM_IDS.itemBase));
   s.emit(...pairGoto(STREAM_IDS.placeholder));
   s.emit(...pairGoto(STREAM_IDS.money));
@@ -995,6 +1011,17 @@ function buildMagicShopsStream() {
   s.emit(0x19); // OnChoice consumes $1614/$1615
   s.emit(...pairGoto(STREAM_IDS.fieldMenu)); // cancel (B) -> back to Field Cmds
   s.emit(...pairGoto(STREAM_IDS.exit)); // confirm (A) -> stub applies the field command
+  return s.bytesOut();
+}
+
+function buildPartyStream() {
+  const s = new Stream();
+  appendPreamble(s, 'Debug Menu', 'EDIT PARTY', { boxWidth: 30 });
+  s.sys(0x09, 0x06); // party roster/stat editor in the $27:970F block
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
+  s.emit(0x19); // OnChoice consumes $1614/$1615
+  s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B) -> back to the top page
+  s.emit(...pairGoto(STREAM_IDS.top)); // confirm (A) -> back to the top page
   return s.bytesOut();
 }
 
@@ -1106,6 +1133,7 @@ export function buildStreams() {
   streams.set(STREAM_IDS.fieldFlags, buildRewardFlagsStream());
   streams.set(STREAM_IDS.money, buildMoneyStream());
   streams.set(STREAM_IDS.fieldMagic, buildMagicShopsStream());
+  streams.set(STREAM_IDS.party, buildPartyStream());
   return streams;
 }
 
@@ -2309,6 +2337,11 @@ function buildHandlerProgram() {
   farBeq('s09_inline');
   a.cmpImm(0x05);
   farBeq('s09_itemName');
+  a.cmpImm(0x06);
+  const s09SkipParty = `handler_skip_${skipId++}`;
+  a.bne(s09SkipParty);
+  a.jml(LAYOUT.partyEditorCpu);
+  a.label(s09SkipParty);
   a.jmp('exitHandler');
 
   a.label('s09_hexWord');
@@ -4600,6 +4633,520 @@ export function buildMagicShopPreview(handlerProgram) {
   return a.resolve();
 }
 
+// SYS 0x09 mode 0x06: Edit Party roster and per-slot editor. Runs from the
+// free $27:970F gap between the magic-shop preview and the Gaia preview data.
+// The roster lists the six $80-byte party records at $7E:0000-$7E:02FF with
+// their stored 8-byte names, character id and current/max HP. A opens a slot
+// editor for character id, current/max HP and the eight saved stats; the
+// working copy lives in the unused scratch bytes $7F:E833-$7F:E83F and the live
+// stat mirror at +$1E..+$25 is refreshed on save.
+export function buildPartyEditor(handlerProgram) {
+  const a = new Asm(LAYOUT.partyEditorCpu);
+  let skipId = 0;
+  const helperCpu = (name) => {
+    const pos = handlerProgram.labels.get(name);
+    if (pos === undefined) throw new Error(`Party editor needs handler label ${name}`);
+    return handlerProgram.baseCpu + pos;
+  };
+  const jsrHelper = (name) => {
+    const cpu = helperCpu(name);
+    a.emit(0x20, cpu & 0xff, (cpu >> 8) & 0xff);
+  };
+  const farBne = (label) => {
+    const skip = `party_skip_${skipId++}`;
+    a.beq(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const farBeq = (label) => {
+    const skip = `party_skip_${skipId++}`;
+    a.bne(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const emitSetCursor = (row, col) => {
+    a.ldaImm(col);
+    a.staLong(0x1607);
+    a.ldaImm(row);
+    a.staLong(0x1608);
+  };
+  const emitChars = (str) => {
+    for (const ch of str) {
+      a.ldaImm(glyph(ch));
+      jsrHelper('putChar');
+    }
+  };
+  const emitPackedAt = (row, col, label) => {
+    emitSetCursor(row, col);
+    a.ldxImmLabel(label);
+    jsrHelper('printPackedString');
+  };
+  const record = 0x7e0000;
+  const OFF_ID = 0x0a;
+  const OFF_HP = 0x0e;
+  const OFF_MAX = 0x10;
+  const OFF_STATS = 0x16;
+  const OFF_STATS_LIVE = 0x1e;
+  const stats = [
+    SCRATCH.partyStat0,
+    SCRATCH.partyStat1,
+    SCRATCH.partyStat2,
+    SCRATCH.partyStat3,
+    SCRATCH.partyStat4,
+    SCRATCH.partyStat5,
+    SCRATCH.partyStat6,
+    SCRATCH.partyStat7
+  ];
+  const emitRecordIndex = (scratchAddr) => {
+    a.ldaLong(scratchAddr);
+    a.emit(0xc2, 0x20); // REP #$20
+    a.andImm16(0x00ff);
+    for (let i = 0; i < 7; i += 1) a.emit(0x0a); // ASL x7 -> slot * 0x80
+    a.emit(0xaa); // TAX
+    a.emit(0xe2, 0x20); // SEP #$20
+  };
+
+  // Entry at +0x000: the SYS 0x09 mode 0x06 JML lands here.
+  a.jmp('partyStart');
+
+  a.label('partyStart');
+  jsrHelper('saveTextState');
+  a.ldaLong(0x1296);
+  a.staLong(SCRATCH.textAttr);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.workLo); // selected slot 0..5
+  a.staLong(SCRATCH.workHi); // selected field 0..10
+  jsrHelper('initPrevJoy');
+  a.jmp('partyListLoop');
+
+  // --- roster loop ----------------------------------------------------------
+  a.label('partyListLoop');
+  a.jsr('drawPartyList');
+  jsrHelper('waitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  farBne('partyOpen');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  farBne('partyExit');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08); // Up
+  farBne('partyListUp');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04); // Down
+  farBne('partyListDown');
+  a.jmp('partyListLoop');
+
+  a.label('partyListUp');
+  a.ldaLong(SCRATCH.workLo);
+  a.bne('pListUpDec');
+  a.ldaImm(5);
+  a.bra('pListUpStore');
+  a.label('pListUpDec');
+  a.emit(0x3a); // DEC A
+  a.label('pListUpStore');
+  a.staLong(SCRATCH.workLo);
+  a.jmp('partyListLoop');
+
+  a.label('partyListDown');
+  a.ldaLong(SCRATCH.workLo);
+  a.emit(0x1a); // INC A
+  a.cmpImm(6);
+  a.bcc('pListDownStore');
+  a.ldaImm(0);
+  a.label('pListDownStore');
+  a.staLong(SCRATCH.workLo);
+  a.jmp('partyListLoop');
+
+  a.label('partyOpen');
+  a.jsr('loadPartyWork');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.workHi);
+  a.jmp('partyEditLoop');
+
+  a.label('partyExit');
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.ldaImm(0xff);
+  a.staLong(0x1615);
+  a.jmp('partyFinish');
+
+  a.label('partyFinish');
+  jsrHelper('restoreTextState');
+  a.jml(helperCpu('exitHandlerClearTriggers'));
+
+  // --- attribute helpers ----------------------------------------------------
+  // A = current field index; red ($24) for the active field, else textAttr.
+  a.label('partySetAttr');
+  a.cmpLong(SCRATCH.workHi);
+  a.bne('pFieldAttrPlain');
+  a.ldaImm(0x24);
+  a.staLong(0x1296);
+  a.emit(0x60);
+  a.label('pFieldAttrPlain');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  a.emit(0x60);
+
+  // A = current slot index; red ($24) for the roster cursor row, else textAttr.
+  a.label('partySetListAttr');
+  a.cmpLong(SCRATCH.workLo);
+  a.bne('pListAttrPlain');
+  a.ldaImm(0x24);
+  a.staLong(0x1296);
+  a.emit(0x60);
+  a.label('pListAttrPlain');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  a.emit(0x60);
+
+  // --- print a stored 8-byte record name at X = record base ------------------
+  a.label('printPartyName');
+  a.emit(0xda); // PHX
+  a.ldyImm(0);
+  a.label('ppnLoop');
+  a.emit(0xc0, 0x08, 0x00); // CPY #$0008
+  a.bcs('ppnDone');
+  a.ldaLongX(record);
+  a.cmpImm(0x00);
+  a.beq('ppnDone');
+  a.cmpImm(0xff);
+  a.beq('ppnDone');
+  jsrHelper('putChar');
+  a.emit(0xe8); // INX
+  a.emit(0xc8); // INY
+  a.bra('ppnLoop');
+  a.label('ppnDone');
+  a.emit(0xfa); // PLX
+  a.emit(0x60); // RTS
+
+  // --- roster draw ----------------------------------------------------------
+  a.label('drawPartyList');
+  jsrHelper('beginOverlayDraw');
+  emitPackedAt(4, 3, 'pTitle');
+  emitPackedAt(6, 3, 'pRoster');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.slot); // draw index
+  a.ldaImm(8);
+  a.staLong(SCRATCH.page); // current row
+  a.label('pListRow');
+  a.ldaLong(SCRATCH.slot);
+  a.jsr('partySetListAttr');
+  emitRecordIndex(SCRATCH.slot);
+  a.ldaLong(SCRATCH.page);
+  a.staLong(0x1608);
+  a.ldaImm(2);
+  a.staLong(0x1607);
+  a.ldaLong(SCRATCH.slot);
+  a.emit(0x1a); // INC -> slot number 1..6
+  jsrHelper('putDigit');
+  a.ldaImm(4);
+  a.staLong(0x1607);
+  a.jsr('printPartyName');
+  a.ldaImm(13);
+  a.staLong(0x1607);
+  emitChars('ID');
+  a.ldaImm(15);
+  a.staLong(0x1607);
+  a.ldaLongX(record + OFF_ID);
+  jsrHelper('printByte2');
+  a.ldaImm(18);
+  a.staLong(0x1607);
+  emitChars('HP');
+  a.ldaImm(20);
+  a.staLong(0x1607);
+  a.ldaLongX(record + OFF_HP);
+  a.staLong(SCRATCH.tmp0);
+  a.ldaLongX(record + OFF_HP + 1);
+  a.staLong(SCRATCH.tmp1);
+  jsrHelper('printDec16');
+  a.ldaImm(24);
+  a.staLong(0x1607);
+  a.ldaImm(glyph('/'));
+  jsrHelper('putChar');
+  a.ldaImm(25);
+  a.staLong(0x1607);
+  a.ldaLongX(record + OFF_MAX);
+  a.staLong(SCRATCH.tmp0);
+  a.ldaLongX(record + OFF_MAX + 1);
+  a.staLong(SCRATCH.tmp1);
+  jsrHelper('printDec16');
+  a.ldaLong(SCRATCH.slot);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.slot);
+  a.ldaLong(SCRATCH.page);
+  a.emit(0x18); // CLC
+  a.adcImm(2);
+  a.staLong(SCRATCH.page);
+  a.ldaLong(SCRATCH.slot);
+  a.cmpImm(6);
+  a.beq('pListDone');
+  a.jmp('pListRow');
+  a.label('pListDone');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  emitPackedAt(20, 3, 'pHintList1');
+  emitPackedAt(22, 3, 'pHintList2');
+  jsrHelper('endOverlayDraw');
+  a.emit(0x60); // RTS
+
+  // --- working copy load/save ------------------------------------------------
+  a.label('loadPartyWork');
+  emitRecordIndex(SCRATCH.workLo);
+  a.ldaLongX(record + OFF_ID);
+  a.staLong(SCRATCH.partyId);
+  a.ldaLongX(record + OFF_HP);
+  a.staLong(SCRATCH.partyHpLo);
+  a.ldaLongX(record + OFF_HP + 1);
+  a.staLong(SCRATCH.partyHpHi);
+  a.ldaLongX(record + OFF_MAX);
+  a.staLong(SCRATCH.partyMaxLo);
+  a.ldaLongX(record + OFF_MAX + 1);
+  a.staLong(SCRATCH.partyMaxHi);
+  stats.forEach((addr, index) => {
+    a.ldaLongX(record + OFF_STATS + index);
+    a.staLong(addr);
+  });
+  a.emit(0x60);
+
+  a.label('savePartyWork');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.partyHpLo);
+  a.cmpLong(SCRATCH.partyMaxLo);
+  a.bcc('pwsNoClamp');
+  a.ldaLong(SCRATCH.partyMaxLo);
+  a.staLong(SCRATCH.partyHpLo);
+  a.label('pwsNoClamp');
+  a.emit(0xe2, 0x20); // SEP #$20
+  emitRecordIndex(SCRATCH.workLo);
+  a.ldaLong(SCRATCH.partyId);
+  a.staLongX(record + OFF_ID);
+  a.ldaLong(SCRATCH.partyHpLo);
+  a.staLongX(record + OFF_HP);
+  a.ldaLong(SCRATCH.partyHpHi);
+  a.staLongX(record + OFF_HP + 1);
+  a.ldaLong(SCRATCH.partyMaxLo);
+  a.staLongX(record + OFF_MAX);
+  a.ldaLong(SCRATCH.partyMaxHi);
+  a.staLongX(record + OFF_MAX + 1);
+  stats.forEach((addr, index) => {
+    a.ldaLong(addr);
+    a.staLongX(record + OFF_STATS + index);
+    a.staLongX(record + OFF_STATS_LIVE + index);
+  });
+  a.emit(0x60);
+
+  // --- slot editor loop ------------------------------------------------------
+  a.label('partyEditLoop');
+  a.jsr('drawPartyEdit');
+  jsrHelper('waitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  farBne('partySave');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  farBne('partyCancel');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02); // Left -> previous field
+  farBne('partyFieldLeft');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01); // Right -> next field
+  farBne('partyFieldRight');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08); // Up -> increment value
+  farBne('partyValueInc');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04); // Down -> decrement value
+  farBne('partyValueDec');
+  a.jmp('partyEditLoop');
+
+  a.label('partyFieldLeft');
+  a.ldaLong(SCRATCH.workHi);
+  a.bne('pFieldLeftDec');
+  a.ldaImm(10);
+  a.bra('pFieldLeftStore');
+  a.label('pFieldLeftDec');
+  a.emit(0x3a);
+  a.label('pFieldLeftStore');
+  a.staLong(SCRATCH.workHi);
+  a.jmp('partyEditLoop');
+
+  a.label('partyFieldRight');
+  a.ldaLong(SCRATCH.workHi);
+  a.emit(0x1a);
+  a.cmpImm(11);
+  a.bcc('pFieldRightStore');
+  a.ldaImm(0);
+  a.label('pFieldRightStore');
+  a.staLong(SCRATCH.workHi);
+  a.jmp('partyEditLoop');
+
+  a.label('partySave');
+  a.jsr('savePartyWork');
+  a.jmp('partyListLoop');
+
+  a.label('partyCancel');
+  a.jmp('partyListLoop');
+
+  a.label('partyValueInc');
+  a.ldaLong(SCRATCH.workHi);
+  for (let i = 0; i <= 10; i += 1) {
+    a.cmpImm(i);
+    farBeq(`pInc${i}`);
+  }
+  a.jmp('partyEditLoop');
+
+  a.label('partyValueDec');
+  a.ldaLong(SCRATCH.workHi);
+  for (let i = 0; i <= 10; i += 1) {
+    a.cmpImm(i);
+    farBeq(`pDec${i}`);
+  }
+  a.jmp('partyEditLoop');
+
+  const emitByteInc = (index, addr, max) => {
+    a.label(`pInc${index}`);
+    a.ldaLong(addr);
+    a.cmpImm(max);
+    a.bne(`pInc${index}Go`);
+    a.ldaImm(0);
+    a.bra(`pInc${index}Store`);
+    a.label(`pInc${index}Go`);
+    a.emit(0x1a); // INC A
+    a.label(`pInc${index}Store`);
+    a.staLong(addr);
+    a.jmp('partyEditLoop');
+  };
+  const emitByteDec = (index, addr, max) => {
+    a.label(`pDec${index}`);
+    a.ldaLong(addr);
+    a.bne(`pDec${index}Go`);
+    a.ldaImm(max);
+    a.bra(`pDec${index}Store`);
+    a.label(`pDec${index}Go`);
+    a.emit(0x3a); // DEC A
+    a.label(`pDec${index}Store`);
+    a.staLong(addr);
+    a.jmp('partyEditLoop');
+  };
+  const emitWordInc = (index, addr, max) => {
+    a.label(`pInc${index}`);
+    a.emit(0xc2, 0x20); // REP #$20
+    a.ldaLong(addr);
+    a.cmpImm16(max);
+    a.bne(`pInc${index}Go`);
+    a.ldaImm16(0);
+    a.bra(`pInc${index}Store`);
+    a.label(`pInc${index}Go`);
+    a.emit(0x1a); // INC A (16-bit)
+    a.label(`pInc${index}Store`);
+    a.staLong(addr);
+    a.emit(0xe2, 0x20); // SEP #$20
+    a.jmp('partyEditLoop');
+  };
+  const emitWordDec = (index, addr, max) => {
+    a.label(`pDec${index}`);
+    a.emit(0xc2, 0x20); // REP #$20
+    a.ldaLong(addr);
+    a.cmpImm16(0);
+    a.bne(`pDec${index}Go`);
+    a.ldaImm16(max);
+    a.bra(`pDec${index}Store`);
+    a.label(`pDec${index}Go`);
+    a.emit(0x3a); // DEC A (16-bit)
+    a.label(`pDec${index}Store`);
+    a.staLong(addr);
+    a.emit(0xe2, 0x20); // SEP #$20
+    a.jmp('partyEditLoop');
+  };
+  emitByteInc(0, SCRATCH.partyId, 59);
+  emitByteDec(0, SCRATCH.partyId, 59);
+  emitWordInc(1, SCRATCH.partyHpLo, 999);
+  emitWordDec(1, SCRATCH.partyHpLo, 999);
+  emitWordInc(2, SCRATCH.partyMaxLo, 999);
+  emitWordDec(2, SCRATCH.partyMaxLo, 999);
+  for (let i = 0; i < 8; i += 1) {
+    emitByteInc(3 + i, stats[i], 99);
+    emitByteDec(3 + i, stats[i], 99);
+  }
+
+  // --- slot editor draw ------------------------------------------------------
+  a.label('drawPartyEdit');
+  jsrHelper('beginOverlayDraw');
+  emitPackedAt(4, 3, 'pTitle');
+  emitSetCursor(6, 3);
+  a.ldxImmLabel('pSlotPrefix');
+  jsrHelper('printPackedString');
+  a.ldaLong(SCRATCH.workLo);
+  a.emit(0x1a);
+  jsrHelper('putDigit');
+  const fields = [
+    { index: 0, row: 8, col: 2, label: 'pFieldId', kind: 'byte', addr: SCRATCH.partyId },
+    { index: 1, row: 10, col: 2, label: 'pFieldHp', kind: 'word', addr: SCRATCH.partyHpLo },
+    { index: 2, row: 12, col: 2, label: 'pFieldMax', kind: 'word', addr: SCRATCH.partyMaxLo },
+    { index: 3, row: 14, col: 2, label: 'pFieldStr', kind: 'byte', addr: SCRATCH.partyStat0 },
+    { index: 4, row: 16, col: 2, label: 'pFieldVit', kind: 'byte', addr: SCRATCH.partyStat1 },
+    { index: 5, row: 18, col: 2, label: 'pFieldDex', kind: 'byte', addr: SCRATCH.partyStat2 },
+    { index: 6, row: 8, col: 16, label: 'pFieldAgi', kind: 'byte', addr: SCRATCH.partyStat3 },
+    { index: 7, row: 10, col: 16, label: 'pFieldInt', kind: 'byte', addr: SCRATCH.partyStat4 },
+    { index: 8, row: 12, col: 16, label: 'pFieldWil', kind: 'byte', addr: SCRATCH.partyStat5 },
+    { index: 9, row: 14, col: 16, label: 'pFieldCom', kind: 'byte', addr: SCRATCH.partyStat6 },
+    { index: 10, row: 16, col: 16, label: 'pFieldCha', kind: 'byte', addr: SCRATCH.partyStat7 }
+  ];
+  for (const field of fields) {
+    emitSetCursor(field.row, field.col);
+    a.ldaImm(field.index);
+    a.jsr('partySetAttr');
+    a.ldxImmLabel(field.label);
+    jsrHelper('printPackedString');
+    if (field.kind === 'byte') {
+      a.ldaLong(field.addr);
+      jsrHelper('printByte2');
+    } else {
+      a.ldaLong(field.addr);
+      a.staLong(SCRATCH.tmp0);
+      a.ldaLong(field.addr + 1);
+      a.staLong(SCRATCH.tmp1);
+      jsrHelper('printDec16');
+    }
+  }
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  emitPackedAt(20, 3, 'pHintEdit1');
+  emitPackedAt(22, 3, 'pHintEdit2');
+  jsrHelper('endOverlayDraw');
+  a.emit(0x60); // RTS
+
+  // --- packed glyph strings ---------------------------------------------
+  const strings = [
+    ['pTitle', 'DEBUG MENU'],
+    ['pRoster', 'EDIT PARTY'],
+    ['pHintList1', 'UP/DN SLOT  A EDIT'],
+    ['pHintList2', 'B BACK'],
+    ['pSlotPrefix', 'EDIT PARTY SLOT '],
+    ['pFieldId', 'ID  '],
+    ['pFieldHp', 'HP  '],
+    ['pFieldMax', 'MAX '],
+    ['pFieldStr', 'STR '],
+    ['pFieldVit', 'VIT '],
+    ['pFieldDex', 'DEX '],
+    ['pFieldAgi', 'AGI '],
+    ['pFieldInt', 'INT '],
+    ['pFieldWil', 'WIL '],
+    ['pFieldCom', 'COM '],
+    ['pFieldCha', 'CHA '],
+    ['pHintEdit1', 'L/R FIELD  U/D VALUE'],
+    ['pHintEdit2', 'A SAVE  B BACK']
+  ];
+  for (const [label, text] of strings) {
+    a.label(label);
+    for (const ch of text) a.emit(glyph(ch));
+    a.emit(0xff);
+  }
+
+  return a.resolve();
+}
+
 export function buildDebugMenu() {
   const gaiaPreview = buildGaiaPreviewData();
   const fieldPreview = buildFieldPreviewData();
@@ -4631,14 +5178,17 @@ export function buildDebugMenu() {
   const handler = handlerProgram.resolve();
   const moneyEditor = buildMoneyEditor(handlerProgram);
   const magicPreview = buildMagicShopPreview(handlerProgram);
+  const partyEditor = buildPartyEditor(handlerProgram);
   const tableEndFile = LAYOUT.tableFile + tableBytes.length;
   const moneyEndFile = LAYOUT.moneyEditorFile + moneyEditor.length;
   const magicEndFile = LAYOUT.magicPreviewFile + magicPreview.length;
+  const partyEndFile = LAYOUT.partyEditorFile + partyEditor.length;
   const gaiaEndFile = LAYOUT.gaiaFile + gaiaPreview.data.length;
   if (tableEndFile > LAYOUT.moneyEditorFile) throw new Error('Stream table overlaps money editor code');
   if (moneyEndFile > LAYOUT.magicPreviewFile) throw new Error('Money editor code overlaps magic preview code');
   if (LAYOUT.stubFile + stub.length > LAYOUT.magicPreviewFile) throw new Error('Trigger stub overlaps magic preview code');
-  if (magicEndFile > LAYOUT.gaiaFile) throw new Error('Magic preview code overlaps Gaia preview data');
+  if (magicEndFile > LAYOUT.partyEditorFile) throw new Error('Magic preview code overlaps party editor code');
+  if (partyEndFile > LAYOUT.gaiaFile) throw new Error('Party editor code overlaps Gaia preview data');
   if (gaiaEndFile > LAYOUT.handlerFile) throw new Error('Gaia preview data overlaps handler');
   if (LAYOUT.handlerFile + handler.length > LAYOUT.fieldPreviewFile) throw new Error('Handler overlaps field preview data');
   if (LAYOUT.fieldPreviewFile + fieldPreview.length > 0x140000) throw new Error('Field preview data does not fit bank $27');
@@ -4662,7 +5212,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0C40-0C5F magic-shop stocks, the 0D world-map picker, battles and screen effects, and a 256-bit reward-flag overview.',
+    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0C40-0C5F magic-shop stocks, the 0D world-map picker, battles and screen effects, and a 256-bit reward-flag overview.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -4676,6 +5226,7 @@ export function buildDebugMenu() {
         `0x${LAYOUT.moneyEditorFile.toString(16).toUpperCase()}-0x${(moneyEndFile - 1).toString(16).toUpperCase()}`,
         `0x139000-0x${(LAYOUT.stubFile + stub.length - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.magicPreviewFile.toString(16).toUpperCase()}-0x${(magicEndFile - 1).toString(16).toUpperCase()}`,
+        `0x${LAYOUT.partyEditorFile.toString(16).toUpperCase()}-0x${(partyEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.gaiaFile.toString(16).toUpperCase()}-0x${(gaiaEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.handlerFile.toString(16).toUpperCase()}-0x${(LAYOUT.handlerFile + handler.length - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.fieldPreviewFile.toString(16).toUpperCase()}-0x${(LAYOUT.fieldPreviewFile + fieldPreview.length - 1).toString(16).toUpperCase()}`,
@@ -4687,7 +5238,8 @@ export function buildDebugMenu() {
       text: []
     },
     mappingDebt: [
-      'Edit Party and Edit Magic rows route to the placeholder page and remain unwired.',
+      'Edit Magic row routes to the placeholder page and remains unwired.',
+      'Edit Party (SYS 0x09 mode 0x06 at $27:970F, file 0x13970F) lists the six $80-byte party records at $7E:0000-$7E:02FF with the stored 8-byte name, character ID (+$0A) and current/max HP (+$0E..+$11). Up/Down wraps the six slots, A opens the slot editor and B returns to the top page. The slot editor edits character ID 0-59, current HP 0-999, max HP 0-999 and the eight saved stats at +$16..+$1D (0-99 each) in a two-column grid with red active field; Left/Right cycles fields, Up/Down wraps values, A clamps HP to max, writes the record plus the live stat mirror at +$1E..+$25 and returns to the roster, and B discards the working copy stored in $7F:E833-$7F:E83F and returns to the roster.',
       'Edit Money opens a 7-decimal-digit editor over the live counters: gold is the 16-bit little-endian value at $7E:1006-$1007 (0000-9999) and jewels is the byte at $7E:1008 (000-255). The overlay shows GOLD dddd and JEWELS ddd with the active digit red; Left/Right wraps the 7 digits (starting on the gold 1s digit), Up/Down cycles the active digit, jewel digit ranges keep the value inside 0-255 (hundreds 0-2; tens 0-5 and ones 0-5 as needed, clamping lower digits at 255), A writes the computed gold bytes and jewel byte on confirm, and B cancels without writing; both return to the top page. Code lives in a separate $27:8200 block reached by SYS 0x53 from the $27:CA00 handler so the handler stays inside its remaining window.',
       'Edit Items shows each slot as slot, decimal ID, decimal quantity and the EN item name read live from the base-ROM 504-slot table at $21:8000 (16-byte records; EMPTY for ID $FF or an empty slot); the 29-column box has 27 interior columns and rows stop at 16 name glyphs so the longest entry fits.',
       'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaves $7E:1009-$100A for FieldCmd_Map, invalidates the $7E:15E4/$7E:18D8/$7E:18DA visual cache keys, then rewrites the previous-map record ($7E:111D-$1120/$7E:11A1) to a same-area _01 hub (or restores the pre-warp copy for hub, sentinel and unmapped targets) so real $08FE/$08FF exits do not bounce through recent warps.',
@@ -4732,6 +5284,13 @@ export function buildDebugMenu() {
         note: 'SYS 0x5A magic-shop stock preview at $27:9400: browses the ten real schools 0-9 (0C40-0C49/0C50-0C59; Up/Down wraps 0-9 and skips the 0C4A-0C4F/0C5A-0C5F filler nibbles, Left/Right basic/advanced), draws 7 basic or 8 advanced stock rows with slot, spell name, 4-digit price and level; A confirms the field word and B cancels.'
       },
       {
+        id: 'debug-en.party-editor',
+        op: 'write',
+        offset: `0x${LAYOUT.partyEditorFile.toString(16)}`,
+        bytes: hex(partyEditor),
+        note: 'SYS 0x09 mode 0x06 Edit Party roster and slot editor at $27:970F: lists the six $7E:0000-$7E:02FF party records (stored name, character ID, current/max HP), then edits character ID, HP, max HP and the eight saved stats (+$16..+$1D, refreshing the live mirror +$1E..+$25); A saves and B cancels, both return to the roster; B on the roster returns to the top page.'
+      },
+      {
         id: 'debug-en.trigger-stub',
         op: 'write',
         offset: `0x${LAYOUT.stubFile.toString(16)}`,
@@ -4743,7 +5302,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, dynamic GOLD/JEWELS reward label and X reward-flag reset, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor, SYS 0x20 reward-flag overview with selected reward readout and packed glyph strings, and SYS 0x53 dispatch to the $27:8200 gold/jewel editor; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000, mode 06 Edit Party dispatch), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, dynamic GOLD/JEWELS reward label and X reward-flag reset, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor, SYS 0x20 reward-flag overview with selected reward readout and packed glyph strings, and SYS 0x53 dispatch to the $27:8200 gold/jewel editor; all other SYS ids fall through to code_0020D2.'
       },
       {
         id: 'debug-en.field-preview',
@@ -4771,7 +5330,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.sysNopFile.toString(16)}`,
         bytes: hex(sysHook),
-        note: `TextSys_Nop ($00:A223): JML $27:${(LAYOUT.handlerCpu & 0xffff).toString(16).toUpperCase().padStart(4, '0')} (SYS 0x53 money editor and SYS 0x5A magic-shop stock browser are dispatched from this handler).`
+        note: `TextSys_Nop ($00:A223): JML $27:${(LAYOUT.handlerCpu & 0xffff).toString(16).toUpperCase().padStart(4, '0')} (SYS 0x09 mode 0x06 Edit Party editor, SYS 0x53 money editor and SYS 0x5A magic-shop stock browser are dispatched from this handler).`
       },
       {
         id: 'debug-en.streams',
@@ -4782,18 +5341,20 @@ export function buildDebugMenu() {
       }
     ],
     evidence: [
-      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes.`,
+      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes.`,
+      `Edit Party at $27:970F ($27:970F-$27:9FFF gap, ${partyEditor.length} bytes, entry JMP to its roster loop): the top-page Edit Party row opens stream 0x85, which calls SYS 0x09 mode 0x06. The roster reads the six $80-byte records at $7E:0000-$7E:02FF and shows slot, stored name (+$00..+$07, up to 8 glyphs), character ID (+$0A, 2 digits) and current/max HP (+$0E..+$11, 4-digit decimals) in rows 8/10/12/14/16/18; the selected row is red via $7E:1296=$24 and the inherited attribute is saved/restored through $7F:E824. A copies the selected record to the unused scratch working copy at $7F:E833-$7F:E83F and opens the two-column editor (ID, HP, MAX, STR, VIT, DEX on the left; AGI, INT, WIL, COM, CHA on the right), where Left/Right cycles fields, Up/Down wraps values (ID 0-59, HP/max 0-999, stats 0-99), the active field is red, A clamps HP to max and writes the record plus the live stat mirror at +$1E..+$25, and B discards the working copy; both return to the roster and B on the roster returns to the top page.`,
       'Static prototype verified in EN field state rs1-en-field-20261212.mss (2026-12-26); live verification of wired handlers recorded in session log.',
       'Scratch state moved to $7F:E800-$7F:E83F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
       'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.',
       `Map Warp preview block at $27:A000 ($13A000): 1,024 x 2-byte rows (area index + non-normal bit, scene index), 1,024-word return-hub table at $0800, area/scene offset tables at $1000/$1100, sparse sorted Sub Map label table at $1300 terminated by $FFFF, specials at $1500/$1520/$1540 and the glyph pool from $1560. AREA ID strings carry the raw two-hex-digit ID (00 Melvir), SCENE digits use the thin glyphs, coordinates read $19:E802 + index*4, and sidecar *unused* labels render VOID while missing labels render UNLABELED; ${gaiaPreview.areaStrings} area strings, ${gaiaPreview.sceneStrings} scene strings, ${gaiaPreview.labelEntries.length} Sub Map labels.`,
       'Field Cmds preview data at $27:F400 ($13F400): screen-effect low bytes and names, 128 event-battle W0/W1/W2 records, and 32 city-overlay sound/field-word records at $27:F800 read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C. Magic-shop preview data at $27:9400 ($139400) is ${magicPreview.length} bytes carrying 10 schools x 8 spell names, prices and levels (80 rows) plus school names for the 0C40-0C5F selector; the preview opens on 0C40 (basic Fire), shows slots 1-7 for basic and 1-8 for advanced, and cycles only the ten real schools (Up/Down wraps 0-9 and skips the filler nibbles 0C4A-0C4F/0C5A-0C5F).',
-      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the nine-row Field Cmds page (B returns to the top page) includes Reward Flags, City Ovl (0C), Magic Shops (SYS 0x5A) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes. Magic Shops opens a 30-column 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down wraps the ten real schools 0-9 (skipping the filler nibbles A-F and wrapping 9<->0), Left/Right toggles basic/advanced, header shows MAGIC word + BASIC/ADVANCED + school name, slots 1-7 are listed for basic and 1-8 for advanced (ultimate), A confirms and B returns; the Item Rwd hex overlay shows ITEM ID, the ROM item name (printItemName from $21:8000) and FLAG NEW/SET, and the Gold Rwd overlay shows GOLD dddd (reward byte * 20) when bit 7 is clear or JEWELS ddd (reward byte & $7F) when bit 7 is set, with FLAG NEW/SET. SYS 0x20 shows the $10FD-$111C bits as 8 pages x 4 byte rows (address + 8 bits, bit 0 left) with a red cursor, Up/Down rows, Left/Right bits, L/R pages, A toggling through rewardFlagToggle and B returning to Field Cmds; the selected-bit readout shows ITEM ddd and GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0[low], and packed glyph strings live in bank $27. The SYS handler starts at $27:CA00 (file 0x13CA00), leaving a 10,752-byte window to the $27:F400 field preview (30 bytes free after the 10,722-byte handler); its SYS 0x53 branch jumps to a separate $27:8200 (file 0x138200) Edit Money editor and its SYS 0x5A branch jumps to the separate $27:9400 (file 0x139400) magic-shop preview block. Edit Money decomposes $7E:1006-$1007 (gold LE16, 0000-9999) and $7E:1008 (jewels byte, 000-255) into seven decimal digits, starts on the gold 1s digit, draws the active digit red via $7E:1296=$24 (inherited attribute saved in $7F:E824), wraps Left/Right across all seven digits, cycles Up/Down within valid ranges (jewel ranges clamp lower digits on entering 2xx so the byte stays <=255), writes the recomputed gold bytes and jewel byte on A, and discards edits on B; both return to the top page; Item Rwd and Gold Rwd show X RESET FLAG  Y FLAGS: X clears the workLo low-byte bit in $10FD-$111C through rewardFlagClear, and Y opens the Reward Flags overview at that bit and returns to the reward page on B through the shared flagOverviewLoop (restoring workLo/workHi through origLo/origHi).'
+      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the nine-row Field Cmds page (B returns to the top page) includes Reward Flags, City Ovl (0C), Magic Shops (SYS 0x5A) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes. Magic Shops opens a 30-column 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down wraps the ten real schools 0-9 (skipping the filler nibbles A-F and wrapping 9<->0), Left/Right toggles basic/advanced, header shows MAGIC word + BASIC/ADVANCED + school name, slots 1-7 are listed for basic and 1-8 for advanced (ultimate), A confirms and B returns; the Item Rwd hex overlay shows ITEM ID, the ROM item name (printItemName from $21:8000) and FLAG NEW/SET, and the Gold Rwd overlay shows GOLD dddd (reward byte * 20) when bit 7 is clear or JEWELS ddd (reward byte & $7F) when bit 7 is set, with FLAG NEW/SET. SYS 0x20 shows the $10FD-$111C bits as 8 pages x 4 byte rows (address + 8 bits, bit 0 left) with a red cursor, Up/Down rows, Left/Right bits, L/R pages, A toggling through rewardFlagToggle and B returning to Field Cmds; the selected-bit readout shows ITEM ddd and GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0[low], and packed glyph strings live in bank $27. The SYS handler starts at $27:CA00 (file 0x13CA00), leaving a 10,752-byte window to the $27:F400 field preview (22 bytes free after the 10,730-byte handler); its SYS 0x09 mode 0x06 branch jumps to the separate $27:970F (file 0x13970F) Edit Party editor, its SYS 0x53 branch jumps to a separate $27:8200 (file 0x138200) Edit Money editor, and its SYS 0x5A branch jumps to the separate $27:9400 (file 0x139400) magic-shop preview block. Edit Money decomposes $7E:1006-$1007 (gold LE16, 0000-9999) and $7E:1008 (jewels byte, 000-255) into seven decimal digits, starts on the gold 1s digit, draws the active digit red via $7E:1296=$24 (inherited attribute saved in $7F:E824), wraps Left/Right across all seven digits, cycles Up/Down within valid ranges (jewel ranges clamp lower digits on entering 2xx so the byte stays <=255), writes the recomputed gold bytes and jewel byte on A, and discards edits on B; both return to the top page; Item Rwd and Gold Rwd show X RESET FLAG  Y FLAGS: X clears the workLo low-byte bit in $10FD-$111C through rewardFlagClear, and Y opens the Reward Flags overview at that bit and returns to the reward page on B through the shared flagOverviewLoop (restoring workLo/workHi through origLo/origHi).'
     ],
     acceptance: [
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
       'Map Warp edits $7E:1009-$7E:100A through a three-digit hex selector with the thousands digit fixed at 0 (hundreds 5-8, tens/ones 0-F, starting on the 1s digit with a red active-digit highlight); the preview shows AREA ID, SCENE, X/Y coordinates and the manual Sub Map label (UNLABELED when absent) as the digits change; A confirms and applies the warp, B cancels and returns.',
       'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
+      'Edit Party lists the six party records at $7E:0000-$7E:02FF with stored name, 2-digit character ID and 4-digit current/max HP; Up/Down wraps the six slots, A opens the selected slot editor and B returns to the top page. The slot editor edits character ID 0-59, current HP 0-999, max HP 0-999 and the eight saved stats 0-99 in a two-column grid with the active field red; Left/Right cycles the 11 fields, Up/Down wraps values, A clamps HP to max and writes the record plus the live stat mirror at +$1E..+$25, and B discards the working copy; both return to the roster.',
       'Edit Items pages through all 11 pages covering slots 1-62 in 29-column boxes (27 interior columns) showing slot, three-digit ID, three-digit quantity and the ROM item name (or EMPTY); it edits ID and quantity at $7E:101D + 2*(slot-1), shows the live name in the slot editor, saves on A, and cancels on B.',
       'Edit Money shows GOLD dddd and JEWELS ddd with a red active digit (7 digits, starting on the gold 1s digit); Left/Right wraps digits and Up/Down cycles the active digit, jewel ranges stay within 000-255, A saves to $7E:1006-$1007 and $7E:1008 and B cancels without writing, both returning to the top page.',
       'Field Cmds opens a nine-row page (Item Rwd 09, Gold Rwd 0A, Reward Flags, Audio 0B, City Ovl 0C, Magic Shops, World Map 0D, Battles 0E, Screen FX 0F); B returns to the top page. The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, the Gold Rwd GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) label and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Magic Shops opens the 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down picks one of the ten real schools 0-9 (Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage; wrapping 9<->0 and skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F), Left/Right toggles basic/advanced (0C4x/0C5x), the header shows MAGIC word plus BASIC/ADVANCED and the school name, and the 8 stock rows show slot, spell name, price and level for slots 1-7 (basic) or 1-8 (advanced, adding the ultimate); A confirms the selected word and B returns to Field Cmds. Reward Flags opens the 256-bit overview over $10FD-$111C in 8 pages of 4 byte rows showing address and 8 bits (bit 0 left, red cursor); Up/Down wraps rows, Left/Right wraps bits, L/R wraps pages, A toggles the selected bit, and B returns to Field Cmds; the readout shows the selected low byte, bit state and ITEM ddd plus GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0. Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again, plus Y FLAGS, which opens the overview at that entry\'s bit and returns to the reward page on B. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
@@ -4808,6 +5369,7 @@ export function buildDebugMenu() {
         moneyEditorFile: `0x${LAYOUT.moneyEditorFile.toString(16)}`,
         stubFile: `0x${LAYOUT.stubFile.toString(16)}`,
         magicPreviewFile: `0x${LAYOUT.magicPreviewFile.toString(16)}`,
+        partyEditorFile: `0x${LAYOUT.partyEditorFile.toString(16)}`,
         handlerFile: `0x${LAYOUT.handlerFile.toString(16)}`,
         fieldPreviewFile: `0x${LAYOUT.fieldPreviewFile.toString(16)}`,
         gaiaFile: `0x${LAYOUT.gaiaFile.toString(16)}`,
@@ -4817,6 +5379,10 @@ export function buildDebugMenu() {
         file: `0x${LAYOUT.magicPreviewFile.toString(16)}`,
         bytes: magicPreview.length,
         rows: FIELD_PREVIEW_LAYOUT.magicRecordCount
+      },
+      partyEditor: {
+        file: `0x${LAYOUT.partyEditorFile.toString(16)}`,
+        bytes: partyEditor.length
       },
       gaiaPreview: {
         file: `0x${LAYOUT.gaiaFile.toString(16)}`,
@@ -4835,7 +5401,7 @@ export function buildDebugMenu() {
       }
     }
   };
-  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicPreview, table, itemPages, gaiaPreview, fieldPreview };
+  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicPreview, partyEditor, table, itemPages, gaiaPreview, fieldPreview };
 }
 
 export function serializeModule(module) {
@@ -4876,6 +5442,9 @@ function verifyRom(built) {
   }
   for (let i = LAYOUT.magicPreviewFile; i < LAYOUT.magicPreviewFile + built.magicPreview.length; i += 1) {
     if (rom[i] !== 0xff) throw new Error(`Bank $27 magic preview area not free at 0x${i.toString(16)}`);
+  }
+  for (let i = LAYOUT.partyEditorFile; i < LAYOUT.partyEditorFile + built.partyEditor.length; i += 1) {
+    if (rom[i] !== 0xff) throw new Error(`Bank $27 party editor area not free at 0x${i.toString(16)}`);
   }
   for (let i = LAYOUT.fieldPreviewFile; i < LAYOUT.fieldPreviewFile + built.fieldPreview.length; i += 1) {
     if (rom[i] !== 0xff) throw new Error(`Bank $27 field preview area not free at 0x${i.toString(16)}`);
@@ -4929,6 +5498,7 @@ function main() {
       streamBytes: built.blob.length,
       gaiaBytes: built.gaiaPreview.data.length,
       magicPreviewBytes: built.magicPreview.length,
+      partyEditorBytes: built.partyEditor.length,
       fieldPreviewBytes: built.fieldPreview.length,
       streamIds: built.module.generator.streamIds,
       itemPages: built.itemPages

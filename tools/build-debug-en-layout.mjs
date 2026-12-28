@@ -46,22 +46,23 @@ const STREAM_NAMES = {
   0x81: 'Field Cmds: City Ovl',
   0x82: 'Field Cmds: Reward Flags',
   0x83: 'Edit Money page',
-  0x84: 'Field Cmds: Magic Shops'
+  0x84: 'Field Cmds: Magic Shops',
+  0x85: 'Edit Party page'
 };
 
 const SYS_HANDLER_PARTS = [
   [0x0000, 0x0076, 'Dispatch, exit, and stack/stream baseline'],
   [0x0077, 0x078a, 'Shared helpers (stream reader, glyph/print, item names, reward flags, layer/DMA, input, nibbles)'],
-  [0x078b, 0x0c15, 'SYS 0x09 print helper (mode 04 fixed-width glyphs, mode 05 item-name lookup)'],
-  [0x0c16, 0x0f50, 'SYS 0x08 Map Warp three-digit selector and rich preview'],
-  [0x0f51, 0x1867, 'SYS 0x0A Edit Items slot editor'],
-  [0x1868, 0x219c, 'SYS 0x0C Field Cmds editor (Item/Gold Rwd, Audio, Battles, etc.)'],
-  [0x219d, 0x249b, 'SYS 0x0D screen-effect selector'],
-  [0x249c, 0x257f, 'SYS 0x0E world-map picker setup'],
-  [0x2580, 0x285f, 'SYS 0x0F city-overlay editor'],
-  [0x2860, 0x2955, 'SYS 0x20 reward-flag overview'],
-  [0x2956, 0x2958, 'SYS 0x0B no-op return'],
-  [0x2959, 0x29e1, 'SYS 0x20 packed glyph string pool']
+  [0x078b, 0x0c1d, 'SYS 0x09 print helper (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party dispatch)'],
+  [0x0c1e, 0x0f58, 'SYS 0x08 Map Warp three-digit selector and rich preview'],
+  [0x0f59, 0x186f, 'SYS 0x0A Edit Items slot editor'],
+  [0x1870, 0x21a4, 'SYS 0x0C Field Cmds editor (Item/Gold Rwd, Audio, Battles, etc.)'],
+  [0x21a5, 0x24a3, 'SYS 0x0D screen-effect selector'],
+  [0x24a4, 0x2587, 'SYS 0x0E world-map picker setup'],
+  [0x2588, 0x2867, 'SYS 0x0F city-overlay editor'],
+  [0x2868, 0x295d, 'SYS 0x20 reward-flag overview'],
+  [0x295e, 0x2960, 'SYS 0x0B no-op return'],
+  [0x2961, 0x29e9, 'SYS 0x20 packed glyph string pool']
 ];
 
 const NUMBER_WORDS = [
@@ -423,6 +424,7 @@ export function buildDebugEnLayout(moduleJson) {
 
   const moneyEditor = requirePatch('debug-en.money-editor');
   const magicPreview = requirePatch('debug-en.magic-preview');
+  const partyEditor = requirePatch('debug-en.party-editor');
   const triggerStub = requirePatch('debug-en.trigger-stub');
   const gaiaPreview = requirePatch('debug-en.gaia-preview');
   const sysHandler = requirePatch('debug-en.sys-handler');
@@ -431,6 +433,8 @@ export function buildDebugEnLayout(moduleJson) {
   assertInsidePatch(moneyEntry.target, moneyEditor, 'Edit Money entry');
   const magicEntry = describeEntryJump(magicPreview, 0x27);
   assertInsidePatch(magicEntry.target, magicPreview, 'Magic-shop preview entry');
+  const partyEntry = describeEntryJump(partyEditor, 0x27);
+  assertInsidePatch(partyEntry.target, partyEditor, 'Edit Party entry');
 
   const blockMeta = {
     'debug-en.stream-table': {
@@ -454,6 +458,11 @@ export function buildDebugEnLayout(moduleJson) {
       name: 'Magic-shop preview',
       noteName: 'Magic-shop preview',
       desc: () => `SYS 0x5A stock browser; entry ${magicEntry.text} at +0x000`
+    },
+    'debug-en.party-editor': {
+      name: 'Edit Party editor',
+      noteName: 'Edit Party',
+      desc: () => `SYS 0x09 mode 0x06 roster/stat editor; entry ${partyEntry.text} at +0x000`
     },
     'debug-en.gaia-preview': {
       name: 'Gaia preview data',
@@ -884,7 +893,8 @@ export function buildDebugEnLayout(moduleJson) {
   const handlerJmls = jmlInstructions(sysHandler.bytes);
   const dispatchHooks = [
     { id: 'debug-en.money-editor', sys: '0x53' },
-    { id: 'debug-en.magic-preview', sys: '0x5A' }
+    { id: 'debug-en.magic-preview', sys: '0x5A' },
+    { id: 'debug-en.party-editor', sys: '0x09 mode 0x06' }
   ];
   for (const hook of dispatchHooks) {
     const targetPatch = requirePatch(hook.id);
@@ -905,10 +915,14 @@ export function buildDebugEnLayout(moduleJson) {
   lines.push('');
   const secondLargest = [...gaps27].sort((a, b) => b.size - a.size)[1];
   if (!secondLargest) throw new Error('Expected at least two free gaps in bank $27');
-  lines.push(`- Bank \`$27\` free gaps are fragmented. The largest is ${tone(largest27.size)} bytes between the`);
-  lines.push(`  ${largest27.prev.noteName} and ${largest27.next.noteName}; the second largest is ${tone(secondLargest.size)} bytes between`);
-  lines.push(`  ${secondLargest.prev.noteName} and ${secondLargest.next.noteName}. New blocks in bank \`$27\` must fit one of the`);
-  lines.push('  listed gaps or move an existing block.');
+  const gapPlace = (gap) => {
+    if (gap.prev && gap.next) return `between the ${gap.prev.noteName} and the ${gap.next.noteName}`;
+    if (gap.next) return `before the ${gap.next.noteName} from the bank start`;
+    return `after ${gap.prev.noteName} to the bank end`;
+  };
+  lines.push(`- Bank \`$27\` free gaps are fragmented. The largest is ${tone(largest27.size)} bytes ${gapPlace(largest27)};`);
+  lines.push(`  the second largest is ${tone(secondLargest.size)} bytes ${gapPlace(secondLargest)}. New blocks in bank \`$27\` must fit`);
+  lines.push('  one of the listed gaps or move an existing block.');
   const tailStartCpu = cpuLow(0x28, 0x8000 + streamEndExclusive);
   const tailEndCpu = cpuLow(0x28, 0x8000 + BANK_WINDOW - 1);
   lines.push(`- Bank \`$28\` has one ${tone(free28)}-byte contiguous free tail from \`${tailStartCpu}\` to`);
