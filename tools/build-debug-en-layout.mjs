@@ -47,22 +47,23 @@ const STREAM_NAMES = {
   0x82: 'Field Cmds: Reward Flags',
   0x83: 'Edit Money page',
   0x84: 'Field Cmds: Magic Shops',
-  0x85: 'Edit Party page'
+  0x85: 'Edit Party page',
+  0x86: 'Edit Magic page'
 };
 
 const SYS_HANDLER_PARTS = [
   [0x0000, 0x0076, 'Dispatch, exit, and stack/stream baseline'],
   [0x0077, 0x078a, 'Shared helpers (stream reader, glyph/print, item names, reward flags, layer/DMA, input, nibbles)'],
-  [0x078b, 0x0c1d, 'SYS 0x09 print helper (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party dispatch)'],
-  [0x0c1e, 0x0f58, 'SYS 0x08 Map Warp three-digit selector and rich preview'],
-  [0x0f59, 0x186f, 'SYS 0x0A Edit Items slot editor'],
-  [0x1870, 0x21a4, 'SYS 0x0C Field Cmds editor (Item/Gold Rwd, Audio, Battles, etc.)'],
-  [0x21a5, 0x24a3, 'SYS 0x0D screen-effect selector'],
-  [0x24a4, 0x2587, 'SYS 0x0E world-map picker setup'],
-  [0x2588, 0x2867, 'SYS 0x0F city-overlay editor'],
-  [0x2868, 0x295d, 'SYS 0x20 reward-flag overview'],
-  [0x295e, 0x2960, 'SYS 0x0B no-op return'],
-  [0x2961, 0x29e9, 'SYS 0x20 packed glyph string pool']
+  [0x078b, 0x0c25, 'SYS 0x09 print helper (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party dispatch, mode 07 Edit Magic dispatch)'],
+  [0x0c26, 0x0f60, 'SYS 0x08 Map Warp three-digit selector and rich preview'],
+  [0x0f61, 0x1877, 'SYS 0x0A Edit Items slot editor'],
+  [0x1878, 0x21ac, 'SYS 0x0C Field Cmds editor (Item/Gold Rwd, Audio, Battles, etc.)'],
+  [0x21ad, 0x24ab, 'SYS 0x0D screen-effect selector'],
+  [0x24ac, 0x258f, 'SYS 0x0E world-map picker setup'],
+  [0x2590, 0x286f, 'SYS 0x0F city-overlay editor'],
+  [0x2870, 0x2965, 'SYS 0x20 reward-flag overview'],
+  [0x2966, 0x2968, 'SYS 0x0B no-op return'],
+  [0x2969, 0x29f1, 'SYS 0x20 packed glyph string pool']
 ];
 
 const NUMBER_WORDS = [
@@ -423,6 +424,8 @@ export function buildDebugEnLayout(moduleJson) {
   }
 
   const moneyEditor = requirePatch('debug-en.money-editor');
+  const magicEditor = requirePatch('debug-en.magic-editor');
+  const magicEditorStrings = requirePatch('debug-en.magic-editor-strings');
   const magicPreview = requirePatch('debug-en.magic-preview');
   const partyEditor = requirePatch('debug-en.party-editor');
   const triggerStub = requirePatch('debug-en.trigger-stub');
@@ -431,6 +434,8 @@ export function buildDebugEnLayout(moduleJson) {
   const fieldPreview = requirePatch('debug-en.field-preview');
   const moneyEntry = describeEntryJump(moneyEditor, 0x27);
   assertInsidePatch(moneyEntry.target, moneyEditor, 'Edit Money entry');
+  const magicEditorEntry = describeEntryJump(magicEditor, 0x27);
+  assertInsidePatch(magicEditorEntry.target, magicEditor, 'Edit Magic entry');
   const magicEntry = describeEntryJump(magicPreview, 0x27);
   assertInsidePatch(magicEntry.target, magicPreview, 'Magic-shop preview entry');
   const partyEntry = describeEntryJump(partyEditor, 0x27);
@@ -449,10 +454,20 @@ export function buildDebugEnLayout(moduleJson) {
       noteName: 'Edit Money',
       desc: () => `SYS 0x53 7-digit gold/jewel editor; entry ${moneyEntry.text} at +0x000`
     },
+    'debug-en.magic-editor': {
+      name: 'Edit Magic editor',
+      noteName: 'Edit Magic',
+      desc: () => `SYS 0x09 mode 0x07 roster/school/spell editor; entry ${magicEditorEntry.text} at +0x000`
+    },
     'debug-en.trigger-stub': {
       name: 'Trigger stub',
       noteName: 'the trigger stub',
       desc: () => 'L+R+Start trigger, stream runner, field reload, warp apply, world-picker result handling'
+    },
+    'debug-en.magic-editor-strings': {
+      name: 'Edit Magic strings',
+      noteName: 'the Edit Magic strings',
+      desc: () => 'Packed glyph strings for the Edit Magic editor plus ten 8-byte school names'
     },
     'debug-en.magic-preview': {
       name: 'Magic-shop preview',
@@ -893,6 +908,7 @@ export function buildDebugEnLayout(moduleJson) {
   const handlerJmls = jmlInstructions(sysHandler.bytes);
   const dispatchHooks = [
     { id: 'debug-en.money-editor', sys: '0x53' },
+    { id: 'debug-en.magic-editor', sys: '0x09 mode 0x07' },
     { id: 'debug-en.magic-preview', sys: '0x5A' },
     { id: 'debug-en.party-editor', sys: '0x09 mode 0x06' }
   ];

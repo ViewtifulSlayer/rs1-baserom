@@ -5,11 +5,11 @@
  * Outputs modules/debug-en/module.json with raw patches:
  *   - field pad hook at 0x86C4 -> JML $27:9000
  *   - bank $27 extended system-stream table (file 0x138000) and Edit Money editor (file 0x138200)
- *   - bank $27 trigger stub (file 0x139000), magic-shop preview (file 0x139400), party editor (file 0x13970F), Gaia preview (file 0x13A000)
+ *   - bank $27 Edit Magic editor (file 0x13895C), trigger stub (file 0x139000), magic-shop preview (file 0x139400), party editor (file 0x13970F), Gaia preview (file 0x13A000)
  *   - custom SYS handler (file 0x13CA00) and field-command preview data (file 0x13F400)
  *   - four bank bytes in $20:84A0/$20:84C0 so system stream boundaries read $27
  *   - TextSys_Nop hook at 0x2223 -> JML $27:CA00
- *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x85)
+ *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x86)
  *
  * Deterministic and ROM-independent for --write/--check/--ips-out. Use --verify-rom
  * to assert the frozen table/free-space assumptions against the EN base ROM.
@@ -43,6 +43,10 @@ export const LAYOUT = {
   tableCpu: 0x278000,
   moneyEditorFile: 0x138200,
   moneyEditorCpu: 0x278200,
+  magicEditorFile: 0x13895c,
+  magicEditorCpu: 0x27895c,
+  magicEditorStringsFile: 0x13926d,
+  magicEditorStringsCpu: 0x27926d,
   stubFile: 0x139000,
   stubCpu: 0x279000,
   magicPreviewFile: 0x139400,
@@ -83,7 +87,8 @@ export const STREAM_IDS = {
   fieldFlags: 0x82,
   money: 0x83,
   fieldMagic: 0x84,
-  party: 0x85
+  party: 0x85,
+  magic: 0x86
 };
 
 export const ITEM_PAGE_COUNT = 11;
@@ -109,7 +114,7 @@ const BASE_BOUNDARY_WORDS = [
   0x0eec, 0x0efa, 0x0f07
 ];
 
-// Free WRAM scratch state in the untouched bank-$7F tail ($7F:E800-$7F:E83F).
+// Free WRAM scratch state in the untouched bank-$7F tail ($7F:E800-$7F:E845).
 // $7E:2000 was the lower map-layer buffer: map builds zeroed it and menu writes
 // clobbered the layer. A 2026-12-27 access-counter survey of field, debug menu,
 // item/warp pages and normal menu showed $7F:E800-$7FFFF never read or written.
@@ -171,7 +176,13 @@ export const SCRATCH = {
   partyStat4: SCRATCH_BASE + 0x3c,
   partyStat5: SCRATCH_BASE + 0x3d,
   partyStat6: SCRATCH_BASE + 0x3e,
-  partyStat7: SCRATCH_BASE + 0x3f
+  partyStat7: SCRATCH_BASE + 0x3f,
+  editMagicSlot: SCRATCH_BASE + 0x40, // edit magic: selected party slot 0..5
+  editMagicSchool: SCRATCH_BASE + 0x41, // edit magic: selected school 0..9
+  editMagicField: SCRATCH_BASE + 0x42, // edit magic: selected field 0..9 (0 CUR, 1 MAX, 2..9 spells)
+  editMagicCur: SCRATCH_BASE + 0x43, // edit magic: working current magic level
+  editMagicMax: SCRATCH_BASE + 0x44, // edit magic: working max magic level
+  editMagicMask: SCRATCH_BASE + 0x45 // edit magic: working learned-spell mask
 };
 
 // Screen-effect selector (SYS 0x0D) covers the decoded FieldSub_ScreenEffect
@@ -907,7 +918,7 @@ function buildTopStream() {
   s.emit(...pairGoto(STREAM_IDS.warp));
   s.emit(...pairGoto(STREAM_IDS.party));
   s.emit(...pairGoto(STREAM_IDS.itemBase));
-  s.emit(...pairGoto(STREAM_IDS.placeholder));
+  s.emit(...pairGoto(STREAM_IDS.magic));
   s.emit(...pairGoto(STREAM_IDS.money));
   s.emit(...pairGoto(STREAM_IDS.fieldMenu));
   return s.bytesOut();
@@ -1025,6 +1036,17 @@ function buildPartyStream() {
   return s.bytesOut();
 }
 
+function buildMagicStream() {
+  const s = new Stream();
+  appendPreamble(s, 'Debug Menu', 'EDIT MAGIC', { boxWidth: 30 });
+  s.sys(0x09, 0x07); // magic roster/school/spell editor in the $27:895C block
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
+  s.emit(0x19); // OnChoice consumes $1614/$1615
+  s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B) -> back to the top page
+  s.emit(...pairGoto(STREAM_IDS.top)); // confirm (A) -> back to the top page
+  return s.bytesOut();
+}
+
 function buildWorldMapStream() {
   const s = new Stream();
   appendPreamble(s, 'Field Cmds', 'WORLD MAP', { boxWidth: 28 });
@@ -1134,6 +1156,7 @@ export function buildStreams() {
   streams.set(STREAM_IDS.money, buildMoneyStream());
   streams.set(STREAM_IDS.fieldMagic, buildMagicShopsStream());
   streams.set(STREAM_IDS.party, buildPartyStream());
+  streams.set(STREAM_IDS.magic, buildMagicStream());
   return streams;
 }
 
@@ -2342,6 +2365,11 @@ function buildHandlerProgram() {
   a.bne(s09SkipParty);
   a.jml(LAYOUT.partyEditorCpu);
   a.label(s09SkipParty);
+  a.cmpImm(0x07);
+  const s09SkipMagic = `handler_skip_${skipId++}`;
+  a.bne(s09SkipMagic);
+  a.jml(LAYOUT.magicEditorCpu);
+  a.label(s09SkipMagic);
   a.jmp('exitHandler');
 
   a.label('s09_hexWord');
@@ -5147,6 +5175,721 @@ export function buildPartyEditor(handlerProgram) {
   return a.resolve();
 }
 
+// $FF-terminated glyph strings and the ten 8-byte school names used by the Edit
+// Magic editor. They occupy the free $27:926D-$27:93FF gap after the trigger stub.
+export function buildMagicEditorStrings() {
+  const offsets = {};
+  const bytes = [];
+  const push = (label, text) => {
+    offsets[label] = bytes.length;
+    for (const ch of text) bytes.push(glyph(ch));
+    bytes.push(0xff);
+  };
+  push('mTitle', 'DEBUG MENU');
+  push('mRoster', 'EDIT MAGIC');
+  push('mSlotPrefix', 'EDIT MAGIC SLOT ');
+  push('mHintList1', 'UP/DN SLOT  A EDIT');
+  push('mHintList2', 'B BACK');
+  push('mHintSchool1', 'UP/DN SCHOOL  A EDIT');
+  push('mPagePrefix', 'PAGE ');
+  push('mPageSuffix', '/2  CUR/MAX MASK');
+  push('mMaskPrefix', 'MASK ');
+  push('mOn', 'ON');
+  push('mOff', 'OFF');
+  push('mHintEdit1', 'L/R FIELD  U/D VALUE');
+  push('mHintEdit2', 'A SAVE  B BACK');
+  offsets.magicSchoolNames = bytes.length;
+  for (const name of MAGIC_SCHOOL_NAMES) {
+    const padded = name.toUpperCase().padEnd(7, ' ');
+    for (const ch of padded) bytes.push(glyph(ch));
+    bytes.push(0xff);
+  }
+  return { data: Buffer.from(bytes), offsets };
+}
+
+// SYS 0x09 mode 0x07: Edit Magic roster, school list and school editor. Runs
+// from the free $27:895C gap between the money editor and the trigger stub.
+// The roster lists the six $80-byte party records at $7E:0000-$7E:02FF with
+// their stored names and character ids. A opens the ten-school list (five
+// schools per page, auto-flipping at 4/5) showing current/max magic levels
+// (+$26..+$39) and the learned-spell mask byte (+$3A..+$43); A opens a school
+// editor for current level, max level and the eight spell bits. Working bytes
+// live at $7F:E840-$7F:E845 and are written back on A; B discards.
+export function buildMagicEditor(handlerProgram) {
+  const a = new Asm(LAYOUT.magicEditorCpu);
+  let skipId = 0;
+  const helperCpu = (name) => {
+    const pos = handlerProgram.labels.get(name);
+    if (pos === undefined) throw new Error(`Magic editor needs handler label ${name}`);
+    return handlerProgram.baseCpu + pos;
+  };
+  const jsrHelper = (name) => {
+    const cpu = helperCpu(name);
+    a.emit(0x20, cpu & 0xff, (cpu >> 8) & 0xff);
+  };
+  const farBne = (label) => {
+    const skip = `magic_skip_${skipId++}`;
+    a.beq(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const farBeq = (label) => {
+    const skip = `magic_skip_${skipId++}`;
+    a.bne(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const farBcc = (label) => {
+    const skip = `magic_skip_${skipId++}`;
+    a.bcs(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const emitSetCursor = (row, col) => {
+    a.ldaImm(col);
+    a.staLong(0x1607);
+    a.ldaImm(row);
+    a.staLong(0x1608);
+  };
+  const emitChars = (str) => {
+    for (const ch of str) {
+      a.ldaImm(glyph(ch));
+      jsrHelper('putChar');
+    }
+  };
+  const magicStrings = buildMagicEditorStrings();
+  const strAddr = (label) => {
+    const offset = magicStrings.offsets[label];
+    if (offset === undefined) throw new Error(`Missing Edit Magic string ${label}`);
+    return (LAYOUT.magicEditorStringsCpu + offset) & 0xffff;
+  };
+  const emitPackedAt = (row, col, label) => {
+    emitSetCursor(row, col);
+    a.ldxImm(strAddr(label));
+    jsrHelper('printPackedString');
+  };
+  const record = 0x7e0000;
+  const OFF_ID = 0x0a;
+  const OFF_CUR = 0x26;
+  const OFF_MAX = 0x30;
+  const OFF_MASK = 0x3a;
+  // Entry at +0x000: the SYS 0x09 mode 0x07 JML lands here.
+  a.jmp('magicStart');
+
+  a.label('magicStart');
+  jsrHelper('saveTextState');
+  a.ldaLong(0x1296);
+  a.staLong(SCRATCH.textAttr);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.editMagicSlot);
+  a.staLong(SCRATCH.editMagicSchool);
+  jsrHelper('initPrevJoy');
+  a.jmp('magicRosterLoop');
+
+  // --- shared helpers --------------------------------------------------------
+  // magicSlotToX: A = slot 0..5 -> X = slot * 0x80.
+  a.label('magicSlotToX');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.andImm16(0x00ff);
+  for (let i = 0; i < 7; i += 1) a.emit(0x0a); // ASL x7
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x60);
+
+  // magicRecordX: A = school 0..9; X = selected slot * 0x80 + A.
+  a.label('magicRecordX');
+  a.emit(0x48); // PHA (M=8: one byte school)
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.editMagicSlot);
+  a.andImm16(0x00ff);
+  for (let i = 0; i < 7; i += 1) a.emit(0x0a); // ASL x7
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x68); // PLA
+  a.emit(0xc2, 0x20); // REP #$20
+  a.andImm16(0x00ff);
+  a.emit(0x18); // CLC
+  a.adcLong(SCRATCH.tmp0);
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x60);
+
+  // Shared active-row highlight: red ($24) for the selected value, else textAttr.
+  // magicSetListAttr: A = candidate slot; red for the selected slot.
+  a.label('magicSetListAttr');
+  a.cmpLong(SCRATCH.editMagicSlot);
+  a.bne('magicAttrPlain');
+  a.bra('magicAttrRed');
+
+  // magicSetSchoolAttr: A = candidate school; red for the selected school.
+  a.label('magicSetSchoolAttr');
+  a.cmpLong(SCRATCH.editMagicSchool);
+  a.bne('magicAttrPlain');
+  a.bra('magicAttrRed');
+
+  // magicSetFieldAttr: A = candidate field index; red for the active field.
+  a.label('magicSetFieldAttr');
+  a.cmpLong(SCRATCH.editMagicField);
+  a.bne('magicAttrPlain');
+  a.label('magicAttrRed');
+  a.ldaImm(0x24);
+  a.staLong(0x1296);
+  a.emit(0x60);
+  a.label('magicAttrPlain');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  a.emit(0x60);
+
+  // magicPrintName: X = record base; print up to 8 stored name glyphs.
+  a.label('magicPrintName');
+  a.emit(0xda); // PHX
+  a.ldyImm(0);
+  a.label('mpn_loop');
+  a.emit(0xc0, 0x08, 0x00); // CPY #$0008
+  a.bcs('mpn_done');
+  a.ldaLongX(record);
+  a.cmpImm(0x00);
+  a.beq('mpn_done');
+  a.cmpImm(0xff);
+  a.beq('mpn_done');
+  jsrHelper('putChar');
+  a.emit(0xe8); // INX
+  a.emit(0xc8); // INY
+  a.bra('mpn_loop');
+  a.label('mpn_done');
+  a.emit(0xfa); // PLX
+  a.emit(0x60);
+
+  // magicPrintSchoolName: A = school 0..9; print its 7-char padded name.
+  a.label('magicPrintSchoolName');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.andImm16(0x00ff);
+  a.emit(0x0a, 0x0a, 0x0a); // ASL x3 -> *8
+  a.staLong(SCRATCH.tmp0);
+  a.ldxImm(strAddr('magicSchoolNames'));
+  a.emit(0x8a); // TXA
+  a.emit(0x18); // CLC
+  a.adcLong(SCRATCH.tmp0);
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  jsrHelper('printPackedString');
+  a.emit(0x60);
+
+  // magicPrintSpellName: A = spell index 0..79; print its name pointer from
+  // the field-preview magic-shop name table.
+  a.label('magicPrintSpellName');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.andImm16(0x00ff);
+  a.emit(0x0a); // ASL -> *2
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(LAYOUT.fieldPreviewCpu + FIELD_PREVIEW_LAYOUT.magicNameOffsetsOffset);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe8); // INX
+  a.ldaLongX(LAYOUT.fieldPreviewCpu + FIELD_PREVIEW_LAYOUT.magicNameOffsetsOffset);
+  a.staLong(SCRATCH.tmp1);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  jsrHelper('printPackedString');
+  a.emit(0x60);
+
+  // magicMaskTest: A = bit index 0..7 -> A = 0/1 for the selected mask bit.
+  a.label('magicMaskTest');
+  a.staLong(SCRATCH.tmp2);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp2);
+  a.andImm16(0x00ff);
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLong(SCRATCH.editMagicMask);
+  a.label('mmt_loop');
+  a.emit(0xe0, 0x00, 0x00); // CPX #$0000
+  a.beq('mmt_done');
+  a.emit(0x4a); // LSR A
+  a.emit(0xca); // DEX
+  a.bra('mmt_loop');
+  a.label('mmt_done');
+  a.andImm(0x01);
+  a.emit(0x60);
+
+  // magicToggleBit: A = bit index 0..7; flip that bit in the working mask.
+  a.label('magicToggleBit');
+  a.staLong(SCRATCH.tmp2);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp2);
+  a.andImm16(0x00ff);
+  a.emit(0xaa); // TAX
+  a.ldaImm16(0x0001);
+  a.label('mtb_shift');
+  a.emit(0xe0, 0x00, 0x00); // CPX #$0000
+  a.beq('mtb_done');
+  a.emit(0x0a); // ASL A
+  a.emit(0xca); // DEX
+  a.bra('mtb_shift');
+  a.label('mtb_done');
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.eorLong(SCRATCH.editMagicMask);
+  a.staLong(SCRATCH.editMagicMask);
+  a.emit(0x60);
+
+  // --- roster loop and draw --------------------------------------------------
+  a.label('magicRosterLoop');
+  a.jsr('drawMagicRoster');
+  jsrHelper('waitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  farBne('magicOpenSlot');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  farBne('magicExit');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08); // Up
+  farBne('magicPrevSlot');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04); // Down
+  farBne('magicNextSlot');
+  a.jmp('magicRosterLoop');
+
+  a.label('magicPrevSlot');
+  a.ldaLong(SCRATCH.editMagicSlot);
+  a.bne('mps_dec');
+  a.ldaImm(5);
+  a.bra('mps_store');
+  a.label('mps_dec');
+  a.emit(0x3a); // DEC A
+  a.label('mps_store');
+  a.staLong(SCRATCH.editMagicSlot);
+  a.jmp('magicRosterLoop');
+
+  a.label('magicNextSlot');
+  a.ldaLong(SCRATCH.editMagicSlot);
+  a.emit(0x1a); // INC A
+  a.cmpImm(6);
+  a.bcc('mns_store');
+  a.ldaImm(0);
+  a.label('mns_store');
+  a.staLong(SCRATCH.editMagicSlot);
+  a.jmp('magicRosterLoop');
+
+  a.label('magicOpenSlot');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.editMagicSchool);
+  a.jmp('magicSchoolLoop');
+
+  a.label('magicExit');
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.ldaImm(0xff);
+  a.staLong(0x1615);
+  jsrHelper('restoreTextState');
+  a.jml(helperCpu('exitHandlerClearTriggers'));
+
+  a.label('drawMagicRoster');
+  jsrHelper('beginOverlayDraw');
+  emitPackedAt(4, 3, 'mTitle');
+  emitPackedAt(6, 3, 'mRoster');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp4);
+  a.label('dmr_rowLoop');
+  a.ldaLong(SCRATCH.tmp4);
+  a.jsr('magicSetListAttr');
+  a.ldaLong(SCRATCH.tmp4);
+  a.emit(0x0a); // ASL
+  a.emit(0x18); // CLC
+  a.adcImm(8);
+  a.staLong(0x1608);
+  a.ldaImm(2);
+  a.staLong(0x1607);
+  a.ldaLong(SCRATCH.tmp4);
+  a.emit(0x1a); // INC -> slot 1..6
+  jsrHelper('putDigit');
+  a.ldaImm(4);
+  a.staLong(0x1607);
+  a.ldaLong(SCRATCH.tmp4);
+  a.jsr('magicSlotToX');
+  a.jsr('magicPrintName');
+  a.ldaImm(13);
+  a.staLong(0x1607);
+  emitChars('ID');
+  a.ldaImm(15);
+  a.staLong(0x1607);
+  a.ldaLongX(record + OFF_ID);
+  jsrHelper('printByte2');
+  a.ldaLong(SCRATCH.tmp4);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.tmp4);
+  a.cmpImm(6);
+  farBcc('dmr_rowLoop');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  emitPackedAt(20, 3, 'mHintList1');
+  emitPackedAt(22, 3, 'mHintList2');
+  jsrHelper('endOverlayDraw');
+  a.emit(0x60);
+
+  // --- school list loop and draw --------------------------------------------
+  a.label('magicSchoolLoop');
+  a.jsr('drawMagicSchools');
+  jsrHelper('waitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  farBne('magicOpenSchool');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  farBne('magicBackRoster');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08); // Up
+  farBne('magicSchoolPrev');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04); // Down
+  farBne('magicSchoolNext');
+  a.jmp('magicSchoolLoop');
+
+  a.label('magicSchoolPrev');
+  a.ldaLong(SCRATCH.editMagicSchool);
+  a.bne('msp_dec');
+  a.ldaImm(9);
+  a.bra('msp_store');
+  a.label('msp_dec');
+  a.emit(0x3a); // DEC A
+  a.label('msp_store');
+  a.staLong(SCRATCH.editMagicSchool);
+  a.jmp('magicSchoolLoop');
+
+  a.label('magicSchoolNext');
+  a.ldaLong(SCRATCH.editMagicSchool);
+  a.emit(0x1a); // INC A
+  a.cmpImm(10);
+  a.bcc('msn_store');
+  a.ldaImm(0);
+  a.label('msn_store');
+  a.staLong(SCRATCH.editMagicSchool);
+  a.jmp('magicSchoolLoop');
+
+  a.label('magicBackRoster');
+  a.jmp('magicRosterLoop');
+
+  a.label('magicOpenSchool');
+  a.ldaLong(SCRATCH.editMagicSchool);
+  a.jsr('magicRecordX');
+  a.ldaLongX(record + OFF_CUR);
+  a.staLong(SCRATCH.editMagicCur);
+  a.ldaLongX(record + OFF_MAX);
+  a.staLong(SCRATCH.editMagicMax);
+  a.ldaLongX(record + OFF_MASK);
+  a.staLong(SCRATCH.editMagicMask);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.editMagicField);
+  a.jmp('magicDetailLoop');
+
+  a.label('drawMagicSchools');
+  jsrHelper('beginOverlayDraw');
+  emitPackedAt(4, 3, 'mTitle');
+  emitPackedAt(6, 3, 'mSlotPrefix');
+  a.ldaLong(SCRATCH.editMagicSlot);
+  a.emit(0x1a);
+  jsrHelper('putDigit');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp5);
+  a.ldaLong(SCRATCH.editMagicSchool);
+  a.cmpImm(5);
+  a.bcc('dms_pageDone');
+  a.ldaImm(1);
+  a.staLong(SCRATCH.tmp5);
+  a.label('dms_pageDone');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp4);
+  a.label('dms_rowLoop');
+  a.ldaLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.field);
+  a.ldaLong(SCRATCH.tmp5);
+  a.beq('dms_schoolDone');
+  a.ldaLong(SCRATCH.field);
+  a.emit(0x18); // CLC
+  a.adcImm(5);
+  a.staLong(SCRATCH.field);
+  a.label('dms_schoolDone');
+  a.ldaLong(SCRATCH.field);
+  a.jsr('magicSetSchoolAttr');
+  a.ldaLong(SCRATCH.tmp4);
+  a.emit(0x0a); // ASL
+  a.emit(0x18); // CLC
+  a.adcImm(8);
+  a.staLong(0x1608);
+  a.ldaImm(2);
+  a.staLong(0x1607);
+  a.ldaLong(SCRATCH.field);
+  a.emit(0x1a);
+  jsrHelper('printByte2');
+  a.ldaImm(5);
+  a.staLong(0x1607);
+  a.ldaLong(SCRATCH.field);
+  a.jsr('magicPrintSchoolName');
+  a.ldaLong(SCRATCH.field);
+  a.jsr('magicRecordX');
+  a.ldaImm(13);
+  a.staLong(0x1607);
+  a.ldaLongX(record + OFF_CUR);
+  jsrHelper('printByte3');
+  a.ldaImm(16);
+  a.staLong(0x1607);
+  a.ldaImm(glyph('/'));
+  jsrHelper('putChar');
+  a.ldaImm(17);
+  a.staLong(0x1607);
+  a.ldaLongX(record + OFF_MAX);
+  jsrHelper('printByte3');
+  a.ldaImm(21);
+  a.staLong(0x1607);
+  a.ldaLongX(record + OFF_MASK);
+  jsrHelper('printHexByte');
+  a.ldaLong(SCRATCH.tmp4);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.tmp4);
+  a.cmpImm(5);
+  farBcc('dms_rowLoop');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  emitSetCursor(18, 2);
+  a.ldxImm(strAddr('mPagePrefix'));
+  jsrHelper('printPackedString');
+  a.ldaLong(SCRATCH.tmp5);
+  a.emit(0x1a);
+  jsrHelper('putDigit');
+  a.ldxImm(strAddr('mPageSuffix'));
+  jsrHelper('printPackedString');
+  emitPackedAt(20, 3, 'mHintSchool1');
+  emitPackedAt(22, 3, 'mHintList2');
+  jsrHelper('endOverlayDraw');
+  a.emit(0x60);
+
+  // --- school editor loop ---------------------------------------------------
+  a.label('magicDetailLoop');
+  a.jsr('drawMagicDetail');
+  jsrHelper('waitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80);
+  farBne('magicSaveSchool');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80);
+  farBne('magicCancelSchool');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02); // Left
+  farBne('magicFieldPrev');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01); // Right
+  farBne('magicFieldNext');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08); // Up
+  farBne('magicValueInc');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04); // Down
+  farBne('magicValueDec');
+  a.jmp('magicDetailLoop');
+
+  a.label('magicFieldPrev');
+  a.ldaLong(SCRATCH.editMagicField);
+  a.bne('mfp_dec');
+  a.ldaImm(9);
+  a.bra('mfp_store');
+  a.label('mfp_dec');
+  a.emit(0x3a);
+  a.label('mfp_store');
+  a.staLong(SCRATCH.editMagicField);
+  a.jmp('magicDetailLoop');
+
+  a.label('magicFieldNext');
+  a.ldaLong(SCRATCH.editMagicField);
+  a.emit(0x1a);
+  a.cmpImm(10);
+  a.bcc('mfn_store');
+  a.ldaImm(0);
+  a.label('mfn_store');
+  a.staLong(SCRATCH.editMagicField);
+  a.jmp('magicDetailLoop');
+
+  a.label('magicValueInc');
+  a.ldaLong(SCRATCH.editMagicField);
+  a.cmpImm(0);
+  farBeq('magicCurInc');
+  a.cmpImm(1);
+  farBeq('magicMaxInc');
+  a.jmp('magicSpellToggle');
+
+  a.label('magicValueDec');
+  a.ldaLong(SCRATCH.editMagicField);
+  a.cmpImm(0);
+  farBeq('magicCurDec');
+  a.cmpImm(1);
+  farBeq('magicMaxDec');
+  a.jmp('magicSpellToggle');
+
+  a.label('magicCurInc');
+  a.ldaLong(SCRATCH.editMagicCur);
+  a.cmpImm(0xff);
+  a.bne('mci_go');
+  a.ldaImm(0);
+  a.bra('mci_store');
+  a.label('mci_go');
+  a.emit(0x1a);
+  a.label('mci_store');
+  a.staLong(SCRATCH.editMagicCur);
+  a.jmp('magicDetailLoop');
+
+  a.label('magicCurDec');
+  a.ldaLong(SCRATCH.editMagicCur);
+  a.bne('mcd_go');
+  a.ldaImm(0xff);
+  a.bra('mcd_store');
+  a.label('mcd_go');
+  a.emit(0x3a);
+  a.label('mcd_store');
+  a.staLong(SCRATCH.editMagicCur);
+  a.jmp('magicDetailLoop');
+
+  a.label('magicMaxInc');
+  a.ldaLong(SCRATCH.editMagicMax);
+  a.cmpImm(0xff);
+  a.bne('mmi_go');
+  a.ldaImm(0);
+  a.bra('mmi_store');
+  a.label('mmi_go');
+  a.emit(0x1a);
+  a.label('mmi_store');
+  a.staLong(SCRATCH.editMagicMax);
+  a.jmp('magicDetailLoop');
+
+  a.label('magicMaxDec');
+  a.ldaLong(SCRATCH.editMagicMax);
+  a.bne('mmd_go');
+  a.ldaImm(0xff);
+  a.bra('mmd_store');
+  a.label('mmd_go');
+  a.emit(0x3a);
+  a.label('mmd_store');
+  a.staLong(SCRATCH.editMagicMax);
+  a.jmp('magicDetailLoop');
+
+  a.label('magicSpellToggle');
+  a.ldaLong(SCRATCH.editMagicField);
+  a.emit(0x38); // SEC
+  a.sbcImm(2);
+  a.jsr('magicToggleBit');
+  a.jmp('magicDetailLoop');
+
+  a.label('magicSaveSchool');
+  a.ldaLong(SCRATCH.editMagicSchool);
+  a.jsr('magicRecordX');
+  a.ldaLong(SCRATCH.editMagicCur);
+  a.staLongX(record + OFF_CUR);
+  a.ldaLong(SCRATCH.editMagicMax);
+  a.staLongX(record + OFF_MAX);
+  a.ldaLong(SCRATCH.editMagicMask);
+  a.staLongX(record + OFF_MASK);
+  a.jmp('magicSchoolLoop');
+
+  a.label('magicCancelSchool');
+  a.jmp('magicSchoolLoop');
+
+  // --- school editor draw ---------------------------------------------------
+  a.label('drawMagicDetail');
+  jsrHelper('beginOverlayDraw');
+  emitPackedAt(4, 3, 'mTitle');
+  emitSetCursor(6, 2);
+  a.ldaLong(SCRATCH.editMagicSchool);
+  a.jsr('magicPrintSchoolName');
+  a.ldaImm(0);
+  a.jsr('magicSetFieldAttr');
+  emitSetCursor(6, 10);
+  emitChars('CUR');
+  emitSetCursor(6, 14);
+  a.ldaLong(SCRATCH.editMagicCur);
+  jsrHelper('printByte3');
+  a.ldaImm(1);
+  a.jsr('magicSetFieldAttr');
+  emitSetCursor(6, 18);
+  emitChars('MAX');
+  emitSetCursor(6, 22);
+  a.ldaLong(SCRATCH.editMagicMax);
+  jsrHelper('printByte3');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  emitSetCursor(16, 2);
+  a.ldxImm(strAddr('mMaskPrefix'));
+  jsrHelper('printPackedString');
+  a.ldaLong(SCRATCH.editMagicMask);
+  jsrHelper('printHexByte');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp5);
+  a.ldaLong(SCRATCH.editMagicField);
+  a.cmpImm(6);
+  a.bcc('dmd_pageDone');
+  a.ldaImm(1);
+  a.staLong(SCRATCH.tmp5);
+  a.label('dmd_pageDone');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp4);
+  a.label('dmd_rowLoop');
+  a.ldaLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.field);
+  a.ldaLong(SCRATCH.tmp5);
+  a.beq('dmd_slotDone');
+  a.ldaLong(SCRATCH.field);
+  a.emit(0x18);
+  a.adcImm(4);
+  a.staLong(SCRATCH.field);
+  a.label('dmd_slotDone');
+  a.ldaLong(SCRATCH.field);
+  a.emit(0x18);
+  a.adcImm(2);
+  a.jsr('magicSetFieldAttr');
+  a.ldaLong(SCRATCH.tmp4);
+  a.emit(0x0a);
+  a.emit(0x18);
+  a.adcImm(8);
+  a.staLong(0x1608);
+  a.ldaImm(3);
+  a.staLong(0x1607);
+  a.ldaLong(SCRATCH.field);
+  a.emit(0x1a);
+  jsrHelper('putDigit');
+  a.ldaImm(5);
+  a.staLong(0x1607);
+  a.ldaLong(SCRATCH.field); // spell index 0..7
+  a.staLong(SCRATCH.tmp2);
+  a.ldaLong(SCRATCH.editMagicSchool);
+  a.emit(0x0a, 0x0a, 0x0a);
+  a.emit(0x18);
+  a.adcLong(SCRATCH.tmp2);
+  a.jsr('magicPrintSpellName');
+  a.ldaImm(24);
+  a.staLong(0x1607);
+  a.ldaLong(SCRATCH.field);
+  a.jsr('magicMaskTest');
+  a.beq('dmd_off');
+  a.ldxImm(strAddr('mOn'));
+  a.bra('dmd_statusPrint');
+  a.label('dmd_off');
+  a.ldxImm(strAddr('mOff'));
+  a.label('dmd_statusPrint');
+  jsrHelper('printPackedString');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  a.ldaLong(SCRATCH.tmp4);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.tmp4);
+  a.cmpImm(4);
+  farBcc('dmd_rowLoop');
+  emitPackedAt(20, 3, 'mHintEdit1');
+  emitPackedAt(22, 3, 'mHintEdit2');
+  jsrHelper('endOverlayDraw');
+  a.emit(0x60);
+
+  return a.resolve();
+}
+
 export function buildDebugMenu() {
   const gaiaPreview = buildGaiaPreviewData();
   const fieldPreview = buildFieldPreviewData();
@@ -5177,16 +5920,22 @@ export function buildDebugMenu() {
   const handlerProgram = buildHandlerProgram();
   const handler = handlerProgram.resolve();
   const moneyEditor = buildMoneyEditor(handlerProgram);
+  const magicEditor = buildMagicEditor(handlerProgram);
+  const magicEditorStrings = buildMagicEditorStrings();
   const magicPreview = buildMagicShopPreview(handlerProgram);
   const partyEditor = buildPartyEditor(handlerProgram);
   const tableEndFile = LAYOUT.tableFile + tableBytes.length;
   const moneyEndFile = LAYOUT.moneyEditorFile + moneyEditor.length;
+  const magicEditorEndFile = LAYOUT.magicEditorFile + magicEditor.length;
+  const magicEditorStringsEndFile = LAYOUT.magicEditorStringsFile + magicEditorStrings.data.length;
   const magicEndFile = LAYOUT.magicPreviewFile + magicPreview.length;
   const partyEndFile = LAYOUT.partyEditorFile + partyEditor.length;
   const gaiaEndFile = LAYOUT.gaiaFile + gaiaPreview.data.length;
   if (tableEndFile > LAYOUT.moneyEditorFile) throw new Error('Stream table overlaps money editor code');
-  if (moneyEndFile > LAYOUT.magicPreviewFile) throw new Error('Money editor code overlaps magic preview code');
-  if (LAYOUT.stubFile + stub.length > LAYOUT.magicPreviewFile) throw new Error('Trigger stub overlaps magic preview code');
+  if (moneyEndFile > LAYOUT.magicEditorFile) throw new Error('Money editor code overlaps Edit Magic editor code');
+  if (magicEditorEndFile > LAYOUT.stubFile) throw new Error(`Edit Magic editor code overlaps trigger stub (${magicEditor.length} bytes at 0x${LAYOUT.magicEditorFile.toString(16)}, gap ${LAYOUT.stubFile - LAYOUT.magicEditorFile})`);
+  if (LAYOUT.stubFile + stub.length > LAYOUT.magicEditorStringsFile) throw new Error('Trigger stub overlaps Edit Magic strings');
+  if (magicEditorStringsEndFile > LAYOUT.magicPreviewFile) throw new Error('Edit Magic strings overlap magic preview code');
   if (magicEndFile > LAYOUT.partyEditorFile) throw new Error('Magic preview code overlaps party editor code');
   if (partyEndFile > LAYOUT.gaiaFile) throw new Error('Party editor code overlaps Gaia preview data');
   if (gaiaEndFile > LAYOUT.handlerFile) throw new Error('Gaia preview data overlaps handler');
@@ -5212,7 +5961,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0C40-0C5F magic-shop stocks, the 0D world-map picker, battles and screen effects, and a 256-bit reward-flag overview.',
+    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0C40-0C5F magic-shop stocks, the 0D world-map picker, battles and screen effects, and a 256-bit reward-flag overview.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -5224,7 +5973,9 @@ export function buildDebugMenu() {
         '0x2223-0x2226',
         `0x138000-0x${(LAYOUT.tableFile + tableBytes.length - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.moneyEditorFile.toString(16).toUpperCase()}-0x${(moneyEndFile - 1).toString(16).toUpperCase()}`,
+        `0x${LAYOUT.magicEditorFile.toString(16).toUpperCase()}-0x${(magicEditorEndFile - 1).toString(16).toUpperCase()}`,
         `0x139000-0x${(LAYOUT.stubFile + stub.length - 1).toString(16).toUpperCase()}`,
+        `0x${LAYOUT.magicEditorStringsFile.toString(16).toUpperCase()}-0x${(magicEditorStringsEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.magicPreviewFile.toString(16).toUpperCase()}-0x${(magicEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.partyEditorFile.toString(16).toUpperCase()}-0x${(partyEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.gaiaFile.toString(16).toUpperCase()}-0x${(gaiaEndFile - 1).toString(16).toUpperCase()}`,
@@ -5233,12 +5984,12 @@ export function buildDebugMenu() {
         `0x${LAYOUT.streamFile.toString(16).toUpperCase()}-0x${(LAYOUT.streamFile + blob.length - 1).toString(16).toUpperCase()}`,
         ...LAYOUT.boundaryReaderFiles.map((file) => `0x${file.toString(16).toUpperCase()}-0x${file.toString(16).toUpperCase()}`)
       ],
-      ram: ['0x7FE800-0x7FE83F'],
+      ram: ['0x7FE800-0x7FE845'],
       flags: [],
       text: []
     },
     mappingDebt: [
-      'Edit Magic row routes to the placeholder page and remains unwired.',
+      'Edit Magic (SYS 0x09 mode 0x07 at $27:895C, file 0x13895C) lists the six $80-byte party records at $7E:0000-$7E:02FF with the stored 8-byte name and character ID (+$0A); Up/Down wraps the six slots, A opens the school list and B returns to the top page. The school list pages through the ten schools (five per page, auto-flipping at 4/5) showing current level (+$26..+$2F), max level (+$30..+$39) and learned-spell mask (+$3A..+$43); A opens the school editor. The editor edits current level and max level (0-255 wrapping) plus the eight learned-spell bits (0-7) with the active field red; Left/Right cycles fields, Up/Down adjusts values or toggles a spell bit, A writes current level, max level and mask to the record and returns to the list, and B discards the working copy and returns to the list. Working bytes live at $7F:E840-$7F:E845.',
       'Edit Party (SYS 0x09 mode 0x06 at $27:970F, file 0x13970F) lists the six $80-byte party records at $7E:0000-$7E:02FF with the stored 8-byte name, character ID (+$0A) and current/max HP (+$0E..+$11). Up/Down wraps the six slots, A opens the slot editor and B returns to the top page. The slot editor edits character ID 0-59, current HP 0-999, max HP 0-999 and the eight saved stats at +$16..+$1D (0-99 each) in a two-column grid with red active field; Left/Right cycles fields, Up/Down wraps values, A clamps HP to max, writes the record plus the live stat mirror at +$1E..+$25 and returns to the roster, and B discards the working copy stored in $7F:E833-$7F:E83F and returns to the roster.',
       'Edit Money opens a 7-decimal-digit editor over the live counters: gold is the 16-bit little-endian value at $7E:1006-$1007 (0000-9999) and jewels is the byte at $7E:1008 (000-255). The overlay shows GOLD dddd and JEWELS ddd with the active digit red; Left/Right wraps the 7 digits (starting on the gold 1s digit), Up/Down cycles the active digit, jewel digit ranges keep the value inside 0-255 (hundreds 0-2; tens 0-5 and ones 0-5 as needed, clamping lower digits at 255), A writes the computed gold bytes and jewel byte on confirm, and B cancels without writing; both return to the top page. Code lives in a separate $27:8200 block reached by SYS 0x53 from the $27:CA00 handler so the handler stays inside its remaining window.',
       'Edit Items shows each slot as slot, decimal ID, decimal quantity and the EN item name read live from the base-ROM 504-slot table at $21:8000 (16-byte records; EMPTY for ID $FF or an empty slot); the 29-column box has 27 interior columns and rows stop at 16 name glyphs so the longest entry fits.',
@@ -5277,6 +6028,20 @@ export function buildDebugMenu() {
         note: 'SYS 0x53 Edit Money digit editor at $27:8200: decomposes $7E:1006-$1007 (gold 0000-9999) and $7E:1008 (jewels 000-255) into seven decimal digits, red active digit, Left/Right selects, Up/Down changes, A saves the counters and B cancels, all returning to the top page.'
       },
       {
+        id: 'debug-en.magic-editor',
+        op: 'write',
+        offset: `0x${LAYOUT.magicEditorFile.toString(16)}`,
+        bytes: hex(magicEditor),
+        note: 'SYS 0x09 mode 0x07 Edit Magic roster, school list and school editor at $27:895C: lists the six $7E:0000-$7E:02FF party records (stored name, character ID), opens the ten-school list with current/max levels (+$26..+$39) and learned-spell mask (+$3A..+$43) five schools per page (0C-0F/10-13 display style), and edits current level, max level (0-255) and the eight spell bits with A saving to the record and B discarding; B on the roster returns to the top page.'
+      },
+      {
+        id: 'debug-en.magic-editor-strings',
+        op: 'write',
+        offset: `0x${LAYOUT.magicEditorStringsFile.toString(16)}`,
+        bytes: hex(magicEditorStrings.data),
+        note: 'Edit Magic string pool at $27:926D: packed glyph strings for the roster/school/editor headers, hints and 0C-0F style status text, plus the ten 8-byte padded school names.'
+      },
+      {
         id: 'debug-en.magic-preview',
         op: 'write',
         offset: `0x${LAYOUT.magicPreviewFile.toString(16)}`,
@@ -5302,7 +6067,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000, mode 06 Edit Party dispatch), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, dynamic GOLD/JEWELS reward label and X reward-flag reset, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor, SYS 0x20 reward-flag overview with selected reward readout and packed glyph strings, and SYS 0x53 dispatch to the $27:8200 gold/jewel editor; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000, mode 06 Edit Party dispatch, mode 07 Edit Magic dispatch), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, dynamic GOLD/JEWELS reward label and X reward-flag reset, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor, SYS 0x20 reward-flag overview with selected reward readout and packed glyph strings, and SYS 0x53 dispatch to the $27:8200 gold/jewel editor; all other SYS ids fall through to code_0020D2.'
       },
       {
         id: 'debug-en.field-preview',
@@ -5367,6 +6132,8 @@ export function buildDebugMenu() {
       layout: {
         tableFile: `0x${LAYOUT.tableFile.toString(16)}`,
         moneyEditorFile: `0x${LAYOUT.moneyEditorFile.toString(16)}`,
+        magicEditorFile: `0x${LAYOUT.magicEditorFile.toString(16)}`,
+        magicEditorStringsFile: `0x${LAYOUT.magicEditorStringsFile.toString(16)}`,
         stubFile: `0x${LAYOUT.stubFile.toString(16)}`,
         magicPreviewFile: `0x${LAYOUT.magicPreviewFile.toString(16)}`,
         partyEditorFile: `0x${LAYOUT.partyEditorFile.toString(16)}`,
@@ -5374,6 +6141,14 @@ export function buildDebugMenu() {
         fieldPreviewFile: `0x${LAYOUT.fieldPreviewFile.toString(16)}`,
         gaiaFile: `0x${LAYOUT.gaiaFile.toString(16)}`,
         streamFile: `0x${LAYOUT.streamFile.toString(16)}`
+      },
+      magicEditor: {
+        file: `0x${LAYOUT.magicEditorFile.toString(16)}`,
+        bytes: magicEditor.length
+      },
+      magicEditorStrings: {
+        file: `0x${LAYOUT.magicEditorStringsFile.toString(16)}`,
+        bytes: magicEditorStrings.data.length
       },
       magicPreview: {
         file: `0x${LAYOUT.magicPreviewFile.toString(16)}`,
@@ -5401,7 +6176,7 @@ export function buildDebugMenu() {
       }
     }
   };
-  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicPreview, partyEditor, table, itemPages, gaiaPreview, fieldPreview };
+  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicEditor, magicEditorStrings, magicPreview, partyEditor, table, itemPages, gaiaPreview, fieldPreview };
 }
 
 export function serializeModule(module) {
@@ -5497,6 +6272,8 @@ function main() {
       handlerBytes: built.handler.length,
       streamBytes: built.blob.length,
       gaiaBytes: built.gaiaPreview.data.length,
+      magicEditorBytes: built.magicEditor.length,
+      magicEditorStringBytes: built.magicEditorStrings.data.length,
       magicPreviewBytes: built.magicPreview.length,
       partyEditorBytes: built.partyEditor.length,
       fieldPreviewBytes: built.fieldPreview.length,

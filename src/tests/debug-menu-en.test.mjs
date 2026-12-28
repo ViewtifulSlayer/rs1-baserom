@@ -140,6 +140,8 @@ test('debug-en generator output is deterministic and matches module JSON on disk
   assert.ok(first.stub.equals(second.stub));
   assert.ok(first.handler.equals(second.handler));
   assert.ok(first.moneyEditor.equals(second.moneyEditor));
+  assert.ok(first.magicEditor.equals(second.magicEditor));
+  assert.ok(first.magicEditorStrings.data.equals(second.magicEditorStrings.data));
   assert.ok(first.magicPreview.equals(second.magicPreview));
   assert.ok(first.partyEditor.equals(second.partyEditor));
   assert.ok(first.gaiaPreview.data.equals(second.gaiaPreview.data));
@@ -177,12 +179,12 @@ test('debug-en layout generator tracks moved block sizes and rejects unmapped pa
   const original = buildDebugEnLayout(module);
 
   const resized = JSON.parse(JSON.stringify(module));
-  const stub = resized.patches.find((patch) => patch.id === 'debug-en.trigger-stub');
-  stub.bytes += 'EAEAEAEA';
+  const stringsPatch = resized.patches.find((patch) => patch.id === 'debug-en.magic-editor-strings');
+  stringsPatch.bytes += '01020304';
   const changed = buildDebugEnLayout(resized);
   assert.notEqual(changed.markdown, original.markdown);
-  assert.match(changed.markdown, /\| 625 \| debug-en \| \*\*Trigger stub\*\*/);
-  assert.match(changed.markdown, /\| 0x1271-0x13FF \| \$27:9271-\$27:93FF \| 0x139271-0x1393FF \| 399 \| FREE \|/);
+  assert.ok(changed.markdown.includes('| 242 | debug-en | **Edit Magic strings**'));
+  assert.ok(changed.markdown.includes('| 0x135F-0x13FF | $27:935F-$27:93FF | 0x13935F-0x1393FF | 161 | FREE |'));
   assert.equal(changed.summary.total.debug, original.summary.total.debug + 4);
   assert.equal(changed.summary.total.free, original.summary.total.free - 4);
 
@@ -207,12 +209,12 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
   assert.equal(new Set(scratchValues).size, scratchValues.length, 'scratch slots must not overlap');
   for (const [name, address] of Object.entries(SCRATCH)) {
     assert.ok(
-      address >= SCRATCH_BASE && address < SCRATCH_BASE + 0x40,
+      address >= SCRATCH_BASE && address < SCRATCH_BASE + 0x46,
       `${name} should stay in the $7F:E800 scratch block`
     );
   }
 
-  assert.deepEqual(module.owns.ram, ['0x7FE800-0x7FE83F']);
+  assert.deepEqual(module.owns.ram, ['0x7FE800-0x7FE845']);
   const ramRanges = module.owns.ram.map(parseRange);
   const oldScratch = { start: 0x7e2000, end: 0x7e201d };
   for (const range of ramRanges) {
@@ -244,10 +246,12 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
     offsets.set(patch.id, offset);
   }
 
-  assert.equal(module.patches.length, 15);
+  assert.equal(module.patches.length, 17);
   assert.equal(offsets.get('debug-en.pad-hook'), LAYOUT.padHookFile);
   assert.equal(offsets.get('debug-en.stream-table'), LAYOUT.tableFile);
   assert.equal(offsets.get('debug-en.money-editor'), LAYOUT.moneyEditorFile);
+  assert.equal(offsets.get('debug-en.magic-editor'), LAYOUT.magicEditorFile);
+  assert.equal(offsets.get('debug-en.magic-editor-strings'), LAYOUT.magicEditorStringsFile);
   assert.equal(offsets.get('debug-en.magic-preview'), LAYOUT.magicPreviewFile);
   assert.equal(offsets.get('debug-en.party-editor'), LAYOUT.partyEditorFile);
   assert.equal(offsets.get('debug-en.trigger-stub'), LAYOUT.stubFile);
@@ -296,13 +300,14 @@ test('debug-en is absent from release presets and resolves for EN only', () => {
   );
 });
 
-test('debug-en stream table maps the 27 streams into the bank tail', () => {
+test('debug-en stream table maps the 28 streams into the bank tail', () => {
   const ids = [...built.streams.keys()];
-  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 16 }, (_, index) => STREAM_IDS.top + index);
+  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 17 }, (_, index) => STREAM_IDS.top + index);
   assert.deepEqual(ids, expectedIds);
-  assert.equal(ids.at(-1), STREAM_IDS.party);
+  assert.equal(ids.at(-1), STREAM_IDS.magic);
   assert.equal(STREAM_IDS.money, 0x83);
   assert.equal(STREAM_IDS.party, 0x85);
+  assert.equal(STREAM_IDS.magic, 0x86);
   assert.equal(built.table.length, ids.at(-1) + 2);
   assert.equal(built.tableBytes.length, built.table.length * 2);
   assert.equal(built.table[STREAM_IDS.top], LAYOUT.streamOffset);
@@ -379,7 +384,8 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
     STREAM_IDS.fieldFlags,
     STREAM_IDS.money,
     STREAM_IDS.fieldMagic,
-    STREAM_IDS.party
+    STREAM_IDS.party,
+    STREAM_IDS.magic
   ];
   for (const id of subStreams) {
     const stream = built.streams.get(id);
@@ -487,6 +493,68 @@ test('Edit Party opens from the top page and edits the live party records throug
     'mapping debt should no longer list Edit Party as unwired'
   );
   assert.ok(module.mappingDebt.some((item) => /^Edit Party \(SYS 0x09 mode 0x06/.test(item)));
+});
+
+test('Edit Magic opens from the top page and edits party school levels and spell masks through SYS 09 mode 07', () => {
+  const { handler, magicEditor, magicEditorStrings, moneyEditor, magicPreview, stub, streams } = built;
+  const source = readFileSync(TOOL, 'utf8');
+  const stream = streams.get(STREAM_IDS.magic);
+  assert.ok(stream.includes(Buffer.from([0x40, 0x09, 0x07])), 'magic stream should invoke SYS 09 mode 07');
+  assert.ok(stream.includes(Buffer.from([0x20, 30, 0x19])), 'magic overlay should use the 30-column box');
+  assert.deepEqual(choiceTargets(stream), [STREAM_IDS.top, STREAM_IDS.top]);
+  assert.ok(glyphRuns(stream).includes('EDIT MAGIC'));
+  assert.ok(handler.includes(Buffer.from([0xc9, 0x07])), 'SYS 09 should compare mode 07');
+  assert.ok(handler.includes(Buffer.from([0x5c, ...le3(LAYOUT.magicEditorCpu)])), 'SYS 09 mode 07 should jump to $27:895C');
+  assert.equal(magicEditor[0], 0x4c, 'magic editor block should jump to its entry');
+  assert.ok(
+    LAYOUT.moneyEditorFile + moneyEditor.length <= LAYOUT.magicEditorFile,
+    'Edit Magic editor should follow the money editor'
+  );
+  assert.ok(
+    LAYOUT.magicEditorFile + magicEditor.length <= LAYOUT.stubFile,
+    'Edit Magic editor should fit in the gap before the trigger stub'
+  );
+  assert.ok(
+    LAYOUT.stubFile + stub.length <= LAYOUT.magicEditorStringsFile,
+    'Edit Magic strings should follow the trigger stub'
+  );
+  assert.ok(
+    LAYOUT.magicEditorStringsFile + magicEditorStrings.data.length <= LAYOUT.magicPreviewFile,
+    'Edit Magic strings should fit before the magic-shop preview'
+  );
+  for (const offset of [0x0a, 0x26, 0x30, 0x3a]) {
+    assert.ok(
+      magicEditor.includes(Buffer.from([0xbf, offset, 0x00, 0x7e])),
+      `Edit Magic editor should read record +$${offset.toString(16).toUpperCase()}`
+    );
+  }
+  for (const offset of [0x26, 0x30, 0x3a]) {
+    assert.ok(
+      magicEditor.includes(Buffer.from([0x9f, offset, 0x00, 0x7e])),
+      `Edit Magic editor should write record +$${offset.toString(16).toUpperCase()}`
+    );
+  }
+  assert.ok(
+    magicEditor.includes(Buffer.from([0xa9, 0x24, 0x8f, 0x96, 0x12, 0x7e])),
+    'Edit Magic active field should use the red palette attribute $24'
+  );
+  assert.ok(magicEditor.includes(Buffer.from([0xc9, 0xff])), 'Edit Magic levels should wrap at 255');
+  assert.match(source, /export function buildMagicEditor\(handlerProgram\)/);
+  assert.match(source, /export function buildMagicEditorStrings\(\)/);
+  assert.match(source, /a\.label\('magicRosterLoop'\);/);
+  assert.match(source, /a\.label\('magicSchoolLoop'\);/);
+  assert.match(source, /a\.label\('magicDetailLoop'\);/);
+  assert.match(source, /a\.label\('magicSaveSchool'\);/);
+  assert.match(source, /a\.label\('magicCancelSchool'\);/);
+  const module = JSON.parse(readFileSync(MODULE_PATH, 'utf8'));
+  assert.ok(
+    !module.mappingDebt.some((item) => /Edit Magic row routes to the placeholder/.test(item)),
+    'mapping debt should no longer list Edit Magic as unwired'
+  );
+  assert.ok(module.mappingDebt.some((item) => /^Edit Magic \(SYS 0x09 mode 0x07/.test(item)));
+  assert.equal(SCRATCH.editMagicSlot, 0x7fe840);
+  assert.equal(SCRATCH.editMagicMask, 0x7fe845);
+  assert.notEqual(SCRATCH.editMagicSlot, SCRATCH.magicSlot, 'Edit Magic must not reuse the magic-shop cursor');
 });
 
 test('map warp preview data carries interned area/scene rows, area IDs and manual Sub Map labels', () => {
@@ -774,7 +842,7 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
     STREAM_IDS.warp,
     STREAM_IDS.party,
     STREAM_IDS.itemBase,
-    STREAM_IDS.placeholder,
+    STREAM_IDS.magic,
     STREAM_IDS.money,
     STREAM_IDS.fieldMenu
   ]);
@@ -1136,6 +1204,8 @@ test('stub saves and restores $12F2 and handler uses the new scratch and layer-f
   assert.equal(patches.get('debug-en.sys-hook').bytes, '5C00CA27');
   assert.equal(patches.get('debug-en.stream-table').bytes, built.tableBytes.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.money-editor').bytes, built.moneyEditor.toString('hex').toUpperCase());
+  assert.equal(patches.get('debug-en.magic-editor').bytes, built.magicEditor.toString('hex').toUpperCase());
+  assert.equal(patches.get('debug-en.magic-editor-strings').bytes, built.magicEditorStrings.data.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.magic-preview').bytes, built.magicPreview.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.party-editor').bytes, built.partyEditor.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.trigger-stub').bytes, stub.toString('hex').toUpperCase());
@@ -1197,6 +1267,14 @@ test('debug-en patches apply to an EN-sized ROM and refuse JP', () => {
   assert.ok(
     patched.buffer.subarray(LAYOUT.moneyEditorFile, LAYOUT.moneyEditorFile + built.moneyEditor.length)
       .equals(built.moneyEditor)
+  );
+  assert.ok(
+    patched.buffer.subarray(LAYOUT.magicEditorFile, LAYOUT.magicEditorFile + built.magicEditor.length)
+      .equals(built.magicEditor)
+  );
+  assert.ok(
+    patched.buffer.subarray(LAYOUT.magicEditorStringsFile, LAYOUT.magicEditorStringsFile + built.magicEditorStrings.data.length)
+      .equals(built.magicEditorStrings.data)
   );
   assert.ok(
     patched.buffer.subarray(LAYOUT.magicPreviewFile, LAYOUT.magicPreviewFile + built.magicPreview.length)

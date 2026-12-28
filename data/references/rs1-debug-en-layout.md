@@ -19,9 +19,9 @@ a 64 KB placement window.
 
 | Bank | Window | Debug-EN blocks | Base EN content | Free | Largest contiguous free |
 |---|---:|---:|---:|---:|---|
-| `$27` | 32,768 | 29,539 | 0 | 3,229 | 1,700 bytes (`$27:895C-$27:8FFF`) |
-| `$28` | 32,768 | 4,734 | 3,975 | 24,059 | 24,059 bytes (`$28:A205-$28:FFFF`) |
-| **Total** | **65,536** | **34,273** | **3,975** | **27,288** | |
+| `$27` | 32,768 | 31,468 | 0 | 1,300 | 538 bytes (`$27:FDE6-$27:FFFF`) |
+| `$28` | 32,768 | 4,813 | 3,975 | 23,980 | 23,980 bytes (`$28:A254-$28:FFFF`) |
+| **Total** | **65,536** | **36,281** | **3,975** | **25,280** | |
 
 Bank `$27` is completely `$FF` in the base EN ROM, so all of its non-free
 regions are debug-en allocations. Bank `$28` also holds the untouched base
@@ -31,19 +31,21 @@ stream boundary words and base stream payloads.
 
 | Bank offset | CPU | File | Bytes | Kind | Contents |
 |---|---|---:|---:|---|---|
-| 0x0000-0x010D | $27:8000-$27:810D | 0x138000-0x13810D | 270 | debug-en | **Stream boundary table** (`debug-en.stream-table`): 135 words (0x00-0x86); words 0x00-0x6A copied from base EN, 0x6B-0x85 debug streams, 0x86 end word |
-| 0x010E-0x01FF | $27:810E-$27:81FF | 0x13810E-0x1381FF | 242 | FREE | Erased-space gap (all `$FF` in base ROM) |
+| 0x0000-0x010F | $27:8000-$27:810F | 0x138000-0x13810F | 272 | debug-en | **Stream boundary table** (`debug-en.stream-table`): 136 words (0x00-0x87); words 0x00-0x6A copied from base EN, 0x6B-0x86 debug streams, 0x87 end word |
+| 0x0110-0x01FF | $27:8110-$27:81FF | 0x138110-0x1381FF | 240 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x0200-0x095B | $27:8200-$27:895B | 0x138200-0x13895B | 1,884 | debug-en | **Edit Money editor** (`debug-en.money-editor`): SYS 0x53 7-digit gold/jewel editor; entry JMP $27:8541 at +0x000 |
-| 0x095C-0x0FFF | $27:895C-$27:8FFF | 0x13895C-0x138FFF | 1,700 | FREE | Erased-space gap (all `$FF` in base ROM) |
+| 0x095C-0x0FEC | $27:895C-$27:8FEC | 0x13895C-0x138FEC | 1,681 | debug-en | **Edit Magic editor** (`debug-en.magic-editor`): SYS 0x09 mode 0x07 roster/school/spell editor; entry JMP $27:895F at +0x000 |
+| 0x0FED-0x0FFF | $27:8FED-$27:8FFF | 0x138FED-0x138FFF | 19 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x1000-0x126C | $27:9000-$27:926C | 0x139000-0x13926C | 621 | debug-en | **Trigger stub** (`debug-en.trigger-stub`): L+R+Start trigger, stream runner, field reload, warp apply, world-picker result handling |
-| 0x126D-0x13FF | $27:926D-$27:93FF | 0x13926D-0x1393FF | 403 | FREE | Erased-space gap (all `$FF` in base ROM) |
+| 0x126D-0x135A | $27:926D-$27:935A | 0x13926D-0x13935A | 238 | debug-en | **Edit Magic strings** (`debug-en.magic-editor-strings`): Packed glyph strings for the Edit Magic editor plus ten 8-byte school names |
+| 0x135B-0x13FF | $27:935B-$27:93FF | 0x13935B-0x1393FF | 165 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x1400-0x170E | $27:9400-$27:970E | 0x139400-0x13970E | 783 | debug-en | **Magic-shop preview** (`debug-en.magic-preview`): SYS 0x5A stock browser; entry JMP $27:964B at +0x000 |
 | 0x170F-0x1F7F | $27:970F-$27:9F7F | 0x13970F-0x139F7F | 2,161 | debug-en | **Edit Party editor** (`debug-en.party-editor`): SYS 0x09 mode 0x06 roster/stat editor; entry JMP $27:9712 at +0x000 |
 | 0x1F80-0x1FFF | $27:9F80-$27:9FFF | 0x139F80-0x139FFF | 128 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x2000-0x493B | $27:A000-$27:C93B | 0x13A000-0x13C93B | 10,556 | debug-en | **Gaia preview data** (`debug-en.gaia-preview`): Map Warp lookup data; internal layout below |
 | 0x493C-0x49FF | $27:C93C-$27:C9FF | 0x13C93C-0x13C9FF | 196 | FREE | Erased-space gap (all `$FF` in base ROM) |
-| 0x4A00-0x73E9 | $27:CA00-$27:F3E9 | 0x13CA00-0x13F3E9 | 10,730 | debug-en | **SYS handler** (`debug-en.sys-handler`): Dispatch, shared helpers and SYS 0x08-0x20 screens; internal layout below |
-| 0x73EA-0x73FF | $27:F3EA-$27:F3FF | 0x13F3EA-0x13F3FF | 22 | FREE | Erased-space gap (all `$FF` in base ROM) |
+| 0x4A00-0x73F1 | $27:CA00-$27:F3F1 | 0x13CA00-0x13F3F1 | 10,738 | debug-en | **SYS handler** (`debug-en.sys-handler`): Dispatch, shared helpers and SYS 0x08-0x20 screens; internal layout below |
+| 0x73F2-0x73FF | $27:F3F2-$27:F3FF | 0x13F3F2-0x13F3FF | 14 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x7400-0x7DE5 | $27:F400-$27:FDE5 | 0x13F400-0x13FDE5 | 2,534 | debug-en | **Field preview data** (`debug-en.field-preview`): Screen FX, event-battle, city-overlay and magic-shop tables; internal layout below |
 | 0x7DE6-0x7FFF | $27:FDE6-$27:FFFF | 0x13FDE6-0x13FFFF | 538 | FREE | Erased-space gap (all `$FF` in base ROM) |
 
@@ -55,42 +57,42 @@ stream boundary words and base stream payloads.
 | 0x00D6-0x00D7 | $28:80D6-$28:80D7 | 0x1400D6-0x1400D7 | 2 | base EN | Boundary word `0x6B` = `$0F87`: end of base streams / start of the former free tail |
 | 0x00D8-0x00FF | $28:80D8-$28:80FF | 0x1400D8-0x1400FF | 40 | base EN | **Base header tail, 40 bytes non-`$FF`**; purpose not identified; not a boundary word or stream payload, untouched by debug-en, **not free** |
 | 0x0100-0x0F86 | $28:8100-$28:8F86 | 0x140100-0x140F86 | 3,719 | base EN | Base EN system-stream payloads `0x00-0x6A` (107 streams, untouched) |
-| 0x0F87-0x2204 | $28:8F87-$28:A204 | 0x140F87-0x142204 | 4,734 | debug-en | **Stream payloads `0x6B-0x85`** (`debug-en.streams`, 27 streams; per-stream directory below) |
-| 0x2205-0x7FFF | $28:A205-$28:FFFF | 0x142205-0x147FFF | 24,059 | FREE | Erased-space tail (all `$FF` in base ROM); 24,059 contiguous bytes |
+| 0x0F87-0x2253 | $28:8F87-$28:A253 | 0x140F87-0x142253 | 4,813 | debug-en | **Stream payloads `0x6B-0x86`** (`debug-en.streams`, 28 streams; per-stream directory below) |
+| 0x2254-0x7FFF | $28:A254-$28:FFFF | 0x142254-0x147FFF | 23,980 | FREE | Erased-space tail (all `$FF` in base ROM); 23,980 contiguous bytes |
 
 ## Free regions
 
 | CPU | File | Bytes | Position |
 |---|---|---:|---|
-| `$27:810E-$27:81FF` | 0x13810E-0x1381FF | 242 | Between Stream boundary table and Edit Money editor |
-| `$27:895C-$27:8FFF` | 0x13895C-0x138FFF | 1,700 | Between Edit Money editor and Trigger stub |
-| `$27:926D-$27:93FF` | 0x13926D-0x1393FF | 403 | Between Trigger stub and Magic-shop preview |
+| `$27:8110-$27:81FF` | 0x138110-0x1381FF | 240 | Between Stream boundary table and Edit Money editor |
+| `$27:8FED-$27:8FFF` | 0x138FED-0x138FFF | 19 | Between Edit Magic editor and Trigger stub |
+| `$27:935B-$27:93FF` | 0x13935B-0x1393FF | 165 | Between Edit Magic strings and Magic-shop preview |
 | `$27:9F80-$27:9FFF` | 0x139F80-0x139FFF | 128 | Between Edit Party editor and Gaia preview data |
 | `$27:C93C-$27:C9FF` | 0x13C93C-0x13C9FF | 196 | Between Gaia preview data and SYS handler |
-| `$27:F3EA-$27:F3FF` | 0x13F3EA-0x13F3FF | 22 | Between SYS handler and Field preview data |
+| `$27:F3F2-$27:F3FF` | 0x13F3F2-0x13F3FF | 14 | Between SYS handler and Field preview data |
 | `$27:FDE6-$27:FFFF` | 0x13FDE6-0x13FFFF | 538 | After Field preview data to bank end |
-| `$28:A205-$28:FFFF` | 0x142205-0x147FFF | 24,059 | After debug-en stream payloads to bank end |
+| `$28:A254-$28:FFFF` | 0x142254-0x147FFF | 23,980 | After debug-en stream payloads to bank end |
 
-- Bank `$27` free subtotal: **3,229 bytes** across 7 gaps; largest contiguous gap is **1,700 bytes** (`$27:895C-$27:8FFF`, between Edit Money editor and Trigger stub).
-- Bank `$28` free subtotal: **24,059 bytes** in one contiguous tail (`$28:A205-$28:FFFF`).
-- Combined free subtotal: **27,288 bytes** (~26.6 KiB).
+- Bank `$27` free subtotal: **1,300 bytes** across 7 gaps; largest contiguous gap is **538 bytes** (`$27:FDE6-$27:FFFF`, after Field preview data to bank end).
+- Bank `$28` free subtotal: **23,980 bytes** in one contiguous tail (`$28:A254-$28:FFFF`).
+- Combined free subtotal: **25,280 bytes** (~24.7 KiB).
 - The 40 bytes at `$28:80D8-$28:80FF` are **not** included in free space.
 
 ## Internal layouts
 
-### Bank `$27` stream boundary table (`$27:8000-$27:810D`, 270 bytes)
+### Bank `$27` stream boundary table (`$27:8000-$27:810F`, 272 bytes)
 
 | Block offset | CPU | Bytes | Contents |
 |---|---|---:|---|
 | `0x0000-0x00D5` | `$27:8000-$27:80D5` | 214 | Words `0x00-0x6A`: base EN stream boundaries, copied unchanged |
-| `0x00D6-0x010B` | `$27:80D6-$27:810B` | 54 | Words `0x6B-0x85`: 27 debug-en stream starts |
-| `0x010C-0x010D` | `$27:810C-$27:810D` | 2 | Word `0x86` = `$2205`: end of debug-en stream payloads |
+| `0x00D6-0x010D` | `$27:80D6-$27:810D` | 56 | Words `0x6B-0x86`: 28 debug-en stream starts |
+| `0x010E-0x010F` | `$27:810E-$27:810F` | 2 | Word `0x87` = `$2254`: end of debug-en stream payloads |
 
-The table is 135 little-endian 16-bit words `0x00-0x86` (270 bytes).
+The table is 136 little-endian 16-bit words `0x00-0x87` (272 bytes).
 The four bank-byte patches at `$20:84A3`, `$20:84A9`, `$20:84C3` and `$20:84CA`
 redirect the boundary readers from bank `$28` to this table in bank `$27`.
 
-### Debug-en stream payloads (`$28:8F87-$28:A204`, 4,734 bytes)
+### Debug-en stream payloads (`$28:8F87-$28:A253`, 4,813 bytes)
 
 | Stream ID | Contents | Bank offset | CPU | File | Bytes |
 |---|---|---:|---|---|---:|
@@ -121,6 +123,7 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 | `0x83` | Edit Money page | 0x2119-0x2166 | $28:A119-$28:A166 | 0x142119-0x142166 | 78 |
 | `0x84` | Field Cmds: Magic Shops | 0x2167-0x21B5 | $28:A167-$28:A1B5 | 0x142167-0x1421B5 | 79 |
 | `0x85` | Edit Party page | 0x21B6-0x2204 | $28:A1B6-$28:A204 | 0x1421B6-0x142204 | 79 |
+| `0x86` | Edit Magic page | 0x2205-0x2253 | $28:A205-$28:A253 | 0x142205-0x142253 | 79 |
 
 ### Gaia preview data (`$27:A000-$27:C93B`, 10,556 bytes)
 
@@ -136,22 +139,22 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 | `0x1540-0x155F` | `$27:B540-$27:B55F` | 32 | `UNLABELED` string |
 | `0x1560-0x293B` | `$27:B560-$27:C93B` | 5,084 | Glyph string pool (area, scene, Sub Map strings) |
 
-### SYS handler (`$27:CA00-$27:F3E9`, 10,730 bytes)
+### SYS handler (`$27:CA00-$27:F3F1`, 10,738 bytes)
 
 | Handler offset | CPU | Bytes | Contents |
 |---|---|---:|---|
 | `0x0000-0x0076` | `$27:CA00-$27:CA76` | 119 | Dispatch, exit, and stack/stream baseline |
 | `0x0077-0x078A` | `$27:CA77-$27:D18A` | 1,812 | Shared helpers (stream reader, glyph/print, item names, reward flags, layer/DMA, input, nibbles) |
-| `0x078B-0x0C1D` | `$27:D18B-$27:D61D` | 1,171 | SYS 0x09 print helper (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party dispatch) |
-| `0x0C1E-0x0F58` | `$27:D61E-$27:D958` | 827 | SYS 0x08 Map Warp three-digit selector and rich preview |
-| `0x0F59-0x186F` | `$27:D959-$27:E26F` | 2,327 | SYS 0x0A Edit Items slot editor |
-| `0x1870-0x21A4` | `$27:E270-$27:EBA4` | 2,357 | SYS 0x0C Field Cmds editor (Item/Gold Rwd, Audio, Battles, etc.) |
-| `0x21A5-0x24A3` | `$27:EBA5-$27:EEA3` | 767 | SYS 0x0D screen-effect selector |
-| `0x24A4-0x2587` | `$27:EEA4-$27:EF87` | 228 | SYS 0x0E world-map picker setup |
-| `0x2588-0x2867` | `$27:EF88-$27:F267` | 736 | SYS 0x0F city-overlay editor |
-| `0x2868-0x295D` | `$27:F268-$27:F35D` | 246 | SYS 0x20 reward-flag overview |
-| `0x295E-0x2960` | `$27:F35E-$27:F360` | 3 | SYS 0x0B no-op return |
-| `0x2961-0x29E9` | `$27:F361-$27:F3E9` | 137 | SYS 0x20 packed glyph string pool |
+| `0x078B-0x0C25` | `$27:D18B-$27:D625` | 1,179 | SYS 0x09 print helper (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party dispatch, mode 07 Edit Magic dispatch) |
+| `0x0C26-0x0F60` | `$27:D626-$27:D960` | 827 | SYS 0x08 Map Warp three-digit selector and rich preview |
+| `0x0F61-0x1877` | `$27:D961-$27:E277` | 2,327 | SYS 0x0A Edit Items slot editor |
+| `0x1878-0x21AC` | `$27:E278-$27:EBAC` | 2,357 | SYS 0x0C Field Cmds editor (Item/Gold Rwd, Audio, Battles, etc.) |
+| `0x21AD-0x24AB` | `$27:EBAD-$27:EEAB` | 767 | SYS 0x0D screen-effect selector |
+| `0x24AC-0x258F` | `$27:EEAC-$27:EF8F` | 228 | SYS 0x0E world-map picker setup |
+| `0x2590-0x286F` | `$27:EF90-$27:F26F` | 736 | SYS 0x0F city-overlay editor |
+| `0x2870-0x2965` | `$27:F270-$27:F365` | 246 | SYS 0x20 reward-flag overview |
+| `0x2966-0x2968` | `$27:F366-$27:F368` | 3 | SYS 0x0B no-op return |
+| `0x2969-0x29F1` | `$27:F369-$27:F3F1` | 137 | SYS 0x20 packed glyph string pool |
 
 ### Field preview data (`$27:F400-$27:FDE5`, 2,534 bytes)
 
@@ -181,20 +184,21 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 | `$20:84C3` | 1 | Boundary reader bank byte changed `$28` -> `$27` |
 | `$20:84CA` | 1 | Boundary reader bank byte changed `$28` -> `$27` |
 | `$27:CA00` SYS `0x53` dispatch | 4 | `JML $27:8200` (Edit Money editor) |
+| `$27:CA00` SYS `0x09 mode 0x07` dispatch | 4 | `JML $27:895C` (Edit Magic editor) |
 | `$27:CA00` SYS `0x5A` dispatch | 4 | `JML $27:9400` (Magic-shop preview) |
 | `$27:CA00` SYS `0x09 mode 0x06` dispatch | 4 | `JML $27:970F` (Edit Party editor) |
 
 ## Placement notes
 
-- Bank `$27` free gaps are fragmented. The largest is 1,700 bytes between the Edit Money and the the trigger stub;
-  the second largest is 538 bytes after the Field preview data to the bank end. New blocks in bank `$27` must fit
+- Bank `$27` free gaps are fragmented. The largest is 538 bytes after the Field preview data to the bank end;
+  the second largest is 240 bytes between the Stream boundary table and the Edit Money. New blocks in bank `$27` must fit
   one of the listed gaps or move an existing block.
-- Bank `$28` has one 24,059-byte contiguous free tail from `$28:A205` to
-  `$28:FFFF`. Stream IDs beyond `0x85` would start at `$28:A205` and extend
+- Bank `$28` has one 23,980-byte contiguous free tail from `$28:A254` to
+  `$28:FFFF`. Stream IDs beyond `0x86` would start at `$28:A254` and extend
   the bank `$27` boundary table; code or data placed there must not overlap
   those stream slots.
 - The 40 bytes at `$28:80D8-$28:80FF` are non-`$FF` base data in the pinned EN
   ROM. They are not boundary words or stream payloads and are not free space.
 - The base bank-`$28` boundary table at `$28:8000-$28:80D7` remains in the ROM;
-  debug-en readers use the copy at `$27:8000-$27:810D` instead.
+  debug-en readers use the copy at `$27:8000-$27:810F` instead.
 
