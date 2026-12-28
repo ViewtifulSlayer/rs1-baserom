@@ -716,7 +716,7 @@ test('field cmds reward pages clear the $10FD-$111C flag on X', () => {
   );
   assert.match(
     source,
-    /farBcs\('dfo_controls_plain'\);\s*emitStringAt\(18, 3, 'L\/R DIGIT  U\/D VALUE'\);\s*emitStringAt\(20, 3, 'X RESET FLAG'\);/,
+    /farBcs\('dfo_controls_plain'\);\s*emitStringAt\(18, 3, 'L\/R DIGIT  U\/D VALUE'\);\s*emitStringAt\(20, 3, 'X RESET FLAG  Y FLAGS'\);/,
     'reward overlays should show the X RESET FLAG control'
   );
   assert.match(
@@ -732,6 +732,32 @@ test('field cmds reward pages clear the $10FD-$111C flag on X', () => {
     handler.includes(Buffer.from([0x9f, 0xfd, 0x10, 0x7e])),
     'rewardFlagClear should write the cleared bit back to $7E:10FD'
   );
+});
+
+test('field cmds Item Rwd and Gold Rwd jump to the matching reward-flag bit on Y', () => {
+  const source = readFileSync(TOOL, 'utf8');
+  assert.match(
+    source,
+    /a\.ldaLong\(SCRATCH\.edge1\);\s*a\.bitImm\(0x40\);\s*a\.bne\('s0c_flags'\);/,
+    'SYS 0C should route the Y button edge to s0c_flags'
+  );
+  assert.match(
+    source,
+    /a\.label\('s0c_flags'\);\s*a\.ldaLong\(SCRATCH\.field\);\s*a\.cmpImm\(2\);\s*farBcs\('s0c_loop'\);/,
+    'the Y shortcut should run only on Item Rwd and Gold Rwd'
+  );
+  assert.match(
+    source,
+    /a\.label\('loadRewardFlagPos'\);[\s\S]*?a\.ldaLong\(SCRATCH\.workLo\);\s*a\.andImm16\(0x00ff\);[\s\S]*?a\.staLong\(SCRATCH\.flagRow\);[\s\S]*?a\.staLong\(SCRATCH\.flagPage\);[\s\S]*?a\.staLong\(SCRATCH\.flagBit\);/,
+    'loadRewardFlagPos should derive the row, page and bit from workLo'
+  );
+  assert.match(
+    source,
+    /a\.label\('s0c_flags'\);[\s\S]*?a\.staLong\(SCRATCH\.origLo\);[\s\S]*?a\.jsr\('loadRewardFlagPos'\);[\s\S]*?a\.jsr\('flagOverviewLoop'\);[\s\S]*?a\.ldaLong\(SCRATCH\.origLo\);[\s\S]*?a\.staLong\(SCRATCH\.workLo\);[\s\S]*?a\.jmp\('s0c_loop'\);/,
+    'the shortcut should open the shared overview and restore the reward word on return'
+  );
+  assert.match(source, /a\.label\('flagOverviewLoop'\);\s*a\.label\('s20_loop'\);/);
+  assert.match(source, /a\.label\('s20_cancel'\);\s*a\.emit\(0x60\);\s*\/\/ RTS to SYS20 cleanup or SYS0C reward-page shortcut/);
 });
 
 test('field cmds reward-flag overview lists the $10FD-$111C bits and toggles on A', () => {
