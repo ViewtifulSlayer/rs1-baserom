@@ -700,6 +700,25 @@ test('field cmds Item Rwd preview prints the ROM item name through the shared lo
   );
 });
 
+test('field cmds Gold Rwd labels jewel rewards as JEWELS and gold rewards as GOLD', () => {
+  const source = readFileSync(TOOL, 'utf8');
+  assert.doesNotMatch(
+    source,
+    /a\.label\('dfo_gold'\);\s*emitStringAt\(12, 3, 'GOLD '\);/,
+    'Gold Rwd should choose its value label after reading the reward byte'
+  );
+  assert.match(
+    source,
+    /a\.label\('dfo_gold'\);[\s\S]*?a\.ldaLongX\(0x1dfac0\);[\s\S]*?a\.bitImm\(0x80\);\s*farBne\('dfo_gold_jewels'\);\s*emitStringAt\(12, 3, 'GOLD '\);/,
+    'Gold Rwd should print GOLD when reward-byte bit 7 is clear'
+  );
+  assert.match(
+    source,
+    /a\.label\('dfo_gold_jewels'\);\s*emitStringAt\(12, 3, 'JEWELS '\);\s*a\.ldaLong\(SCRATCH\.tmp0\);\s*a\.andImm\(0x7f\);\s*a\.jsr\('printByte3'\);/,
+    'Gold Rwd should print JEWELS when reward-byte bit 7 is set'
+  );
+});
+
 test('field cmds reward pages clear the $10FD-$111C flag on X', () => {
   const { handler } = built;
   const source = readFileSync(TOOL, 'utf8');
