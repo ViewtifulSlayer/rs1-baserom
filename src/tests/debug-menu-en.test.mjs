@@ -781,6 +781,25 @@ test('field cmds reward-flag overview lists the $10FD-$111C bits and toggles on 
   );
   assert.match(source, /emitPackedAt\(8, 3, 'Page'\);/);
   assert.match(source, /emitPacked\('BitOrder'\);/);
+  assert.match(
+    source,
+    /emitPackedAt\(20, 3, 'Item'\);[\s\S]*?a\.ldaLongX\(0x1dfac0\);[\s\S]*?a\.staLong\(SCRATCH\.tmp5\);[\s\S]*?a\.staLong\(SCRATCH\.tmp0\);[\s\S]*?a\.staLong\(SCRATCH\.tmp1\);[\s\S]*?a\.jsr\('printByte3'\);[\s\S]*?farBne\('dflag_reward_jewel'\);[\s\S]*?emitPackedAt\(20, 13, 'Gold'\);[\s\S]*?a\.ldaLong\(SCRATCH\.tmp0\);[\s\S]*?a\.jsr\('printDec16'\);[\s\S]*?a\.label\('dflag_reward_jewel'\);[\s\S]*?emitPackedAt\(20, 13, 'Jewels'\);[\s\S]*?a\.jsr\('printByte3'\);/,
+    'reward-flag overview should show the reward byte item id and reward-byte gold/jewel value'
+  );
+  assert.doesNotMatch(
+    source,
+    /emitPackedAt\(20, 3, 'Item'\);[\s\S]*?a\.ldaLong\(SCRATCH\.workLo\);[\s\S]*?a\.staLong\(SCRATCH\.tmp0\);\s*a\.emit\(0xaa\);\s*a\.emit\(0xe2, 0x20\);[\s\S]*?a\.staLong\(SCRATCH\.tmp5\);\s*a\.jsr\('printByte3'\);/,
+    'reward-flag overview should not compute gold from the selected low byte'
+  );
+  assert.match(source, /emitPackedAt\(22, 3, 'NavRow'\);/);
+  assert.match(source, /emitPackedAt\(24, 3, 'NavButtons'\);/);
+  assert.match(source, /Item: 'ITEM '/);
+  assert.match(source, /Gold: 'GOLD '/);
+  assert.match(source, /Jewels: 'JEWELS '/);
+  assert.ok(
+    handler.includes(Buffer.from([0xbf, 0xc0, 0xfa, 0x1d])),
+    'reward-flag overview should read the reward byte table at $1D:FAC0'
+  );
   assert.match(source, /a\.label\('dflag_rowLoop'\);/);
   assert.match(source, /a\.label\('dflag_bitLoop'\);/);
   assert.match(source, /a\.ldaImm\(0x24\);\s*a\.staLong\(0x1296\);/);
