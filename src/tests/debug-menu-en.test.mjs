@@ -249,11 +249,11 @@ test('debug-en is absent from release presets and resolves for EN only', () => {
   );
 });
 
-test('debug-en stream table maps the 23 streams into the bank tail', () => {
+test('debug-en stream table maps the 24 streams into the bank tail', () => {
   const ids = [...built.streams.keys()];
-  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 12 }, (_, index) => STREAM_IDS.top + index);
+  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 13 }, (_, index) => STREAM_IDS.top + index);
   assert.deepEqual(ids, expectedIds);
-  assert.equal(ids.at(-1), STREAM_IDS.fieldCity);
+  assert.equal(ids.at(-1), STREAM_IDS.fieldFlags);
   assert.equal(built.table.length, ids.at(-1) + 2);
   assert.equal(built.tableBytes.length, built.table.length * 2);
   assert.equal(built.table[STREAM_IDS.top], LAYOUT.streamOffset);
@@ -326,7 +326,8 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
     STREAM_IDS.fieldBattles,
     STREAM_IDS.fieldFx,
     STREAM_IDS.fieldWorld,
-    STREAM_IDS.fieldCity
+    STREAM_IDS.fieldCity,
+    STREAM_IDS.fieldFlags
   ];
   for (const id of subStreams) {
     const stream = built.streams.get(id);
@@ -562,6 +563,7 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
     STREAM_IDS.top,
     STREAM_IDS.fieldItem,
     STREAM_IDS.fieldGold,
+    STREAM_IDS.fieldFlags,
     STREAM_IDS.fieldAudio,
     STREAM_IDS.fieldCity,
     STREAM_IDS.fieldWorld,
@@ -573,6 +575,10 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
   const fixedMark = Buffer.from([0x40, 0x09, 0x04]);
   assert.ok(fieldMenu.includes(fixedMark), 'field menu values should use fixed-width SYS 09 mode 04');
   assert.ok(top.includes(fixedMark), 'top page values should use fixed-width SYS 09 mode 04');
+  const flagsStream = built.streams.get(STREAM_IDS.fieldFlags);
+  assert.ok(flagsStream.includes(Buffer.from([0x40, 0x20])), 'reward-flags stream should invoke SYS 0x20');
+  assert.deepEqual(choiceTargets(flagsStream), [STREAM_IDS.fieldMenu, STREAM_IDS.fieldMenu]);
+  assert.ok(glyphRuns(flagsStream).includes('REWARD FLAGS'));
   const cityStream = built.streams.get(STREAM_IDS.fieldCity);
   assert.ok(cityStream.includes(Buffer.from([0x40, 0x0f])), 'city-overlay stream should invoke SYS 0F');
   assert.deepEqual(choiceTargets(cityStream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
@@ -580,7 +586,7 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
   const worldStream = built.streams.get(STREAM_IDS.fieldWorld);
   assert.ok(worldStream.includes(Buffer.from([0x40, 0x0e])), 'world-map stream should invoke SYS 0E');
   assert.deepEqual(choiceTargets(worldStream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
-  for (const label of ['Field Cmds', 'Item Rwd', 'Gold Rwd', 'Audio', 'City Ovl', 'World Map', 'Battles', 'Screen FX', 'Back']) {
+  for (const label of ['Field Cmds', 'Item Rwd', 'Gold Rwd', 'Reward Flags', 'Audio', 'City Ovl', 'World Map', 'Battles', 'Screen FX', 'Back']) {
     assert.ok(fieldMenuLabels.includes(label), `field menu is missing row "${label}"`);
   }
   for (const [id, page] of [
@@ -726,6 +732,46 @@ test('field cmds reward pages clear the $10FD-$111C flag on X', () => {
     handler.includes(Buffer.from([0x9f, 0xfd, 0x10, 0x7e])),
     'rewardFlagClear should write the cleared bit back to $7E:10FD'
   );
+});
+
+test('field cmds reward-flag overview lists the $10FD-$111C bits and toggles on A', () => {
+  const { handler } = built;
+  const source = readFileSync(TOOL, 'utf8');
+  assert.match(source, /a\.cmpImm\(0x20\);\s*farBeq\('sys20'\);/);
+  assert.match(
+    source,
+    /a\.label\('rewardFlagToggle'\);[\s\S]*?a\.eorLong\(SCRATCH\.tmp0\);[\s\S]*?a\.staLongX\(0x7e10fd\);/,
+    'rewardFlagToggle should EOR the selected byte back into $7E:10FD'
+  );
+  assert.match(
+    source,
+    /a\.label\('loadSelectedFlag'\);[\s\S]*?for \(let i = 0; i < 5; i \+= 1\) a\.emit\(0x0a\); \/\/ ASL x5 -> \*32/,
+    'loadSelectedFlag should compute flagPage*32 + flagRow*8 + flagBit'
+  );
+  assert.match(
+    source,
+    /a\.label\('drawFlagOverlay'\);[\s\S]*?emitPackedAt\(4, 3, 'Title'\);[\s\S]*?emitPackedAt\(6, 3, 'Flags'\);[\s\S]*?a\.ldaImm16\(0x10fd\);/,
+    'reward-flag overlay should draw its titles and $10FD byte addresses'
+  );
+  assert.match(source, /emitPackedAt\(8, 3, 'Page'\);/);
+  assert.match(source, /emitPacked\('BitOrder'\);/);
+  assert.match(source, /a\.label\('dflag_rowLoop'\);/);
+  assert.match(source, /a\.label\('dflag_bitLoop'\);/);
+  assert.match(source, /a\.ldaImm\(0x24\);\s*a\.staLong\(0x1296\);/);
+  assert.match(source, /a\.ldaLong\(SCRATCH\.edge0\);\s*a\.bitImm\(0x20\);\s*farBne\('s20_prevPage'\);/);
+  assert.match(source, /a\.ldaLong\(SCRATCH\.edge0\);\s*a\.bitImm\(0x10\);\s*farBne\('s20_nextPage'\);/);
+  assert.match(source, /a\.label\('s20_toggle'\);\s*a\.jsr\('loadSelectedFlag'\);\s*a\.jsr\('rewardFlagToggle'\);/);
+  assert.match(source, /NavRow: 'U\/D ROW LEFT\/RIGHT BIT'/);
+  assert.match(source, /NavButtons: 'L\/R PAGE A TOGGLE B BACK'/);
+  assert.match(
+    source,
+    /a\.label\('printPackedString'\);\s*a\.ldaLongX\(LAYOUT\.handlerCpu & 0xff0000\);/,
+    'packed glyph strings should be read from bank $27'
+  );
+  assert.ok(handler.includes(Buffer.from([0x4f, ...le3(SCRATCH.tmp0)])), 'rewardFlagToggle should EOR scratch tmp0');
+  assert.ok(handler.includes(Buffer.from([0xbf, 0x00, 0x00, 0x27])), 'packed-string reader should address bank $27');
+  assert.ok(handler.includes(Buffer.from([0xbf, 0xfd, 0x10, 0x7e])), 'reward-flag overview should read $7E:10FD');
+  assert.ok(handler.includes(Buffer.from([0x9f, 0xfd, 0x10, 0x7e])), 'reward-flag toggle should write $7E:10FD');
 });
 
 test('stub saves and restores $12F2 and handler uses the new scratch and layer-fill fix', () => {
