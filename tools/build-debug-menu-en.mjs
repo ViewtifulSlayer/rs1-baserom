@@ -883,7 +883,7 @@ function itemSlotCount(page) {
 function buildItemPageStream(page) {
   const s = new Stream();
   const slotCount = itemSlotCount(page);
-  appendPreamble(s, `Item ${page}/${ITEM_PAGE_COUNT}`, 'ID QTY');
+  appendPreamble(s, `Item ${page}/${ITEM_PAGE_COUNT}`, 'SLOT ID QTY NAME', { boxWidth: 29 });
   s.emit(0x17); // Menu: initialise the list menu (returns at once)
   for (let i = 0; i < slotCount; i += 1) {
     const slot = itemSlotStart(page) + i;
@@ -891,8 +891,10 @@ function buildItemPageStream(page) {
     s.choice(String(slot).padStart(2, '0'));
     s.text(' ');
     s.sys(0x09, 0x03, (addr >> 8) & 0xff, addr & 0xff);
-    s.text(' ');
+    s.fixed(' ');
     s.sys(0x09, 0x03, ((addr + 1) >> 8) & 0xff, (addr + 1) & 0xff);
+    s.fixed(' ');
+    s.sys(0x09, 0x05, (addr >> 8) & 0xff, addr & 0xff);
     s.emit(0x10);
   }
   s.choice('Prev page');
@@ -1487,6 +1489,40 @@ export function buildHandler() {
   a.jsr('putDigit');
   a.emit(0x60);
 
+  // printItemName: A = item ID. Reads the EN 504-slot shared item/technique
+  // name table directly from the base ROM at $21:8000 (16-byte records,
+  // $FF-terminated; full 16-byte records have no terminator). Prints EMPTY
+  // for ID $FF or an empty table slot. Uses Y as a 16-byte count; putChar
+  // preserves X and does not use Y.
+  a.label('printItemName');
+  a.emit(0x5a); // PHY: the text interpreter keeps its window index in Y
+  a.cmpImm(0xff);
+  a.beq('pin_empty');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.andImm16(0x00ff);
+  a.emit(0x0a, 0x0a, 0x0a, 0x0a); // ASL x4 -> id * 16
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldyImm(0x0010);
+  a.label('pin_loop');
+  a.ldaLongX(0x218000); // LDA $21:8000,X
+  a.cmpImm(0xff);
+  a.beq('pin_maybeEmpty');
+  a.jsr('putChar');
+  a.emit(0xe8); // INX
+  a.emit(0x88); // DEY
+  a.bne('pin_loop');
+  a.label('pin_done');
+  a.emit(0x7a); // PLY
+  a.emit(0x60); // RTS
+  a.label('pin_maybeEmpty');
+  a.emit(0xc0, 0x10, 0x00); // CPY #$0010
+  a.bne('pin_done');
+  a.label('pin_empty');
+  emitChars('EMPTY');
+  a.emit(0x7a); // PLY
+  a.emit(0x60); // RTS
+
   // printHexByte: A = byte -> two hex digits at current cursor
   a.label('printHexByte');
   a.emit(0x48); // PHA
@@ -1939,9 +1975,11 @@ export function buildHandler() {
   a.cmpImm(0x02);
   a.beq('s09_count');
   a.cmpImm(0x03);
-  a.beq('s09_byte3');
+  farBeq('s09_byte3');
   a.cmpImm(0x04);
   farBeq('s09_inline');
+  a.cmpImm(0x05);
+  farBeq('s09_itemName');
   a.jmp('exitHandler');
 
   a.label('s09_hexWord');
@@ -2008,6 +2046,15 @@ export function buildHandler() {
   a.jsr('putChar');
   a.bra('s09_inline');
   a.label('s09_inlineDone');
+  a.jsr('layerUpload');
+  a.jmp('exitHandler');
+
+  // SYS 09 mode 05: read the item ID byte at the operand $7E address and
+  // print its name from the ROM table at $21:8000.
+  a.label('s09_itemName');
+  a.jsr('buildAddressX');
+  a.ldaLongX(0x7e0000);
+  a.jsr('printItemName');
   a.jsr('layerUpload');
   a.jmp('exitHandler');
 
@@ -2369,8 +2416,13 @@ export function buildHandler() {
   emitChars('QTY ');
   a.ldaLong(SCRATCH.itemQty);
   a.jsr('printByte3');
-  // FIELD ID / QTY
+  // NAME <ROM item name>
   emitSetCursor(12, 3);
+  emitChars('NAME ');
+  a.ldaLong(SCRATCH.itemId);
+  a.jsr('printItemName');
+  // FIELD ID / QTY
+  emitSetCursor(14, 3);
   emitChars('FIELD ');
   a.ldaLong(SCRATCH.field);
   a.bne('dio_fieldQty');
@@ -2379,10 +2431,10 @@ export function buildHandler() {
   a.label('dio_fieldQty');
   emitChars('QTY');
   a.label('dio_fieldDone');
-  emitStringAt(14, 3, 'LEFT/RIGHT');
-  emitStringAt(16, 3, 'UP/DOWN 1');
-  emitStringAt(18, 3, 'L/R 10');
-  emitStringAt(20, 2, 'A SAVE B BACK');
+  emitStringAt(16, 3, 'LEFT/RIGHT');
+  emitStringAt(18, 3, 'UP/DOWN 1');
+  emitStringAt(20, 3, 'L/R 10');
+  emitStringAt(22, 2, 'A SAVE B BACK');
   a.jsr('endOverlayDraw');
   a.emit(0x60);
 
@@ -3277,7 +3329,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, 11-page inventory editor, and field-command subpages for rewards, audio, the 0C city overlay, the 0D world-map picker, battles and screen effects.',
+    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, 11-page inventory editor with ROM item names, and field-command subpages for rewards, audio, the 0C city overlay, the 0D world-map picker, battles and screen effects.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -3303,13 +3355,14 @@ export function buildDebugMenu() {
     },
     mappingDebt: [
       'Edit Party, Edit Magic and Edit Money rows route to the placeholder page and remain unwired.',
-      'Item rows show numeric IDs and quantities only; item-name lookup for dynamic slot display is deferred.',
+      'Edit Items shows each slot as slot, decimal ID, decimal quantity and the EN item name read live from the base-ROM 504-slot table at $21:8000 (16-byte records; EMPTY for ID $FF or an empty slot); the 29-column box has 27 interior columns and rows stop at 16 name glyphs so the longest entry fits.',
       'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaves $7E:1009-$100A for FieldCmd_Map, invalidates the $7E:15E4/$7E:18D8/$7E:18DA visual cache keys, then rewrites the previous-map record ($7E:111D-$1120/$7E:11A1) to a same-area _01 hub (or restores the pre-warp copy for hub, sentinel and unmapped targets) so real $08FE/$08FF exits do not bounce through recent warps.',
       'Map Warp edits only the three low hex nibbles of the field word (thousands fixed at 0; hundreds 5-8, tens/ones 0-F; starts on the 1s digit with Left/Right wrapping through the hundreds, tens and ones digits) and clamps out-of-range entry words into $0500-$08FF; the active digit is redrawn in red via $7E:1296=$24 and restored from $7F:E824. The preview shows AREA ID with the raw area byte and literal record `+7` area name, SCENE as the GaiaLabs scene key in thin digits, X/Y from $19:E802 + index*4, and the manual Sub Map label from the sparse sidecar table (VOID for *unused* sidecar labels, UNLABELED on a miss). Area and scene strings are interned into 1,024 x 2-byte row indexes plus offset tables; shared-byte aliases (Kant Isle/Mazewood) keep literal area names and show the Gaia scene separately.',
       'Field Cmds subpages cover $0900-$09FF item rewards, $0A00-$0AFF gold/jewel rewards, $0B00-$0BFF audio, $0C00-$0CFF city overlay, $0D00-$0DFF the world-map picker, $0E00-$0EFF battles, and the decoded $0Fxx screen-effect parameters; confirm reloads a clean field through kind 4 and then dispatches the selected word.',
       'The Field Cmds City Overlay page edits the 0Cxx low byte (left/right nibble, up/down value), previews the generated 32-entry $09:BC00 sound/field-word table for 0C60-0C7F, and classifies the eight event-script-12 special checks plus the $78 table gate: 0C60-0C77 fall through to $0FF1 while 0C78-0C7F play the row sound and dispatch the row field word.',
       'The Field Cmds World Map page edits the $0Dxx picker setup (left/right region 0-F, up/down starting entry 0-F) and opens the native MapScreenSelect picker through $01:8005. The stub captures the selected $15F0-$15F1 word, reloads the current field through kind 4, routes map words $0500-$08FF through the warp/hub path, dispatches other confirmed command classes, and treats a returned region-switch 0Dxx word as a clean reload.',
-      'Right-aligned debug values use SYS 09 mode 04 fixed-width putChar glyphs (ending at $FF), so mid-row Col jumps no longer leave the EN variable-width-font pixel cursor stale and garble the Field Cmds labels.'
+      'Right-aligned debug values use SYS 09 mode 04 fixed-width putChar glyphs (ending at $FF), so mid-row Col jumps no longer leave the EN variable-width-font pixel cursor stale and garble the Field Cmds labels.',
+      'Item names come from the untouched EN name table at $21:8000 (file 0x108000, 504 x 16 bytes): SYS 09 mode 05 reads the slot ID at the operand $7E address and printItemName walks at most 16 DDST glyph bytes until $FF, with an EMPTY fallback for $FF or an empty slot.'
     ],
     patches: [
       {
@@ -3338,7 +3391,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs), SYS 0A item slot editor, SYS 0C field-command editor, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor; all other SYS ids fall through to code_0020D2.'
       },
       {
         id: 'debug-en.field-preview',
@@ -3389,7 +3442,7 @@ export function buildDebugMenu() {
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
       'Map Warp edits $7E:1009-$7E:100A through a three-digit hex selector with the thousands digit fixed at 0 (hundreds 5-8, tens/ones 0-F, starting on the 1s digit with a red active-digit highlight); the preview shows AREA ID, SCENE, X/Y coordinates and the manual Sub Map label (UNLABELED when absent) as the digits change; A confirms and applies the warp, B cancels and returns.',
       'Top page shows the roster slot 1 character portrait (whatever that record\'s character id is) and the current save-screen area name; sub-pages hide the portrait.',
-      'Edit Items pages through all 11 pages covering slots 1-62, edits ID and quantity at $7E:101D + 2*(slot-1), saves on A, and cancels on B.',
+      'Edit Items pages through all 11 pages covering slots 1-62 in 29-column boxes (27 interior columns) showing slot, three-digit ID, three-digit quantity and the ROM item name (or EMPTY); it edits ID and quantity at $7E:101D + 2*(slot-1), shows the live name in the slot editor, saves on A, and cancels on B.',
       'Field Cmds opens an eight-row page (Item Rwd 09, Gold Rwd 0A, Audio 0B, City Ovl 0C, World Map 0D, Battles 0E, Screen FX 0F, Back). The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show reward/item flags, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
     ],

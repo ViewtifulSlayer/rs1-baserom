@@ -95,10 +95,10 @@ function choiceTargets(stream) {
   return targets;
 }
 
-function itemSysCalls(stream) {
+function itemSysCalls(stream, mode = 0x03) {
   const calls = [];
   for (let i = 0; i + 4 < stream.length; i += 1) {
-    if (stream[i] === 0x40 && stream[i + 1] === 0x09 && stream[i + 2] === 0x03) {
+    if (stream[i] === 0x40 && stream[i + 1] === 0x09 && stream[i + 2] === mode) {
       calls.push([stream[i + 3], stream[i + 4]]);
       i += 4;
     }
@@ -613,18 +613,23 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
 
     const labels = glyphRuns(built.streams.get(id));
     assert.ok(labels.includes(`Item ${page}/${ITEM_PAGE_COUNT}`));
-    assert.ok(labels.includes('ID QTY'));
+    assert.ok(labels.includes('SLOT ID QTY NAME'));
+    assert.ok(
+      built.streams.get(id).includes(Buffer.from([0x20, 29, 0x19])),
+      `item page ${page} should use the 29-column box`
+    );
     for (const label of ['Prev page', 'Next page', 'Back']) {
       assert.ok(labels.includes(label), `item page ${page} is missing row "${label}"`);
     }
   }
 });
 
-test('all 62 inventory slots have matching item-page rows and editor page arguments', () => {
+test('all 62 inventory slots have matching item-page rows, name calls and editor page arguments', () => {
   const seenSlots = [];
   for (const entry of built.itemPages) {
     const stream = built.streams.get(entry.streamId);
     const expectedCalls = [];
+    const expectedNameCalls = [];
     for (let offset = 0; offset < entry.slotCount; offset += 1) {
       const slot = entry.slotStart + offset;
       seenSlots.push(slot);
@@ -632,11 +637,41 @@ test('all 62 inventory slots have matching item-page rows and editor page argume
       for (const current of [address, address + 1]) {
         expectedCalls.push([(current >> 8) & 0xff, current & 0xff]);
       }
+      expectedNameCalls.push([(address >> 8) & 0xff, address & 0xff]);
     }
     assert.deepEqual(itemSysCalls(stream), expectedCalls, `item page ${entry.page} address rows`);
+    assert.deepEqual(itemSysCalls(stream, 0x05), expectedNameCalls, `item page ${entry.page} name rows`);
+    const fixedSpace = Buffer.from([0x40, 0x09, 0x04, 0xd1, 0xff]);
+    let fixedSpaces = 0;
+    for (let i = stream.indexOf(fixedSpace); i !== -1; i = stream.indexOf(fixedSpace, i + 1)) fixedSpaces += 1;
+    assert.equal(fixedSpaces, entry.slotCount * 2, `item page ${entry.page} fixed-width separators`);
     assert.deepEqual(editorPageArgs(stream), [entry.page], `item page ${entry.page} editor argument`);
   }
   assert.deepEqual(seenSlots, Array.from({ length: TOTAL_SLOTS }, (_, index) => index + 1));
+});
+
+test('edit items displays ROM item names and falls back to EMPTY', () => {
+  const { handler } = built;
+  const source = readFileSync(TOOL, 'utf8');
+  assert.ok(
+    handler.includes(Buffer.from([0xbf, 0x00, 0x80, 0x21])),
+    'item-name reader should load the EN name table at $21:8000,X'
+  );
+  assert.ok(
+    handler.includes(Buffer.from([0xc0, 0x10, 0x00])),
+    'item-name reader should cap each record at 16 glyph bytes'
+  );
+  assert.match(source, /a\.label\('printItemName'\)/);
+  assert.match(source, /a\.ldaLongX\(0x218000\); \/\/ LDA \$21:8000,X/);
+  assert.match(source, /a\.ldyImm\(0x0010\);/);
+  assert.match(source, /a\.emit\(0x88\); \/\/ DEY/);
+  assert.match(source, /a\.emit\(0xc0, 0x10, 0x00\); \/\/ CPY #\$0010/);
+  assert.match(source, /a\.label\('printItemName'\);\s*a\.emit\(0x5a\); \/\/ PHY/);
+  assert.match(source, /a\.emit\(0x7a\); \/\/ PLY\s*a\.emit\(0x60\); \/\/ RTS/);
+  assert.match(source, /emitChars\('EMPTY'\);/);
+  assert.match(source, /a\.label\('s09_itemName'\);/);
+  assert.match(source, /emitSetCursor\(12, 3\);\s*emitChars\('NAME '\);/);
+  assert.match(source, /a\.ldaLong\(SCRATCH\.itemId\);\s*a\.jsr\('printItemName'\);/);
 });
 
 test('stub saves and restores $12F2 and handler uses the new scratch and layer-fill fix', () => {
