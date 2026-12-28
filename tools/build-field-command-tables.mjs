@@ -32,6 +32,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, parseArgs, writeText } from '../src/lib/io.mjs';
 import { loadTarget } from '../src/lib/rom.mjs';
+import { buildWarpTables, loadAreaNames, loadGaiaGroups, loadWarpLabels } from './build-warp-tables.mjs';
 
 export const FIELD_COMMAND_TABLES_PATH = join(ROOT, 'data', 'references', 'rs1-field-command-tables.md');
 
@@ -284,13 +285,35 @@ export function audioPointerTable(data) {
   return rows;
 }
 
-export function cityOverlayTable(data) {
+export function cityOverlayTable(data, { warpByWord = new Map(), audio = [] } = {}) {
   const rows = [];
   for (let index = 0; index < CITY_OVERLAY_COUNT; index += 1) {
     const offset = CITY_OVERLAY_TABLE_FILE_OFFSET + index * 3;
     const sound = data[offset];
     const word = readU16(data, offset + 1, `city overlay entry ${index} word`);
-    rows.push({ index, param: 0x60 + index, sound, word });
+    const param = 0x60 + index;
+    const soundInfo = audio[sound] ?? null;
+    const warp = warpByWord.get(word) ?? null;
+    rows.push({
+      index,
+      param,
+      sound,
+      word,
+      tablePath: param >= 0x78,
+      soundPointer: soundInfo?.pointer ?? null,
+      soundKind: soundInfo?.kind ?? null,
+      destination: warp
+        ? {
+            kind: warp.kind,
+            areaId: warp.areaId,
+            areaCode: warp.areaCode,
+            areaMap: warp.areaMap,
+            subMap: warp.subMap,
+            gaiaScene: warp.gaiaScene,
+            warpDestination: warp.warpDestination
+          }
+        : null
+    });
   }
   return rows;
 }
@@ -393,7 +416,14 @@ export function buildFieldCommandTables(data, options = {}) {
   const audio = audioPointerTable(data);
   const shops = shopTable(data, itemNames);
   const magicShops = magicShopTable(data, itemNames);
-  const city = cityOverlayTable(data);
+  const warp = buildWarpTables({
+    data,
+    areaNames: options.areaNames ?? loadAreaNames(),
+    labels: options.labels ?? loadWarpLabels(),
+    gaiaGroups: options.gaiaGroups ?? loadGaiaGroups()
+  });
+  const warpByWord = new Map(warp.entries.map((entry) => [entry.word, entry]));
+  const city = cityOverlayTable(data, { warpByWord, audio });
   const battles = eventBattleTable(data);
   const counts = {
     classes: kinds.length,
@@ -659,16 +689,34 @@ export function renderFieldCommandTables(built) {
   lines.push('fall through to `$15F0 = $0FF1` (`Field_FadeOut`); rows `$78-$7F` play the row sound id');
   lines.push('(`$1701`) and dispatch the row field-command word through `FieldCommandDispatch`.');
   lines.push('');
+  lines.push('Every `$60-$7F` row stores a 16-bit field-command word, and all 32 words decode to map');
+  lines.push('destinations in `$0500-$08FF`. The eight live rows `$78-$7F` dispatch to Old Castle,');
+  lines.push('Monsters, Constance, Theodore, Aurefont, Mt. Scurve, Mt. Tomae and Crystal City. The');
+  lines.push('dormant `$60-$77` rows (never reached by event script 12) store Water D. Temple, Under Desert,');
+  lines.push('Sekhet Palace, Twinmoon Temp., four Estamir Sewer points, four Melvir sewer passages, four');
+  lines.push('Melvir Sewer passages, Great Pit, Silver\'s Cave, Frozen Lake and five duplicate Melvir South');
+  lines.push('Entrance entries. `Sequence pointer` resolves the row sound byte through the `$04:C800` audio');
+  lines.push('pointer table (`$00-$2C` sequences).');
+  lines.push('');
   lines.push(
     formatTable(
-      ['Low', 'Word', 'Sound', 'Field word', 'Entry offset'],
-      built.city.map((entry) => [
-        byteHex(entry.param),
-        `0C${byteHex(entry.param)}`,
-        `$${byteHex(entry.sound)}`,
-        `$${wordHex(entry.word)}`,
-        `$09:${wordHex(0xbc00 + entry.index * 3)}`
-      ])
+      ['Low', 'Word', 'Sound', 'Field word', 'Sound ptr', 'Table path', 'Area Map', 'Area ID', 'Scene', 'Sub Map', 'Warp Destination'],
+      built.city.map((entry) => {
+        const dest = entry.destination;
+        return [
+          byteHex(entry.param),
+          `0C${byteHex(entry.param)}`,
+          `$${byteHex(entry.sound)}`,
+          `$${wordHex(entry.word)}`,
+          entry.soundPointer === null ? '-' : `$${hex(entry.soundPointer, 6)}`,
+          entry.tablePath ? 'dispatch' : 'fallback $0FF1',
+          dest ? dest.areaMap : '?',
+          dest ? dest.areaCode : '-',
+          dest ? dest.gaiaScene : '-',
+          dest ? dest.subMap : '',
+          dest ? dest.warpDestination : '-'
+        ];
+      })
     )
   );
   lines.push('');

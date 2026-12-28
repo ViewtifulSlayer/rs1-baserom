@@ -142,9 +142,29 @@ test('field-command table covers the 16 dispatch classes and their indexed table
   assert.equal(built.audio[0x2d].kind, 'none');
   assert.equal(built.audio[0x40].kind, 'out-of-bounds');
 
-  assert.deepEqual(built.city[0], { index: 0, param: 0x60, sound: 0x16, word: 0x0690 });
+  const city60 = built.city[0];
+  assert.equal(city60.index, 0);
+  assert.equal(city60.param, 0x60);
+  assert.equal(city60.sound, 0x16);
+  assert.equal(city60.word, 0x0690);
+  assert.equal(city60.tablePath, false);
+  assert.equal(city60.soundPointer, 0x052ffe);
+  assert.deepEqual(city60.destination, {
+    kind: 'normal',
+    areaId: 0x32,
+    areaCode: '$32',
+    areaMap: 'Water D. Temple',
+    subMap: '',
+    gaiaScene: 'water_d_temple_01',
+    warpDestination: 'X: 7 / Y: 14'
+  });
   assert.equal(built.city[0x18].param, 0x78);
   assert.equal(built.city[0x18].word, 0x06ab);
+  assert.equal(built.city[0x18].tablePath, true);
+  assert.equal(built.city[0x18].destination.areaMap, 'Old Castle');
+  assert.equal(built.city[0x1f].destination.areaMap, 'Crystal City');
+  assert.ok(built.city.slice(0, 24).every((entry) => entry.tablePath === false));
+  assert.ok(built.city.slice(24).every((entry) => entry.tablePath === true));
 
   assert.deepEqual(built.battles[0], {
     index: 0,
@@ -200,6 +220,15 @@ test('field-command Markdown lists the 0C40-0C5F magic-shop basic and advanced s
   assert.match(markdown, /\| Mirage\s+\| 8\s+\| 79\s+\| 335\s+\| Phantom Dragon\s+\| 9900\s+\| 10\s+\| advanced only\s+\|/);
   assert.match(markdown, /\| A\s+\| 0C4A\s+\| 0C5A\s+\| 336-343\s+\| Hypno-Blade, Blade Dance/);
   assert.match(markdown, /\| F\s+\| 0C4F\s+\| 0C5F\s+\| 376-383\s+\| Tomahawk, Full Moon Slash/);
+});
+
+test('field-command Markdown decodes the 0C60-0C7F city-overlay entries and table gate', () => {
+  assert.match(markdown, /The eight live rows `\$78-\$7F` dispatch to Old Castle,/);
+  assert.match(markdown, /\| 60\s+\| 0C60\s+\| \$16\s+\| \$0690\s+\| \$052FFE\s+\| fallback \$0FF1 \| Water D\. Temple\s+\| \$32\s+\| water_d_temple_01\s+\|\s+\| X: 7 \/ Y: 14\s+\|/);
+  assert.match(markdown, /\| 68\s+\| 0C68\s+\| \$0C\s+\| \$0522\s+\| \$05095A\s+\| fallback \$0FF1 \| Melvir\s+\| \$00\s+\| melvir_01\s+\| North Sewer Passage \| X: 69 \/ Y: 39\s+\|/);
+  assert.match(markdown, /\| 73\s+\| 0C73\s+\| \$00\s+\| \$0500\s+\| \$04D2C0\s+\| fallback \$0FF1 \| Melvir\s+\| \$00\s+\| melvir_01\s+\| South Entrance\s+\| X: 45 \/ Y: 79\s+\|/);
+  assert.match(markdown, /\| 78\s+\| 0C78\s+\| \$00\s+\| \$06AB\s+\| \$04D2C0\s+\| dispatch\s+\| Old Castle\s+\| \$27\s+\| old_castle_01\s+\|\s+\| X: 57 \/ Y: 66\s+\|/);
+  assert.match(markdown, /\| 7F\s+\| 0C7F\s+\| \$11\s+\| \$0600\s+\| \$051592\s+\| dispatch\s+\| Crystal City\s+\| \$2B\s+\| crystal_city_01\s+\|\s+\| X: 63 \/ Y: 95\s+\|/);
 });
 
 test('field-command Markdown documents the picker, battle split and screen-effect selectors', () => {

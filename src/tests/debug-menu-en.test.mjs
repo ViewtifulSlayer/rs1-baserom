@@ -20,6 +20,7 @@ import {
   TOTAL_SLOTS,
   verifyRom
 } from '../../tools/build-debug-menu-en.mjs';
+import { MAGIC_SCHOOL_NAMES } from '../../tools/build-field-command-tables.mjs';
 import { runBuild } from '../commands/build.mjs';
 import { PATHS, sha256 } from '../lib/io.mjs';
 import { applyIpsPatch, createIpsPatch, createIpsPatchFromPatches } from '../lib/ips.mjs';
@@ -137,6 +138,7 @@ test('debug-en generator output is deterministic and matches module JSON on disk
   assert.ok(first.stub.equals(second.stub));
   assert.ok(first.handler.equals(second.handler));
   assert.ok(first.moneyEditor.equals(second.moneyEditor));
+  assert.ok(first.magicPreview.equals(second.magicPreview));
   assert.ok(first.gaiaPreview.data.equals(second.gaiaPreview.data));
   assert.ok(first.fieldPreview.equals(second.fieldPreview));
   assert.deepEqual([...buildStreams()], [...first.streams]);
@@ -201,10 +203,11 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
     offsets.set(patch.id, offset);
   }
 
-  assert.equal(module.patches.length, 13);
+  assert.equal(module.patches.length, 14);
   assert.equal(offsets.get('debug-en.pad-hook'), LAYOUT.padHookFile);
   assert.equal(offsets.get('debug-en.stream-table'), LAYOUT.tableFile);
   assert.equal(offsets.get('debug-en.money-editor'), LAYOUT.moneyEditorFile);
+  assert.equal(offsets.get('debug-en.magic-preview'), LAYOUT.magicPreviewFile);
   assert.equal(offsets.get('debug-en.trigger-stub'), LAYOUT.stubFile);
   assert.equal(offsets.get('debug-en.sys-handler'), LAYOUT.handlerFile);
   assert.equal(offsets.get('debug-en.gaia-preview'), LAYOUT.gaiaFile);
@@ -251,11 +254,12 @@ test('debug-en is absent from release presets and resolves for EN only', () => {
   );
 });
 
-test('debug-en stream table maps the 25 streams into the bank tail', () => {
+test('debug-en stream table maps the 26 streams into the bank tail', () => {
   const ids = [...built.streams.keys()];
-  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 14 }, (_, index) => STREAM_IDS.top + index);
+  const expectedIds = Array.from({ length: ITEM_PAGE_COUNT + 15 }, (_, index) => STREAM_IDS.top + index);
   assert.deepEqual(ids, expectedIds);
-  assert.equal(ids.at(-1), STREAM_IDS.money);
+  assert.equal(ids.at(-1), STREAM_IDS.fieldMagic);
+  assert.equal(STREAM_IDS.money, 0x83);
   assert.equal(built.table.length, ids.at(-1) + 2);
   assert.equal(built.tableBytes.length, built.table.length * 2);
   assert.equal(built.table[STREAM_IDS.top], LAYOUT.streamOffset);
@@ -330,7 +334,8 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
     STREAM_IDS.fieldWorld,
     STREAM_IDS.fieldCity,
     STREAM_IDS.fieldFlags,
-    STREAM_IDS.money
+    STREAM_IDS.money,
+    STREAM_IDS.fieldMagic
   ];
   for (const id of subStreams) {
     const stream = built.streams.get(id);
@@ -354,8 +359,8 @@ test('Edit Money edits the live gold and jewel counters through SYS 0x53', () =>
     'SYS 0x53 should jump to the $27:8200 money editor'
   );
   assert.ok(
-    LAYOUT.moneyEditorFile + moneyEditor.length <= LAYOUT.stubFile,
-    'money editor code should stay before the trigger stub'
+    LAYOUT.moneyEditorFile + moneyEditor.length <= LAYOUT.magicPreviewFile,
+    'money editor code should stay before the magic preview block'
   );
   assert.equal(moneyEditor[0], 0x4c, 'money editor block should jump to the SYS 0x53 entry at $27:8200');
   for (const address of [0x7e1006, 0x7e1007, 0x7e1008]) {
@@ -450,10 +455,10 @@ test('map warp preview data carries interned area/scene rows, area IDs and manua
 
 test('field command preview data carries screen effects, event-battle records and city-overlay rows', () => {
   const data = built.fieldPreview;
-  assert.equal(
-    data.length,
-    FIELD_PREVIEW_LAYOUT.cityRecordsOffset +
-      FIELD_PREVIEW_LAYOUT.cityRecordCount * FIELD_PREVIEW_LAYOUT.cityRecordBytes
+  assert.ok(
+    data.length > FIELD_PREVIEW_LAYOUT.cityRecordsOffset +
+      FIELD_PREVIEW_LAYOUT.cityRecordCount * FIELD_PREVIEW_LAYOUT.cityRecordBytes,
+    'field preview data should include the magic-shop block after the city-overlay rows'
   );
   FIELD_SCREEN_EFFECTS.forEach((effect, index) => {
     assert.equal(data[FIELD_PREVIEW_LAYOUT.fxValuesOffset + index], effect.low);
@@ -475,6 +480,72 @@ test('field command preview data carries screen effects, event-battle records an
   assert.deepEqual(city(0x60), { sound: 0x16, word: 0x0690 });
   assert.deepEqual(city(0x78), { sound: 0x00, word: 0x06ab });
   assert.deepEqual(city(0x7f), { sound: 0x11, word: 0x0600 });
+});
+
+test('field command preview data carries the 80 magic-shop stock rows and school names', () => {
+  const data = built.fieldPreview;
+  const base = LAYOUT.fieldPreviewCpu & 0xffff;
+  const stringAt = (pointer) => decodePreviewString(data, pointer - base);
+  const row = (index) => ({
+    name: stringAt(data.readUInt16LE(FIELD_PREVIEW_LAYOUT.magicNameOffsetsOffset + index * 2)),
+    price: data.readUInt16LE(FIELD_PREVIEW_LAYOUT.magicPricesOffset + index * 2),
+    level: data[FIELD_PREVIEW_LAYOUT.magicLevelsOffset + index]
+  });
+  const school = (index) =>
+    stringAt(data.readUInt16LE(FIELD_PREVIEW_LAYOUT.magicSchoolOffsetsOffset + index * 2));
+  assert.deepEqual(row(0), { name: 'Hellfire', price: 150, level: 1 });
+  assert.deepEqual(row(7), { name: 'Incinerate', price: 9200, level: 10 });
+  assert.deepEqual(row(79), { name: 'Phantom Dragon', price: 9900, level: 10 });
+  assert.deepEqual(
+    MAGIC_SCHOOL_NAMES.map((_, index) => school(index)),
+    MAGIC_SCHOOL_NAMES
+  );
+  assert.ok(
+    data.length <= 0xc00,
+    'the field preview block should stay inside bank $27 through $27:FFFF'
+  );
+});
+
+test('field cmds Magic Shops stream opens the SYS 0x5A preview in a 30-column box', () => {
+  const stream = built.streams.get(STREAM_IDS.fieldMagic);
+  assert.ok(stream.includes(Buffer.from([0x40, 0x5a])), 'magic-shop stream should invoke SYS 0x5A');
+  assert.ok(
+    stream.includes(Buffer.from([0x20, 30, 0x19])),
+    'magic-shop preview needs the 30-column box for the 28-glyph stock rows'
+  );
+  assert.deepEqual(choiceTargets(stream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
+  for (const label of ['Field Cmds', 'MAGIC SHOPS']) {
+    assert.ok(glyphRuns(stream).includes(label), `magic-shop stream is missing "${label}"`);
+  }
+});
+
+test('SYS 0x5A magic-shop preview lives in the $27:9400 block and fits before Gaia preview data', () => {
+  const { handler, magicPreview } = built;
+  const source = readFileSync(TOOL, 'utf8');
+  assert.ok(handler.includes(Buffer.from([0xc9, 0x5a])), 'handler should dispatch SYS 0x5A');
+  assert.ok(
+    handler.includes(Buffer.from([0x5c, ...le3(LAYOUT.magicPreviewCpu)])),
+    'SYS 0x5A should jump to the $27:9400 magic-shop preview block'
+  );
+  assert.ok(
+    LAYOUT.stubFile + built.stub.length <= LAYOUT.magicPreviewFile,
+    'magic-shop preview block should start after the trigger stub'
+  );
+  assert.ok(
+    LAYOUT.magicPreviewFile + magicPreview.length <= LAYOUT.gaiaFile,
+    'magic-shop preview block should stay before the Gaia preview data'
+  );
+  assert.equal(magicPreview[0], 0x4c, 'magic-shop block should jump to its SYS 0x5A entry');
+  assert.match(source, /a\.label\('sys5a'\);/);
+  assert.match(source, /a\.ldaImm\(0x40\);\s*a\.staLong\(SCRATCH\.workLo\);/);
+  assert.match(source, /a\.ldaImm\(0x0c\);\s*a\.staLong\(SCRATCH\.workHi\);/);
+  assert.match(source, /a\.eorImm\(0x10\);/);
+  assert.match(source, /a\.cmpImm\(7\);/);
+  assert.match(source, /emitStringAt\(22, 3, 'U\/D SCHOOL L\/R MODE A\/B'\);/);
+  assert.match(source, /emitStringAt\(8, 3, 'NO STOCK FILLER ROW'\);/);
+  for (const key of ['magicBase', 'magicSlot', 'magicIndex']) {
+    assert.ok(key in SCRATCH, `${key} should be in scratch`);
+  }
 });
 
 test('field commands reload the field then dispatch the confirmed word', () => {
@@ -616,10 +687,10 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
     STREAM_IDS.fieldFlags,
     STREAM_IDS.fieldAudio,
     STREAM_IDS.fieldCity,
+    STREAM_IDS.fieldMagic,
     STREAM_IDS.fieldWorld,
     STREAM_IDS.fieldBattles,
-    STREAM_IDS.fieldFx,
-    STREAM_IDS.top
+    STREAM_IDS.fieldFx
   ]);
   const fieldMenuLabels = glyphRuns(fieldMenu);
   const fixedMark = Buffer.from([0x40, 0x09, 0x04]);
@@ -636,7 +707,7 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
   const worldStream = built.streams.get(STREAM_IDS.fieldWorld);
   assert.ok(worldStream.includes(Buffer.from([0x40, 0x0e])), 'world-map stream should invoke SYS 0E');
   assert.deepEqual(choiceTargets(worldStream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
-  for (const label of ['Field Cmds', 'Item Rwd', 'Gold Rwd', 'Reward Flags', 'Audio', 'City Ovl', 'World Map', 'Battles', 'Screen FX', 'Back']) {
+  for (const label of ['Field Cmds', 'Item Rwd', 'Gold Rwd', 'Reward Flags', 'Audio', 'City Ovl', 'Magic Shops', 'World Map', 'Battles', 'Screen FX']) {
     assert.ok(fieldMenuLabels.includes(label), `field menu is missing row "${label}"`);
   }
   for (const [id, page] of [
@@ -649,6 +720,10 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
     assert.ok(stream.includes(Buffer.from([0x40, 0x0c, page])), `field page 0x${id.toString(16)} should pass class page ${page}`);
     assert.deepEqual(choiceTargets(stream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
   }
+  const magicStream = built.streams.get(STREAM_IDS.fieldMagic);
+  assert.ok(magicStream.includes(Buffer.from([0x40, 0x5a])), 'magic-shop stream should invoke SYS 0x5A');
+  assert.deepEqual(choiceTargets(magicStream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
+  assert.ok(glyphRuns(magicStream).includes('MAGIC SHOPS'));
   const fxStream = built.streams.get(STREAM_IDS.fieldFx);
   assert.ok(fxStream.includes(Buffer.from([0x40, 0x0d])), 'screen FX stream should invoke SYS 0D');
   assert.deepEqual(choiceTargets(fxStream), [STREAM_IDS.fieldMenu, STREAM_IDS.exit]);
@@ -953,6 +1028,7 @@ test('stub saves and restores $12F2 and handler uses the new scratch and layer-f
   assert.equal(patches.get('debug-en.sys-hook').bytes, '5C00CA27');
   assert.equal(patches.get('debug-en.stream-table').bytes, built.tableBytes.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.money-editor').bytes, built.moneyEditor.toString('hex').toUpperCase());
+  assert.equal(patches.get('debug-en.magic-preview').bytes, built.magicPreview.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.trigger-stub').bytes, stub.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.sys-handler').bytes, handler.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.field-preview').bytes, built.fieldPreview.toString('hex').toUpperCase());
@@ -1010,11 +1086,15 @@ test('debug-en patches apply to an EN-sized ROM and refuse JP', () => {
     patched.buffer.subarray(LAYOUT.tableFile, LAYOUT.tableFile + built.tableBytes.length).equals(built.tableBytes)
   );
   assert.ok(
-    patched.buffer
-      .subarray(LAYOUT.moneyEditorFile, LAYOUT.moneyEditorFile + built.moneyEditor.length)
+    patched.buffer.subarray(LAYOUT.moneyEditorFile, LAYOUT.moneyEditorFile + built.moneyEditor.length)
       .equals(built.moneyEditor)
   );
-  assert.ok(patched.buffer.subarray(LAYOUT.stubFile, LAYOUT.stubFile + built.stub.length).equals(built.stub));  assert.ok(
+  assert.ok(
+    patched.buffer.subarray(LAYOUT.magicPreviewFile, LAYOUT.magicPreviewFile + built.magicPreview.length)
+      .equals(built.magicPreview)
+  );
+  assert.ok(patched.buffer.subarray(LAYOUT.stubFile, LAYOUT.stubFile + built.stub.length).equals(built.stub));
+  assert.ok(
     patched.buffer.subarray(LAYOUT.handlerFile, LAYOUT.handlerFile + built.handler.length).equals(built.handler)
   );
   assert.ok(

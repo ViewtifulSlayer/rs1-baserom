@@ -852,40 +852,49 @@ After the eight checks, low bytes `$60-$7F` compute the entry pointer
 fall through to `$15F0 = $0FF1` (`Field_FadeOut`); rows `$78-$7F` play the row sound id
 (`$1701`) and dispatch the row field-command word through `FieldCommandDispatch`.
 
-| Low | Word | Sound | Field word | Entry offset |
-|-----|------|-------|------------|--------------|
-| 60  | 0C60 | $16   | $0690      | $09:BC00     |
-| 61  | 0C61 | $00   | $06CF      | $09:BC03     |
-| 62  | 0C62 | $0F   | $067F      | $09:BC06     |
-| 63  | 0C63 | $0F   | $05D0      | $09:BC09     |
-| 64  | 0C64 | $05   | $065B      | $09:BC0C     |
-| 65  | 0C65 | $05   | $0659      | $09:BC0F     |
-| 66  | 0C66 | $05   | $066F      | $09:BC12     |
-| 67  | 0C67 | $05   | $066D      | $09:BC15     |
-| 68  | 0C68 | $0C   | $0522      | $09:BC18     |
-| 69  | 0C69 | $0C   | $0524      | $09:BC1B     |
-| 6A  | 0C6A | $0C   | $0525      | $09:BC1E     |
-| 6B  | 0C6B | $0C   | $0523      | $09:BC21     |
-| 6C  | 0C6C | $0E   | $050D      | $09:BC24     |
-| 6D  | 0C6D | $0E   | $0510      | $09:BC27     |
-| 6E  | 0C6E | $0E   | $050E      | $09:BC2A     |
-| 6F  | 0C6F | $0E   | $050F      | $09:BC2D     |
-| 70  | 0C70 | $16   | $056A      | $09:BC30     |
-| 71  | 0C71 | $05   | $05D1      | $09:BC33     |
-| 72  | 0C72 | $00   | $07BE      | $09:BC36     |
-| 73  | 0C73 | $00   | $0500      | $09:BC39     |
-| 74  | 0C74 | $00   | $0500      | $09:BC3C     |
-| 75  | 0C75 | $00   | $0500      | $09:BC3F     |
-| 76  | 0C76 | $00   | $0500      | $09:BC42     |
-| 77  | 0C77 | $00   | $0500      | $09:BC45     |
-| 78  | 0C78 | $00   | $06AB      | $09:BC48     |
-| 79  | 0C79 | $0E   | $05A7      | $09:BC4B     |
-| 7A  | 0C7A | $0F   | $058A      | $09:BC4E     |
-| 7B  | 0C7B | $16   | $05B7      | $09:BC51     |
-| 7C  | 0C7C | $05   | $0545      | $09:BC54     |
-| 7D  | 0C7D | $16   | $063B      | $09:BC57     |
-| 7E  | 0C7E | $16   | $078D      | $09:BC5A     |
-| 7F  | 0C7F | $11   | $0600      | $09:BC5D     |
+Every `$60-$7F` row stores a 16-bit field-command word, and all 32 words decode to map
+destinations in `$0500-$08FF`. The eight live rows `$78-$7F` dispatch to Old Castle,
+Monsters, Constance, Theodore, Aurefont, Mt. Scurve, Mt. Tomae and Crystal City. The
+dormant `$60-$77` rows (never reached by event script 12) store Water D. Temple, Under Desert,
+Sekhet Palace, Twinmoon Temp., four Estamir Sewer points, four Melvir sewer passages, four
+Melvir Sewer passages, Great Pit, Silver's Cave, Frozen Lake and five duplicate Melvir South
+Entrance entries. `Sequence pointer` resolves the row sound byte through the `$04:C800` audio
+pointer table (`$00-$2C` sequences).
+
+| Low | Word | Sound | Field word | Sound ptr | Table path     | Area Map        | Area ID | Scene              | Sub Map             | Warp Destination |
+|-----|------|-------|------------|-----------|----------------|-----------------|---------|--------------------|---------------------|------------------|
+| 60  | 0C60 | $16   | $0690      | $052FFE   | fallback $0FF1 | Water D. Temple | $32     | water_d_temple_01  |                     | X: 7 / Y: 14     |
+| 61  | 0C61 | $00   | $06CF      | $04D2C0   | fallback $0FF1 | Under Desert    | $35     | under_desert_01    |                     | X: 21 / Y: 4     |
+| 62  | 0C62 | $0F   | $067F      | $0510BE   | fallback $0FF1 | Sekhet Palace   | $3D     | sekhet_palace_01   |                     | X: 49 / Y: 62    |
+| 63  | 0C63 | $0F   | $05D0      | $0510BE   | fallback $0FF1 | Twinmoon Temp.  | $36     | twinmoon_temple_01 |                     | X: 64 / Y: 34    |
+| 64  | 0C64 | $05   | $065B      | $04ECB3   | fallback $0FF1 | Estamir Sewer   | $3C     | estamir_sewer_01   |                     | X: 15 / Y: 9     |
+| 65  | 0C65 | $05   | $0659      | $04ECB3   | fallback $0FF1 | Estamir Sewer   | $3C     | estamir_sewer_01   |                     | X: 82 / Y: 34    |
+| 66  | 0C66 | $05   | $066F      | $04ECB3   | fallback $0FF1 | Estamir Sewer   | $3C     | estamir_sewer_01   |                     | X: 81 / Y: 98    |
+| 67  | 0C67 | $05   | $066D      | $04ECB3   | fallback $0FF1 | Estamir Sewer   | $3C     | estamir_sewer_01   |                     | X: 10 / Y: 97    |
+| 68  | 0C68 | $0C   | $0522      | $05095A   | fallback $0FF1 | Melvir          | $00     | melvir_01          | North Sewer Passage | X: 69 / Y: 39    |
+| 69  | 0C69 | $0C   | $0524      | $05095A   | fallback $0FF1 | Melvir          | $00     | melvir_01          | West Sewer Passage  | X: 50 / Y: 61    |
+| 6A  | 0C6A | $0C   | $0525      | $05095A   | fallback $0FF1 | Melvir          | $00     | melvir_01          | South Sewer Passage | X: 70 / Y: 65    |
+| 6B  | 0C6B | $0C   | $0523      | $05095A   | fallback $0FF1 | Melvir          | $00     | melvir_01          | East Sewer Passage  | X: 62 / Y: 52    |
+| 6C  | 0C6C | $0E   | $050D      | $050BE3   | fallback $0FF1 | Melvir Sewer    | $3B     | melvir_sewer_01    | North Passage       | X: 57 / Y: 22    |
+| 6D  | 0C6D | $0E   | $0510      | $050BE3   | fallback $0FF1 | Melvir Sewer    | $3B     | melvir_sewer_01    | South Passage       | X: 47 / Y: 71    |
+| 6E  | 0C6E | $0E   | $050E      | $050BE3   | fallback $0FF1 | Melvir Sewer    | $3B     | melvir_sewer_01    | East Passage        | X: 61 / Y: 59    |
+| 6F  | 0C6F | $0E   | $050F      | $050BE3   | fallback $0FF1 | Melvir Sewer    | $3B     | melvir_sewer_01    | West Passage        | X: 23 / Y: 71    |
+| 70  | 0C70 | $16   | $056A      | $052FFE   | fallback $0FF1 | Great Pit       | $30     | great_pit_01       |                     | X: 61 / Y: 18    |
+| 71  | 0C71 | $05   | $05D1      | $04ECB3   | fallback $0FF1 | Silver's Cave   | $37     | silvers_cave_01    |                     | X: 60 / Y: 27    |
+| 72  | 0C72 | $00   | $07BE      | $04D2C0   | fallback $0FF1 | Frozen Lake     | $3F     | frozen_lake_02     |                     | X: 63 / Y: 60    |
+| 73  | 0C73 | $00   | $0500      | $04D2C0   | fallback $0FF1 | Melvir          | $00     | melvir_01          | South Entrance      | X: 45 / Y: 79    |
+| 74  | 0C74 | $00   | $0500      | $04D2C0   | fallback $0FF1 | Melvir          | $00     | melvir_01          | South Entrance      | X: 45 / Y: 79    |
+| 75  | 0C75 | $00   | $0500      | $04D2C0   | fallback $0FF1 | Melvir          | $00     | melvir_01          | South Entrance      | X: 45 / Y: 79    |
+| 76  | 0C76 | $00   | $0500      | $04D2C0   | fallback $0FF1 | Melvir          | $00     | melvir_01          | South Entrance      | X: 45 / Y: 79    |
+| 77  | 0C77 | $00   | $0500      | $04D2C0   | fallback $0FF1 | Melvir          | $00     | melvir_01          | South Entrance      | X: 45 / Y: 79    |
+| 78  | 0C78 | $00   | $06AB      | $04D2C0   | dispatch       | Old Castle      | $27     | old_castle_01      |                     | X: 57 / Y: 66    |
+| 79  | 0C79 | $0E   | $05A7      | $050BE3   | dispatch       | Monsters        | $1F     | monsters_01        |                     | X: 59 / Y: 60    |
+| 7A  | 0C7A | $0F   | $058A      | $0510BE   | dispatch       | Constance       | $21     | constance_01       |                     | X: 86 / Y: 53    |
+| 7B  | 0C7B | $16   | $05B7      | $052FFE   | dispatch       | Theodore        | $23     | theodore_01        |                     | X: 13 / Y: 20    |
+| 7C  | 0C7C | $05   | $0545      | $04ECB3   | dispatch       | Aurefont        | $02     | aurefont_01        |                     | X: 12 / Y: 49    |
+| 7D  | 0C7D | $16   | $063B      | $052FFE   | dispatch       | Mt. Scurve      | $2A     | mt_scurve_01       |                     | X: 26 / Y: 70    |
+| 7E  | 0C7E | $16   | $078D      | $052FFE   | dispatch       | Mt. Tomae       | $0F     | mt_tomae_01        |                     | X: 49 / Y: 58    |
+| 7F  | 0C7F | $11   | $0600      | $051592   | dispatch       | Crystal City    | $2B     | crystal_city_01    |                     | X: 63 / Y: 95    |
 
 ## $0D00-$0DFF world-map picker
 
