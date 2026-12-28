@@ -15,6 +15,7 @@ const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
 const STEPS = [
   { name: 'Pipeline tests', npmArgs: ['test'] },
   { name: 'Data check', npmArgs: ['run', 'check'] },
+  { name: 'Debug-en layout map check', npmArgs: ['run', 'debug-en-layout:check'] },
   { name: 'Node save-editor tests', npmArgs: ['run', 'test:save-editor'] },
   { name: 'WinForms save-editor tests', npmArgs: ['run', 'save-editor:winforms:test'] },
   { name: 'Publish WinForms editor', npmArgs: ['run', 'save-editor:winforms:publish'] },

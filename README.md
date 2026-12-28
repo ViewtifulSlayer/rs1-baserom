@@ -342,7 +342,7 @@ The Tiger's Nest manifest records only page identity, provenance, hashes and der
 **Local pre-release.** Before tagging, run the local pre-release check with `npm run pre-release`, which:
 
 - Checks the local fixtures
-- Runs the pipeline tests, data check, save-editor suites and WinForms tests
+- Runs the pipeline tests, data check, debug-en layout map check, save-editor suites and WinForms tests
 - Publishes and launch-smoke-tests the WinForms exe
 - Runs the portable-exe smoke test
 

@@ -5005,7 +5005,8 @@ running them.
 
 **Local pre-release check.** `npm run pre-release` (`tools/pre-release-check.mjs`) runs
 the local checks before tagging: it verifies the gitignored `work/artifacts/` fixture saves
-are present, then runs `npm test`, `npm run check`, `npm run test:save-editor`,
+are present, then runs `npm test`, `npm run check`, `npm run debug-en-layout:check`,
+`npm run test:save-editor`,
 `npm run save-editor:winforms:test`, publishes the WinForms editor to
 `work/build/winforms/Rs1SaveEditor.exe` via `npm run save-editor:winforms:publish`, launches and
 closes that exe with `tools/save-editor-winforms/smoke-exe.ps1` (checking the window title
