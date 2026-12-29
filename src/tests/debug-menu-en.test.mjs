@@ -23,6 +23,7 @@ import {
 } from '../../tools/build-debug-menu-en.mjs';
 import { MAGIC_SCHOOL_NAMES } from '../../tools/build-field-command-tables.mjs';
 import { buildDebugEnLayout, DEBUG_EN_LAYOUT_PATH } from '../../tools/build-debug-en-layout.mjs';
+import { DEBUG_EN_MENU_LAYOUT } from '../../tools/debug-en-menu-layout.mjs';
 import { runBuild } from '../commands/build.mjs';
 import { PATHS, sha256 } from '../lib/io.mjs';
 import { applyIpsPatch, createIpsPatch, createIpsPatchFromPatches } from '../lib/ips.mjs';
@@ -451,9 +452,12 @@ test('Edit Money edits the live gold and jewel counters through SYS 0x53', () =>
   );
   assert.match(source, /a\.ldaImm\(3\); \/\/ start on the gold 1s digit/);
   assert.match(source, /a\.label\('moneyAppendDigit'\);/);
-  assert.match(source, /emitStringAt\(8, 3, 'GOLD '\);/);
-  assert.match(source, /emitStringAt\(10, 3, 'JEWELS '\);/);
-  assert.match(source, /emitStringAt\(16, 3, 'A SAVE  B BACK'\);/);
+  const moneyLayout = DEBUG_EN_MENU_LAYOUT.screens.money;
+  assert.deepEqual(moneyLayout.labels.gold, { row: 8, col: 3, text: 'GOLD ' });
+  assert.deepEqual(moneyLayout.labels.jewels, { row: 10, col: 3, text: 'JEWELS ' });
+  assert.deepEqual(moneyLayout.labels.controlsSaveBack, { row: 16, col: 3, text: 'A SAVE  B BACK' });
+  assert.deepEqual(moneyLayout.layout.goldDigits, { row: 8, cols: [8, 9, 10, 11] });
+  assert.deepEqual(moneyLayout.layout.jewelDigits, { row: 10, cols: [10, 11, 12] });
   assert.match(source, /a\.label\('s53_j4_fix'\);/);
   assert.match(source, /a\.label\('s53_up_5'\);/);
   assert.match(source, /a\.label\('s53_confirm'\);/);
@@ -653,10 +657,11 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.ok(symbolStub.includes(Buffer.from([0xa5, 0xca, 0xc9, 0xf0])), 'normal replay should include LDA $CA; CMP #$F0');
 
   assert.match(source, /export function buildToggles\(handlerProgram\)/);
-  assert.match(source, /emitStringAt\(8, 3, 'WALK THRU WALLS '\);/);
-  assert.match(source, /emitStringAt\(10, 3, 'SYMBOL AGGRO '\);/);
-  assert.match(source, /emitChars\('PASSIVE'\);/);
-  assert.match(source, /emitChars\('HUNT'\);/);
+  const toggleLayout = DEBUG_EN_MENU_LAYOUT.screens.toggles;
+  assert.deepEqual(toggleLayout.labels.walkRow, { row: 8, col: 3, text: 'WALK THRU WALLS ' });
+  assert.deepEqual(toggleLayout.labels.aggroRow, { row: 10, col: 3, text: 'SYMBOL AGGRO ' });
+  assert.equal(toggleLayout.strings.passive, 'PASSIVE');
+  assert.equal(toggleLayout.strings.hunt, 'HUNT');
   assert.match(source, /a\.label\('walkHook'\);/);
   assert.match(source, /a\.label\('symbolHook'\);/);
   assert.match(source, /a\.jml\(0x018de8\);/);
@@ -708,17 +713,18 @@ test('Battle Rank (SYS 0x09 mode 0x09) edits rank 0-9998 with stage/tier readout
   assert.ok(battleRank.includes(Buffer.from([0xa9, 0xff, 0x8f, 0x15, 0x16, 0x7e])), 'B should cancel through $1615=$FF');
   assert.match(source, /export function buildBattleRank\(handlerProgram\)/);
   assert.match(source, /cmpImm16\(9999\)/);
-  assert.match(source, /emitChars\('STAGE '\);/);
-  assert.match(source, /emitChars\('FORMATION TIER '\);/);
-  assert.match(source, /emitChars\('WORLD CHECK '\);/);
-  assert.match(source, /emitChars\('WORLD RESET '\);/);
+  const rankLayout = DEBUG_EN_MENU_LAYOUT.screens.battleRank;
+  assert.deepEqual(rankLayout.labels.stagePrefix, { row: 10, col: 3, text: 'STAGE ' });
+  assert.deepEqual(rankLayout.labels.formationPrefix, { row: 12, col: 3, text: 'FORMATION TIER ' });
+  assert.equal(rankLayout.strings.checkPrefix, 'WORLD CHECK ');
+  assert.equal(rankLayout.strings.resetPrefix, 'WORLD RESET ');
   assert.match(source, /bitImm\(0x40\); \/\/ Y save \+ world reset/);
   assert.match(source, /a\.label\('brWorldReset'\);/);
   assert.match(source, /a\.label\('brComputeTargetStage'\);/);
   assert.match(source, /a\.label\('brCanonNibble'\);/);
-  assert.match(source, /emitStringAt\(20, 3, 'A SAVE  X WORLD CHECK'\);/);
-  assert.match(source, /emitStringAt\(22, 3, 'Y WORLD RESET  B BACK'\);/);
-  assert.match(source, /emitStringAt\(24, 3, 'RESET REBUILDS NIBBLES'\);/);
+  assert.deepEqual(rankLayout.labels.controlsSaveCheck, { row: 20, col: 3, text: 'A SAVE  X WORLD CHECK' });
+  assert.deepEqual(rankLayout.labels.controlsResetBack, { row: 22, col: 3, text: 'Y WORLD RESET  B BACK' });
+  assert.deepEqual(rankLayout.labels.controlsResetNote, { row: 24, col: 3, text: 'RESET REBUILDS NIBBLES' });
   assert.ok(module.owns.ram.includes('0x7FE800-0x7FE87A'));
   const range = `0x${LAYOUT.battleRankFile.toString(16).toUpperCase()}-0x${(LAYOUT.battleRankFile + battleRank.length - 1).toString(16).toUpperCase()}`;
   assert.ok(module.owns.rom.includes(range), 'module should own the Battle Rank block');
@@ -979,7 +985,11 @@ test('SYS 0x5A magic-shop preview lives in the $27:9400 block and fits before Ga
   assert.match(source, /a\.ldaImm\(0x0c\);\s*a\.staLong\(SCRATCH\.workHi\);/);
   assert.match(source, /a\.eorImm\(0x10\);/);
   assert.match(source, /a\.cmpImm\(7\);/);
-  assert.match(source, /emitStringAt\(22, 3, 'U\/D SCHOOL L\/R MODE A\/B'\);/);
+  assert.deepEqual(DEBUG_EN_MENU_LAYOUT.screens.magicShops.labels.footer, {
+    row: 22,
+    col: 3,
+    text: 'U/D SCHOOL L/R MODE A/B'
+  });
   assert.doesNotMatch(source, /NO STOCK FILLER ROW/);
   assert.ok(!source.includes("emitChars('FILLER')"), 'magic-shop preview should not draw filler pages');
   assert.match(
@@ -1103,8 +1113,8 @@ test('map warp selector and rich preview emit the three-digit, red-digit and loo
   const source = readFileSync(TOOL, 'utf8');
   assert.match(source, /ldaImm\(3\); \/\/ start on the 1s digit/);
   assert.match(source, /a\.cmpImm\(8\)/);
-  assert.match(source, /emitStringAt\(18, 3, 'LEFT\/RIGHT DIGIT'\)/);
-  assert.match(source, /emitStringAt\(20, 3, 'UP\/DOWN VALUE'\)/);
+  assert.deepEqual(DEBUG_EN_MENU_LAYOUT.screens.mapWarp.labels.controlsDigit, { row: 18, col: 3, text: 'LEFT/RIGHT DIGIT' });
+  assert.deepEqual(DEBUG_EN_MENU_LAYOUT.screens.mapWarp.labels.controlsValue, { row: 20, col: 3, text: 'UP/DOWN VALUE' });
   assert.equal(source.includes("'SELECT '"), false, 'the old Select 1-4 prompt should be removed');
 });
 
@@ -1255,9 +1265,13 @@ test('edit items displays ROM item names and falls back to EMPTY', () => {
   assert.match(source, /a\.emit\(0xc0, 0x10, 0x00\); \/\/ CPY #\$0010/);
   assert.match(source, /a\.label\('printItemName'\);\s*a\.emit\(0x5a\); \/\/ PHY/);
   assert.match(source, /a\.emit\(0x7a\); \/\/ PLY\s*a\.emit\(0x60\); \/\/ RTS/);
-  assert.match(source, /emitChars\('EMPTY'\);/);
+  assert.equal(DEBUG_EN_MENU_LAYOUT.screens.itemOverlay.strings.emptyName, 'EMPTY');
   assert.match(source, /a\.label\('s09_itemName'\);/);
-  assert.match(source, /emitSetCursor\(12, 3\);\s*emitChars\('NAME '\);/);
+  assert.deepEqual(DEBUG_EN_MENU_LAYOUT.screens.itemOverlay.labels.namePrefix, {
+    row: 12,
+    col: 3,
+    text: 'NAME '
+  });
   assert.match(source, /a\.ldaLong\(SCRATCH\.itemId\);\s*a\.jsr\('printItemName'\);/);
 });
 
@@ -1267,14 +1281,18 @@ test('field cmds Item Rwd preview prints the ROM item name through the shared lo
   assert.match(source, /a\.label\('dfo_item'\);/);
   assert.match(
     source,
-    /a\.ldaLongX\(0x1dfac0\); \/\/ reward byte table -> item id\s*a\.staLong\(SCRATCH\.tmp5\); \/\/ printByte3 clobbers tmp2\/tmp3; keep the id for the NAME row\s*a\.jsr\('printByte3'\);\s*emitStringAt\(14, 3, 'NAME '\);\s*a\.ldaLong\(SCRATCH\.tmp5\);\s*a\.jsr\('printItemName'\);\s*emitStringAt\(16, 3, 'FLAG '\);/,
+    /a\.ldaLongX\(0x1dfac0\); \/\/ reward byte table -> item id\s*a\.staLong\(SCRATCH\.tmp5\); \/\/ printByte3 clobbers tmp2\/tmp3; keep the id for the NAME row\s*a\.jsr\('printByte3'\);\s*emitLabel\(fc\.labels\.itemName\);\s*a\.ldaLong\(SCRATCH\.tmp5\);\s*a\.jsr\('printItemName'\);\s*emitLabel\(fc\.labels\.itemFlag\);/,
     'Item Rwd should print the reward byte ROM item name above the flag row'
   );
+  const fcLayout = DEBUG_EN_MENU_LAYOUT.screens.fieldCommandPage;
+  assert.deepEqual(fcLayout.labels.itemName, { row: 14, col: 3, text: 'NAME ' });
+  assert.deepEqual(fcLayout.labels.itemFlag, { row: 16, col: 3, text: 'FLAG ' });
   assert.match(
     source,
-    /a\.label\('dfo_gold'\);[\s\S]*?emitStringAt\(14, 3, 'FLAG '\);/,
+    /a\.label\('dfo_gold'\);[\s\S]*?emitLabel\(fc\.labels\.goldFlag\);/,
     'Gold Rwd should keep its FLAG row at row 14'
   );
+  assert.deepEqual(fcLayout.labels.goldFlag, { row: 14, col: 3, text: 'FLAG ' });
   assert.ok(
     handler.includes(Buffer.from([0xbf, 0xc0, 0xfa, 0x1d, 0x8f, ...le3(SCRATCH.tmp5)])),
     'Item Rwd should save the reward byte to scratch before printByte3'
@@ -1283,19 +1301,22 @@ test('field cmds Item Rwd preview prints the ROM item name through the shared lo
 
 test('field cmds Gold Rwd labels jewel rewards as JEWELS and gold rewards as GOLD', () => {
   const source = readFileSync(TOOL, 'utf8');
+  const fcLayout = DEBUG_EN_MENU_LAYOUT.screens.fieldCommandPage;
+  assert.deepEqual(fcLayout.labels.gold, { row: 12, col: 3, text: 'GOLD ' });
+  assert.deepEqual(fcLayout.labels.jewels, { row: 12, col: 3, text: 'JEWELS ' });
   assert.doesNotMatch(
     source,
-    /a\.label\('dfo_gold'\);\s*emitStringAt\(12, 3, 'GOLD '\);/,
+    /a\.label\('dfo_gold'\);\s*emitLabel\(fc\.labels\.(?:gold|jewels)\);/,
     'Gold Rwd should choose its value label after reading the reward byte'
   );
   assert.match(
     source,
-    /a\.label\('dfo_gold'\);[\s\S]*?a\.ldaLongX\(0x1dfac0\);[\s\S]*?a\.bitImm\(0x80\);\s*farBne\('dfo_gold_jewels'\);\s*emitStringAt\(12, 3, 'GOLD '\);/,
+    /a\.label\('dfo_gold'\);[\s\S]*?a\.ldaLongX\(0x1dfac0\);[\s\S]*?a\.bitImm\(0x80\);\s*farBne\('dfo_gold_jewels'\);\s*emitLabel\(fc\.labels\.gold\);/,
     'Gold Rwd should print GOLD when reward-byte bit 7 is clear'
   );
   assert.match(
     source,
-    /a\.label\('dfo_gold_jewels'\);\s*emitStringAt\(12, 3, 'JEWELS '\);\s*a\.ldaLong\(SCRATCH\.tmp0\);\s*a\.andImm\(0x7f\);\s*a\.jsr\('printByte3'\);/,
+    /a\.label\('dfo_gold_jewels'\);\s*emitLabel\(fc\.labels\.jewels\);\s*a\.ldaLong\(SCRATCH\.tmp0\);\s*a\.andImm\(0x7f\);\s*a\.jsr\('printByte3'\);/,
     'Gold Rwd should print JEWELS when reward-byte bit 7 is set'
   );
 });
@@ -1316,14 +1337,23 @@ test('field cmds reward pages clear the $10FD-$111C flag on X', () => {
   );
   assert.match(
     source,
-    /farBcs\('dfo_controls_plain'\);\s*emitStringAt\(18, 3, 'L\/R DIGIT  U\/D VALUE'\);\s*emitStringAt\(20, 3, 'X RESET FLAG  Y FLAGS'\);/,
-    'reward overlays should show the X RESET FLAG control'
+    /farBcs\('dfo_controls_plain'\);\s*for \(const cell of fc\.labels\.controlsRewardRows\) emitLabel\(cell\);/,
+    'reward overlays should draw the reward control rows'
   );
   assert.match(
     source,
-    /a\.label\('dfo_controls_plain'\);\s*emitStringAt\(18, 3, 'L\/R DIGIT'\);\s*emitStringAt\(20, 3, 'U\/D VALUE'\);/,
-    'non-reward overlays should keep the original control rows'
+    /a\.label\('dfo_controls_plain'\);\s*for \(const cell of fc\.labels\.controlsPlainRows\) emitLabel\(cell\);/,
+    'non-reward overlays should draw the plain control rows'
   );
+  const fcControls = DEBUG_EN_MENU_LAYOUT.screens.fieldCommandPage.labels;
+  assert.deepEqual(fcControls.controlsRewardRows, [
+    { row: 18, col: 3, text: 'L/R DIGIT  U/D VALUE' },
+    { row: 20, col: 3, text: 'X RESET FLAG  Y FLAGS' }
+  ]);
+  assert.deepEqual(fcControls.controlsPlainRows, [
+    { row: 18, col: 3, text: 'L/R DIGIT' },
+    { row: 20, col: 3, text: 'U/D VALUE' }
+  ]);
   assert.ok(
     handler.includes(Buffer.from([0xbf, 0xfd, 0x10, 0x7e])),
     'reward flag helpers should index $7E:10FD with the long,X read'
@@ -1374,28 +1404,34 @@ test('field cmds reward-flag overview lists the $10FD-$111C bits and toggles on 
     /a\.label\('loadSelectedFlag'\);[\s\S]*?for \(let i = 0; i < 5; i \+= 1\) a\.emit\(0x0a\); \/\/ ASL x5 -> \*32/,
     'loadSelectedFlag should compute flagPage*32 + flagRow*8 + flagBit'
   );
+  const rewardLayout = DEBUG_EN_MENU_LAYOUT.screens.rewardFlags;
   assert.match(
     source,
-    /a\.label\('drawFlagOverlay'\);[\s\S]*?emitPackedAt\(4, 3, 'Title'\);[\s\S]*?emitPackedAt\(6, 3, 'Flags'\);[\s\S]*?a\.ldaImm16\(0x10fd\);/,
+    /a\.label\('drawFlagOverlay'\);[\s\S]*?emitPackedLabel\(reward\.labels\.title\);[\s\S]*?emitPackedLabel\(reward\.labels\.subtitle\);[\s\S]*?a\.ldaImm16\(0x10fd\);/,
     'reward-flag overlay should draw its titles and $10FD byte addresses'
   );
-  assert.match(source, /emitPackedAt\(8, 3, 'Page'\);/);
+  assert.deepEqual(rewardLayout.labels.title, { row: 4, col: 3, key: 'Title' });
+  assert.deepEqual(rewardLayout.labels.subtitle, { row: 6, col: 3, key: 'Flags' });
+  assert.deepEqual(rewardLayout.labels.page, { row: 8, col: 3, key: 'Page' });
   assert.match(source, /emitPacked\('BitOrder'\);/);
   assert.match(
     source,
-    /emitPackedAt\(20, 3, 'Item'\);[\s\S]*?a\.ldaLongX\(0x1dfac0\);[\s\S]*?a\.staLong\(SCRATCH\.tmp5\);[\s\S]*?a\.staLong\(SCRATCH\.tmp0\);[\s\S]*?a\.staLong\(SCRATCH\.tmp1\);[\s\S]*?a\.jsr\('printByte3'\);[\s\S]*?farBne\('dflag_reward_jewel'\);[\s\S]*?emitPackedAt\(20, 13, 'Gold'\);[\s\S]*?a\.ldaLong\(SCRATCH\.tmp0\);[\s\S]*?a\.jsr\('printDec16'\);[\s\S]*?a\.label\('dflag_reward_jewel'\);[\s\S]*?emitPackedAt\(20, 13, 'Jewels'\);[\s\S]*?a\.jsr\('printByte3'\);/,
+    /emitPackedLabel\(reward\.labels\.item\);[\s\S]*?a\.ldaLongX\(0x1dfac0\);[\s\S]*?a\.staLong\(SCRATCH\.tmp5\);[\s\S]*?a\.staLong\(SCRATCH\.tmp0\);[\s\S]*?a\.staLong\(SCRATCH\.tmp1\);[\s\S]*?a\.jsr\('printByte3'\);[\s\S]*?farBne\('dflag_reward_jewel'\);[\s\S]*?emitPackedLabel\(reward\.labels\.gold\);[\s\S]*?a\.ldaLong\(SCRATCH\.tmp0\);[\s\S]*?a\.jsr\('printDec16'\);[\s\S]*?a\.label\('dflag_reward_jewel'\);[\s\S]*?emitPackedLabel\(reward\.labels\.jewels\);[\s\S]*?a\.jsr\('printByte3'\);/,
     'reward-flag overview should show the reward byte item id and reward-byte gold/jewel value'
   );
   assert.doesNotMatch(
     source,
-    /emitPackedAt\(20, 3, 'Item'\);[\s\S]*?a\.ldaLong\(SCRATCH\.workLo\);[\s\S]*?a\.staLong\(SCRATCH\.tmp0\);\s*a\.emit\(0xaa\);\s*a\.emit\(0xe2, 0x20\);[\s\S]*?a\.staLong\(SCRATCH\.tmp5\);\s*a\.jsr\('printByte3'\);/,
+    /emitPackedLabel\(reward\.labels\.item\);[\s\S]*?a\.ldaLong\(SCRATCH\.workLo\);[\s\S]*?a\.staLong\(SCRATCH\.tmp0\);[\s\S]*?a\.ldaLongX\(0x1dfac0\);[\s\S]*?a\.jsr\('printByte3'\);/,
     'reward-flag overview should not compute gold from the selected low byte'
   );
-  assert.match(source, /emitPackedAt\(22, 3, 'NavRow'\);/);
-  assert.match(source, /emitPackedAt\(24, 3, 'NavButtons'\);/);
-  assert.match(source, /Item: 'ITEM '/);
-  assert.match(source, /Gold: 'GOLD '/);
-  assert.match(source, /Jewels: 'JEWELS '/);
+  assert.deepEqual(rewardLayout.labels.item, { row: 20, col: 3, key: 'Item' });
+  assert.deepEqual(rewardLayout.labels.gold, { row: 20, col: 13, key: 'Gold' });
+  assert.deepEqual(rewardLayout.labels.jewels, { row: 20, col: 13, key: 'Jewels' });
+  assert.deepEqual(rewardLayout.labels.navRow, { row: 22, col: 3, key: 'NavRow' });
+  assert.deepEqual(rewardLayout.labels.navButtons, { row: 24, col: 3, key: 'NavButtons' });
+  assert.equal(rewardLayout.strings.Item, 'ITEM ');
+  assert.equal(rewardLayout.strings.Gold, 'GOLD ');
+  assert.equal(rewardLayout.strings.Jewels, 'JEWELS ');
   assert.ok(
     handler.includes(Buffer.from([0xbf, 0xc0, 0xfa, 0x1d])),
     'reward-flag overview should read the reward byte table at $1D:FAC0'
@@ -1406,8 +1442,8 @@ test('field cmds reward-flag overview lists the $10FD-$111C bits and toggles on 
   assert.match(source, /a\.ldaLong\(SCRATCH\.edge0\);\s*a\.bitImm\(0x20\);\s*farBne\('s20_prevPage'\);/);
   assert.match(source, /a\.ldaLong\(SCRATCH\.edge0\);\s*a\.bitImm\(0x10\);\s*farBne\('s20_nextPage'\);/);
   assert.match(source, /a\.label\('s20_toggle'\);\s*a\.jsr\('loadSelectedFlag'\);\s*a\.jsr\('rewardFlagToggle'\);/);
-  assert.match(source, /NavRow: 'U\/D ROW LEFT\/RIGHT BIT'/);
-  assert.match(source, /NavButtons: 'L\/R PAGE A TOGGLE B BACK'/);
+  assert.equal(rewardLayout.strings.NavRow, 'U/D ROW LEFT/RIGHT BIT');
+  assert.equal(rewardLayout.strings.NavButtons, 'L/R PAGE A TOGGLE B BACK');
   assert.match(
     source,
     /a\.label\('printPackedString'\);\s*a\.ldaLongX\(LAYOUT\.handlerCpu & 0xff0000\);/,

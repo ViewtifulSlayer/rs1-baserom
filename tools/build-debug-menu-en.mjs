@@ -39,6 +39,7 @@ import {
   AREA_CONDITION_PRESETS,
   REGION_UNLOCK_PRESETS
 } from './save-editor/catalog.mjs';
+import { DEBUG_EN_MENU_LAYOUT as MENU_LAYOUT } from './debug-en-menu-layout.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODULE_PATH = join(ROOT, 'modules', 'debug-en', 'module.json');
@@ -286,54 +287,7 @@ const WORLD_AREA_WARNINGS = new Map([
 
 const WORLD_PRESET_NAMES = ['SAFE MAPS', 'ALL MAPS', 'NO MAPS', 'SAFE AREAS', 'ALL AREAS', 'NO AREAS'];
 
-const WORLD_STATIC_STRINGS = {
-  fieldCommands: 'FIELD COMMANDS',
-  worldMap: 'WORLD MAP',
-  worldUnlocks: 'WORLD UNLOCKS',
-  regionLabel: 'REGION ',
-  regionBits: 'REGION BITS ',
-  noRegions: 'NO REGIONS UNLOCKED',
-  open: 'OPEN  ',
-  openEmpty: 'OPEN  NO TOWN ENTRIES',
-  lockedTo: 'LOCKED ',
-  entriesSuffix: ' ENTRIES',
-  entryLabel: 'ENTRY ',
-  noRecord: ' NO RECORD',
-  outOfRange: ' OUT OF RANGE',
-  wordLabel: 'WORD ',
-  controlsRegion: 'L/R REGION  U/D ENTRY',
-  controlsOpen: 'A OPEN  X UNLOCKS  B BACK',
-  ready: 'READY  A TO OPEN',
-  cannotNoRegions: 'CANNOT OPEN NO REGIONS',
-  cannotNoEntries: 'CANNOT OPEN NO ENTRIES',
-  cannotBadEntry: 'CANNOT OPEN BAD ENTRY',
-  cannotHidden: 'CANNOT OPEN ENTRY HIDDEN',
-  bitHeader: 'BIT',
-  low: 'LOW ',
-  high: 'HIGH',
-  warnNoRegions: 'WARN NO REGIONS UNLOCKED',
-  noTownEntries: 'NO TOWN ENTRIES',
-  areaLabel: 'AREA ',
-  hex10: '10',
-  pageLabel: ' PAGE ',
-  pageSuffix: '/3',
-  presets: 'PRESETS',
-  presetRegionHeader: 'REGION BITS',
-  presetAreaHeader: 'AREA BYTES',
-  presetSafeRegion: 'SAFE EXCLUDES FAKE LIGAU',
-  presetWarnFake: 'INCLUDES FAKE LIGAU',
-  presetSafeArea: 'SAFE OMITS 3 BROKEN BITS',
-  presetWarnBroken: 'INCLUDES 3 BROKEN BITS',
-  presetWarnNoAreas: 'ALL TOWN ENTRIES HIDDEN',
-  presetControls1: 'U/D CHOOSE  A APPLY',
-  back: 'B BACK',
-  unlockControls1: 'LEFT/RIGHT BIT  A TOGGLE',
-  unlockControls2: 'L/R TAB  X PRESET  B BACK',
-  bitPrefix: ' B',
-  on: ' ON',
-  off: ' OFF',
-  space: ' '
-};
+const WORLD_STATIC_STRINGS = MENU_LAYOUT.screens.world.strings;
 
 // Screen-effect selector (SYS 0x0D) covers the decoded FieldSub_ScreenEffect
 // parameters in the verified order. Each entry is the low byte of a $0Fxx word.
@@ -1168,6 +1122,12 @@ class Stream {
 function pairGoto(id) { return [0x00, id]; }
 function pairEnd() { return [0x1a, 0x00]; }
 
+function appendStreamPreamble(s, name) {
+  const cfg = MENU_LAYOUT.streams[name];
+  if (!cfg) throw new Error(`Missing debug-en stream layout: ${name}`);
+  appendPreamble(s, cfg.title, cfg.subtitle, { showFace: Boolean(cfg.showFace), boxWidth: cfg.boxWidth });
+}
+
 function appendPreamble(s, title, subtitle, { showFace = false, boxWidth = 15 } = {}) {
   s.emit(0x15); // Close
   s.emit(0x10); // Top
@@ -1208,22 +1168,26 @@ function appendPreamble(s, title, subtitle, { showFace = false, boxWidth = 15 } 
 
 function buildTopStream() {
   const s = new Stream();
-  appendPreamble(s, 'Debug Menu', null, { showFace: true });
+  const cfg = MENU_LAYOUT.streams.top;
+  appendStreamPreamble(s, 'top');
   s.emit(0x17); // Menu: initialise the list menu (returns at once)
-  const rows = [
-    { label: 'Map Warp', value: () => { s.emit(0x22, 13 - 4); s.sys(0x09, 0x00, 0x10, 0x09); } },
-    { label: 'Edit Party', value: () => { s.emit(0x22, 13 - 2); s.fixed('42'); } },
-    { label: 'Edit Items', value: () => { s.emit(0x22, 13 - 5); s.sys(0x09, 0x02); s.fixed('/62'); } },
-    { label: 'Edit Magic', value: () => { s.emit(0x22, 13 - 1); s.fixed('8'); } },
-    { label: 'Edit Money', value: () => { s.emit(0x22, 13 - 1); s.fixed('7'); } },
-    { label: 'Field Cmds', value: () => { s.emit(0x22, 13 - 1); s.fixed('5'); } },
-    { label: 'Toggles', value: () => { s.emit(0x22, 13 - 1); s.fixed('2'); } },
-    { label: 'Battle Rank', value: () => { s.emit(0x22, 13 - 4); s.sys(0x09, 0x00, 0x11, 0x25); } }
+  const actions = [
+    () => { s.emit(0x22, 13 - 4); s.sys(0x09, 0x00, 0x10, 0x09); },
+    () => { s.emit(0x22, 13 - 2); s.fixed('42'); },
+    () => { s.emit(0x22, 13 - 5); s.sys(0x09, 0x02); s.fixed('/62'); },
+    () => { s.emit(0x22, 13 - 1); s.fixed('8'); },
+    () => { s.emit(0x22, 13 - 1); s.fixed('7'); },
+    () => { s.emit(0x22, 13 - 1); s.fixed('5'); },
+    () => { s.emit(0x22, 13 - 1); s.fixed('2'); },
+    () => { s.emit(0x22, 13 - 4); s.sys(0x09, 0x00, 0x11, 0x25); }
   ];
-  rows.forEach((row, index) => {
-    s.choice(row.label);
-    row.value();
-    if (index !== rows.length - 1) s.emit(0x10);
+  if (actions.length !== cfg.rows.length) {
+    throw new Error(`Top menu layout has ${cfg.rows.length} rows but ${actions.length} actions`);
+  }
+  cfg.rows.forEach((label, index) => {
+    s.choice(label);
+    actions[index]();
+    if (index !== cfg.rows.length - 1) s.emit(0x10);
   });
   s.emit(0x17); // Menu: wait for a pick or B cancel
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> pick + 1
@@ -1249,7 +1213,7 @@ function buildExitStream() {
 
 function buildWarpStream() {
   const s = new Stream();
-  appendPreamble(s, 'Map Warp', 'HEX EDIT', { boxWidth: 28 });
+  appendStreamPreamble(s, 'warp');
   s.sys(0x08);
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1260,7 +1224,7 @@ function buildWarpStream() {
 
 function buildMoneyStream() {
   const s = new Stream();
-  appendPreamble(s, 'Debug Menu', 'EDIT MONEY', { boxWidth: 24 });
+  appendStreamPreamble(s, 'money');
   s.sys(0x53); // gold/jewel digit editor overlay
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1271,46 +1235,42 @@ function buildMoneyStream() {
 
 function buildFieldMenuStream() {
   const s = new Stream();
-  appendPreamble(s, 'Field Cmds', 'PICK PAGE', { boxWidth: 20 });
+  const cfg = MENU_LAYOUT.streams.fieldMenu;
+  appendStreamPreamble(s, 'fieldMenu');
   s.emit(0x17); // Menu: initialise the list menu (returns at once)
-  const rows = [
-    { label: 'Item Rwd', value: '09' },
-    { label: 'Gold Rwd', value: '0A' },
-    { label: 'Reward Flags', value: null },
-    { label: 'Audio', value: '0B' },
-    { label: 'City Ovl', value: '0C' },
-    { label: 'Magic Shops', value: null },
-    { label: 'World Map', value: '0D' },
-    { label: 'Battles', value: '0E' },
-    { label: 'Screen FX', value: '0F' }
-  ];
-  rows.forEach((row, index) => {
+  cfg.rows.forEach((row, index) => {
     s.choice(row.label);
     if (row.value) {
       s.emit(0x22, 13 - row.value.length);
       s.fixed(row.value);
     }
-    if (index !== rows.length - 1) s.emit(0x10);
+    if (index !== cfg.rows.length - 1) s.emit(0x10);
   });
   s.emit(0x17); // Menu: wait for a pick or B cancel
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> pick + 1
   s.emit(0x19); // OnChoice
-  s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B)
-  s.emit(...pairGoto(STREAM_IDS.fieldItem));
-  s.emit(...pairGoto(STREAM_IDS.fieldGold));
-  s.emit(...pairGoto(STREAM_IDS.fieldFlags));
-  s.emit(...pairGoto(STREAM_IDS.fieldAudio));
-  s.emit(...pairGoto(STREAM_IDS.fieldCity));
-  s.emit(...pairGoto(STREAM_IDS.fieldMagic));
-  s.emit(...pairGoto(STREAM_IDS.fieldWorld));
-  s.emit(...pairGoto(STREAM_IDS.fieldBattles));
-  s.emit(...pairGoto(STREAM_IDS.fieldFx));
+  const targets = [
+    STREAM_IDS.top, // cancel (B)
+    STREAM_IDS.fieldItem,
+    STREAM_IDS.fieldGold,
+    STREAM_IDS.fieldFlags,
+    STREAM_IDS.fieldAudio,
+    STREAM_IDS.fieldCity,
+    STREAM_IDS.fieldMagic,
+    STREAM_IDS.fieldWorld,
+    STREAM_IDS.fieldBattles,
+    STREAM_IDS.fieldFx
+  ];
+  if (targets.length !== cfg.rows.length + 1) {
+    throw new Error(`Field Cmds layout has ${cfg.rows.length} rows but ${targets.length - 1} goto targets`);
+  }
+  for (const target of targets) s.emit(...pairGoto(target));
   return s.bytesOut();
 }
 
 function buildCityOverlayStream() {
   const s = new Stream();
-  appendPreamble(s, 'Field Cmds', 'CITY OVERLAY', { boxWidth: 28 });
+  appendStreamPreamble(s, 'cityOverlay');
   s.sys(0x0f); // 0C low-byte selector with generated city-overlay preview and branch classification
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1321,7 +1281,7 @@ function buildCityOverlayStream() {
 
 function buildRewardFlagsStream() {
   const s = new Stream();
-  appendPreamble(s, 'Field Cmds', 'REWARD FLAGS', { boxWidth: 28 });
+  appendStreamPreamble(s, 'rewardFlags');
   s.sys(0x20); // 256-bit reward-flag overview (A toggles in place, B cancels)
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1332,7 +1292,7 @@ function buildRewardFlagsStream() {
 
 function buildMagicShopsStream() {
   const s = new Stream();
-  appendPreamble(s, 'Field Cmds', 'MAGIC SHOPS', { boxWidth: 30 });
+  appendStreamPreamble(s, 'magicShops');
   s.sys(0x5a); // 0C40-0C5F magic-shop stock preview (separate $27:9400 block)
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1343,7 +1303,7 @@ function buildMagicShopsStream() {
 
 function buildPartyStream() {
   const s = new Stream();
-  appendPreamble(s, 'Debug Menu', 'EDIT PARTY', { boxWidth: 30 });
+  appendStreamPreamble(s, 'party');
   s.sys(0x09, 0x06); // party roster/stat editor in the $27:970F block
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1354,7 +1314,7 @@ function buildPartyStream() {
 
 function buildMagicStream() {
   const s = new Stream();
-  appendPreamble(s, 'Debug Menu', 'EDIT MAGIC', { boxWidth: 30 });
+  appendStreamPreamble(s, 'magic');
   s.sys(0x09, 0x07); // magic roster/school/spell editor in the $27:895C block
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1365,7 +1325,7 @@ function buildMagicStream() {
 
 function buildTogglesStream() {
   const s = new Stream();
-  appendPreamble(s, 'Debug Menu', 'TOGGLES', { boxWidth: 30 });
+  appendStreamPreamble(s, 'toggles');
   s.sys(0x09, 0x08); // Walk Thru Walls + Symbol Aggro toggle screen in the $28:A300 block
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1376,7 +1336,7 @@ function buildTogglesStream() {
 
 function buildWorldMapStream() {
   const s = new Stream();
-  appendPreamble(s, 'Field Cmds', 'WORLD MAP', { boxWidth: 28 });
+  appendStreamPreamble(s, 'worldMap');
   s.sys(0x0e); // region / start-entry selector, then open the native 0D map screen
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1387,7 +1347,7 @@ function buildWorldMapStream() {
 
 function buildFieldCommandPageStream(page) {
   const s = new Stream();
-  appendPreamble(s, 'Field Cmds', 'HEX EDIT', { boxWidth: 28 });
+  appendStreamPreamble(s, 'fieldCommandPage');
   s.sys(0x0c, page);
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1398,7 +1358,7 @@ function buildFieldCommandPageStream(page) {
 
 function buildScreenFxStream() {
   const s = new Stream();
-  appendPreamble(s, 'Field Cmds', 'SCREEN FX', { boxWidth: 28 });
+  appendStreamPreamble(s, 'screenFx');
   s.sys(0x0d);
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1409,7 +1369,7 @@ function buildScreenFxStream() {
 
 function buildBattleRankStream() {
   const s = new Stream();
-  appendPreamble(s, 'Debug Menu', 'BATTLE RANK', { boxWidth: 30 });
+  appendStreamPreamble(s, 'battleRank');
   s.sys(0x09, 0x09); // Battle Rank editor in the $28:D300 block
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
@@ -1428,8 +1388,9 @@ function itemSlotCount(page) {
 
 function buildItemPageStream(page) {
   const s = new Stream();
+  const cfg = MENU_LAYOUT.streams.itemPage;
   const slotCount = itemSlotCount(page);
-  appendPreamble(s, `Item ${page}/${ITEM_PAGE_COUNT}`, 'SLOT ID QTY NAME', { boxWidth: 29 });
+  appendPreamble(s, `${cfg.titlePrefix}${page}${cfg.titleSeparator}${ITEM_PAGE_COUNT}`, cfg.subtitle, { boxWidth: cfg.boxWidth });
   s.emit(0x17); // Menu: initialise the list menu (returns at once)
   for (let i = 0; i < slotCount; i += 1) {
     const slot = itemSlotStart(page) + i;
@@ -1443,11 +1404,11 @@ function buildItemPageStream(page) {
     s.sys(0x09, 0x05, (addr >> 8) & 0xff, addr & 0xff);
     s.emit(0x10);
   }
-  s.choice('Prev page');
+  s.choice(cfg.choices.prev);
   s.emit(0x10);
-  s.choice('Next page');
+  s.choice(cfg.choices.next);
   s.emit(0x10);
-  s.choice('Back');
+  s.choice(cfg.choices.back);
   s.emit(0x17); // Menu: wait for a pick or B cancel
   s.sys(0x0a, page); // slot overlay editor for the selected slot row
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> pick + 1
@@ -1850,6 +1811,7 @@ function buildHandlerProgram() {
     emitSetCursor(row, col);
     emitChars(str);
   };
+  const emitLabel = (cell) => emitStringAt(cell.row, cell.col, cell.text);
   const emitInc = (addr) => {
     a.ldaLong(addr);
     a.emit(0x1a); // INC A
@@ -1863,22 +1825,7 @@ function buildHandlerProgram() {
 
   // Packed glyph strings for SYS 0x20 (one byte per character, $FF end). Each
   // reference is a 16-bit bank-$27 offset loaded into X for printPackedString.
-  const flagText = {
-    Title: 'FIELD COMMANDS',
-    Flags: 'REWARD FLAGS',
-    Page: 'PAGE ',
-    PageOf: '/8',
-    BitOrder: '  BIT 0 LEFT',
-    Low: 'LOW ',
-    Bit: ' BIT ',
-    New: 'NEW',
-    Set: 'SET',
-    Item: 'ITEM ',
-    Gold: 'GOLD ',
-    Jewels: 'JEWELS ',
-    NavRow: 'U/D ROW LEFT/RIGHT BIT',
-    NavButtons: 'L/R PAGE A TOGGLE B BACK'
-  };
+  const flagText = MENU_LAYOUT.screens.rewardFlags.strings;
   const emitPacked = (name) => {
     a.ldxImmLabel(`flagText${name}`);
     a.jsr('printPackedString');
@@ -1887,6 +1834,7 @@ function buildHandlerProgram() {
     emitSetCursor(row, col);
     emitPacked(name);
   };
+  const emitPackedLabel = (cell) => emitPackedAt(cell.row, cell.col, cell.key);
 
   // Entry: restore stream-index X, save it again, force DB=0, keep D=$1200.
   a.emit(0xfa); // PLX (restores original stream level index)
@@ -2161,7 +2109,7 @@ function buildHandlerProgram() {
   a.emit(0xc0, 0x10, 0x00); // CPY #$0010
   a.bne('pin_done');
   a.label('pin_empty');
-  emitChars('EMPTY');
+  emitChars(MENU_LAYOUT.screens.itemOverlay.strings.emptyName);
   a.emit(0x7a); // PLY
   a.emit(0x60); // RTS
 
@@ -2972,7 +2920,7 @@ function buildHandlerProgram() {
   a.ldaLongX(LAYOUT.gaiaCpu);
   a.bitImm(GAIA_PREVIEW_LAYOUT.nonNormalFlag);
   a.beq('pwc_normal');
-  emitChars('N/A  Y N/A');
+  emitChars(MENU_LAYOUT.screens.mapWarp.strings.coordsNone);
   a.emit(0x60); // RTS
   a.label('pwc_normal');
   a.emit(0xc2, 0x20); // REP #$20
@@ -2990,7 +2938,7 @@ function buildHandlerProgram() {
   a.staLong(SCRATCH.tmp5);
   a.ldaLong(SCRATCH.tmp4);
   a.jsr('printByte3');
-  emitChars('  Y ');
+  emitChars(MENU_LAYOUT.screens.mapWarp.strings.coordsY);
   a.ldaLong(SCRATCH.tmp5);
   a.jsr('printByte3');
   a.emit(0x60); // RTS
@@ -3000,18 +2948,22 @@ function buildHandlerProgram() {
   // hundreds 5-8, tens/ones 0-F; active digit highlighted red).
   // -------------------------------------------------------------------------
   a.label('drawWarpOverlay');
+  const warp = MENU_LAYOUT.screens.mapWarp;
+  if (warp.layout.activeDigitColStep !== 2) {
+    throw new Error('Map Warp activeDigitColStep must be 2');
+  }
   a.jsr('beginOverlayDraw');
-  emitStringAt(4, 3, 'MAP WARP');
-  emitStringAt(6, 3, 'WORD');
-  emitSetCursor(8, 3);
+  emitLabel(warp.labels.title);
+  emitLabel(warp.labels.word);
+  emitSetCursor(warp.layout.valueRow, warp.layout.valueCol);
   a.jsr('printWorkWordSpaced');
   // Redraw only the active digit in red (attribute $24 = palette 1 color 3).
   a.ldaLong(SCRATCH.nib);
   a.emit(0x0a); // ASL
   a.emit(0x18);
-  a.adcImm(4); // col = 4 + 2*nib
+  a.adcImm(warp.layout.activeDigitColStart); // col = start + step*nib
   a.staLong(0x1607);
-  a.ldaImm(8);
+  a.ldaImm(warp.layout.valueRow);
   a.staLong(0x1608);
   a.ldaLong(0x1296);
   a.staLong(SCRATCH.textAttr);
@@ -3021,19 +2973,19 @@ function buildHandlerProgram() {
   a.jsr('putDigit');
   a.ldaLong(SCRATCH.textAttr);
   a.staLong(0x1296);
-  emitStringAt(10, 3, 'AREA ID ');
+  emitLabel(warp.labels.areaId);
   a.ldaImm(0);
   a.jsr('printWarpPreview');
-  emitStringAt(12, 3, 'SCENE ');
+  emitLabel(warp.labels.scene);
   a.ldaImm(1);
   a.jsr('printWarpPreview');
-  emitStringAt(14, 3, 'X ');
+  emitLabel(warp.labels.x);
   a.jsr('printWarpCoords');
-  emitStringAt(16, 3, 'SUB ');
+  emitLabel(warp.labels.sub);
   a.jsr('printWarpSubMap');
-  emitStringAt(18, 3, 'LEFT/RIGHT DIGIT');
-  emitStringAt(20, 3, 'UP/DOWN VALUE');
-  emitStringAt(22, 3, 'A APPLY  B BACK');
+  emitLabel(warp.labels.controlsDigit);
+  emitLabel(warp.labels.controlsValue);
+  emitLabel(warp.labels.controlsApply);
   a.jsr('endOverlayDraw');
   a.emit(0x60);
 
@@ -3174,47 +3126,42 @@ function buildHandlerProgram() {
   // SYS 0A <page>: item slot overlay editor
   // -------------------------------------------------------------------------
   a.label('drawItemOverlay');
+  const item = MENU_LAYOUT.screens.itemOverlay;
   a.jsr('beginOverlayDraw');
   // ITEMS pp/11
-  emitSetCursor(4, 3);
-  emitChars('ITEMS ');
+  emitLabel(item.labels.itemsPrefix);
   a.ldaLong(SCRATCH.page);
   a.jsr('printByte2');
-  emitChars('/11');
+  emitChars(item.labels.itemsSuffix.text);
   // SLOT nn
-  emitSetCursor(6, 3);
-  emitChars('SLOT ');
+  emitLabel(item.labels.slotPrefix);
   a.ldaLong(SCRATCH.slot);
   a.jsr('printByte2');
   // ID ddd
-  emitSetCursor(8, 3);
-  emitChars('ID ');
+  emitLabel(item.labels.idPrefix);
   a.ldaLong(SCRATCH.itemId);
   a.jsr('printByte3');
   // QTY ddd
-  emitSetCursor(10, 3);
-  emitChars('QTY ');
+  emitLabel(item.labels.qtyPrefix);
   a.ldaLong(SCRATCH.itemQty);
   a.jsr('printByte3');
   // NAME <ROM item name>
-  emitSetCursor(12, 3);
-  emitChars('NAME ');
+  emitLabel(item.labels.namePrefix);
   a.ldaLong(SCRATCH.itemId);
   a.jsr('printItemName');
   // FIELD ID / QTY
-  emitSetCursor(14, 3);
-  emitChars('FIELD ');
+  emitLabel(item.labels.fieldPrefix);
   a.ldaLong(SCRATCH.field);
   a.bne('dio_fieldQty');
-  emitChars('ID');
+  emitChars(item.labels.fieldId.text);
   a.bra('dio_fieldDone');
   a.label('dio_fieldQty');
-  emitChars('QTY');
+  emitChars(item.labels.fieldQty.text);
   a.label('dio_fieldDone');
-  emitStringAt(16, 3, 'LEFT/RIGHT');
-  emitStringAt(18, 3, 'UP/DOWN 1');
-  emitStringAt(20, 3, 'L/R 10');
-  emitStringAt(22, 2, 'A SAVE B BACK');
+  emitLabel(item.labels.controlsDigit);
+  emitLabel(item.labels.controlsStep);
+  emitLabel(item.labels.controlsPage);
+  emitLabel(item.labels.controlsSaveBack);
   a.jsr('endOverlayDraw');
   a.emit(0x60);
 
@@ -3380,8 +3327,9 @@ function buildHandlerProgram() {
   // nibble of workLo and up/down changes it.
   // -------------------------------------------------------------------------
   a.label('drawFieldOverlay');
+  const fc = MENU_LAYOUT.screens.fieldCommandPage;
   a.jsr('beginOverlayDraw');
-  emitStringAt(4, 3, 'FIELD COMMANDS');
+  emitLabel(fc.labels.title);
   a.ldaLong(SCRATCH.field);
   a.cmpImm(0);
   farBeq('dfo_titleItem');
@@ -3389,19 +3337,19 @@ function buildHandlerProgram() {
   farBeq('dfo_titleGold');
   a.cmpImm(2);
   farBeq('dfo_titleAudio');
-  emitStringAt(6, 3, 'BATTLES');
+  emitLabel(fc.labels.titles.battles);
   a.jmp('dfo_titleDone');
   a.label('dfo_titleItem');
-  emitStringAt(6, 3, 'ITEM REWARD');
+  emitLabel(fc.labels.titles.item);
   a.jmp('dfo_titleDone');
   a.label('dfo_titleGold');
-  emitStringAt(6, 3, 'GOLD REWARD');
+  emitLabel(fc.labels.titles.gold);
   a.jmp('dfo_titleDone');
   a.label('dfo_titleAudio');
-  emitStringAt(6, 3, 'AUDIO');
+  emitLabel(fc.labels.titles.audio);
   a.label('dfo_titleDone');
-  emitStringAt(8, 3, 'WORD');
-  emitSetCursor(10, 4);
+  emitLabel(fc.labels.word);
+  emitSetCursor(fc.layout.valueRow, fc.layout.valueCol);
   a.jsr('printWorkWordSpaced');
   a.ldaLong(SCRATCH.field);
   a.cmpImm(0);
@@ -3413,7 +3361,7 @@ function buildHandlerProgram() {
   a.jmp('dfo_battle');
 
   a.label('dfo_item');
-  emitStringAt(12, 3, 'ITEM ID ');
+  emitLabel(fc.labels.itemId);
   a.emit(0xc2, 0x20); // REP #$20
   a.ldaLong(SCRATCH.workLo);
   a.andImm16(0x00ff);
@@ -3422,16 +3370,16 @@ function buildHandlerProgram() {
   a.ldaLongX(0x1dfac0); // reward byte table -> item id
   a.staLong(SCRATCH.tmp5); // printByte3 clobbers tmp2/tmp3; keep the id for the NAME row
   a.jsr('printByte3');
-  emitStringAt(14, 3, 'NAME ');
+  emitLabel(fc.labels.itemName);
   a.ldaLong(SCRATCH.tmp5);
   a.jsr('printItemName');
-  emitStringAt(16, 3, 'FLAG ');
+  emitLabel(fc.labels.itemFlag);
   a.jsr('rewardFlagSet');
   farBne('dfo_item_set');
-  emitChars('NEW');
+  emitChars(fc.strings.newFlag);
   a.jmp('dfo_controls');
   a.label('dfo_item_set');
-  emitChars('SET');
+  emitChars(fc.strings.setFlag);
   a.jmp('dfo_controls');
 
   a.label('dfo_gold');
@@ -3447,7 +3395,7 @@ function buildHandlerProgram() {
   a.ldaLong(SCRATCH.tmp0);
   a.bitImm(0x80);
   farBne('dfo_gold_jewels');
-  emitStringAt(12, 3, 'GOLD ');
+  emitLabel(fc.labels.gold);
   a.emit(0xc2, 0x20); // REP #$20
   a.ldaLong(SCRATCH.tmp0); // 16-bit byte value (tmp1 is zero)
   a.emit(0x0a);
@@ -3462,22 +3410,22 @@ function buildHandlerProgram() {
   a.jsr('printDec16');
   a.jmp('dfo_gold_flag');
   a.label('dfo_gold_jewels');
-  emitStringAt(12, 3, 'JEWELS ');
+  emitLabel(fc.labels.jewels);
   a.ldaLong(SCRATCH.tmp0);
   a.andImm(0x7f);
   a.jsr('printByte3');
   a.label('dfo_gold_flag');
-  emitStringAt(14, 3, 'FLAG ');
+  emitLabel(fc.labels.goldFlag);
   a.jsr('rewardFlagSet');
   farBne('dfo_gold_set');
-  emitChars('NEW');
+  emitChars(fc.strings.newFlag);
   a.jmp('dfo_controls');
   a.label('dfo_gold_set');
-  emitChars('SET');
+  emitChars(fc.strings.setFlag);
   a.jmp('dfo_controls');
 
   a.label('dfo_audio');
-  emitStringAt(12, 3, 'TYPE ');
+  emitLabel(fc.labels.audioType);
   a.ldaLong(SCRATCH.workLo);
   a.cmpImm(0x2d);
   farBcc('dfo_audio_seq');
@@ -3485,23 +3433,23 @@ function buildHandlerProgram() {
   farBcc('dfo_audio_zero');
   a.cmpImm(0x80);
   farBcc('dfo_audio_oob');
-  emitChars('RAW SOUND');
+  emitChars(fc.strings.audioRaw);
   a.jmp('dfo_controls');
   a.label('dfo_audio_seq');
-  emitChars('SEQUENCE');
+  emitChars(fc.strings.audioSequence);
   a.jmp('dfo_controls');
   a.label('dfo_audio_zero');
-  emitChars('ZERO POINTER');
+  emitChars(fc.strings.audioZeroPointer);
   a.jmp('dfo_controls');
   a.label('dfo_audio_oob');
-  emitChars('OUT OF BOUNDS');
+  emitChars(fc.strings.audioOutOfBounds);
   a.jmp('dfo_controls');
 
   a.label('dfo_battle');
   a.ldaLong(SCRATCH.workLo);
   a.cmpImm(0x80);
   farBcc('dfo_battle_normal');
-  emitStringAt(12, 3, 'TYPE EVENT BATTLE');
+  emitLabel(fc.labels.battleEventType);
   a.emit(0xc2, 0x20); // REP #$20
   a.ldaLong(SCRATCH.workLo);
   a.andImm16(0x00ff);
@@ -3521,7 +3469,7 @@ function buildHandlerProgram() {
   a.ldaLongX(0x09ac00);
   a.staLong(SCRATCH.tmp1);
   a.emit(0xe8); // INX
-  emitStringAt(14, 3, 'W0 ');
+  emitLabel(fc.labels.battleW0);
   a.jsr('printHexWordTmp0');
   a.ldaLongX(0x09ac00);
   a.staLong(SCRATCH.tmp0);
@@ -3530,7 +3478,7 @@ function buildHandlerProgram() {
   a.staLong(SCRATCH.tmp1);
   a.emit(0xe8);
   emitChars(' ');
-  emitChars('W1 ');
+  emitChars(fc.strings.battleW1);
   a.jsr('printHexWordTmp0');
   a.ldaLongX(0x09ac00);
   a.staLong(SCRATCH.tmp0);
@@ -3538,24 +3486,22 @@ function buildHandlerProgram() {
   a.ldaLongX(0x09ac00);
   a.staLong(SCRATCH.tmp1);
   emitChars(' ');
-  emitChars('W2 ');
+  emitChars(fc.strings.battleW2);
   a.jsr('printHexWordTmp0');
   a.jmp('dfo_controls');
   a.label('dfo_battle_normal');
-  emitStringAt(12, 3, 'TYPE NORMAL BATTLE');
+  emitLabel(fc.labels.battleNormalType);
 
   a.label('dfo_controls');
   a.ldaLong(SCRATCH.field);
   a.cmpImm(2);
   farBcs('dfo_controls_plain');
-  emitStringAt(18, 3, 'L/R DIGIT  U/D VALUE');
-  emitStringAt(20, 3, 'X RESET FLAG  Y FLAGS');
+  for (const cell of fc.labels.controlsRewardRows) emitLabel(cell);
   a.bra('dfo_controls_end');
   a.label('dfo_controls_plain');
-  emitStringAt(18, 3, 'L/R DIGIT');
-  emitStringAt(20, 3, 'U/D VALUE');
+  for (const cell of fc.labels.controlsPlainRows) emitLabel(cell);
   a.label('dfo_controls_end');
-  emitStringAt(22, 3, 'A APPLY  B BACK');
+  emitLabel(fc.labels.controlsApply);
   a.jsr('endOverlayDraw');
   a.emit(0x60);
 
@@ -3705,11 +3651,12 @@ function buildHandlerProgram() {
   // mirrors event script 12's eight special checks and the $78 table gate.
   // -------------------------------------------------------------------------
   a.label('drawCityOverlay');
+  const city = MENU_LAYOUT.screens.cityOverlay;
   a.jsr('beginOverlayDraw');
-  emitStringAt(4, 3, 'FIELD COMMANDS');
-  emitStringAt(6, 3, 'CITY OVERLAY');
-  emitStringAt(8, 3, 'WORD');
-  emitSetCursor(10, 4);
+  emitLabel(city.labels.title);
+  emitLabel(city.labels.subtitle);
+  emitLabel(city.labels.word);
+  emitSetCursor(city.layout.valueRow, city.layout.valueCol);
   a.jsr('printWorkWordSpaced');
   a.ldaLong(SCRATCH.workLo);
   a.cmpImm(0x60);
@@ -3736,10 +3683,10 @@ function buildHandlerProgram() {
   a.emit(0xe8); // INX
   a.ldaLongX(LAYOUT.fieldPreviewCpu + FIELD_PREVIEW_LAYOUT.cityRecordsOffset);
   a.staLong(SCRATCH.tmp2); // field word high
-  emitStringAt(12, 3, 'SND ');
+  emitLabel(city.labels.sndPrefix);
   a.ldaLong(SCRATCH.tmp0);
   a.jsr('printHexByte');
-  emitChars(' FIELD ');
+  emitChars(city.labels.fieldPrefix.text);
   a.ldaLong(SCRATCH.tmp2);
   a.jsr('printHexByte');
   a.ldaLong(SCRATCH.tmp1);
@@ -3747,14 +3694,14 @@ function buildHandlerProgram() {
   a.ldaLong(SCRATCH.workLo);
   a.cmpImm(0x78);
   farBcc('dcity_row_fallback');
-  emitStringAt(14, 3, 'BRANCH TABLE 78/7F');
+  emitLabel(city.labels.branchTable);
   a.jmp('dfo_controls');
   a.label('dcity_row_fallback');
-  emitStringAt(14, 3, 'BRANCH FALLBACK 0FF1');
+  emitLabel(city.labels.branchFallback);
   a.jmp('dfo_controls');
 
   a.label('dcity_no_row');
-  emitStringAt(12, 3, 'NO TABLE ROW');
+  emitLabel(city.labels.noTableRow);
   a.ldaLong(SCRATCH.workLo);
   a.cmpImm(0x2c);
   farBeq('dcity_b2c');
@@ -3774,50 +3721,51 @@ function buildHandlerProgram() {
   farBcs('dcity_bge80');
   a.jmp('dfo_controls');
   a.label('dcity_b2c');
-  emitStringAt(14, 3, 'BRANCH SPECIAL C031');
+  emitLabel(city.labels.branchSpecialB2C);
   a.jmp('dfo_controls');
   a.label('dcity_bf0');
-  emitStringAt(14, 3, 'BRANCH SPECIAL C46D');
+  emitLabel(city.labels.branchSpecialBF0);
   a.jmp('dfo_controls');
   a.label('dcity_bf4');
-  emitStringAt(14, 3, 'BRANCH SPECIAL C4C0');
+  emitLabel(city.labels.branchSpecialBF4);
   a.jmp('dfo_controls');
   a.label('dcity_bf8');
-  emitStringAt(14, 3, 'BRANCH SPECIAL BE9B');
+  emitLabel(city.labels.branchSpecialBF8);
   a.jmp('dfo_controls');
   a.label('dcity_bfd');
-  emitStringAt(14, 3, 'BRANCH SPECIAL BF2C');
+  emitLabel(city.labels.branchSpecialBFD);
   a.jmp('dfo_controls');
   a.label('dcity_blt40');
-  emitStringAt(14, 3, 'BRANCH LT 40 BA8D');
+  emitLabel(city.labels.branchLow);
   a.jmp('dfo_controls');
   a.label('dcity_blt60');
-  emitStringAt(14, 3, 'BRANCH LT 60 C1C3');
+  emitLabel(city.labels.branchMid);
   a.jmp('dfo_controls');
   a.label('dcity_bge80');
-  emitStringAt(14, 3, 'BRANCH GE 80 BD77');
+  emitLabel(city.labels.branchHigh);
   a.jmp('dfo_controls');
 
   // -------------------------------------------------------------------------
   // SYS 0D: screen-effect selector (fixed FieldSub_ScreenEffect parameters)
   // -------------------------------------------------------------------------
   a.label('drawFxOverlay');
+  const fx = MENU_LAYOUT.screens.screenFx;
   a.jsr('beginOverlayDraw');
-  emitStringAt(4, 3, 'FIELD COMMANDS');
-  emitStringAt(6, 3, 'SCREEN FX');
-  emitStringAt(8, 3, 'WORD');
-  emitSetCursor(10, 4);
+  emitLabel(fx.labels.title);
+  emitLabel(fx.labels.subtitle);
+  emitLabel(fx.labels.word);
+  emitSetCursor(fx.layout.valueRow, fx.layout.valueCol);
   a.jsr('printWorkWordSpaced');
-  emitStringAt(12, 3, 'FX ');
+  emitLabel(fx.labels.fxPrefix);
   a.ldaLong(SCRATCH.fxIndex);
   a.emit(0x18);
   a.adcImm(1);
   a.jsr('printByte2');
-  emitChars('/16');
-  emitStringAt(14, 3, 'NAME ');
+  emitChars(fx.labels.fxCountSuffix.text);
+  emitLabel(fx.labels.namePrefix);
   a.jsr('printFxName');
-  emitStringAt(18, 3, 'U/D SELECT');
-  emitStringAt(20, 3, 'A APPLY  B BACK');
+  emitLabel(fx.labels.controlsSelect);
+  emitLabel(fx.labels.controlsApply);
   a.jsr('endOverlayDraw');
   a.emit(0x60);
 
@@ -3979,10 +3927,14 @@ function buildHandlerProgram() {
   // the selected bit and B returns to Field Cmds.
   // -------------------------------------------------------------------------
   a.label('drawFlagOverlay');
+  const reward = MENU_LAYOUT.screens.rewardFlags;
+  if (reward.layout.rowStep !== 2 || reward.layout.bitColStep !== 2) {
+    throw new Error('Reward-flag layout rowStep/bitColStep must be 2');
+  }
   a.jsr('beginOverlayDraw');
-  emitPackedAt(4, 3, 'Title');
-  emitPackedAt(6, 3, 'Flags');
-  emitPackedAt(8, 3, 'Page');
+  emitPackedLabel(reward.labels.title);
+  emitPackedLabel(reward.labels.subtitle);
+  emitPackedLabel(reward.labels.page);
   a.ldaLong(SCRATCH.flagPage);
   a.emit(0x1a); // INC A -> page 1..8
   a.jsr('putDigit');
@@ -3992,13 +3944,13 @@ function buildHandlerProgram() {
   a.ldaImm(0);
   a.staLong(SCRATCH.tmp2); // row 0..3
   a.label('dflag_rowLoop');
-  // cursor row = 10 + row*2, col 3
+  // cursor row = rowStart + row*rowStep, col rowCol
   a.ldaLong(SCRATCH.tmp2);
   a.emit(0x0a); // ASL -> row*2
   a.emit(0x18); // CLC
-  a.adcImm(10);
+  a.adcImm(reward.layout.rowStart);
   a.staLong(0x1608);
-  a.ldaImm(3);
+  a.ldaImm(reward.layout.rowCol);
   a.staLong(0x1607);
   // byte index = flagPage*4 + row
   a.ldaLong(SCRATCH.flagPage);
@@ -4043,12 +3995,12 @@ function buildHandlerProgram() {
   a.bcc('dflag_bitLoop');
   emitInc(SCRATCH.tmp2);
   a.ldaLong(SCRATCH.tmp2);
-  a.cmpImm(4);
+  a.cmpImm(reward.layout.rowCount);
   farBcc('dflag_rowLoop');
 
   // selected readout: LOW xx BIT n SET/NEW
   a.jsr('loadSelectedFlag');
-  emitPackedAt(18, 3, 'Low');
+  emitPackedLabel(reward.labels.low);
   a.ldaLong(SCRATCH.workLo);
   a.jsr('printHexByte');
   emitPacked('Bit');
@@ -4065,14 +4017,14 @@ function buildHandlerProgram() {
 
   // redraw the selected bit in red (attribute $24), restoring $1296
   a.ldaLong(SCRATCH.flagBit);
-  a.emit(0x0a); // ASL -> bit*2
+  a.emit(0x0a); // ASL -> bit*bitColStep
   a.emit(0x18); // CLC
-  a.adcImm(8); // col 8 + 2*bit
+  a.adcImm(reward.layout.bitColStart); // col = bitColStart + bitColStep*bit
   a.staLong(0x1607);
   a.ldaLong(SCRATCH.flagRow);
-  a.emit(0x0a); // ASL -> row*2
+  a.emit(0x0a); // ASL -> row*rowStep
   a.emit(0x18); // CLC
-  a.adcImm(10); // row 10 + 2*row
+  a.adcImm(reward.layout.rowStart); // row = rowStart + rowStep*row
   a.staLong(0x1608);
   a.ldaLong(0x1296);
   a.staLong(SCRATCH.textAttr);
@@ -4084,7 +4036,7 @@ function buildHandlerProgram() {
   a.staLong(0x1296);
 
   // selected reward value: ITEM ddd  GOLD dddd / JEWELS ddd
-  emitPackedAt(20, 3, 'Item');
+  emitPackedLabel(reward.labels.item);
   a.emit(0xc2, 0x20); // REP #$20
   a.ldaLong(SCRATCH.workLo);
   a.andImm16(0x00ff);
@@ -4100,7 +4052,7 @@ function buildHandlerProgram() {
   a.ldaLong(SCRATCH.tmp5);
   a.bitImm(0x80);
   farBne('dflag_reward_jewel');
-  emitPackedAt(20, 13, 'Gold');
+  emitPackedLabel(reward.labels.gold);
   a.emit(0xc2, 0x20); // REP #$20
   a.ldaLong(SCRATCH.tmp0);
   a.emit(0x0a, 0x0a); // *4
@@ -4113,14 +4065,14 @@ function buildHandlerProgram() {
   a.jsr('printDec16');
   a.bra('dflag_reward_done');
   a.label('dflag_reward_jewel');
-  emitPackedAt(20, 13, 'Jewels');
+  emitPackedLabel(reward.labels.jewels);
   a.ldaLong(SCRATCH.tmp5);
   a.andImm(0x7f);
   a.jsr('printByte3');
   a.label('dflag_reward_done');
 
-  emitPackedAt(22, 3, 'NavRow');
-  emitPackedAt(24, 3, 'NavButtons');
+  emitPackedLabel(reward.labels.navRow);
+  emitPackedLabel(reward.labels.navButtons);
   a.jsr('endOverlayDraw');
   a.emit(0x60);
 
@@ -4293,6 +4245,7 @@ export function buildMoneyEditor(handlerProgram) {
     emitSetCursor(row, col);
     emitChars(str);
   };
+  const emitLabel = (cell) => emitStringAt(cell.row, cell.col, cell.text);
   const emitInc = (addr) => {
     a.ldaLong(addr);
     a.emit(0x1a); // INC A
@@ -4323,22 +4276,22 @@ export function buildMoneyEditor(handlerProgram) {
   // $27:8200 entry: the SYS 0x53 JML lands here; skip the draw subroutine.
   a.jmp('sys53');
   a.label('drawMoneyOverlay');
+  const moneyLayout = MENU_LAYOUT.screens.money;
   jsrHelper('beginOverlayDraw');
-  emitStringAt(4, 3, 'DEBUG MENU');
-  emitStringAt(6, 3, 'EDIT MONEY');
-  emitStringAt(8, 3, 'GOLD ');
-  emitStringAt(10, 3, 'JEWELS ');
+  emitLabel(moneyLayout.labels.title);
+  emitLabel(moneyLayout.labels.subtitle);
+  emitLabel(moneyLayout.labels.gold);
+  emitLabel(moneyLayout.labels.jewels);
   a.ldaLong(0x1296);
   a.staLong(SCRATCH.textAttr);
-  const digitCells = [
-    { row: 8, col: 8, addr: SCRATCH.moneyD0 },
-    { row: 8, col: 9, addr: SCRATCH.moneyD1 },
-    { row: 8, col: 10, addr: SCRATCH.moneyD2 },
-    { row: 8, col: 11, addr: SCRATCH.moneyD3 },
-    { row: 10, col: 10, addr: SCRATCH.moneyD4 },
-    { row: 10, col: 11, addr: SCRATCH.moneyD5 },
-    { row: 10, col: 12, addr: SCRATCH.moneyD6 }
+  const moneyAddresses = [
+    SCRATCH.moneyD0, SCRATCH.moneyD1, SCRATCH.moneyD2, SCRATCH.moneyD3,
+    SCRATCH.moneyD4, SCRATCH.moneyD5, SCRATCH.moneyD6
   ];
+  const digitCells = [
+    ...moneyLayout.layout.goldDigits.cols.map((col) => ({ row: moneyLayout.layout.goldDigits.row, col })),
+    ...moneyLayout.layout.jewelDigits.cols.map((col) => ({ row: moneyLayout.layout.jewelDigits.row, col }))
+  ].map((cell, index) => ({ ...cell, addr: moneyAddresses[index] }));
   digitCells.forEach((cell, index) => {
     emitSetCursor(cell.row, cell.col);
     a.ldaLong(SCRATCH.moneyDigit);
@@ -4352,9 +4305,9 @@ export function buildMoneyEditor(handlerProgram) {
     a.ldaLong(SCRATCH.textAttr);
     a.staLong(0x1296);
   });
-  emitStringAt(12, 3, 'LEFT/RIGHT DIGIT');
-  emitStringAt(14, 3, 'UP/DOWN VALUE');
-  emitStringAt(16, 3, 'A SAVE  B BACK');
+  emitLabel(moneyLayout.labels.controlsDigit);
+  emitLabel(moneyLayout.labels.controlsValue);
+  emitLabel(moneyLayout.labels.controlsSaveBack);
   jsrHelper('endOverlayDraw');
   a.emit(0x60); // RTS
 
@@ -4700,6 +4653,7 @@ export function buildMagicShopPreview(handlerProgram) {
     emitSetCursor(row, col);
     emitChars(str);
   };
+  const emitLabel = (cell) => emitStringAt(cell.row, cell.col, cell.text);
   const preview = (offset) => LAYOUT.fieldPreviewCpu + offset;
 
   // Entry: the SYS 0x5A dispatch JML lands at $27:9400.
@@ -4781,22 +4735,23 @@ export function buildMagicShopPreview(handlerProgram) {
   a.emit(0x60);
 
   a.label('drawMagicShops');
+  const shop = MENU_LAYOUT.screens.magicShops;
   jsrHelper('beginOverlayDraw');
-  // Header: MAGIC 0C40 BASIC FIRE (fits in 27 columns starting at col 3).
-  emitSetCursor(4, 3);
-  emitChars('MAGIC ');
+  // Header: MAGIC 0C40 BASIC FIRE (fits in 27 columns starting at headerCol).
+  emitSetCursor(shop.layout.headerRow, shop.layout.headerCol);
+  emitChars(shop.strings.headerPrefix);
   a.ldaLong(SCRATCH.workHi);
   jsrHelper('printHexByte');
   a.ldaLong(SCRATCH.workLo);
   jsrHelper('printHexByte');
-  emitChars(' ');
+  emitChars(shop.strings.headerSeparator);
   a.ldaLong(SCRATCH.workLo);
   a.bitImm(0x10);
   farBne('m10_headerAdvanced');
-  emitChars('BASIC ');
+  emitChars(shop.strings.basic);
   a.jmp('m10_headerSchool');
   a.label('m10_headerAdvanced');
-  emitChars('ADVANCED ');
+  emitChars(shop.strings.advanced);
   a.label('m10_headerSchool');
   a.ldaLong(SCRATCH.workLo);
   a.andImm(0x0f);
@@ -4817,23 +4772,24 @@ export function buildMagicShopPreview(handlerProgram) {
   a.emit(0x18); // CLC
   a.adcLong(SCRATCH.magicSlot);
   a.staLong(SCRATCH.magicIndex);
-  // cursor row = 6 + slot*2, col 2
+  // cursor row = rowStart + slot*rowStep, col rowCol
+  if (shop.layout.rowStep !== 2) throw new Error('Magic shop layout rowStep must be 2');
   a.ldaLong(SCRATCH.magicSlot);
   a.emit(0x0a); // ASL
   a.emit(0x18); // CLC
-  a.adcImm(6);
+  a.adcImm(shop.layout.rowStart);
   a.staLong(0x1608);
-  a.ldaImm(2);
+  a.ldaImm(shop.layout.rowCol);
   a.staLong(0x1607);
   // "n Name PPPP Ln"
   a.ldaLong(SCRATCH.magicSlot);
   a.emit(0x1a); // INC -> 1..8
   jsrHelper('putDigit');
-  emitChars(' ');
+  emitChars(shop.strings.rowSeparator);
   a.jsr('magicPrintName');
-  emitChars(' ');
+  emitChars(shop.strings.rowSeparator);
   a.jsr('magicPrintPrice');
-  emitChars(' L');
+  emitChars(shop.strings.levelPrefix);
   a.jsr('magicPrintLevel');
 
   a.ldaLong(SCRATCH.magicSlot);
@@ -4853,7 +4809,7 @@ export function buildMagicShopPreview(handlerProgram) {
   farBne('m10_rowLoop');
 
   a.label('m10_footer');
-  emitStringAt(22, 3, 'U/D SCHOOL L/R MODE A/B');
+  emitLabel(shop.labels.footer);
   jsrHelper('endOverlayDraw');
   a.emit(0x60);
 
@@ -4986,6 +4942,8 @@ export function buildPartyEditor(handlerProgram) {
     a.ldxImmLabel(label);
     jsrHelper('printPackedString');
   };
+  const partyLayout = MENU_LAYOUT.screens.party;
+  const emitPackedCell = (cell) => emitPackedAt(cell.row, cell.col, cell.key);
   const record = 0x7e0000;
   const OFF_ID = 0x0a;
   const OFF_HP = 0x0e;
@@ -5127,12 +5085,14 @@ export function buildPartyEditor(handlerProgram) {
 
   // --- roster draw ----------------------------------------------------------
   a.label('drawPartyList');
+  const pl = partyLayout.layout;
+  if (pl.listRowStep !== 2) throw new Error('Party list rowStep must be 2');
   jsrHelper('beginOverlayDraw');
-  emitPackedAt(4, 3, 'pTitle');
-  emitPackedAt(6, 3, 'pRoster');
+  emitPackedCell(partyLayout.labels.title);
+  emitPackedCell(partyLayout.labels.roster);
   a.ldaImm(0);
   a.staLong(SCRATCH.slot); // draw index
-  a.ldaImm(8);
+  a.ldaImm(pl.listRowStart);
   a.staLong(SCRATCH.page); // current row
   a.label('pListRow');
   a.ldaLong(SCRATCH.slot);
@@ -5140,36 +5100,36 @@ export function buildPartyEditor(handlerProgram) {
   emitRecordIndex(SCRATCH.slot);
   a.ldaLong(SCRATCH.page);
   a.staLong(0x1608);
-  a.ldaImm(2);
+  a.ldaImm(pl.slotCol);
   a.staLong(0x1607);
   a.ldaLong(SCRATCH.slot);
   a.emit(0x1a); // INC -> slot number 1..6
   jsrHelper('putDigit');
-  a.ldaImm(4);
+  a.ldaImm(pl.nameCol);
   a.staLong(0x1607);
   a.jsr('printPartyName');
-  a.ldaImm(13);
+  a.ldaImm(pl.idLabelCol);
   a.staLong(0x1607);
-  emitChars('ID');
-  a.ldaImm(15);
+  emitChars(partyLayout.inline.idLabel);
+  a.ldaImm(pl.idValueCol);
   a.staLong(0x1607);
   a.ldaLongX(record + OFF_ID);
   jsrHelper('printByte2');
-  a.ldaImm(18);
+  a.ldaImm(pl.hpLabelCol);
   a.staLong(0x1607);
-  emitChars('HP');
-  a.ldaImm(20);
+  emitChars(partyLayout.inline.hpLabel);
+  a.ldaImm(pl.hpValueCol);
   a.staLong(0x1607);
   a.ldaLongX(record + OFF_HP);
   a.staLong(SCRATCH.tmp0);
   a.ldaLongX(record + OFF_HP + 1);
   a.staLong(SCRATCH.tmp1);
   jsrHelper('printDec16');
-  a.ldaImm(24);
+  a.ldaImm(pl.slashCol);
   a.staLong(0x1607);
   a.ldaImm(glyph('/'));
   jsrHelper('putChar');
-  a.ldaImm(25);
+  a.ldaImm(pl.maxCol);
   a.staLong(0x1607);
   a.ldaLongX(record + OFF_MAX);
   a.staLong(SCRATCH.tmp0);
@@ -5181,17 +5141,17 @@ export function buildPartyEditor(handlerProgram) {
   a.staLong(SCRATCH.slot);
   a.ldaLong(SCRATCH.page);
   a.emit(0x18); // CLC
-  a.adcImm(2);
+  a.adcImm(pl.listRowStep);
   a.staLong(SCRATCH.page);
   a.ldaLong(SCRATCH.slot);
-  a.cmpImm(6);
+  a.cmpImm(pl.listRowCount);
   a.beq('pListDone');
   a.jmp('pListRow');
   a.label('pListDone');
   a.ldaLong(SCRATCH.textAttr);
   a.staLong(0x1296);
-  emitPackedAt(20, 3, 'pHintList1');
-  emitPackedAt(22, 3, 'pHintList2');
+  emitPackedCell(partyLayout.labels.hintList1);
+  emitPackedCell(partyLayout.labels.hintList2);
   jsrHelper('endOverlayDraw');
   a.emit(0x60); // RTS
 
@@ -5378,26 +5338,21 @@ export function buildPartyEditor(handlerProgram) {
   // --- slot editor draw ------------------------------------------------------
   a.label('drawPartyEdit');
   jsrHelper('beginOverlayDraw');
-  emitPackedAt(4, 3, 'pTitle');
-  emitSetCursor(6, 3);
-  a.ldxImmLabel('pSlotPrefix');
-  jsrHelper('printPackedString');
+  emitPackedCell(partyLayout.labels.title);
+  emitPackedCell(partyLayout.labels.editSlot);
   a.ldaLong(SCRATCH.workLo);
   a.emit(0x1a);
   jsrHelper('putDigit');
-  const fields = [
-    { index: 0, row: 8, col: 2, label: 'pFieldId', kind: 'byte', addr: SCRATCH.partyId },
-    { index: 1, row: 10, col: 2, label: 'pFieldHp', kind: 'word', addr: SCRATCH.partyHpLo },
-    { index: 2, row: 12, col: 2, label: 'pFieldMax', kind: 'word', addr: SCRATCH.partyMaxLo },
-    { index: 3, row: 14, col: 2, label: 'pFieldStr', kind: 'byte', addr: SCRATCH.partyStat0 },
-    { index: 4, row: 16, col: 2, label: 'pFieldVit', kind: 'byte', addr: SCRATCH.partyStat1 },
-    { index: 5, row: 18, col: 2, label: 'pFieldDex', kind: 'byte', addr: SCRATCH.partyStat2 },
-    { index: 6, row: 8, col: 16, label: 'pFieldAgi', kind: 'byte', addr: SCRATCH.partyStat3 },
-    { index: 7, row: 10, col: 16, label: 'pFieldInt', kind: 'byte', addr: SCRATCH.partyStat4 },
-    { index: 8, row: 12, col: 16, label: 'pFieldWil', kind: 'byte', addr: SCRATCH.partyStat5 },
-    { index: 9, row: 14, col: 16, label: 'pFieldCom', kind: 'byte', addr: SCRATCH.partyStat6 },
-    { index: 10, row: 16, col: 16, label: 'pFieldCha', kind: 'byte', addr: SCRATCH.partyStat7 }
+  const fieldAddrs = [
+    SCRATCH.partyId, SCRATCH.partyHpLo, SCRATCH.partyMaxLo, SCRATCH.partyStat0,
+    SCRATCH.partyStat1, SCRATCH.partyStat2, SCRATCH.partyStat3, SCRATCH.partyStat4,
+    SCRATCH.partyStat5, SCRATCH.partyStat6, SCRATCH.partyStat7
   ];
+  const fields = partyLayout.fields.map((field) => ({
+    ...field,
+    label: field.key,
+    addr: fieldAddrs[field.index]
+  }));
   for (const field of fields) {
     emitSetCursor(field.row, field.col);
     a.ldaImm(field.index);
@@ -5417,33 +5372,13 @@ export function buildPartyEditor(handlerProgram) {
   }
   a.ldaLong(SCRATCH.textAttr);
   a.staLong(0x1296);
-  emitPackedAt(20, 3, 'pHintEdit1');
-  emitPackedAt(22, 3, 'pHintEdit2');
+  emitPackedCell(partyLayout.labels.hintEdit1);
+  emitPackedCell(partyLayout.labels.hintEdit2);
   jsrHelper('endOverlayDraw');
   a.emit(0x60); // RTS
 
   // --- packed glyph strings ---------------------------------------------
-  const strings = [
-    ['pTitle', 'DEBUG MENU'],
-    ['pRoster', 'EDIT PARTY'],
-    ['pHintList1', 'UP/DN SLOT  A EDIT'],
-    ['pHintList2', 'B BACK'],
-    ['pSlotPrefix', 'EDIT PARTY SLOT '],
-    ['pFieldId', 'ID  '],
-    ['pFieldHp', 'HP  '],
-    ['pFieldMax', 'MAX '],
-    ['pFieldStr', 'STR '],
-    ['pFieldVit', 'VIT '],
-    ['pFieldDex', 'DEX '],
-    ['pFieldAgi', 'AGI '],
-    ['pFieldInt', 'INT '],
-    ['pFieldWil', 'WIL '],
-    ['pFieldCom', 'COM '],
-    ['pFieldCha', 'CHA '],
-    ['pHintEdit1', 'L/R FIELD  U/D VALUE'],
-    ['pHintEdit2', 'A SAVE  B BACK']
-  ];
-  for (const [label, text] of strings) {
+  for (const [label, text] of Object.entries(partyLayout.strings)) {
     a.label(label);
     for (const ch of text) a.emit(glyph(ch));
     a.emit(0xff);
@@ -5462,19 +5397,9 @@ export function buildMagicEditorStrings() {
     for (const ch of text) bytes.push(glyph(ch));
     bytes.push(0xff);
   };
-  push('mTitle', 'DEBUG MENU');
-  push('mRoster', 'EDIT MAGIC');
-  push('mSlotPrefix', 'EDIT MAGIC SLOT ');
-  push('mHintList1', 'UP/DN SLOT  A EDIT');
-  push('mHintList2', 'B BACK');
-  push('mHintSchool1', 'UP/DN SCHOOL  A EDIT');
-  push('mPagePrefix', 'PAGE ');
-  push('mPageSuffix', '/2  CUR/MAX MASK');
-  push('mMaskPrefix', 'MASK ');
-  push('mOn', 'ON');
-  push('mOff', 'OFF');
-  push('mHintEdit1', 'L/R FIELD  U/D VALUE');
-  push('mHintEdit2', 'A SAVE  B BACK');
+  for (const [label, text] of Object.entries(MENU_LAYOUT.screens.magic.strings)) {
+    push(label, text);
+  }
   offsets.magicSchoolNames = bytes.length;
   for (const name of MAGIC_SCHOOL_NAMES) {
     const padded = name.toUpperCase().padEnd(7, ' ');
@@ -5545,6 +5470,9 @@ export function buildMagicEditor(handlerProgram) {
     a.ldxImm(strAddr(label));
     jsrHelper('printPackedString');
   };
+  const magicLayout = MENU_LAYOUT.screens.magic;
+  const ml = magicLayout.layout;
+  const emitPackedCell = (cell) => emitPackedAt(cell.row, cell.col, cell.key);
   const record = 0x7e0000;
   const OFF_ID = 0x0a;
   const OFF_CUR = 0x26;
@@ -5764,9 +5692,10 @@ export function buildMagicEditor(handlerProgram) {
   a.jml(helperCpu('exitHandlerClearTriggers'));
 
   a.label('drawMagicRoster');
+  if (ml.rosterRowStep !== 2) throw new Error('Edit Magic roster rowStep must be 2');
   jsrHelper('beginOverlayDraw');
-  emitPackedAt(4, 3, 'mTitle');
-  emitPackedAt(6, 3, 'mRoster');
+  emitPackedCell(magicLayout.labels.title);
+  emitPackedCell(magicLayout.labels.roster);
   a.ldaImm(0);
   a.staLong(SCRATCH.tmp4);
   a.label('dmr_rowLoop');
@@ -5775,34 +5704,34 @@ export function buildMagicEditor(handlerProgram) {
   a.ldaLong(SCRATCH.tmp4);
   a.emit(0x0a); // ASL
   a.emit(0x18); // CLC
-  a.adcImm(8);
+  a.adcImm(ml.rosterRowStart);
   a.staLong(0x1608);
-  a.ldaImm(2);
+  a.ldaImm(ml.rosterSlotCol);
   a.staLong(0x1607);
   a.ldaLong(SCRATCH.tmp4);
   a.emit(0x1a); // INC -> slot 1..6
   jsrHelper('putDigit');
-  a.ldaImm(4);
+  a.ldaImm(ml.rosterNameCol);
   a.staLong(0x1607);
   a.ldaLong(SCRATCH.tmp4);
   a.jsr('magicSlotToX');
   a.jsr('magicPrintName');
-  a.ldaImm(13);
+  a.ldaImm(ml.rosterIdLabelCol);
   a.staLong(0x1607);
-  emitChars('ID');
-  a.ldaImm(15);
+  emitChars(magicLayout.inline.idLabel);
+  a.ldaImm(ml.rosterIdValueCol);
   a.staLong(0x1607);
   a.ldaLongX(record + OFF_ID);
   jsrHelper('printByte2');
   a.ldaLong(SCRATCH.tmp4);
   a.emit(0x1a);
   a.staLong(SCRATCH.tmp4);
-  a.cmpImm(6);
+  a.cmpImm(ml.rosterRowCount);
   farBcc('dmr_rowLoop');
   a.ldaLong(SCRATCH.textAttr);
   a.staLong(0x1296);
-  emitPackedAt(20, 3, 'mHintList1');
-  emitPackedAt(22, 3, 'mHintList2');
+  emitPackedCell(magicLayout.labels.hintList1);
+  emitPackedCell(magicLayout.labels.hintList2);
   jsrHelper('endOverlayDraw');
   a.emit(0x60);
 
@@ -5862,9 +5791,10 @@ export function buildMagicEditor(handlerProgram) {
   a.jmp('magicDetailLoop');
 
   a.label('drawMagicSchools');
+  if (ml.schoolRowStep !== 2) throw new Error('Edit Magic school rowStep must be 2');
   jsrHelper('beginOverlayDraw');
-  emitPackedAt(4, 3, 'mTitle');
-  emitPackedAt(6, 3, 'mSlotPrefix');
+  emitPackedCell(magicLayout.labels.title);
+  emitPackedCell(magicLayout.labels.schoolsSlot);
   a.ldaLong(SCRATCH.editMagicSlot);
   a.emit(0x1a);
   jsrHelper('putDigit');
@@ -5885,7 +5815,7 @@ export function buildMagicEditor(handlerProgram) {
   a.beq('dms_schoolDone');
   a.ldaLong(SCRATCH.field);
   a.emit(0x18); // CLC
-  a.adcImm(5);
+  a.adcImm(ml.schoolRowCount);
   a.staLong(SCRATCH.field);
   a.label('dms_schoolDone');
   a.ldaLong(SCRATCH.field);
@@ -5893,43 +5823,43 @@ export function buildMagicEditor(handlerProgram) {
   a.ldaLong(SCRATCH.tmp4);
   a.emit(0x0a); // ASL
   a.emit(0x18); // CLC
-  a.adcImm(8);
+  a.adcImm(ml.schoolRowStart);
   a.staLong(0x1608);
-  a.ldaImm(2);
+  a.ldaImm(ml.schoolNumberCol);
   a.staLong(0x1607);
   a.ldaLong(SCRATCH.field);
   a.emit(0x1a);
   jsrHelper('printByte2');
-  a.ldaImm(5);
+  a.ldaImm(ml.schoolNameCol);
   a.staLong(0x1607);
   a.ldaLong(SCRATCH.field);
   a.jsr('magicPrintSchoolName');
   a.ldaLong(SCRATCH.field);
   a.jsr('magicRecordX');
-  a.ldaImm(13);
+  a.ldaImm(ml.schoolCurCol);
   a.staLong(0x1607);
   a.ldaLongX(record + OFF_CUR);
   jsrHelper('printByte3');
-  a.ldaImm(16);
+  a.ldaImm(ml.schoolSlashCol);
   a.staLong(0x1607);
-  a.ldaImm(glyph('/'));
+  a.ldaImm(glyph(magicLayout.inline.schoolSlash));
   jsrHelper('putChar');
-  a.ldaImm(17);
+  a.ldaImm(ml.schoolMaxCol);
   a.staLong(0x1607);
   a.ldaLongX(record + OFF_MAX);
   jsrHelper('printByte3');
-  a.ldaImm(21);
+  a.ldaImm(ml.schoolMaskCol);
   a.staLong(0x1607);
   a.ldaLongX(record + OFF_MASK);
   jsrHelper('printHexByte');
   a.ldaLong(SCRATCH.tmp4);
   a.emit(0x1a);
   a.staLong(SCRATCH.tmp4);
-  a.cmpImm(5);
+  a.cmpImm(ml.schoolRowCount);
   farBcc('dms_rowLoop');
   a.ldaLong(SCRATCH.textAttr);
   a.staLong(0x1296);
-  emitSetCursor(18, 2);
+  emitSetCursor(ml.schoolPageRow, ml.schoolPageCol);
   a.ldxImm(strAddr('mPagePrefix'));
   jsrHelper('printPackedString');
   a.ldaLong(SCRATCH.tmp5);
@@ -5937,8 +5867,8 @@ export function buildMagicEditor(handlerProgram) {
   jsrHelper('putDigit');
   a.ldxImm(strAddr('mPageSuffix'));
   jsrHelper('printPackedString');
-  emitPackedAt(20, 3, 'mHintSchool1');
-  emitPackedAt(22, 3, 'mHintList2');
+  emitPackedCell(magicLayout.labels.hintSchool);
+  emitPackedCell(magicLayout.labels.hintList2);
   jsrHelper('endOverlayDraw');
   a.emit(0x60);
 
@@ -6073,29 +6003,27 @@ export function buildMagicEditor(handlerProgram) {
   // --- school editor draw ---------------------------------------------------
   a.label('drawMagicDetail');
   jsrHelper('beginOverlayDraw');
-  emitPackedAt(4, 3, 'mTitle');
-  emitSetCursor(6, 2);
+  emitPackedCell(magicLayout.labels.title);
+  emitSetCursor(ml.detailSchoolRow, ml.detailSchoolCol);
   a.ldaLong(SCRATCH.editMagicSchool);
   a.jsr('magicPrintSchoolName');
   a.ldaImm(0);
   a.jsr('magicSetFieldAttr');
-  emitSetCursor(6, 10);
-  emitChars('CUR');
-  emitSetCursor(6, 14);
+  emitSetCursor(magicLayout.inlineLabels.cur.row, magicLayout.inlineLabels.cur.col);
+  emitChars(magicLayout.inlineLabels.cur.text);
+  emitSetCursor(ml.detailSchoolRow, ml.detailCurValueCol);
   a.ldaLong(SCRATCH.editMagicCur);
   jsrHelper('printByte3');
   a.ldaImm(1);
   a.jsr('magicSetFieldAttr');
-  emitSetCursor(6, 18);
-  emitChars('MAX');
-  emitSetCursor(6, 22);
+  emitSetCursor(magicLayout.inlineLabels.max.row, magicLayout.inlineLabels.max.col);
+  emitChars(magicLayout.inlineLabels.max.text);
+  emitSetCursor(ml.detailSchoolRow, ml.detailMaxValueCol);
   a.ldaLong(SCRATCH.editMagicMax);
   jsrHelper('printByte3');
   a.ldaLong(SCRATCH.textAttr);
   a.staLong(0x1296);
-  emitSetCursor(16, 2);
-  a.ldxImm(strAddr('mMaskPrefix'));
-  jsrHelper('printPackedString');
+  emitPackedCell(magicLayout.labels.detailMask);
   a.ldaLong(SCRATCH.editMagicMask);
   jsrHelper('printHexByte');
   a.ldaImm(0);
@@ -6109,13 +6037,14 @@ export function buildMagicEditor(handlerProgram) {
   a.ldaImm(0);
   a.staLong(SCRATCH.tmp4);
   a.label('dmd_rowLoop');
+  if (ml.detailSpellRowStep !== 2) throw new Error('Edit Magic detail rowStep must be 2');
   a.ldaLong(SCRATCH.tmp4);
   a.staLong(SCRATCH.field);
   a.ldaLong(SCRATCH.tmp5);
   a.beq('dmd_slotDone');
   a.ldaLong(SCRATCH.field);
   a.emit(0x18);
-  a.adcImm(4);
+  a.adcImm(ml.detailSpellCountPerPage);
   a.staLong(SCRATCH.field);
   a.label('dmd_slotDone');
   a.ldaLong(SCRATCH.field);
@@ -6125,14 +6054,14 @@ export function buildMagicEditor(handlerProgram) {
   a.ldaLong(SCRATCH.tmp4);
   a.emit(0x0a);
   a.emit(0x18);
-  a.adcImm(8);
+  a.adcImm(ml.detailSpellRowStart);
   a.staLong(0x1608);
-  a.ldaImm(3);
+  a.ldaImm(ml.detailSpellNumberCol);
   a.staLong(0x1607);
   a.ldaLong(SCRATCH.field);
   a.emit(0x1a);
   jsrHelper('putDigit');
-  a.ldaImm(5);
+  a.ldaImm(ml.detailSpellNameCol);
   a.staLong(0x1607);
   a.ldaLong(SCRATCH.field); // spell index 0..7
   a.staLong(SCRATCH.tmp2);
@@ -6141,7 +6070,7 @@ export function buildMagicEditor(handlerProgram) {
   a.emit(0x18);
   a.adcLong(SCRATCH.tmp2);
   a.jsr('magicPrintSpellName');
-  a.ldaImm(24);
+  a.ldaImm(ml.detailSpellStatusCol);
   a.staLong(0x1607);
   a.ldaLong(SCRATCH.field);
   a.jsr('magicMaskTest');
@@ -6157,10 +6086,10 @@ export function buildMagicEditor(handlerProgram) {
   a.ldaLong(SCRATCH.tmp4);
   a.emit(0x1a);
   a.staLong(SCRATCH.tmp4);
-  a.cmpImm(4);
+  a.cmpImm(ml.detailSpellCountPerPage);
   farBcc('dmd_rowLoop');
-  emitPackedAt(20, 3, 'mHintEdit1');
-  emitPackedAt(22, 3, 'mHintEdit2');
+  emitPackedCell(magicLayout.labels.hintEdit1);
+  emitPackedCell(magicLayout.labels.hintEdit2);
   jsrHelper('endOverlayDraw');
   a.emit(0x60);
 
@@ -6221,6 +6150,7 @@ export function buildToggles(handlerProgram) {
     emitSetCursor(row, col);
     emitChars(str);
   };
+  const emitLabel = (cell) => emitStringAt(cell.row, cell.col, cell.text);
 
   // Entry at +0x000: the SYS 0x09 mode 0x08 JML lands here.
   a.jmp('togglesStart');
@@ -6325,38 +6255,39 @@ export function buildToggles(handlerProgram) {
   a.emit(0x60);
 
   a.label('drawToggles');
+  const toggle = MENU_LAYOUT.screens.toggles;
   a.jsr('tBeginOverlayDraw');
-  emitStringAt(4, 3, 'DEBUG MENU');
-  emitStringAt(6, 3, 'TOGGLES');
+  emitLabel(toggle.labels.title);
+  emitLabel(toggle.labels.subtitle);
   a.jsr('tSetWalkAttr');
-  emitStringAt(8, 3, 'WALK THRU WALLS ');
+  emitLabel(toggle.labels.walkRow);
   a.ldaLong(SCRATCH.walkWalls);
   a.beq('tg_walkOff');
-  emitChars('ON');
+  emitChars(toggle.strings.on);
   a.bra('tg_walkDone');
   a.label('tg_walkOff');
-  emitChars('OFF');
+  emitChars(toggle.strings.off);
   a.label('tg_walkDone');
   a.jsr('tPlainAttr');
   a.jsr('tSetAggroAttr');
-  emitStringAt(10, 3, 'SYMBOL AGGRO ');
+  emitLabel(toggle.labels.aggroRow);
   a.ldaLong(SCRATCH.symbolAggro);
   a.cmpImm(1);
   a.beq('tg_aggPassive');
   a.cmpImm(2);
   a.beq('tg_aggHunt');
-  emitChars('NORMAL');
+  emitChars(toggle.strings.normal);
   a.bra('tg_aggDone');
   a.label('tg_aggPassive');
-  emitChars('PASSIVE');
+  emitChars(toggle.strings.passive);
   a.bra('tg_aggDone');
   a.label('tg_aggHunt');
-  emitChars('HUNT');
+  emitChars(toggle.strings.hunt);
   a.label('tg_aggDone');
   a.jsr('tPlainAttr');
-  emitStringAt(14, 3, 'UP/DOWN SELECT');
-  emitStringAt(16, 3, 'LEFT/RIGHT VALUE');
-  emitStringAt(18, 3, 'A CHANGE  B BACK');
+  emitLabel(toggle.labels.controlsSelect);
+  emitLabel(toggle.labels.controlsValue);
+  emitLabel(toggle.labels.controlsChange);
   a.jsr('tEndOverlayDraw');
   a.emit(0x60);
 
@@ -6778,6 +6709,7 @@ export function buildBattleRank(handlerProgram) {
     emitSetCursor(row, col);
     emitChars(str);
   };
+  const emitLabel = (cell) => emitStringAt(cell.row, cell.col, cell.text);
   const emitInc = (addr) => {
     a.ldaLong(addr);
     a.emit(0x1a);
@@ -7336,12 +7268,13 @@ export function buildBattleRank(handlerProgram) {
   a.emit(0x60);
 
   a.label('drawBattleRank');
+  const rank = MENU_LAYOUT.screens.battleRank;
   a.jsr('brBeginOverlayDraw');
   a.ldaLong(SCRATCH.textAttr);
   a.staLong(0x1296);
-  emitStringAt(4, 3, 'DEBUG MENU');
-  emitStringAt(6, 3, 'BATTLE RANK');
-  emitStringAt(8, 3, 'EVENT RANK ');
+  emitLabel(rank.labels.title);
+  emitLabel(rank.labels.subtitle);
+  emitLabel(rank.labels.rankPrefix);
   BR_DIGITS.forEach((addr, index) => {
     a.ldaLong(SCRATCH.textAttr);
     a.staLong(0x1296);
@@ -7357,49 +7290,47 @@ export function buildBattleRank(handlerProgram) {
   a.ldaLong(SCRATCH.textAttr);
   a.staLong(0x1296);
 
-  emitSetCursor(10, 3);
-  emitChars('STAGE ');
+  emitLabel(rank.labels.stagePrefix);
   a.ldaLong(0x7e10f5);
   a.cmpImm(32);
   a.bcs('br_draw_stage_max');
   a.jsr('brPrintStage2');
-  emitChars('/32');
+  emitChars(rank.strings.stageSuffix);
   a.bra('br_draw_stage_done');
   a.label('br_draw_stage_max');
-  emitChars('MAX');
+  emitChars(rank.strings.stageMax);
   a.label('br_draw_stage_done');
 
-  emitSetCursor(12, 3);
-  emitChars('FORMATION TIER ');
+  emitLabel(rank.labels.formationPrefix);
   a.jsr('brComputeTier');
   a.ldaLong(SCRATCH.battleTier);
   a.jsr('brPrint2Dec');
-  emitChars('/15');
+  emitChars(rank.strings.tierSuffix);
 
-  emitSetCursor(14, 3);
+  emitSetCursor(rank.layout.statusRow, rank.layout.statusCol);
   a.ldaLong(SCRATCH.battleCheckRan);
   farBeq('br_draw_no_check');
   a.cmpImm(2);
   farBeq('br_draw_reset_status');
-  emitChars('WORLD CHECK ');
+  emitChars(rank.strings.checkPrefix);
   a.jmp('br_draw_status_old_new');
   a.label('br_draw_reset_status');
-  emitChars('WORLD RESET ');
+  emitChars(rank.strings.resetPrefix);
   a.label('br_draw_status_old_new');
   a.ldaLong(SCRATCH.battleOldStage);
   a.jsr('brPrintStage2');
-  emitChars(' TO ');
+  emitChars(rank.strings.statusSeparator);
   a.ldaLong(SCRATCH.battleNewStage);
   a.jsr('brPrintStage2');
   a.jmp('br_draw_controls');
   a.label('br_draw_no_check');
-  emitChars('WORLD CHECK NOT RUN');
+  emitChars(rank.strings.checkNotRun);
   a.label('br_draw_controls');
-  emitStringAt(16, 3, 'LEFT/RIGHT DIGIT');
-  emitStringAt(18, 3, 'UP/DOWN VALUE');
-  emitStringAt(20, 3, 'A SAVE  X WORLD CHECK');
-  emitStringAt(22, 3, 'Y WORLD RESET  B BACK');
-  emitStringAt(24, 3, 'RESET REBUILDS NIBBLES');
+  emitLabel(rank.labels.controlsDigit);
+  emitLabel(rank.labels.controlsValue);
+  emitLabel(rank.labels.controlsSaveCheck);
+  emitLabel(rank.labels.controlsResetBack);
+  emitLabel(rank.labels.controlsResetNote);
   a.jsr('brEndOverlayDraw');
   a.emit(0x60);
 
@@ -7720,6 +7651,7 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
     emitSetCursor(row, col);
     emitPacked(key);
   };
+  const emitPackedLabel = (cell) => emitPackedAt(cell.row, cell.col, cell.key);
   const emitTablePtrIndex = (tableOffset) => {
     a.emit(0xc2, 0x20); // REP #$20
     a.andImm16(0x00ff);
@@ -8168,13 +8100,15 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
 
   // --- World Map setup overlay ----------------------------------------------
   a.label('drawWorldOverlay');
+  const world = MENU_LAYOUT.screens.world;
+  const wc = world.labels;
+  const wl = world.layout;
   a.jsr('wBeginOverlayDraw');
-  emitPackedAt(4, 3, 'fieldCommands');
-  emitPackedAt(6, 3, 'worldMap');
+  emitPackedLabel(wc.fieldCommands);
+  emitPackedLabel(wc.worldMap);
   a.jsr('wEvaluateSetup');
 
-  emitSetCursor(8, 3);
-  emitPacked('regionLabel');
+  emitPackedLabel(wc.mapRegion);
   a.ldaLong(SCRATCH.workLo);
   a.andImm(0x0f);
   a.jsr('wPutDigit');
@@ -8192,8 +8126,7 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   farBeq('dw_locked');
   a.ldaLong(SCRATCH.worldRecCount);
   farBeq('dw_openEmpty');
-  emitSetCursor(10, 3);
-  emitPacked('open');
+  emitPackedLabel(wc.mapOpen);
   a.ldaLong(SCRATCH.worldVisCount);
   a.jsr('wPutDigit');
   a.ldaImm(glyph('/'));
@@ -8203,11 +8136,10 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   emitPacked('entriesSuffix');
   a.jmp('dw_entryRow');
   a.label('dw_openEmpty');
-  emitPackedAt(10, 3, 'openEmpty');
+  emitPackedLabel(wc.mapOpenEmpty);
   a.jmp('dw_entryRow');
   a.label('dw_locked');
-  emitSetCursor(10, 3);
-  emitPacked('lockedTo');
+  emitPackedLabel(wc.mapLocked);
   a.ldaLong(SCRATCH.worldEff);
   a.jsr('wPutDigit');
   emitPacked('space');
@@ -8215,11 +8147,10 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   a.jsr('wPrintRegionName');
   a.jmp('dw_entryRow');
   a.label('dw_noRegions');
-  emitPackedAt(10, 3, 'noRegions');
+  emitPackedLabel(wc.mapNoRegions);
 
   a.label('dw_entryRow');
-  emitSetCursor(12, 3);
-  emitPacked('entryLabel');
+  emitPackedLabel(wc.mapEntry);
   a.ldaLong(SCRATCH.workLo);
   for (let i = 0; i < 4; i += 1) a.emit(0x4a);
   a.andImm(0x0f);
@@ -8248,14 +8179,13 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   emitPacked('outOfRange');
 
   a.label('dw_wordRow');
-  emitSetCursor(14, 3);
-  emitPacked('wordLabel');
+  emitPackedLabel(wc.mapWord);
   a.ldaLong(SCRATCH.workHi);
   a.jsr('wPrintHexByte');
   a.ldaLong(SCRATCH.workLo);
   a.jsr('wPrintHexByte');
-  emitPackedAt(16, 3, 'controlsRegion');
-  emitPackedAt(18, 3, 'controlsOpen');
+  emitPackedLabel(wc.mapControlsRegion);
+  emitPackedLabel(wc.mapControlsOpen);
 
   a.ldaLong(0x7e109d);
   a.oraLong(0x7e109e);
@@ -8268,19 +8198,19 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   farBeq('dw_hintBadEntry');
   a.cmpImm(2);
   farBeq('dw_hintHidden');
-  emitPackedAt(20, 3, 'ready');
+  emitPackedLabel(wc.mapHintReady);
   a.jmp('dw_hintDone');
   a.label('dw_hintNoRegions');
-  emitPackedAt(20, 3, 'cannotNoRegions');
+  emitPackedLabel(wc.mapHintNoRegions);
   a.jmp('dw_hintDone');
   a.label('dw_hintNoEntries');
-  emitPackedAt(20, 3, 'cannotNoEntries');
+  emitPackedLabel(wc.mapHintNoEntries);
   a.jmp('dw_hintDone');
   a.label('dw_hintBadEntry');
-  emitPackedAt(20, 3, 'cannotBadEntry');
+  emitPackedLabel(wc.mapHintBadEntry);
   a.jmp('dw_hintDone');
   a.label('dw_hintHidden');
-  emitPackedAt(20, 3, 'cannotHidden');
+  emitPackedLabel(wc.mapHintHidden);
 
   a.label('dw_hintDone');
   a.jsr('wEndOverlayDraw');
@@ -8289,32 +8219,35 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   // --- World Unlocks overlay ------------------------------------------------
   a.label('drawUnlocks');
   a.jsr('wBeginOverlayDraw');
-  emitPackedAt(4, 3, 'fieldCommands');
-  emitPackedAt(6, 3, 'worldUnlocks');
+  emitPackedLabel(wc.fieldCommands);
+  emitPackedLabel(wc.worldUnlocks);
   a.ldaLong(SCRATCH.worldMode);
   farBne('drawAreaMode');
 
-  emitSetCursor(8, 3);
-  emitPacked('regionBits');
+  emitPackedLabel(wc.unlockRegionBits);
   a.ldaLong(0x7e109d);
   a.jsr('wPrintHexByte');
   emitPacked('space');
   a.ldaLong(0x7e109e);
   a.jsr('wPrintHexByte');
-  emitSetCursor(10, 3);
-  emitPacked('bitHeader');
+  const unlockRegion = wl.unlockRegion;
+  if (unlockRegion.bitColStep !== 2) {
+    throw new Error('World Unlocks region bitColStep must be 2');
+  }
+  emitPackedLabel(wc.unlockBitHeader);
   for (let bit = 0; bit < 8; bit += 1) {
-    emitSetCursor(10, 10 + bit * 2);
+    emitSetCursor(wc.unlockBitHeader.row, unlockRegion.bitHeaderColStart + bit * unlockRegion.bitHeaderColStep);
     a.ldaImm(bit);
     a.jsr('wPutDigit');
   }
-  for (const rowByte of [0, 1]) {
-    const row = 12 + rowByte * 2;
-    emitSetCursor(row, 3);
+  for (const rowDef of unlockRegion.rows) {
+    const rowByte = rowDef.byte;
+    const row = rowDef.row;
+    emitSetCursor(row, unlockRegion.rowLabelCol);
     a.ldaLong(SCRATCH.textAttr);
     a.staLong(0x1296);
-    emitPacked(rowByte === 0 ? 'low' : 'high');
-    emitSetCursor(row, 10);
+    emitPacked(rowDef.key);
+    emitSetCursor(row, unlockRegion.bitColStart);
     a.ldaImm(0);
     a.staLong(SCRATCH.worldSub);
     a.label(`rg_r${rowByte}_loop`);
@@ -8351,8 +8284,7 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
     farBcc(`rg_r${rowByte}_loop`);
   }
 
-  emitSetCursor(18, 3);
-  emitPacked('regionLabel');
+  emitPackedLabel(wc.unlockRegionReadout);
   emitSelectedRegionIndex();
   a.ldaLong(SCRATCH.worldTmp2);
   a.jsr('wPutDigit');
@@ -8366,7 +8298,7 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   emitPacked('off');
   a.label('rg_readoutDone');
 
-  emitSetCursor(20, 3);
+  emitSetCursor(unlockRegion.detailRow, unlockRegion.detailCol);
   a.ldaLong(0x7e109d);
   a.oraLong(0x7e109e);
   farBeq('rg_zeroWarn');
@@ -8402,8 +8334,11 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   a.jmp('drawUnlockControls');
 
   a.label('drawAreaMode');
-  emitSetCursor(8, 3);
-  emitPacked('areaLabel');
+  const unlockArea = wl.unlockArea;
+  if (unlockArea.bitColStep !== 2) {
+    throw new Error('World Unlocks area bitColStep must be 2');
+  }
+  emitPackedLabel(wc.unlockArea);
   emitPacked('hex10');
   a.ldaLong(SCRATCH.worldByte);
   a.emit(0x18);
@@ -8431,8 +8366,9 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   a.ldaImm(0);
   a.staLong(SCRATCH.worldSub);
   a.label('ag_rowLoop');
+  if (unlockArea.rowStep !== 2) throw new Error('World Unlocks area rowStep must be 2');
   a.ldaLong(SCRATCH.worldSub);
-  a.cmpImm(4);
+  a.cmpImm(unlockArea.rowCount);
   farBcs('ag_done');
   a.ldaLong(SCRATCH.worldIter);
   a.cmpImm(10);
@@ -8440,9 +8376,9 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   a.ldaLong(SCRATCH.worldSub);
   a.emit(0x0a);
   a.emit(0x18);
-  a.adcImm(10);
+  a.adcImm(unlockArea.rowStart);
   a.staLong(0x1608);
-  a.ldaImm(3);
+  a.ldaImm(unlockArea.rowCol);
   a.staLong(0x1607);
   a.ldaLong(SCRATCH.textAttr);
   a.staLong(0x1296);
@@ -8451,7 +8387,7 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   a.emit(0x18);
   a.adcImm(0x9f);
   a.jsr('wPrintHexByte');
-  a.ldaImm(10);
+  a.ldaImm(unlockArea.bitColStart);
   a.staLong(0x1607);
   a.ldaLong(SCRATCH.worldIter);
   a.emit(0xaa);
@@ -8499,13 +8435,13 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   a.jmp('ag_rowLoop');
   a.label('ag_done');
 
-  emitSetCursor(18, 3);
-  emitPacked('hex10');
+  emitSetCursor(unlockArea.readoutRow, unlockArea.readoutCol);
+  emitPacked(unlockArea.readoutPrefixKey);
   a.ldaLong(SCRATCH.worldByte);
   a.emit(0x18);
   a.adcImm(0x9f);
   a.jsr('wPrintHexByte');
-  emitPacked('bitPrefix');
+  emitPacked(unlockArea.readoutBitKey);
   a.ldaLong(SCRATCH.worldBit);
   a.jsr('wPutDigit');
   a.ldaLong(SCRATCH.worldByte);
@@ -8523,7 +8459,7 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   emitPacked('off');
 
   a.label('ag_row20');
-  emitSetCursor(20, 3);
+  emitSetCursor(unlockArea.detailRow, unlockArea.detailCol);
   a.ldaLong(SCRATCH.worldByte);
   for (let i = 0; i < 3; i += 1) a.emit(0x0a);
   a.staLong(SCRATCH.worldTmp2);
@@ -8546,26 +8482,26 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   a.label('drawUnlockControls');
   a.ldaLong(SCRATCH.textAttr);
   a.staLong(0x1296);
-  emitPackedAt(22, 3, 'unlockControls1');
-  emitPackedAt(24, 3, 'unlockControls2');
+  emitPackedLabel(wc.unlockControls1);
+  emitPackedLabel(wc.unlockControls2);
   a.jsr('wEndOverlayDraw');
   a.emit(0x60);
 
   a.label('drawPresetOverlay');
   a.jsr('wBeginOverlayDraw');
-  emitPackedAt(4, 3, 'fieldCommands');
-  emitPackedAt(6, 3, 'worldUnlocks');
-  emitPackedAt(8, 3, 'presets');
+  emitPackedLabel(wc.fieldCommands);
+  emitPackedLabel(wc.worldUnlocks);
+  emitPackedLabel(wc.presets);
   a.ldaLong(SCRATCH.worldMode);
   farBne('dp_modeArea');
-  emitPackedAt(10, 3, 'presetRegionHeader');
+  emitPackedLabel(wc.presetRegionHeader);
   a.jmp('dp_list');
   a.label('dp_modeArea');
-  emitPackedAt(10, 3, 'presetAreaHeader');
+  emitPackedLabel(wc.presetAreaHeader);
   a.label('dp_list');
   emitPresetBase();
-  for (let i = 0; i < 3; i += 1) {
-    emitSetCursor(12 + i * 2, 5);
+  for (let i = 0; i < wl.presets.rowCount; i += 1) {
+    emitSetCursor(wl.presets.rowStart + i * wl.presets.rowStep, wl.presets.rowCol);
     a.ldaLong(SCRATCH.textAttr);
     a.staLong(0x1296);
     a.ldaLong(SCRATCH.worldPreset);
@@ -8591,13 +8527,13 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   a.beq('dp_warnSafeRegion');
   a.cmpImm(1);
   a.beq('dp_warnFake');
-  emitPackedAt(18, 3, 'warnNoRegions');
+  emitPackedLabel(wc.presetWarnNoRegions);
   a.jmp('dp_warnDone');
   a.label('dp_warnSafeRegion');
-  emitPackedAt(18, 3, 'presetSafeRegion');
+  emitPackedLabel(wc.presetWarnSafeRegion);
   a.jmp('dp_warnDone');
   a.label('dp_warnFake');
-  emitPackedAt(18, 3, 'presetWarnFake');
+  emitPackedLabel(wc.presetWarnFake);
   a.jmp('dp_warnDone');
   a.label('dp_warnArea');
   a.ldaLong(SCRATCH.worldPreset);
@@ -8605,16 +8541,16 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
   a.beq('dp_warnSafeArea');
   a.cmpImm(4);
   a.beq('dp_warnBroken');
-  emitPackedAt(18, 3, 'presetWarnNoAreas');
+  emitPackedLabel(wc.presetWarnNoAreas);
   a.jmp('dp_warnDone');
   a.label('dp_warnSafeArea');
-  emitPackedAt(18, 3, 'presetSafeArea');
+  emitPackedLabel(wc.presetWarnSafeArea);
   a.jmp('dp_warnDone');
   a.label('dp_warnBroken');
-  emitPackedAt(18, 3, 'presetWarnBroken');
+  emitPackedLabel(wc.presetWarnBroken);
   a.label('dp_warnDone');
-  emitPackedAt(22, 3, 'presetControls1');
-  emitPackedAt(24, 3, 'back');
+  emitPackedLabel(wc.presetControls1);
+  emitPackedLabel(wc.presetBack);
   a.jsr('wEndOverlayDraw');
   a.emit(0x60);
 
