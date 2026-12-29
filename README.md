@@ -161,6 +161,8 @@ The build writes `work/build/en/en-debug-en.sfc`, `work/build/en/en-debug-en.ips
 
 The preset is a development tool: its module lives at `modules/debug-en/module.json`, its automated tests are in `src/tests/debug-menu-en.test.mjs`. The release workflow builds `en-debug-en.ips` from the module patch records and attaches it to GitHub releases; `node tools/build-debug-menu-en.mjs --ips-out=<path>` produces a standalone patch without a ROM.
 
+The full all-screens Mesen audit passes 68/68 checks on the rebuilt ROM (`work/build/en/en-debug-en.sfc`, SHA-256 `8345b005...`), including the four-mode Symbol Aggro Toggles cycle; the audit procedure and evidence are recorded in [RUNBOOK.md](RUNBOOK.md).
+
 ## Status
 
 | Tier | State | What exists |
@@ -340,7 +342,7 @@ The Tiger's Nest manifest records only page identity, provenance, hashes and der
 
 - It runs `npm test` and `npm run check`.
 - It builds and smoke-tests the WinForms save editor and the portable Node save editor.
-- It creates or updates a GitHub Release with `Rs1SaveEditor-<version>-win-x64.exe`, `rs1-save-editor-<version>-win-x64.exe`, and `SHA256SUMS.txt`.
+- It creates or updates a GitHub Release with `Rs1SaveEditor-<version>-win-x64.exe`, `rs1-save-editor-<version>-win-x64.exe`, `en-debug-en.ips` (the non-release EN debug-menu development patch) and `SHA256SUMS.txt`.
 - The fixture-based save-editor test suites are not run in that workflow because their `.srm` fixtures live under the gitignored `work/artifacts/` directory.
 
 **Local pre-release.** Before tagging, run the local pre-release check with `npm run pre-release`, which:
