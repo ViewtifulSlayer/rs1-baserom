@@ -451,18 +451,21 @@ export function buildDebugEnLayout(moduleJson) {
   const battleRankPatch = requirePatch(BATTLE_RANK_PATCH_ID);
   const walkHook = requirePatch('debug-en.walk-hook');
   const symbolHook = requirePatch('debug-en.symbol-hook');
+  const eventHook = requirePatch('debug-en.event-hook');
   const togglesEntry = describeEntryJump(togglesPatch, 0x28);
   assertInsidePatch(togglesEntry.target, togglesPatch, 'Toggles entry');
   const toggleMeta = moduleJson?.generator?.toggles;
   const walkHookCpu = Number(toggleMeta?.walkHookCpu);
   const symbolHookCpu = Number(toggleMeta?.symbolHookCpu);
+  const eventHookCpu = Number(toggleMeta?.eventHookCpu);
   const toggleCpu24 = fileToCpu24(togglesPatch.offset);
-  if (!Number.isInteger(walkHookCpu) || !Number.isInteger(symbolHookCpu)) {
-    throw new Error('debug-en generator.toggles walkHookCpu/symbolHookCpu are missing');
+  if (!Number.isInteger(walkHookCpu) || !Number.isInteger(symbolHookCpu) || !Number.isInteger(eventHookCpu)) {
+    throw new Error('debug-en generator.toggles walkHookCpu/symbolHookCpu/eventHookCpu are missing');
   }
   assertInsidePatch(walkHookCpu, togglesPatch, 'Walk hook stub');
   assertInsidePatch(symbolHookCpu, togglesPatch, 'Symbol hook stub');
-  if (walkHookCpu >= symbolHookCpu || symbolHookCpu <= toggleCpu24) {
+  assertInsidePatch(eventHookCpu, togglesPatch, 'Event hook stub');
+  if (walkHookCpu >= symbolHookCpu || symbolHookCpu >= eventHookCpu || symbolHookCpu <= toggleCpu24) {
     throw new Error('debug-en.toggles hook stubs are out of order inside the Toggles block');
   }
   const moneyEntry = describeEntryJump(moneyEditor, 0x27);
@@ -613,6 +616,7 @@ export function buildDebugEnLayout(moduleJson) {
     'debug-en.sys-hook',
     'debug-en.walk-hook',
     'debug-en.symbol-hook',
+    'debug-en.event-hook',
     ...boundaryReaders.map((p) => p.id)
   ]);
   for (const patch of patches) {
@@ -651,6 +655,11 @@ export function buildDebugEnLayout(moduleJson) {
     throw new Error(`debug-en.symbol-hook points at ${cpu24(symbolTarget)}, expected Toggles symbol stub ${cpu24(symbolHookCpu)}`);
   }
   if (symbolHook.length !== 4) throw new Error(`debug-en.symbol-hook should be 4 bytes, got ${symbolHook.length}`);
+  const eventTarget = jmlTarget(eventHook.bytes, 'debug-en.event-hook');
+  if (eventTarget !== eventHookCpu) {
+    throw new Error(`debug-en.event-hook points at ${cpu24(eventTarget)}, expected Toggles event stub ${cpu24(eventHookCpu)}`);
+  }
+  if (eventHook.length !== 4) throw new Error(`debug-en.event-hook should be 4 bytes, got ${eventHook.length}`);
 
   const gaps27 = [];
   let cursor = 0;
@@ -713,7 +722,7 @@ export function buildDebugEnLayout(moduleJson) {
       off: toggleOff,
       len: togglesPatch.length,
       name: 'Toggles block',
-      desc: `**Toggles block** (\`${TOGGLE_PATCH_ID}\`): SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro screen and the ` +
+      desc: `**Toggles block** (\`${TOGGLE_PATCH_ID}\`): SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro (NORMAL/PASSIVE/HUNT/FRIENDLY) screen and the ` +
         `$01 hook stubs; entry ${togglesEntry.text} at +0x000; internal layout below`
     },
     {
@@ -1010,15 +1019,17 @@ export function buildDebugEnLayout(moduleJson) {
   const toggleEntryLen = togglesPatch.bytes[0] === 0x4c ? 3 : 4;
   const walkOff = walkHookCpu - toggleCpu24;
   const symbolOff = symbolHookCpu - toggleCpu24;
+  const eventOff = eventHookCpu - toggleCpu24;
   const toggleRows = [
     [0, toggleEntryLen - 1, `Entry ${togglesEntry.text}`],
     [
       toggleEntryLen,
       walkOff - 1,
-      'Walk Thru Walls / Symbol Aggro screen (SYS 0x09 mode 0x08) with local text/overlay/input helpers; state `$7F:E850-$7F:E853`'
+      'Walk Thru Walls / Symbol Aggro screen (NORMAL/PASSIVE/HUNT/FRIENDLY, SYS 0x09 mode 0x08) with local text/overlay/input helpers; state `$7F:E850-$7F:E853`'
     ],
     [walkOff, symbolOff - 1, `Walk hook stub for \`$01:8D71\` (\`${cpu24(walkHookCpu)}\`)`],
-    [symbolOff, togglesPatch.length - 1, `Symbol hook stub for \`$01:C797\` (\`${cpu24(symbolHookCpu)}\`)`]
+    [symbolOff, eventOff - 1, `Symbol hook stub for \`$01:C797\` (\`${cpu24(symbolHookCpu)}\`)`],
+    [eventOff, togglesPatch.length - 1, `Event hook stub for \`$01:C1AD\` (\`${cpu24(eventHookCpu)}\`)`]
   ];
   let toggleExpected = 0;
   for (const [start, end, desc] of toggleRows) {
@@ -1168,6 +1179,9 @@ export function buildDebugEnLayout(moduleJson) {
   );
   lines.push(
     `| \`${fileToCpu(symbolHook.offset)}\` | ${symbolHook.length} | \`NpcPath_Random\` hook: \`JML ${cpu24(symbolTarget)}\` (Toggles symbol stub) |`
+  );
+  lines.push(
+    `| \`${fileToCpu(eventHook.offset)}\` | ${eventHook.length} | \`FieldEventStart\` hook: \`JML ${cpu24(eventTarget)}\` (Toggles event stub) |`
   );
   for (const reader of boundaryReaders) {
     lines.push(

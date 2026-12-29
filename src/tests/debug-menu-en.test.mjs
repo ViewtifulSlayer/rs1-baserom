@@ -149,6 +149,7 @@ test('debug-en generator output is deterministic and matches module JSON on disk
   assert.ok(first.toggles.equals(second.toggles));
   assert.ok(first.walkHook.equals(second.walkHook));
   assert.ok(first.symbolHook.equals(second.symbolHook));
+  assert.ok(first.eventHook.equals(second.eventHook));
   assert.ok(first.gaiaPreview.data.equals(second.gaiaPreview.data));
   assert.ok(first.fieldPreview.equals(second.fieldPreview));
   assert.ok(first.worldUnlocks.equals(second.worldUnlocks));
@@ -190,8 +191,8 @@ test('debug-en layout generator tracks moved block sizes and rejects unmapped pa
   togglesPatch.bytes += '01020304';
   const changed = buildDebugEnLayout(resized);
   assert.notEqual(changed.markdown, original.markdown);
-  assert.ok(changed.markdown.includes('| 0x2300-0x2A2C | $28:A300-$28:AA2C | 0x142300-0x142A2C | 1,837 | debug-en | **Toggles block**'));
-  assert.ok(changed.markdown.includes('| `$28:AA2D-$28:AAFF` | 0x142A2D-0x142AFF | 211 | Between the Toggles block and the World Unlocks code |'));
+  assert.ok(changed.markdown.includes('| 0x2300-0x2A9F | $28:A300-$28:AA9F | 0x142300-0x142A9F | 1,952 | debug-en | **Toggles block**'));
+  assert.ok(changed.markdown.includes('| `$28:AAA0-$28:AAFF` | 0x142AA0-0x142AFF | 96 | Between the Toggles block and the World Unlocks code |'));
   assert.equal(changed.summary.total.debug, original.summary.total.debug + 4);
   assert.equal(changed.summary.total.free, original.summary.total.free - 4);
 
@@ -259,10 +260,11 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
     offsets.set(patch.id, offset);
   }
 
-  assert.equal(module.patches.length, 23);
+  assert.equal(module.patches.length, 24);
   assert.equal(offsets.get('debug-en.pad-hook'), LAYOUT.padHookFile);
   assert.equal(offsets.get('debug-en.walk-hook'), LAYOUT.walkHookFile);
   assert.equal(offsets.get('debug-en.symbol-hook'), LAYOUT.symbolHookFile);
+  assert.equal(offsets.get('debug-en.event-hook'), LAYOUT.eventHookFile);
   assert.equal(offsets.get('debug-en.stream-table'), LAYOUT.tableFile);
   assert.equal(offsets.get('debug-en.money-editor'), LAYOUT.moneyEditorFile);
   assert.equal(offsets.get('debug-en.magic-editor'), LAYOUT.magicEditorFile);
@@ -584,7 +586,7 @@ test('Edit Magic opens from the top page and edits party school levels and spell
 });
 
 test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from the bank-$28 tail', () => {
-  const { handler, streams, toggles, togglesBlock, walkHook, symbolHook, module } = built;
+  const { handler, streams, toggles, togglesBlock, walkHook, symbolHook, eventHook, module } = built;
   const source = readFileSync(TOOL, 'utf8');
   const stream = streams.get(STREAM_IDS.toggles);
   assert.ok(stream.includes(Buffer.from([0x40, 0x09, 0x08])), 'toggles stream should invoke SYS 0x09 mode 0x08');
@@ -608,8 +610,10 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.equal(meta.bytes, toggles.length);
   const walkHookCpu = Number(meta.walkHookCpu);
   const symbolHookCpu = Number(meta.symbolHookCpu);
+  const eventHookCpu = Number(meta.eventHookCpu);
   assert.equal(walkHookCpu, LAYOUT.toggleCpu + togglesBlock.walkHookOffset);
   assert.equal(symbolHookCpu, LAYOUT.toggleCpu + togglesBlock.symbolHookOffset);
+  assert.equal(eventHookCpu, LAYOUT.toggleCpu + togglesBlock.eventHookOffset);
   assert.equal(
     walkHook.toString('hex').toUpperCase(),
     `5C${le3(walkHookCpu).toString('hex').toUpperCase()}EAEAEAEA`,
@@ -620,8 +624,14 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
     `5C${le3(symbolHookCpu).toString('hex').toUpperCase()}`,
     'symbol hook should be JML to the symbol stub'
   );
+  assert.equal(
+    eventHook.toString('hex').toUpperCase(),
+    `5C${le3(eventHookCpu).toString('hex').toUpperCase()}`,
+    'event hook should be JML to the event stub'
+  );
   const walkStub = toggles.subarray(togglesBlock.walkHookOffset, togglesBlock.symbolHookOffset);
-  const symbolStub = toggles.subarray(togglesBlock.symbolHookOffset);
+  const symbolStub = toggles.subarray(togglesBlock.symbolHookOffset, togglesBlock.eventHookOffset);
+  const eventStub = toggles.subarray(togglesBlock.eventHookOffset);
   const screen = toggles.subarray(0, togglesBlock.walkHookOffset);
 
   assert.ok(screen.includes(Buffer.from([0xaf, ...le3(SCRATCH.toggleInit)])), 'screen should check the init marker');
@@ -632,6 +642,9 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   );
   assert.ok(screen.includes(Buffer.from([0xa9, 0xa5, 0x8f, ...le3(SCRATCH.toggleInit)])), 'screen should write the $A5 init marker');
   assert.ok(screen.includes(Buffer.from([0xa9, 0x24, 0x8f, 0x96, 0x12, 0x7e])), 'selected toggle row should use the red attribute $24');
+  assert.ok(screen.includes(Buffer.from([0xc9, 0x04])), 'forward cycle should wrap after four Symbol Aggro modes');
+  assert.ok(screen.includes(Buffer.from([0xa9, 0x03])), 'backward cycle should wrap to FRIENDLY (mode 3)');
+  assert.ok(screen.includes(Buffer.from([0xc9, 0x03])), 'draw path should test FRIENDLY (mode 3)');
   assert.ok(screen.includes(Buffer.from([0xa9, 0x00, 0x8f, 0x14, 0x16, 0x7e])), 'B exit should clear $1614');
   assert.ok(screen.includes(Buffer.from([0xa9, 0xff, 0x8f, 0x15, 0x16, 0x7e])), 'B exit should set $1615=$FF');
 
@@ -654,10 +667,22 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.ok(symbolStub.includes(Buffer.from([0xc9, 0x0e])), 'symbol stub should target event high byte $0E combat symbols');
   assert.ok(symbolStub.includes(Buffer.from([0xc9, 0x03])), 'passive mode should accept the $03 event high byte of dragon-quest talk symbols');
   assert.ok(symbolStub.includes(Buffer.from([0xc9, 0x5b])), 'passive mode should accept the $5B event low byte of dragon-quest talk symbols');
+  assert.ok(symbolStub.includes(Buffer.from([0xc9, 0x03])), 'symbol stub should accept FRIENDLY mode 3');
   assert.ok(symbolStub.includes(Buffer.from([0x5c, 0x9b, 0xc7, 0x01])), 'normal mode should resume at $01:C79B');
-  assert.ok(symbolStub.includes(Buffer.from([0x5c, 0xcc, 0xc7, 0x01])), 'passive mode should redirect to $01:C7CC');
+  assert.ok(symbolStub.includes(Buffer.from([0x5c, 0xcc, 0xc7, 0x01])), 'passive and friendly modes should redirect to $01:C7CC');
   assert.ok(symbolStub.includes(Buffer.from([0x5c, 0x1d, 0xc8, 0x01])), 'hunt mode should redirect to $01:C81D');
   assert.ok(symbolStub.includes(Buffer.from([0xa5, 0xca, 0xc9, 0xf0])), 'normal replay should include LDA $CA; CMP #$F0');
+
+  assert.ok(eventStub.includes(Buffer.from([0xaf, ...le3(SCRATCH.toggleInit)])), 'event stub should require the init marker');
+  assert.ok(eventStub.includes(Buffer.from([0xaf, ...le3(SCRATCH.symbolAggro)])), 'event stub should read the aggro mode');
+  assert.ok(eventStub.includes(Buffer.from([0xc9, 0x03])), 'event stub should require FRIENDLY mode 3');
+  assert.ok(eventStub.includes(Buffer.from([0xaf, 0xf1, 0x18, 0x7e])), 'event stub should read the pending command high byte at $7E:18F1');
+  assert.ok(eventStub.includes(Buffer.from([0xc9, 0x0e])), 'event stub should match the $0E contact battle event high byte');
+  assert.ok(eventStub.includes(Buffer.from([0x8f, 0xf6, 0x18, 0x7e])), 'event stub should clear $7E:18F6-$18F7');
+  assert.ok(eventStub.includes(Buffer.from([0x8f, 0x0a, 0x18, 0x7e])), 'event stub should clear $7E:180A-$180B');
+  assert.ok(eventStub.includes(Buffer.from([0xc2, 0x20, 0xa9, 0x00, 0x00])), 'event stub should clear words in 16-bit mode');
+  assert.ok(eventStub.includes(Buffer.from([0x5c, 0xa3, 0xc2, 0x01])), 'event suppression should return through bank $01 FieldNoOp2 RTS at $01:C2A3');
+  assert.ok(eventStub.includes(Buffer.from([0xa5, 0xf0, 0x5c, 0xb1, 0xc1, 0x01])), 'event replay should reload LDA $F0 and resume at $01:C1B1');
 
   assert.match(source, /export function buildToggles\(handlerProgram\)/);
   const toggleLayout = DEBUG_EN_MENU_LAYOUT.screens.toggles;
@@ -665,8 +690,14 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.deepEqual(toggleLayout.labels.aggroRow, { row: 10, col: 3, text: 'SYMBOL AGGRO ' });
   assert.equal(toggleLayout.strings.passive, 'PASSIVE');
   assert.equal(toggleLayout.strings.hunt, 'HUNT');
+  assert.equal(toggleLayout.strings.friendly, 'FRIENDLY');
   assert.match(source, /a\.label\('walkHook'\);/);
   assert.match(source, /a\.label\('symbolHook'\);/);
+  assert.match(source, /a\.label\('sh_friendly'\);/);
+  assert.match(source, /a\.label\('eventHook'\);/);
+  assert.match(source, /a\.jml\(0x01c1b1\);/);
+  assert.match(source, /a\.jml\(0x01c2a3\);/);
+  assert.match(source, /toggle\.strings\.friendly/);
   assert.match(source, /a\.jml\(0x018de8\);/);
   assert.match(source, /a\.jml\(0x018e4e\);/);
   assert.match(source, /a\.jml\(0x01c7cc\);/);
@@ -677,6 +708,7 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.ok(module.owns.rom.includes(toggleRange), 'module should own the Toggles block');
   assert.ok(module.owns.rom.includes('0x8D71-0x8D78'), 'module should own the 8-byte PartyStepCheck hook');
   assert.ok(module.owns.rom.includes('0xC797-0xC79A'), 'module should own the 4-byte NpcPath_Random hook');
+  assert.ok(module.owns.rom.includes('0xC1AD-0xC1B0'), 'module should own the 4-byte FieldEventStart hook');
 });
 
 test('Battle Rank (SYS 0x09 mode 0x09) edits rank 0-9998 with stage/tier readouts, a safe world check and a Y world reset', () => {
@@ -1523,6 +1555,7 @@ test('stub saves and restores $12F2 and handler uses the new scratch and layer-f
   assert.equal(patches.get('debug-en.sys-hook').bytes, '5C00CA27');
   assert.equal(patches.get('debug-en.walk-hook').bytes, built.walkHook.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.symbol-hook').bytes, built.symbolHook.toString('hex').toUpperCase());
+  assert.equal(patches.get('debug-en.event-hook').bytes, built.eventHook.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.toggles').bytes, built.toggles.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.stream-table').bytes, built.tableBytes.toString('hex').toUpperCase());
   assert.equal(patches.get('debug-en.money-editor').bytes, built.moneyEditor.toString('hex').toUpperCase());
@@ -1616,6 +1649,7 @@ test('debug-en patches apply to an EN-sized ROM and refuse JP', () => {
   assert.ok(patched.buffer.subarray(LAYOUT.streamFile, LAYOUT.streamFile + built.blob.length).equals(built.blob));
   assert.ok(patched.buffer.subarray(LAYOUT.walkHookFile, LAYOUT.walkHookFile + built.walkHook.length).equals(built.walkHook));
   assert.ok(patched.buffer.subarray(LAYOUT.symbolHookFile, LAYOUT.symbolHookFile + built.symbolHook.length).equals(built.symbolHook));
+  assert.ok(patched.buffer.subarray(LAYOUT.eventHookFile, LAYOUT.eventHookFile + built.eventHook.length).equals(built.eventHook));
   assert.ok(patched.buffer.subarray(LAYOUT.toggleFile, LAYOUT.toggleFile + built.toggles.length).equals(built.toggles));
 
   assert.throws(
@@ -1640,6 +1674,7 @@ test('debug-en generator assumptions hold on the local EN ROM', {
   assert.equal(patched.buffer.subarray(0x2223, 0x2227).toString('hex').toUpperCase(), '5C00CA27');
   assert.ok(patched.buffer.subarray(LAYOUT.walkHookFile, LAYOUT.walkHookFile + built.walkHook.length).equals(built.walkHook));
   assert.ok(patched.buffer.subarray(LAYOUT.symbolHookFile, LAYOUT.symbolHookFile + built.symbolHook.length).equals(built.symbolHook));
+  assert.ok(patched.buffer.subarray(LAYOUT.eventHookFile, LAYOUT.eventHookFile + built.eventHook.length).equals(built.eventHook));
   assert.ok(patched.buffer.subarray(LAYOUT.toggleFile, LAYOUT.toggleFile + built.toggles.length).equals(built.toggles));
   for (const file of LAYOUT.boundaryReaderFiles) {
     assert.equal(patched.buffer[file], 0x27, `boundary reader at 0x${file.toString(16)}`);

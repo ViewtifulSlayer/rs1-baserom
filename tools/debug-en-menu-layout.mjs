@@ -257,7 +257,8 @@ export const DEBUG_EN_MENU_LAYOUT = {
         off: 'OFF',
         normal: 'NORMAL',
         passive: 'PASSIVE',
-        hunt: 'HUNT'
+        hunt: 'HUNT',
+        friendly: 'FRIENDLY'
       }
     },
 
