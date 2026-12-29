@@ -20,8 +20,8 @@ a 64 KB placement window.
 | Bank | Window | Debug-EN blocks | Base EN content | Free | Largest contiguous free |
 |---|---:|---:|---:|---:|---|
 | `$27` | 32,768 | 30,773 | 0 | 1,995 | 828 bytes (`$27:F0C4-$27:F3FF`) |
-| `$28` | 32,768 | 17,221 | 3,975 | 11,572 | 8,499 bytes (`$28:DECD-$28:FFFF`) |
-| **Total** | **65,536** | **47,994** | **3,975** | **13,567** | |
+| `$28` | 32,768 | 17,905 | 3,975 | 10,888 | 7,815 bytes (`$28:E179-$28:FFFF`) |
+| **Total** | **65,536** | **48,678** | **3,975** | **12,883** | |
 
 Bank `$27` is completely `$FF` in the base EN ROM, so all of its non-free
 regions are debug-en allocations. Bank `$28` also holds the untouched base
@@ -64,8 +64,8 @@ stream boundary words and base stream payloads.
 | 0x3D97-0x47FF | $28:BD97-$28:C7FF | 0x143D97-0x1447FF | 2,665 | FREE | Erased-space gap (all `$FF` in base ROM); 2,665 bytes |
 | 0x4800-0x5298 | $28:C800-$28:D298 | 0x144800-0x145298 | 2,713 | debug-en | **World Unlocks data** (`debug-en.world-data`): Region/area names, town records, preset values, warnings and glyph string pool; internal layout below |
 | 0x5299-0x52FF | $28:D299-$28:D2FF | 0x145299-0x1452FF | 103 | FREE | Erased-space gap (all `$FF` in base ROM); 103 bytes |
-| 0x5300-0x5ECC | $28:D300-$28:DECC | 0x145300-0x145ECC | 3,021 | debug-en | **Battle Rank screen** (`debug-en.battle-rank`): SYS 0x09 mode 0x09 digit editor, stage/tier readouts and world check; entry JMP $28:D303 at +0x000 |
-| 0x5ECD-0x7FFF | $28:DECD-$28:FFFF | 0x145ECD-0x147FFF | 8,499 | FREE | Erased-space tail (all `$FF` in base ROM); 8,499 bytes |
+| 0x5300-0x6178 | $28:D300-$28:E178 | 0x145300-0x146178 | 3,705 | debug-en | **Battle Rank screen** (`debug-en.battle-rank`): SYS 0x09 mode 0x09 digit editor, stage/tier readouts, world check and Y world-state reset; entry JMP $28:D303 at +0x000 |
+| 0x6179-0x7FFF | $28:E179-$28:FFFF | 0x146179-0x147FFF | 7,815 | FREE | Erased-space tail (all `$FF` in base ROM); 7,815 bytes |
 
 ## Free regions
 
@@ -81,11 +81,11 @@ stream boundary words and base stream payloads.
 | `$28:AA0B-$28:AAFF` | 0x142A0B-0x142AFF | 245 | Between the Toggles block and the World Unlocks code |
 | `$28:BD97-$28:C7FF` | 0x143D97-0x1447FF | 2,665 | Between the World Unlocks code and the World Unlocks data |
 | `$28:D299-$28:D2FF` | 0x145299-0x1452FF | 103 | Between the World Unlocks data and the Battle Rank screen |
-| `$28:DECD-$28:FFFF` | 0x145ECD-0x147FFF | 8,499 | After the Battle Rank screen to bank end |
+| `$28:E179-$28:FFFF` | 0x146179-0x147FFF | 7,815 | After the Battle Rank screen to bank end |
 
 - Bank `$27` free subtotal: **1,995 bytes** across 6 gaps; largest contiguous gap is **828 bytes** (`$27:F0C4-$27:F3FF`, between SYS handler and Field preview data).
-- Bank `$28` free subtotal: **11,572 bytes** across 5 gaps; largest contiguous gap is **8,499 bytes** (`$28:DECD-$28:FFFF`, after the Battle Rank screen to bank end).
-- Combined free subtotal: **13,567 bytes** (~13.2 KiB).
+- Bank `$28` free subtotal: **10,888 bytes** across 5 gaps; largest contiguous gap is **7,815 bytes** (`$28:E179-$28:FFFF`, after the Battle Rank screen to bank end).
+- Combined free subtotal: **12,883 bytes** (~12.6 KiB).
 - The 40 bytes at `$28:80D8-$28:80FF` are **not** included in free space.
 
 ## Internal layouts
@@ -181,11 +181,11 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 | `0x03C0-0x03C7` | `$28:CBC0-$28:CBC7` | 8 | Bit masks 1,2,4,8,16,32,64,128 |
 | `0x03C8-0x0A98` | `$28:CBC8-$28:D298` | 1,745 | Interned $FF-terminated glyph string pool |
 
-### Battle Rank screen (`$28:D300-$28:DECC`, 3,021 bytes)
+### Battle Rank screen (`$28:D300-$28:E178`, 3,705 bytes)
 
 | Block offset | CPU | Bytes | Contents |
 |---|---|---:|---|
-| `0x0000-0x0BCC` | `$28:D300-$28:DECC` | 3,021 | SYS 0x09 mode 0x09 Battle Rank editor (four decimal digits for $7E:1125-$7E:1126 clamped to 0-9998), stage/tier readouts, X safe world check through event script $16, A save / B cancel, and bank-$28 text/overlay/input helpers |
+| `0x0000-0x0E78` | `$28:D300-$28:E178` | 3,705 | SYS 0x09 mode 0x09 Battle Rank editor (four decimal digits for $7E:1125-$7E:1126 clamped to 0-9998), stage/tier readouts, X safe world check through event script $16, Y world-state reset rebuilding $7E:10BD-$10EC from the $1C:F0A0 records, A save / B cancel, and bank-$28 text/overlay/input helpers |
 
 ### SYS handler (`$27:CA00-$27:F0C3`, 9,924 bytes)
 
@@ -253,9 +253,9 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 - Bank `$27` free gaps are fragmented. The largest is 828 bytes between the the SYS handler and the the Field preview data;
   the second largest is 538 bytes after the Field preview data to the bank end. New blocks in bank `$27` must fit
   one of the listed gaps or move an existing block.
-- Bank `$28` has 5 free regions totaling 11,572 bytes: 60 bytes `$28:A2C4-$28:A2FF` (between the Stream payloads and the Toggles block), 245 bytes `$28:AA0B-$28:AAFF` (between the Toggles block and the World Unlocks code), 2,665 bytes `$28:BD97-$28:C7FF` (between the World Unlocks code and the World Unlocks data), 103 bytes `$28:D299-$28:D2FF` (between the World Unlocks data and the Battle Rank screen) and 8,499 bytes `$28:DECD-$28:FFFF` (after the Battle Rank screen to bank end).
+- Bank `$28` has 5 free regions totaling 10,888 bytes: 60 bytes `$28:A2C4-$28:A2FF` (between the Stream payloads and the Toggles block), 245 bytes `$28:AA0B-$28:AAFF` (between the Toggles block and the World Unlocks code), 2,665 bytes `$28:BD97-$28:C7FF` (between the World Unlocks code and the World Unlocks data), 103 bytes `$28:D299-$28:D2FF` (between the World Unlocks data and the Battle Rank screen) and 7,815 bytes `$28:E179-$28:FFFF` (after the Battle Rank screen to bank end).
   Stream IDs beyond `0x87` would start at `$28:A2C4` in the 60-byte gap before the Toggles block at `$28:A300`;
-  the largest free area is the 8,499-byte tail from `$28:DECD` to `$28:FFFF`.
+  the largest free area is the 7,815-byte tail from `$28:E179` to `$28:FFFF`.
 - The 40 bytes at `$28:80D8-$28:80FF` are non-`$FF` base data in the pinned EN
   ROM. They are not boundary words or stream payloads and are not free space.
 - The base bank-`$28` boundary table at `$28:8000-$28:80D7` remains in the ROM;

@@ -544,7 +544,7 @@ export function buildDebugEnLayout(moduleJson) {
     [BATTLE_RANK_PATCH_ID]: {
       name: 'Battle Rank screen',
       noteName: 'the Battle Rank screen',
-      desc: () => `SYS 0x09 mode 0x09 digit editor, stage/tier readouts and world check; entry ${battleRankEntry.text} at +0x000`
+      desc: () => `SYS 0x09 mode 0x09 digit editor, stage/tier readouts, world check and Y world-state reset; entry ${battleRankEntry.text} at +0x000`
     }
   };
 
@@ -1115,7 +1115,7 @@ export function buildDebugEnLayout(moduleJson) {
     `| \`${rng4(0x0000, battleRankPatch.length - 1)}\` | ` +
       `\`${span(0x28, battleRankCpuLow, battleRankCpuLow + battleRankPatch.length - 1)}\` | ` +
       `${tone(battleRankPatch.length)} | SYS 0x09 mode 0x09 Battle Rank editor (four decimal digits for $7E:1125-$7E:1126 clamped to 0-9998), stage/tier readouts, ` +
-      'X safe world check through event script $16, A save / B cancel, and bank-$28 text/overlay/input helpers |'
+      'X safe world check through event script $16, Y world-state reset rebuilding $7E:10BD-$10EC from the $1C:F0A0 records, A save / B cancel, and bank-$28 text/overlay/input helpers |'
   );
   lines.push('');
   const handlerOff = sysHandler.offset - BANK27_FILE;

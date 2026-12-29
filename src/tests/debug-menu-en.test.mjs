@@ -215,7 +215,7 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
   assert.equal(new Set(scratchValues).size, scratchValues.length, 'scratch slots must not overlap');
   for (const [name, address] of Object.entries(SCRATCH)) {
     assert.ok(
-      address >= SCRATCH_BASE && address < SCRATCH_BASE + 0x6e,
+      address >= SCRATCH_BASE && address < SCRATCH_BASE + 0x7b,
       `${name} should stay in the $7F:E800 scratch block`
     );
   }
@@ -223,8 +223,10 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
   assert.equal(SCRATCH.worldPickerInvalid, 0x7fe864);
   assert.equal(SCRATCH.battleD0, 0x7fe865);
   assert.equal(SCRATCH.battleTier, 0x7fe86d);
+  assert.equal(SCRATCH.battleResetTarget, 0x7fe86e);
+  assert.equal(SCRATCH.battleResetCurCanon, 0x7fe87a);
 
-  assert.deepEqual(module.owns.ram, ['0x7FE800-0x7FE86D']);
+  assert.deepEqual(module.owns.ram, ['0x7FE800-0x7FE87A']);
   const ramRanges = module.owns.ram.map(parseRange);
   const oldScratch = { start: 0x7e2000, end: 0x7e201d };
   for (const range of ramRanges) {
@@ -669,7 +671,7 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.ok(module.owns.rom.includes('0xC797-0xC79A'), 'module should own the 4-byte NpcPath_Random hook');
 });
 
-test('Battle Rank (SYS 0x09 mode 0x09) edits rank 0-9998 with stage/tier readouts and a safe world check', () => {
+test('Battle Rank (SYS 0x09 mode 0x09) edits rank 0-9998 with stage/tier readouts, a safe world check and a Y world reset', () => {
   const { handler, streams, battleRank, module } = built;
   const source = readFileSync(TOOL, 'utf8');
   const stream = streams.get(STREAM_IDS.battleRank);
@@ -692,8 +694,14 @@ test('Battle Rank (SYS 0x09 mode 0x09) edits rank 0-9998 with stage/tier readout
   assert.ok(battleRank.includes(Buffer.from([0xaf, 0x25, 0x11, 0x7e])), 'screen should read the live rank word at $7E:1125');
   assert.ok(battleRank.includes(Buffer.from([0xc9, 0x0f, 0x27, 0x90])), 'rank input should clamp at 9999 to keep 9998');
   assert.ok(battleRank.includes(Buffer.from([0xaf, 0xf5, 0x10, 0x7e])), 'screen should read the live stage at $7E:10F5');
+  assert.ok(battleRank.includes(Buffer.from([0x8f, 0xf5, 0x10, 0x7e])), 'Y reset should write the target stage to $7E:10F5');
   assert.ok(battleRank.includes(Buffer.from([0xa9, 0x16, 0x22, 0x21, 0x80, 0x00])), 'world check should run event script $16 through $00:8021');
   assert.ok(battleRank.includes(Buffer.from([0xc9, 0x28, 0x00])), 'tier readout should compare the first formation threshold (40)');
+  assert.ok(battleRank.includes(Buffer.from([0xbf, 0x60, 0xbc, 0x09])), 'Y reset should read the stage threshold table at $09:BC60');
+  assert.ok(battleRank.includes(Buffer.from([0xbf, 0x61, 0xbc, 0x09])), 'Y reset should read the high threshold byte at $09:BC61');
+  assert.ok(battleRank.includes(Buffer.from([0xbf, 0xa0, 0xf0, 0x1c])), 'Y reset should read the rank stage records at $1C:F0A0');
+  assert.ok(battleRank.includes(Buffer.from([0xbf, 0xbd, 0x10, 0x7e])), 'Y reset should read the live nibble bytes at $7E:10BD');
+  assert.ok(battleRank.includes(Buffer.from([0x9f, 0xbd, 0x10, 0x7e])), 'Y reset should write the live nibble bytes at $7E:10BD');
   assert.ok(battleRank.includes(Buffer.from([0x8f, 0x25, 0x11, 0x7e])), 'A should write rank low to $7E:1125');
   assert.ok(battleRank.includes(Buffer.from([0x8f, 0x26, 0x11, 0x7e])), 'A should write rank high to $7E:1126');
   assert.ok(battleRank.includes(Buffer.from([0xa9, 0x00, 0x8f, 0x14, 0x16, 0x7e, 0x8f, 0x15, 0x16, 0x7e])), 'A should confirm through $1614/$1615');
@@ -703,8 +711,15 @@ test('Battle Rank (SYS 0x09 mode 0x09) edits rank 0-9998 with stage/tier readout
   assert.match(source, /emitChars\('STAGE '\);/);
   assert.match(source, /emitChars\('FORMATION TIER '\);/);
   assert.match(source, /emitChars\('WORLD CHECK '\);/);
-  assert.match(source, /emitStringAt\(22, 3, 'LOWER RANK NEVER LOWERS'\);/);
-  assert.ok(module.owns.ram.includes('0x7FE800-0x7FE86D'));
+  assert.match(source, /emitChars\('WORLD RESET '\);/);
+  assert.match(source, /bitImm\(0x40\); \/\/ Y save \+ world reset/);
+  assert.match(source, /a\.label\('brWorldReset'\);/);
+  assert.match(source, /a\.label\('brComputeTargetStage'\);/);
+  assert.match(source, /a\.label\('brCanonNibble'\);/);
+  assert.match(source, /emitStringAt\(20, 3, 'A SAVE  X WORLD CHECK'\);/);
+  assert.match(source, /emitStringAt\(22, 3, 'Y WORLD RESET  B BACK'\);/);
+  assert.match(source, /emitStringAt\(24, 3, 'RESET REBUILDS NIBBLES'\);/);
+  assert.ok(module.owns.ram.includes('0x7FE800-0x7FE87A'));
   const range = `0x${LAYOUT.battleRankFile.toString(16).toUpperCase()}-0x${(LAYOUT.battleRankFile + battleRank.length - 1).toString(16).toUpperCase()}`;
   assert.ok(module.owns.rom.includes(range), 'module should own the Battle Rank block');
   assert.ok(module.mappingDebt.some((item) => /^Battle Rank \(SYS 0x09 mode 0x09/.test(item)));
