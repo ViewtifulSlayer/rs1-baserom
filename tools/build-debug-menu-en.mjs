@@ -9,7 +9,8 @@
  *   - custom SYS handler (file 0x13CA00) and field-command preview data (file 0x13F400)
  *   - four bank bytes in $20:84A0/$20:84C0 so system stream boundaries read $27
  *   - TextSys_Nop hook at 0x2223 -> JML $27:CA00
- *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x86)
+ *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x87) and the Toggles block at 0x142300
+ *   - PartyStepCheck hook at 0x8D71 and NpcPath_Random hook at 0xC797 into the bank-$28 Toggles block
  *
  * Deterministic and ROM-independent for --write/--check/--ips-out. Use --verify-rom
  * to assert the frozen table/free-space assumptions against the EN base ROM.
@@ -55,6 +56,8 @@ export const LAYOUT = {
   partyEditorCpu: 0x27970f,
   padHookFile: 0x86C4,
   padResumeCpu: 0x0186C9,
+  walkHookFile: 0x8D71,
+  symbolHookFile: 0xC797,
   sysNopFile: 0x2223,
   sysNopCpu: 0x00A223,
   sysDispatchCpu: 0x00A0D2,
@@ -67,6 +70,8 @@ export const LAYOUT = {
   fieldPreviewCpu: 0x27f400,
   streamFile: 0x140F87,
   streamOffset: 0x0F87,
+  toggleFile: 0x142300,
+  toggleCpu: 0x28A300,
   bank28EndFile: 0x148000
 };
 
@@ -88,7 +93,8 @@ export const STREAM_IDS = {
   money: 0x83,
   fieldMagic: 0x84,
   party: 0x85,
-  magic: 0x86
+  magic: 0x86,
+  toggles: 0x87
 };
 
 export const ITEM_PAGE_COUNT = 11;
@@ -114,7 +120,7 @@ const BASE_BOUNDARY_WORDS = [
   0x0eec, 0x0efa, 0x0f07
 ];
 
-// Free WRAM scratch state in the untouched bank-$7F tail ($7F:E800-$7F:E845).
+// Free WRAM scratch state in the untouched bank-$7F tail ($7F:E800-$7F:E853).
 // $7E:2000 was the lower map-layer buffer: map builds zeroed it and menu writes
 // clobbered the layer. A 2026-12-27 access-counter survey of field, debug menu,
 // item/warp pages and normal menu showed $7F:E800-$7FFFF never read or written.
@@ -182,7 +188,11 @@ export const SCRATCH = {
   editMagicField: SCRATCH_BASE + 0x42, // edit magic: selected field 0..9 (0 CUR, 1 MAX, 2..9 spells)
   editMagicCur: SCRATCH_BASE + 0x43, // edit magic: working current magic level
   editMagicMax: SCRATCH_BASE + 0x44, // edit magic: working max magic level
-  editMagicMask: SCRATCH_BASE + 0x45 // edit magic: working learned-spell mask
+  editMagicMask: SCRATCH_BASE + 0x45, // edit magic: working learned-spell mask
+  walkWalls: SCRATCH_BASE + 0x50, // toggles: walk-through-walls flag ($7F:E850)
+  symbolAggro: SCRATCH_BASE + 0x51, // toggles: symbol aggro mode 0 normal, 1 passive, 2 hunt ($7F:E851)
+  toggleInit: SCRATCH_BASE + 0x52, // toggles: state initialized marker $A5 ($7F:E852)
+  toggleRow: SCRATCH_BASE + 0x53 // toggles: selected row 0..1 ($7F:E853)
 };
 
 // Screen-effect selector (SYS 0x0D) covers the decoded FieldSub_ScreenEffect
@@ -904,7 +914,8 @@ function buildTopStream() {
     { label: 'Edit Items', value: () => { s.emit(0x22, 13 - 5); s.sys(0x09, 0x02); s.fixed('/62'); } },
     { label: 'Edit Magic', value: () => { s.emit(0x22, 13 - 1); s.fixed('8'); } },
     { label: 'Edit Money', value: () => { s.emit(0x22, 13 - 1); s.fixed('7'); } },
-    { label: 'Field Cmds', value: () => { s.emit(0x22, 13 - 1); s.fixed('5'); } }
+    { label: 'Field Cmds', value: () => { s.emit(0x22, 13 - 1); s.fixed('5'); } },
+    { label: 'Toggles', value: () => { s.emit(0x22, 13 - 1); s.fixed('2'); } }
   ];
   rows.forEach((row, index) => {
     s.choice(row.label);
@@ -921,6 +932,7 @@ function buildTopStream() {
   s.emit(...pairGoto(STREAM_IDS.magic));
   s.emit(...pairGoto(STREAM_IDS.money));
   s.emit(...pairGoto(STREAM_IDS.fieldMenu));
+  s.emit(...pairGoto(STREAM_IDS.toggles));
   return s.bytesOut();
 }
 
@@ -1047,6 +1059,17 @@ function buildMagicStream() {
   return s.bytesOut();
 }
 
+function buildTogglesStream() {
+  const s = new Stream();
+  appendPreamble(s, 'Debug Menu', 'TOGGLES', { boxWidth: 30 });
+  s.sys(0x09, 0x08); // Walk Thru Walls + Symbol Aggro toggle screen in the $28:A300 block
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
+  s.emit(0x19); // OnChoice consumes $1614/$1615
+  s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B) -> back to the top page
+  s.emit(...pairGoto(STREAM_IDS.top)); // confirm (A) -> back to the top page
+  return s.bytesOut();
+}
+
 function buildWorldMapStream() {
   const s = new Stream();
   appendPreamble(s, 'Field Cmds', 'WORLD MAP', { boxWidth: 28 });
@@ -1157,6 +1180,7 @@ export function buildStreams() {
   streams.set(STREAM_IDS.fieldMagic, buildMagicShopsStream());
   streams.set(STREAM_IDS.party, buildPartyStream());
   streams.set(STREAM_IDS.magic, buildMagicStream());
+  streams.set(STREAM_IDS.toggles, buildTogglesStream());
   return streams;
 }
 
@@ -2370,6 +2394,11 @@ function buildHandlerProgram() {
   a.bne(s09SkipMagic);
   a.jml(LAYOUT.magicEditorCpu);
   a.label(s09SkipMagic);
+  a.cmpImm(0x08);
+  const s09SkipToggles = `handler_skip_${skipId++}`;
+  a.bne(s09SkipToggles);
+  a.jml(LAYOUT.toggleCpu);
+  a.label(s09SkipToggles);
   a.jmp('exitHandler');
 
   a.label('s09_hexWord');
@@ -5890,6 +5919,560 @@ export function buildMagicEditor(handlerProgram) {
   return a.resolve();
 }
 
+// SYS 0x09 mode 0x08: Walk Thru Walls and Symbol Aggro toggles. The screen and the two
+// bank-$01 hook stubs live in the bank-$28 tail at $28:A300 so bank $27 keeps
+// its fragmented gaps intact. State lives at $7F:E850 (walk flag), $7F:E851
+// (aggro mode 0 normal / 1 passive / 2 hunt), $7F:E852 (init marker $A5) and
+// $7F:E853 (selected row). Hooks stay on their vanilla paths until the marker
+// is written by this screen, so power-on garbage cannot enable a toggle.
+export function buildToggles(handlerProgram) {
+  const a = new Asm(LAYOUT.toggleCpu);
+  let skipId = 0;
+  const helperCpu = (name) => {
+    const pos = handlerProgram.labels.get(name);
+    if (pos === undefined) throw new Error(`Toggles screen needs handler label ${name}`);
+    return handlerProgram.baseCpu + pos;
+  };
+  const farBne = (label) => {
+    const skip = `toggle_skip_${skipId++}`;
+    a.beq(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const farBeq = (label) => {
+    const skip = `toggle_skip_${skipId++}`;
+    a.bne(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const farBcc = (label) => {
+    const skip = `toggle_skip_${skipId++}`;
+    a.bcs(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const farBcs = (label) => {
+    const skip = `toggle_skip_${skipId++}`;
+    a.bcc(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
+  const emitSetCursor = (row, col) => {
+    a.ldaImm(col);
+    a.staLong(0x1607);
+    a.ldaImm(row);
+    a.staLong(0x1608);
+  };
+  const emitChars = (str) => {
+    for (const ch of str) {
+      a.ldaImm(glyph(ch));
+      a.jsr('tPutChar');
+    }
+  };
+  const emitStringAt = (row, col, str) => {
+    emitSetCursor(row, col);
+    emitChars(str);
+  };
+
+  // Entry at +0x000: the SYS 0x09 mode 0x08 JML lands here.
+  a.jmp('togglesStart');
+
+  a.label('togglesStart');
+  a.jsr('tSaveTextState');
+  a.ldaLong(0x1296);
+  a.staLong(SCRATCH.textAttr);
+  a.ldaLong(SCRATCH.toggleInit);
+  a.cmpImm(0xa5);
+  a.beq('tg_stateReady');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.walkWalls);
+  a.staLong(SCRATCH.symbolAggro);
+  a.ldaImm(0xa5);
+  a.staLong(SCRATCH.toggleInit);
+  a.label('tg_stateReady');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.toggleRow);
+  a.jsr('tInitPrevJoy');
+
+  a.label('togglesLoop');
+  a.jsr('drawToggles');
+  a.jsr('tWaitInput');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80); // B: back to top page
+  farBne('togglesExit');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08); // Up
+  farBne('tSelectRow');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04); // Down
+  farBne('tSelectRow');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80); // A: change selected value
+  farBne('tChangeForward');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02); // Left: change selected value backward / toggle
+  farBne('tChangeBack');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01); // Right: change selected value forward / toggle
+  farBne('tChangeForward');
+  a.jmp('togglesLoop');
+
+  a.label('tSelectRow');
+  a.ldaLong(SCRATCH.toggleRow);
+  a.eorImm(0x01);
+  a.staLong(SCRATCH.toggleRow);
+  a.jmp('togglesLoop');
+
+  a.label('tChangeForward');
+  a.ldaLong(SCRATCH.toggleRow);
+  a.bne('tg_forwardAggro');
+  a.ldaLong(SCRATCH.walkWalls);
+  a.eorImm(0x01);
+  a.staLong(SCRATCH.walkWalls);
+  a.jmp('togglesLoop');
+  a.label('tg_forwardAggro');
+  a.ldaLong(SCRATCH.symbolAggro);
+  a.emit(0x1a); // INC A
+  a.cmpImm(3);
+  a.bcc('tg_forwardStore');
+  a.ldaImm(0);
+  a.label('tg_forwardStore');
+  a.staLong(SCRATCH.symbolAggro);
+  a.jmp('togglesLoop');
+
+  a.label('tChangeBack');
+  a.ldaLong(SCRATCH.toggleRow);
+  a.bne('tg_backAggro');
+  a.ldaLong(SCRATCH.walkWalls);
+  a.eorImm(0x01);
+  a.staLong(SCRATCH.walkWalls);
+  a.jmp('togglesLoop');
+  a.label('tg_backAggro');
+  a.ldaLong(SCRATCH.symbolAggro);
+  a.beq('tg_backWrap');
+  a.emit(0x3a); // DEC A
+  a.bra('tg_backStore');
+  a.label('tg_backWrap');
+  a.ldaImm(2);
+  a.label('tg_backStore');
+  a.staLong(SCRATCH.symbolAggro);
+  a.jmp('togglesLoop');
+
+  // Red attribute for the selected row, inherited text attr otherwise.
+  a.label('tSetWalkAttr');
+  a.ldaLong(SCRATCH.toggleRow);
+  a.bne('tPlainAttr');
+  a.bra('tRedAttr');
+  a.label('tSetAggroAttr');
+  a.ldaLong(SCRATCH.toggleRow);
+  a.cmpImm(1);
+  a.bne('tPlainAttr');
+  a.label('tRedAttr');
+  a.ldaImm(0x24);
+  a.staLong(0x1296);
+  a.emit(0x60);
+  a.label('tPlainAttr');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  a.emit(0x60);
+
+  a.label('drawToggles');
+  a.jsr('tBeginOverlayDraw');
+  emitStringAt(4, 3, 'DEBUG MENU');
+  emitStringAt(6, 3, 'TOGGLES');
+  a.jsr('tSetWalkAttr');
+  emitStringAt(8, 3, 'WALK THRU WALLS ');
+  a.ldaLong(SCRATCH.walkWalls);
+  a.beq('tg_walkOff');
+  emitChars('ON');
+  a.bra('tg_walkDone');
+  a.label('tg_walkOff');
+  emitChars('OFF');
+  a.label('tg_walkDone');
+  a.jsr('tPlainAttr');
+  a.jsr('tSetAggroAttr');
+  emitStringAt(10, 3, 'SYMBOL AGGRO ');
+  a.ldaLong(SCRATCH.symbolAggro);
+  a.cmpImm(1);
+  a.beq('tg_aggPassive');
+  a.cmpImm(2);
+  a.beq('tg_aggHunt');
+  emitChars('NORMAL');
+  a.bra('tg_aggDone');
+  a.label('tg_aggPassive');
+  emitChars('PASSIVE');
+  a.bra('tg_aggDone');
+  a.label('tg_aggHunt');
+  emitChars('HUNT');
+  a.label('tg_aggDone');
+  a.jsr('tPlainAttr');
+  emitStringAt(14, 3, 'UP/DOWN SELECT');
+  emitStringAt(16, 3, 'LEFT/RIGHT VALUE');
+  emitStringAt(18, 3, 'A CHANGE  B BACK');
+  a.jsr('tEndOverlayDraw');
+  a.emit(0x60);
+
+  a.label('togglesExit');
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.ldaImm(0xff);
+  a.staLong(0x1615);
+  a.jsr('tRestoreTextState');
+  a.jml(helperCpu('exitHandlerClearTriggers'));
+
+  // --- local text/overlay helpers (bank-$28 self-contained copies) ----------
+  const savedFields = [0x121a, 0x121b, 0x129a, 0x1605, 0x1606, 0x1607, 0x1608, 0x160f];
+  a.label('tSaveTextState');
+  savedFields.forEach((addr, index) => {
+    a.ldaLong(addr);
+    a.staLong(SCRATCH.saved + index);
+  });
+  a.emit(0x60);
+
+  a.label('tRestoreTextState');
+  savedFields.forEach((addr, index) => {
+    a.ldaLong(SCRATCH.saved + index);
+    a.staLong(addr);
+  });
+  a.emit(0x60);
+
+  a.label('tSetOverlayTextState');
+  for (const addr of [0x121a, 0x121b, 0x129a, 0x160f]) {
+    a.ldaImm(0x00);
+    a.staLong(addr);
+  }
+  a.ldaImm(0x20);
+  a.staLong(0x1605);
+  a.staLong(0x1606);
+  a.emit(0x60);
+
+  a.label('tBeginOverlayDraw');
+  a.jsr('tLayerClear');
+  a.jsr('tSetOverlayTextState');
+  a.emit(0x60);
+
+  a.label('tEndOverlayDraw');
+  a.jsr('tLayerUpload');
+  a.emit(0x60);
+
+  a.label('tLayerClear');
+  a.emit(0xda); // PHX
+  a.emit(0x5a); // PHY
+  a.ldxImm(0x0b48);
+  a.ldaLong(0x128c);
+  a.beq('tlc_first');
+  a.ldxImm(0x1348);
+  a.label('tlc_first');
+  a.jsr('tLayerFill');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.emit(0x8a); // TXA
+  a.emit(0x18); // CLC
+  a.emit(0x69, 0x00, 0x10); // ADC #$1000
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.jsr('tLayerFill');
+  a.emit(0x7a); // PLY
+  a.emit(0xfa); // PLX
+  a.emit(0x60);
+
+  a.label('tLayerFill');
+  a.ldaLong(0x1298);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.emit(0x29, 0xff, 0x00); // AND #$00FF
+  a.emit(0xeb); // XBA
+  a.emit(0x09, 0xff, 0x00); // ORA #$00FF
+  a.ldyImm(0x0400);
+  a.label('tlf_loop');
+  a.staLongX(0x7f0000);
+  a.emit(0xe8);
+  a.emit(0xe8);
+  a.emit(0x88);
+  a.bne('tlf_loop');
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x60);
+
+  a.label('tLayerUpload');
+  a.emit(0xda);
+  a.emit(0x5a);
+  a.ldaImm(0x80);
+  a.emit(0x14, 0x04); // TRB $04
+  a.ldxImm(0x5000);
+  a.ldyImm(0x0b48);
+  a.ldaLong(0x128c);
+  a.beq('tlu_check0f');
+  a.ldxImm(0x5400);
+  a.ldyImm(0x1348);
+  a.bra('tlu_first');
+  a.label('tlu_check0f');
+  a.ldaLong(0x120f);
+  a.beq('tlu_first');
+  a.ldxImm(0x4000);
+  a.ldyImm(0x0b48);
+  a.label('tlu_first');
+  a.ldaImm(0xc0);
+  a.emit(0x8d, 0xc8, 0x16);
+  a.emit(0x8e, 0xc9, 0x16);
+  a.ldaImm(0x01);
+  a.emit(0x8d, 0x70, 0x43);
+  a.ldaImm(0x18);
+  a.emit(0x8d, 0x71, 0x43);
+  a.emit(0x8c, 0x72, 0x43);
+  a.ldaImm(0x7f);
+  a.emit(0x8d, 0x74, 0x43);
+  a.ldxImm(0x0800);
+  a.emit(0x8e, 0x75, 0x43);
+  a.ldaImm(0x80);
+  a.emit(0x04, 0x04); // TSB $04
+  a.jsl(0x008003);
+  a.ldaImm(0x80);
+  a.emit(0x14, 0x04); // TRB $04
+  a.ldaLong(0x120f);
+  a.beq('tlu_second');
+  a.ldaLong(0x128c);
+  a.bne('tlu_second');
+  a.emit(0x7a);
+  a.emit(0xfa);
+  a.emit(0x60);
+  a.label('tlu_second');
+  a.ldxImm(0x5800);
+  a.ldyImm(0x1b48);
+  a.ldaLong(0x128c);
+  a.beq('tlu_second_go');
+  a.ldxImm(0x5c00);
+  a.ldyImm(0x2348);
+  a.label('tlu_second_go');
+  a.ldaImm(0xc0);
+  a.emit(0x8d, 0xc8, 0x16);
+  a.emit(0x8e, 0xc9, 0x16);
+  a.ldaImm(0x01);
+  a.emit(0x8d, 0x70, 0x43);
+  a.ldaImm(0x18);
+  a.emit(0x8d, 0x71, 0x43);
+  a.emit(0x8c, 0x72, 0x43);
+  a.ldaImm(0x7f);
+  a.emit(0x8d, 0x74, 0x43);
+  a.ldxImm(0x0800);
+  a.emit(0x8e, 0x75, 0x43);
+  a.ldaImm(0x80);
+  a.emit(0x04, 0x04);
+  a.jsl(0x008003);
+  a.emit(0x7a);
+  a.emit(0xfa);
+  a.emit(0x60);
+
+  a.label('tWaitInput');
+  a.jsl(0x008003);
+  a.ldaLong(0x1200);
+  a.staLong(SCRATCH.tmp4);
+  a.ldaLong(0x1201);
+  a.staLong(SCRATCH.tmp5);
+  a.ldaLong(SCRATCH.prev0);
+  a.eorImm(0xff);
+  a.andLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.edge0);
+  a.ldaLong(SCRATCH.prev1);
+  a.eorImm(0xff);
+  a.andLong(SCRATCH.tmp5);
+  a.staLong(SCRATCH.edge1);
+  a.ldaLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.prev0);
+  a.ldaLong(SCRATCH.tmp5);
+  a.staLong(SCRATCH.prev1);
+  a.ldaLong(SCRATCH.edge0);
+  a.oraLong(SCRATCH.edge1);
+  a.beq('tWaitInput');
+  a.emit(0x60);
+
+  a.label('tInitPrevJoy');
+  a.ldaLong(0x1200);
+  a.staLong(SCRATCH.prev0);
+  a.ldaLong(0x1201);
+  a.staLong(SCRATCH.prev1);
+  a.ldaImm(0x00);
+  a.staLong(0x1202);
+  a.staLong(0x1203);
+  a.emit(0x60);
+
+  a.label('tPutChar');
+  a.emit(0xda);
+  a.emit(0x48);
+  a.emit(0xae, 0x07, 0x16);
+  a.emit(0x86, 0x25);
+  a.ldaLong(0x1226);
+  a.emit(0x18);
+  a.emit(0x65, 0x1b);
+  a.emit(0xc2, 0x20);
+  a.emit(0x29, 0x3f, 0x00);
+  a.emit(0xeb);
+  a.emit(0x4a);
+  a.emit(0x4a);
+  a.emit(0x85, 0x22);
+  a.emit(0x29, 0x00, 0x08);
+  a.emit(0x18);
+  a.emit(0x65, 0x22);
+  a.emit(0x85, 0x22);
+  a.emit(0xe2, 0x20);
+  a.emit(0xa5, 0x25);
+  a.emit(0x18);
+  a.emit(0x65, 0x1a);
+  a.emit(0x29, 0x1f);
+  a.emit(0x0a);
+  a.emit(0x18);
+  a.emit(0x65, 0x22);
+  a.emit(0x85, 0x22);
+  a.emit(0xa6, 0x22);
+  a.emit(0x68);
+  a.emit(0xda);
+  a.emit(0xc2, 0x20);
+  a.emit(0x29, 0xff, 0x00);
+  a.emit(0x0a);
+  a.emit(0xaa);
+  a.ldaLongX(0x00009000);
+  a.emit(0x85, 0x1c);
+  a.emit(0xfa);
+  a.emit(0xe2, 0x20);
+  a.emit(0xa5, 0x1c);
+  a.staLongX(0x7f0b48);
+  a.emit(0xe8);
+  a.emit(0xa5, 0x96);
+  a.staLongX(0x7f0b48);
+  a.emit(0xa5, 0x1d);
+  a.beq('tpc_noMark');
+  a.emit(0xca);
+  a.emit(0x48);
+  a.emit(0xc2, 0x20);
+  a.emit(0x8a);
+  a.emit(0x29, 0x00, 0x08);
+  a.emit(0x85, 0x1c);
+  a.emit(0x8a);
+  a.emit(0x29, 0xff, 0x17);
+  a.emit(0x38);
+  a.emit(0xe9, 0x40, 0x00);
+  a.emit(0x29, 0xff, 0x17);
+  a.emit(0x05, 0x1c);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.emit(0x68);
+  a.emit(0x18);
+  a.emit(0x69, 0xf3);
+  a.staLongX(0x7f0b48);
+  a.emit(0xe8);
+  a.emit(0xa5, 0x96);
+  a.staLongX(0x7f0b48);
+  a.label('tpc_noMark');
+  a.ldaLong(0x1607);
+  a.emit(0x1a);
+  a.staLong(0x1607);
+  a.cmpLong(0x1605);
+  a.bcc('tpc_advDone');
+  a.ldaImm(0x00);
+  a.staLong(0x1607);
+  a.ldaLong(0x1608);
+  a.emit(0x1a);
+  a.emit(0x1a);
+  a.andImm(0x3f);
+  a.staLong(0x1608);
+  a.ldaLong(0x160f);
+  a.cmpLong(0x1606);
+  a.bcs('tpc_advDone');
+  a.emit(0x1a);
+  a.emit(0x1a);
+  a.staLong(0x160f);
+  a.label('tpc_advDone');
+  a.emit(0xfa);
+  a.emit(0x60);
+
+  // --- bank-$01 hook stubs --------------------------------------------------
+  // PartyStepCheck ($01:8D71) enters with M=16 (source: AD A0 11 89 80 00 D0 3A).
+  a.label('walkHook');
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLong(SCRATCH.toggleInit);
+  a.cmpImm(0xa5);
+  a.bne('walkReplay');
+  a.ldaLong(SCRATCH.walkWalls);
+  a.beq('walkReplay');
+  a.emit(0xc2, 0x20); // REP #$20
+  // Keep map edges inside the 128x128 map buffer. PartyTryStep* computes the
+  // destination into $AA/$AC; an edge step can wrap to $FFFF or reach $80.
+  a.emit(0xa5, 0xaa); // LDA $AA (destination X, direct page)
+  a.cmpImm16(0x0080);
+  a.bcs('walkBlocked');
+  a.emit(0xa5, 0xac); // LDA $AC (destination Y, direct page)
+  a.cmpImm16(0x0080);
+  a.bcs('walkBlocked');
+  a.jml(0x018de8); // on: in-bounds bypass of the tile/layer gate only
+  a.label('walkBlocked');
+  a.jml(0x018e4e); // blocked return (PLB; SEC; RTS)
+  a.label('walkReplay');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.emit(0xad, 0xa0, 0x11); // LDA $11A0 (DB=$7E)
+  a.emit(0x89, 0x80, 0x00); // BIT #$0080
+  a.bne('walkUpper');
+  a.jml(0x018d79);
+  a.label('walkUpper');
+  a.jml(0x018db3);
+
+  // NpcPath_Random ($01:C797) enters with M=8 (source: A5 CA C9 F0).
+  a.label('symbolHook');
+  a.ldaLong(SCRATCH.toggleInit);
+  a.cmpImm(0xa5);
+  farBne('sh_normal');
+  a.ldaLong(SCRATCH.symbolAggro);
+  a.beq('sh_normal');
+  a.cmpImm(1);
+  farBeq('sh_passive');
+  a.cmpImm(2);
+  farBeq('sh_hunt');
+  a.jmp('sh_normal');
+
+  a.label('sh_passive');
+  a.emit(0xa5, 0xca); // LDA $CA (DP)
+  a.cmpImm(0xf3);
+  a.beq('sh_passiveEvent');
+  a.cmpImm(0xf4);
+  farBne('sh_normal');
+  a.label('sh_passiveEvent');
+  a.jsr('sh_eventHigh');
+  a.cmpImm(0x0e);
+  farBne('sh_normal');
+  a.jml(0x01c7cc);
+
+  a.label('sh_hunt');
+  a.emit(0xa5, 0xca); // LDA $CA (DP)
+  a.cmpImm(0xf0);
+  farBcc('sh_normal');
+  a.cmpImm(0xf4);
+  farBcs('sh_normal');
+  a.jsr('sh_eventHigh');
+  a.cmpImm(0x0e);
+  farBne('sh_normal');
+  a.jml(0x01c81d);
+
+  // sh_eventHigh: A = $7E:147D + 2*slot (slot in $CE), X preserved.
+  a.label('sh_eventHigh');
+  a.emit(0xda); // PHX
+  a.emit(0xa6, 0xce); // LDX $CE
+  a.emit(0xc2, 0x20); // REP #$20
+  a.emit(0x8a); // TXA
+  a.emit(0x0a); // ASL A
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLongX(0x7e147d);
+  a.emit(0xfa); // PLX
+  a.emit(0x60);
+
+  a.label('sh_normal');
+  a.emit(0xa5, 0xca); // LDA $CA (DP)
+  a.cmpImm(0xf0); // CMP #$F0
+  a.jml(0x01c79b);
+
+  return {
+    data: a.resolve(),
+    walkHookOffset: a.labels.get('walkHook'),
+    symbolHookOffset: a.labels.get('symbolHook')
+  };
+}
+
 export function buildDebugMenu() {
   const gaiaPreview = buildGaiaPreviewData();
   const fieldPreview = buildFieldPreviewData();
@@ -5924,12 +6507,15 @@ export function buildDebugMenu() {
   const magicEditorStrings = buildMagicEditorStrings();
   const magicPreview = buildMagicShopPreview(handlerProgram);
   const partyEditor = buildPartyEditor(handlerProgram);
+  const toggles = buildToggles(handlerProgram);
+  const toggleData = toggles.data;
   const tableEndFile = LAYOUT.tableFile + tableBytes.length;
   const moneyEndFile = LAYOUT.moneyEditorFile + moneyEditor.length;
   const magicEditorEndFile = LAYOUT.magicEditorFile + magicEditor.length;
   const magicEditorStringsEndFile = LAYOUT.magicEditorStringsFile + magicEditorStrings.data.length;
   const magicEndFile = LAYOUT.magicPreviewFile + magicPreview.length;
   const partyEndFile = LAYOUT.partyEditorFile + partyEditor.length;
+  const toggleEndFile = LAYOUT.toggleFile + toggleData.length;
   const gaiaEndFile = LAYOUT.gaiaFile + gaiaPreview.data.length;
   if (tableEndFile > LAYOUT.moneyEditorFile) throw new Error('Stream table overlaps money editor code');
   if (moneyEndFile > LAYOUT.magicEditorFile) throw new Error('Money editor code overlaps Edit Magic editor code');
@@ -5941,10 +6527,25 @@ export function buildDebugMenu() {
   if (gaiaEndFile > LAYOUT.handlerFile) throw new Error('Gaia preview data overlaps handler');
   if (LAYOUT.handlerFile + handler.length > LAYOUT.fieldPreviewFile) throw new Error('Handler overlaps field preview data');
   if (LAYOUT.fieldPreviewFile + fieldPreview.length > 0x140000) throw new Error('Field preview data does not fit bank $27');
-  if (LAYOUT.streamFile + blob.length > LAYOUT.bank28EndFile) throw new Error('Stream blob does not fit bank $28 tail');
+  if (LAYOUT.streamFile + blob.length > LAYOUT.toggleFile) throw new Error('Stream blob overlaps Toggles screen');
+  if (toggleEndFile > LAYOUT.bank28EndFile) throw new Error('Toggles screen does not fit bank $28 tail');
 
   const padHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.stubCpu & 0xffff), 0x27, 0xea]);
   const sysHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.handlerCpu & 0xffff), 0x27]);
+  const walkHookCpu = LAYOUT.toggleCpu + toggles.walkHookOffset;
+  const symbolHookCpu = LAYOUT.toggleCpu + toggles.symbolHookOffset;
+  if (walkHookCpu > 0x28ffff || symbolHookCpu > 0x28ffff) throw new Error('Toggles hook stub escapes bank $28');
+  const walkHook = Buffer.from([
+    0x5c,
+    ...wordBytes(walkHookCpu & 0xffff),
+    (walkHookCpu >> 16) & 0xff,
+    0xea, 0xea, 0xea, 0xea
+  ]);
+  const symbolHook = Buffer.from([
+    0x5c,
+    ...wordBytes(symbolHookCpu & 0xffff),
+    (symbolHookCpu >> 16) & 0xff
+  ]);
   const streamIds = ids;
   const itemPages = [];
   for (let page = 1; page <= ITEM_PAGE_COUNT; page += 1) {
@@ -5961,7 +6562,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0C40-0C5F magic-shop stocks, the 0D world-map picker, battles and screen effects, and a 256-bit reward-flag overview.',
+    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0C40-0C5F magic-shop stocks, the 0D world-map picker, battles and screen effects, a 256-bit reward-flag overview, and Walk Thru Walls / Symbol Aggro toggles.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -5970,6 +6571,8 @@ export function buildDebugMenu() {
     owns: {
       rom: [
         '0x86C4-0x86C8',
+        '0x8D71-0x8D78',
+        '0xC797-0xC79A',
         '0x2223-0x2226',
         `0x138000-0x${(LAYOUT.tableFile + tableBytes.length - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.moneyEditorFile.toString(16).toUpperCase()}-0x${(moneyEndFile - 1).toString(16).toUpperCase()}`,
@@ -5982,9 +6585,10 @@ export function buildDebugMenu() {
         `0x${LAYOUT.handlerFile.toString(16).toUpperCase()}-0x${(LAYOUT.handlerFile + handler.length - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.fieldPreviewFile.toString(16).toUpperCase()}-0x${(LAYOUT.fieldPreviewFile + fieldPreview.length - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.streamFile.toString(16).toUpperCase()}-0x${(LAYOUT.streamFile + blob.length - 1).toString(16).toUpperCase()}`,
+        `0x${LAYOUT.toggleFile.toString(16).toUpperCase()}-0x${(toggleEndFile - 1).toString(16).toUpperCase()}`,
         ...LAYOUT.boundaryReaderFiles.map((file) => `0x${file.toString(16).toUpperCase()}-0x${file.toString(16).toUpperCase()}`)
       ],
-      ram: ['0x7FE800-0x7FE845'],
+      ram: ['0x7FE800-0x7FE853'],
       flags: [],
       text: []
     },
@@ -6003,7 +6607,8 @@ export function buildDebugMenu() {
       'Right-aligned debug values use SYS 09 mode 04 fixed-width putChar glyphs (ending at $FF), so mid-row Col jumps no longer leave the EN variable-width-font pixel cursor stale and garble the Field Cmds labels.',
       'Item names come from the untouched EN name table at $21:8000 (file 0x108000, 504 x 16 bytes): SYS 09 mode 05 reads the slot ID at the operand $7E address and printItemName walks at most 16 DDST glyph bytes until $FF, with an EMPTY fallback for $FF or an empty slot.',
       'The Field Cmds Item Rwd overlay adds a NAME row at row 14 col 3 (up to 16 glyphs) that prints the $21:8000 name for the reward byte at $1D:FAC0[workLo low] through the same printItemName helper as Edit Items (EMPTY for $FF or an empty record), and moves FLAG NEW/SET to row 16.',
-      'Field Cmds Item Rwd and Gold Rwd add X RESET FLAG and Y FLAGS controls. X clears the 256-bit wear flag for the selected low byte in $10FD-$111C ($10FD + (low >> 3), bit low & 7) through rewardFlagClear so 09xx/0Axx rewards can re-trigger; the display flips back to FLAG NEW immediately. Y opens the Reward Flags overview at the matching flag bit and B returns to the same reward page with the edited word restored; Audio/Battles ignore X and Y and keep the original two control rows. The SYS handler moved to $27:CA00 (file 0x13CA00) to make room before the field preview at $27:F400.'
+      'Field Cmds Item Rwd and Gold Rwd add X RESET FLAG and Y FLAGS controls. X clears the 256-bit wear flag for the selected low byte in $10FD-$111C ($10FD + (low >> 3), bit low & 7) through rewardFlagClear so 09xx/0Axx rewards can re-trigger; the display flips back to FLAG NEW immediately. Y opens the Reward Flags overview at the matching flag bit and B returns to the same reward page with the edited word restored; Audio/Battles ignore X and Y and keep the original two control rows. The SYS handler moved to $27:970F (file 0x13970F) to make room before the field preview at $27:F400.',
+      'Toggles (SYS 0x09 mode 0x08 at $28:A300, file 0x142300) draws WALK THRU WALLS OFF/ON and SYMBOL AGGRO NORMAL/PASSIVE/HUNT with the selected row red; Up/Down wraps the two rows, Left/Right and A change the selected value, and B returns to the top page. State lives at $7F:E850 (walk flag), $7F:E851 (aggro mode 0 normal / 1 passive / 2 hunt), $7F:E852 (init marker $A5) and $7F:E853 (selected row); the page initializes the state when the marker is not $A5. Hook $01:8D71 ($28 block) replays `LDA $11A0; BIT #$0080; BNE $01:8DB3` when off and, when on, blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E before jumping to $01:8DE8, bypassing only the tile/layer passability gate while leaving StepBlockFlagsCheck, NPC touch/step events and the 128x128 map-edge bound intact. Hook $01:C797 replays `LDA $CA; CMP #$F0` in normal mode; passive mode redirects $F3/$F4 symbols whose event high byte is $0E to the random-wander body at $01:C7CC; hunt mode redirects $F0-$F3 symbols with event high byte $0E to the chase body at $01:C81D.'
     ],
     patches: [
       {
@@ -6012,6 +6617,20 @@ export function buildDebugMenu() {
         offset: `0x${LAYOUT.padHookFile.toString(16)}`,
         bytes: hex(padHook),
         note: 'FieldPadAXLR ($01:86C4): JML $27:9000 + NOP; displaced LDA $1200; BIT #$80 is replayed in the stub.'
+      },
+      {
+        id: 'debug-en.walk-hook',
+        op: 'write',
+        offset: `0x${LAYOUT.walkHookFile.toString(16)}`,
+        bytes: hex(walkHook),
+        note: `PartyStepCheck ($01:8D71): JML $28:${(walkHookCpu & 0xffff).toString(16).toUpperCase()}, four NOPs. With the Toggles marker/state active and WALK THRU WALLS ON it blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E and otherwise jumps to $01:8DE8; otherwise it replays LDA $11A0; BIT #$0080; BNE $01:8DB3 and resumes at $01:8D79.`
+      },
+      {
+        id: 'debug-en.symbol-hook',
+        op: 'write',
+        offset: `0x${LAYOUT.symbolHookFile.toString(16)}`,
+        bytes: hex(symbolHook),
+        note: `NpcPath_Random ($01:C797): JML $28:${(symbolHookCpu & 0xffff).toString(16).toUpperCase()}. Normal mode replays LDA $CA; CMP #$F0 at $01:C79B; passive redirects $F3/$F4 combat symbols (event high byte $0E) to $01:C7CC; hunt redirects $F0-$F3 combat symbols to $01:C81D.`
       },
       {
         id: 'debug-en.stream-table',
@@ -6067,7 +6686,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000, mode 06 Edit Party dispatch, mode 07 Edit Magic dispatch), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, dynamic GOLD/JEWELS reward label and X reward-flag reset, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor, SYS 0x20 reward-flag overview with selected reward readout and packed glyph strings, and SYS 0x53 dispatch to the $27:8200 gold/jewel editor; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000, mode 06 Edit Party dispatch, mode 07 Edit Magic dispatch, mode 08 Toggles dispatch), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, dynamic GOLD/JEWELS reward label and X reward-flag reset, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor, SYS 0x20 reward-flag overview with selected reward readout and packed glyph strings, SYS 0x53 dispatch to the $27:8200 gold/jewel editor, and SYS 0x5A dispatch to the $27:9400 magic-shop preview; all other SYS ids fall through to code_0020D2.'
       },
       {
         id: 'debug-en.field-preview',
@@ -6095,7 +6714,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.sysNopFile.toString(16)}`,
         bytes: hex(sysHook),
-        note: `TextSys_Nop ($00:A223): JML $27:${(LAYOUT.handlerCpu & 0xffff).toString(16).toUpperCase().padStart(4, '0')} (SYS 0x09 mode 0x06 Edit Party editor, SYS 0x53 money editor and SYS 0x5A magic-shop stock browser are dispatched from this handler).`
+        note: `TextSys_Nop ($00:A223): JML $27:${(LAYOUT.handlerCpu & 0xffff).toString(16).toUpperCase().padStart(4, '0')} (SYS 0x09 mode 0x06 Edit Party, mode 0x07 Edit Magic and mode 0x08 Toggles screens, SYS 0x53 money editor and SYS 0x5A magic-shop stock browser are dispatched from this handler).`
       },
       {
         id: 'debug-en.streams',
@@ -6103,10 +6722,18 @@ export function buildDebugMenu() {
         offset: `0x${LAYOUT.streamFile.toString(16)}`,
         bytes: hex(blob),
         note: `Bank $28 stream payload for stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)} (${blob.length} bytes); first stream starts at offset 0x0F87.`
+      },
+      {
+        id: 'debug-en.toggles',
+        op: 'write',
+        offset: `0x${LAYOUT.toggleFile.toString(16)}`,
+        bytes: hex(toggleData),
+        note: `SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro toggle screen and the bank-$01 hook stubs at $28:A300 (${toggleData.length} bytes): walk hook at $28:${(walkHookCpu & 0xffff).toString(16).toUpperCase()}, symbol hook at $28:${(symbolHookCpu & 0xffff).toString(16).toUpperCase()}.`
       }
     ],
     evidence: [
-      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes.`,
+      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A300.`,
+      `Walk Thru Walls and Symbol Aggro toggles: the top-page Toggles row opens stream 0x87, which calls SYS 0x09 mode 0x08 and empties to the $28:A300 block; the screen edits $7F:E850-$7F:E853 and exits on B through the handler's exitHandlerClearTriggers. Hook $01:8D71 is an 8-byte JML+4 NOP replacement whose stub replays the vanilla 8 bytes until the $A5 marker is present; once active it blocks out-of-bounds $AA/$AC destinations at $01:8E4E before jumping to $01:8DE8; hook $01:C797 is a 4-byte JML whose stub replays LDA $CA; CMP #$F0 for normal mode and uses the $7E:147D + 2*slot event-high-byte $0E test for passive/hunt redirects. Original source bytes are verified by verifyRom.`,
       `Edit Party at $27:970F ($27:970F-$27:9FFF gap, ${partyEditor.length} bytes, entry JMP to its roster loop): the top-page Edit Party row opens stream 0x85, which calls SYS 0x09 mode 0x06. The roster reads the six $80-byte records at $7E:0000-$7E:02FF and shows slot, stored name (+$00..+$07, up to 8 glyphs), character ID (+$0A, 2 digits) and current/max HP (+$0E..+$11, 4-digit decimals) in rows 8/10/12/14/16/18; the selected row is red via $7E:1296=$24 and the inherited attribute is saved/restored through $7F:E824. A copies the selected record to the unused scratch working copy at $7F:E833-$7F:E83F and opens the two-column editor (ID, HP, MAX, STR, VIT, DEX on the left; AGI, INT, WIL, COM, CHA on the right), where Left/Right cycles fields, Up/Down wraps values (ID 0-59, HP/max 0-999, stats 0-99), the active field is red, A clamps HP to max and writes the record plus the live stat mirror at +$1E..+$25, and B discards the working copy; both return to the roster and B on the roster returns to the top page.`,
       'Static prototype verified in EN field state rs1-en-field-20261212.mss (2026-12-26); live verification of wired handlers recorded in session log.',
       'Scratch state moved to $7F:E800-$7F:E83F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
@@ -6123,6 +6750,7 @@ export function buildDebugMenu() {
       'Edit Items pages through all 11 pages covering slots 1-62 in 29-column boxes (27 interior columns) showing slot, three-digit ID, three-digit quantity and the ROM item name (or EMPTY); it edits ID and quantity at $7E:101D + 2*(slot-1), shows the live name in the slot editor, saves on A, and cancels on B.',
       'Edit Money shows GOLD dddd and JEWELS ddd with a red active digit (7 digits, starting on the gold 1s digit); Left/Right wraps digits and Up/Down cycles the active digit, jewel ranges stay within 000-255, A saves to $7E:1006-$1007 and $7E:1008 and B cancels without writing, both returning to the top page.',
       'Field Cmds opens a nine-row page (Item Rwd 09, Gold Rwd 0A, Reward Flags, Audio 0B, City Ovl 0C, Magic Shops, World Map 0D, Battles 0E, Screen FX 0F); B returns to the top page. The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, the Gold Rwd GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) label and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Magic Shops opens the 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down picks one of the ten real schools 0-9 (Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage; wrapping 9<->0 and skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F), Left/Right toggles basic/advanced (0C4x/0C5x), the header shows MAGIC word plus BASIC/ADVANCED and the school name, and the 8 stock rows show slot, spell name, price and level for slots 1-7 (basic) or 1-8 (advanced, adding the ultimate); A confirms the selected word and B returns to Field Cmds. Reward Flags opens the 256-bit overview over $10FD-$111C in 8 pages of 4 byte rows showing address and 8 bits (bit 0 left, red cursor); Up/Down wraps rows, Left/Right wraps bits, L/R wraps pages, A toggles the selected bit, and B returns to Field Cmds; the readout shows the selected low byte, bit state and ITEM ddd plus GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0. Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again, plus Y FLAGS, which opens the overview at that entry\'s bit and returns to the reward page on B. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
+      'Top page adds a seventh Toggles row; it opens the Walk Thru Walls OFF/ON and Symbol Aggro NORMAL/PASSIVE/HUNT screen (red selected row), where Up/Down wraps the two rows, Left/Right or A changes the value, and B returns to the top page. WALK THRU WALLS ON blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E and otherwise bypasses the party tile/layer passability gate at $01:8D71 while still running the tile descriptor copy, StepBlockFlagsCheck, NPC touch/step events and map-edge checks; SYMBOL AGGRO PASSIVE calms only event-high-byte $0E F3/F4 symbols to random wander at $01:C7CC, HUNT routes event-high-byte $0E F0-F3 symbols to the chase body at $01:C81D, and NORMAL replays vanilla $01:C79B.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
     ],
     generator: {
@@ -6140,7 +6768,8 @@ export function buildDebugMenu() {
         handlerFile: `0x${LAYOUT.handlerFile.toString(16)}`,
         fieldPreviewFile: `0x${LAYOUT.fieldPreviewFile.toString(16)}`,
         gaiaFile: `0x${LAYOUT.gaiaFile.toString(16)}`,
-        streamFile: `0x${LAYOUT.streamFile.toString(16)}`
+        streamFile: `0x${LAYOUT.streamFile.toString(16)}`,
+        toggleFile: `0x${LAYOUT.toggleFile.toString(16)}`
       },
       magicEditor: {
         file: `0x${LAYOUT.magicEditorFile.toString(16)}`,
@@ -6173,10 +6802,16 @@ export function buildDebugMenu() {
         screenEffects: FIELD_SCREEN_EFFECTS.length,
         eventBattleRecords: FIELD_PREVIEW_LAYOUT.battleRecordCount,
         cityOverlayRecords: FIELD_PREVIEW_LAYOUT.cityRecordCount
+      },
+      toggles: {
+        file: `0x${LAYOUT.toggleFile.toString(16)}`,
+        bytes: toggleData.length,
+        walkHookCpu: `0x${walkHookCpu.toString(16).toUpperCase()}`,
+        symbolHookCpu: `0x${symbolHookCpu.toString(16).toUpperCase()}`
       }
     }
   };
-  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicEditor, magicEditorStrings, magicPreview, partyEditor, table, itemPages, gaiaPreview, fieldPreview };
+  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicEditor, magicEditorStrings, magicPreview, partyEditor, toggles: toggleData, togglesBlock: toggles, walkHook, symbolHook, table, itemPages, gaiaPreview, fieldPreview };
 }
 
 export function serializeModule(module) {
@@ -6200,6 +6835,16 @@ function verifyRom(built) {
   if (rom.readUInt8(LAYOUT.sysNopFile) !== 0xfa) throw new Error('Unexpected TextSys_Nop bytes at 0x2223');
   for (let i = LAYOUT.padHookFile; i < LAYOUT.padHookFile + 5; i += 1) {
     if (rom[i] !== [0xad, 0x00, 0x12, 0x89, 0x80][i - LAYOUT.padHookFile]) throw new Error('Pad hook source mismatch');
+  }
+  for (let i = LAYOUT.walkHookFile; i < LAYOUT.walkHookFile + 8; i += 1) {
+    if (rom[i] !== [0xad, 0xa0, 0x11, 0x89, 0x80, 0x00, 0xd0, 0x3a][i - LAYOUT.walkHookFile]) {
+      throw new Error('Walk hook source mismatch at $01:8D71');
+    }
+  }
+  for (let i = LAYOUT.symbolHookFile; i < LAYOUT.symbolHookFile + 4; i += 1) {
+    if (rom[i] !== [0xa5, 0xca, 0xc9, 0xf0][i - LAYOUT.symbolHookFile]) {
+      throw new Error('Symbol hook source mismatch at $01:C797');
+    }
   }
   // Ensure free areas are still all $FF.
   for (let i = LAYOUT.tableFile; i < LAYOUT.stubFile; i += 1) {
@@ -6276,6 +6921,7 @@ function main() {
       magicEditorStringBytes: built.magicEditorStrings.data.length,
       magicPreviewBytes: built.magicPreview.length,
       partyEditorBytes: built.partyEditor.length,
+      togglesBytes: built.toggles.length,
       fieldPreviewBytes: built.fieldPreview.length,
       streamIds: built.module.generator.streamIds,
       itemPages: built.itemPages

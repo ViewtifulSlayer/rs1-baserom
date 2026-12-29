@@ -30,6 +30,7 @@ const BANK27_FILE = 0x138000;
 const BANK28_FILE = 0x140000;
 const BASE_STREAM_LAST = 0x6a;
 const STREAM_PATCH_ID = 'debug-en.streams';
+const TOGGLE_PATCH_ID = 'debug-en.toggles';
 
 const STREAM_NAMES = {
   0x6b: 'Top page',
@@ -48,22 +49,23 @@ const STREAM_NAMES = {
   0x83: 'Edit Money page',
   0x84: 'Field Cmds: Magic Shops',
   0x85: 'Edit Party page',
-  0x86: 'Edit Magic page'
+  0x86: 'Edit Magic page',
+  0x87: 'Toggles page'
 };
 
 const SYS_HANDLER_PARTS = [
-  [0x0000, 0x0076, 'Dispatch, exit, and stack/stream baseline'],
-  [0x0077, 0x078a, 'Shared helpers (stream reader, glyph/print, item names, reward flags, layer/DMA, input, nibbles)'],
-  [0x078b, 0x0c25, 'SYS 0x09 print helper (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party dispatch, mode 07 Edit Magic dispatch)'],
-  [0x0c26, 0x0f60, 'SYS 0x08 Map Warp three-digit selector and rich preview'],
-  [0x0f61, 0x1877, 'SYS 0x0A Edit Items slot editor'],
-  [0x1878, 0x21ac, 'SYS 0x0C Field Cmds editor (Item/Gold Rwd, Audio, Battles, etc.)'],
-  [0x21ad, 0x24ab, 'SYS 0x0D screen-effect selector'],
-  [0x24ac, 0x258f, 'SYS 0x0E world-map picker setup'],
-  [0x2590, 0x286f, 'SYS 0x0F city-overlay editor'],
-  [0x2870, 0x2965, 'SYS 0x20 reward-flag overview'],
-  [0x2966, 0x2968, 'SYS 0x0B no-op return'],
-  [0x2969, 0x29f1, 'SYS 0x20 packed glyph string pool']
+  [0x0000, 0x007e, 'Dispatch, exit, and stack/stream baseline'],
+  [0x007f, 0x0792, 'Shared helpers (stream reader, glyph/print, item names, reward flags, layer/DMA, input, nibbles)'],
+  [0x0793, 0x0c2d, 'SYS 0x09 print helper (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party dispatch, mode 07 Edit Magic dispatch)'],
+  [0x0c2e, 0x0f68, 'SYS 0x08 Map Warp three-digit selector and rich preview'],
+  [0x0f69, 0x187f, 'SYS 0x0A Edit Items slot editor'],
+  [0x1880, 0x21b4, 'SYS 0x0C Field Cmds editor (Item/Gold Rwd, Audio, Battles, etc.)'],
+  [0x21b5, 0x24b3, 'SYS 0x0D screen-effect selector'],
+  [0x24b4, 0x2597, 'SYS 0x0E world-map picker setup'],
+  [0x2598, 0x2877, 'SYS 0x0F city-overlay editor'],
+  [0x2878, 0x296d, 'SYS 0x20 reward-flag overview'],
+  [0x296e, 0x2970, 'SYS 0x0B no-op return'],
+  [0x2971, 0x29f9, 'SYS 0x20 packed glyph string pool']
 ];
 
 const NUMBER_WORDS = [
@@ -432,6 +434,23 @@ export function buildDebugEnLayout(moduleJson) {
   const gaiaPreview = requirePatch('debug-en.gaia-preview');
   const sysHandler = requirePatch('debug-en.sys-handler');
   const fieldPreview = requirePatch('debug-en.field-preview');
+  const togglesPatch = requirePatch(TOGGLE_PATCH_ID);
+  const walkHook = requirePatch('debug-en.walk-hook');
+  const symbolHook = requirePatch('debug-en.symbol-hook');
+  const togglesEntry = describeEntryJump(togglesPatch, 0x28);
+  assertInsidePatch(togglesEntry.target, togglesPatch, 'Toggles entry');
+  const toggleMeta = moduleJson?.generator?.toggles;
+  const walkHookCpu = Number(toggleMeta?.walkHookCpu);
+  const symbolHookCpu = Number(toggleMeta?.symbolHookCpu);
+  const toggleCpu24 = fileToCpu24(togglesPatch.offset);
+  if (!Number.isInteger(walkHookCpu) || !Number.isInteger(symbolHookCpu)) {
+    throw new Error('debug-en generator.toggles walkHookCpu/symbolHookCpu are missing');
+  }
+  assertInsidePatch(walkHookCpu, togglesPatch, 'Walk hook stub');
+  assertInsidePatch(symbolHookCpu, togglesPatch, 'Symbol hook stub');
+  if (walkHookCpu >= symbolHookCpu || symbolHookCpu <= toggleCpu24) {
+    throw new Error('debug-en.toggles hook stubs are out of order inside the Toggles block');
+  }
   const moneyEntry = describeEntryJump(moneyEditor, 0x27);
   assertInsidePatch(moneyEntry.target, moneyEditor, 'Edit Money entry');
   const magicEditorEntry = describeEntryJump(magicEditor, 0x27);
@@ -511,9 +530,9 @@ export function buildDebugEnLayout(moduleJson) {
     }
   }
   for (const patch of bank28Patches) {
-    if (patch.id !== STREAM_PATCH_ID) {
+    if (patch.id !== STREAM_PATCH_ID && patch.id !== TOGGLE_PATCH_ID) {
       throw new Error(
-        `Unrecognized bank $28 patch ${patch.id}; add it to blockMeta in tools/build-debug-en-layout.mjs`
+        `Unrecognized bank $28 patch ${patch.id}; add it to the layout map generator`
       );
     }
   }
@@ -550,7 +569,13 @@ export function buildDebugEnLayout(moduleJson) {
     .sort((a, b) => a.offset - b.offset);
   const padHook = requirePatch('debug-en.pad-hook');
   const sysHook = requirePatch('debug-en.sys-hook');
-  const knownHookIds = new Set(['debug-en.pad-hook', 'debug-en.sys-hook', ...boundaryReaders.map((p) => p.id)]);
+  const knownHookIds = new Set([
+    'debug-en.pad-hook',
+    'debug-en.sys-hook',
+    'debug-en.walk-hook',
+    'debug-en.symbol-hook',
+    ...boundaryReaders.map((p) => p.id)
+  ]);
   for (const patch of patches) {
     const bank = Math.floor(patch.offset / BANK_WINDOW);
     if (bank === 0x27 || bank === 0x28) continue;
@@ -577,6 +602,16 @@ export function buildDebugEnLayout(moduleJson) {
   if (sysTarget !== sysHandlerCpu24) {
     throw new Error(`debug-en.sys-hook points at ${cpu24(sysTarget)}, expected SYS handler ${cpu24(sysHandlerCpu24)}`);
   }
+  const walkTarget = jmlTarget(walkHook.bytes, 'debug-en.walk-hook');
+  if (walkTarget !== walkHookCpu) {
+    throw new Error(`debug-en.walk-hook points at ${cpu24(walkTarget)}, expected Toggles walk stub ${cpu24(walkHookCpu)}`);
+  }
+  if (walkHook.length !== 8) throw new Error(`debug-en.walk-hook should be 8 bytes, got ${walkHook.length}`);
+  const symbolTarget = jmlTarget(symbolHook.bytes, 'debug-en.symbol-hook');
+  if (symbolTarget !== symbolHookCpu) {
+    throw new Error(`debug-en.symbol-hook points at ${cpu24(symbolTarget)}, expected Toggles symbol stub ${cpu24(symbolHookCpu)}`);
+  }
+  if (symbolHook.length !== 4) throw new Error(`debug-en.symbol-hook should be 4 bytes, got ${symbolHook.length}`);
 
   const gaps27 = [];
   let cursor = 0;
@@ -614,9 +649,74 @@ export function buildDebugEnLayout(moduleJson) {
   if (used27 + free27 !== BANK_WINDOW) {
     throw new Error(`Bank $27 accounting mismatch: ${used27} used + ${free27} free != ${BANK_WINDOW}`);
   }
-  const debug28 = streamsPatch.length;
+  const toggleOff = togglesPatch.offset - BANK28_FILE;
+  if (toggleOff < streamEndExclusive) {
+    throw new Error(
+      `debug-en.toggles at bank offset 0x${hex(toggleOff)} overlaps stream payloads ending at 0x${hex(streamEndExclusive)}`
+    );
+  }
+  const toggleEndExclusive = toggleOff + togglesPatch.length;
+  if (toggleEndExclusive > BANK_WINDOW) throw new Error('debug-en.toggles does not fit bank $28');
+  const blocks28 = [
+    {
+      id: STREAM_PATCH_ID,
+      off: streamStart,
+      len: streamsPatch.length,
+      name: 'Stream payloads',
+      desc: `**Stream payloads \`0x${h2(firstDebug)}-0x${h2(lastDebug)}\`** (\`${STREAM_PATCH_ID}\`, ` +
+        `${tone(streamIds.length)} streams; per-stream directory below)`
+    },
+    {
+      id: TOGGLE_PATCH_ID,
+      off: toggleOff,
+      len: togglesPatch.length,
+      name: 'Toggles block',
+      desc: `**Toggles block** (\`${TOGGLE_PATCH_ID}\`): SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro screen and the ` +
+        `$01 hook stubs; entry ${togglesEntry.text} at +0x000; internal layout below`
+    }
+  ].sort((a, b) => a.off - b.off);
+  for (let i = 1; i < blocks28.length; i += 1) {
+    const previous = blocks28[i - 1];
+    const current = blocks28[i];
+    if (previous.off + previous.len > current.off) {
+      throw new Error(`Bank $28 blocks overlap: ${previous.id} and ${current.id}`);
+    }
+  }
+  if (blocks28[0].off !== streamStart) {
+    throw new Error(`First debug-en bank $28 block should start at stream payload offset 0x${h4(streamStart)}`);
+  }
+  const gaps28 = [];
+  let cursor28 = streamStart;
+  let previousBlock28 = null;
+  for (const block of blocks28) {
+    if (block.off > cursor28) {
+      gaps28.push({
+        bank: 0x28,
+        off: cursor28,
+        end: block.off - 1,
+        size: block.off - cursor28,
+        note: `Between ${previousBlock28 ? `the ${previousBlock28.name}` : 'base EN stream payloads'} and the ${block.name}`,
+        prev: previousBlock28,
+        next: block
+      });
+    }
+    cursor28 = block.off + block.len;
+    previousBlock28 = block;
+  }
+  if (cursor28 < BANK_WINDOW) {
+    gaps28.push({
+      bank: 0x28,
+      off: cursor28,
+      end: BANK_WINDOW - 1,
+      size: BANK_WINDOW - cursor28,
+      note: `After the ${previousBlock28.name} to bank end`,
+      prev: previousBlock28,
+      next: null
+    });
+  }
+  const debug28 = blocks28.reduce((sum, block) => sum + block.len, 0);
   const base28 = baseBoundaryBytes + 2 + headerSize + basePayloadSize;
-  const free28 = BANK_WINDOW - streamEndExclusive;
+  const free28 = gaps28.reduce((sum, gap) => sum + gap.size, 0);
   if (base28 !== streamStart) {
     throw new Error(`Bank $28 base accounting mismatch: ${base28} != ${streamStart}`);
   }
@@ -624,21 +724,10 @@ export function buildDebugEnLayout(moduleJson) {
     throw new Error(`Bank $28 accounting mismatch: ${base28} base + ${debug28} debug + ${free28} free != ${BANK_WINDOW}`);
   }
 
-  const freeRegions = [...gaps27];
-  if (free28 > 0) {
-    freeRegions.push({
-      bank: 0x28,
-      off: streamEndExclusive,
-      end: BANK_WINDOW - 1,
-      size: free28,
-      note: 'After debug-en stream payloads to bank end',
-      prev: null,
-      next: null
-    });
-  }
+  const freeRegions = [...gaps27, ...gaps28];
   const largestGap = (gaps) => gaps.reduce((best, gap) => (gap.size > best.size ? gap : best));
   const largest27 = largestGap(gaps27);
-  const largest28 = freeRegions.find((gap) => gap.bank === 0x28);
+  const largest28 = largestGap(gaps28);
 
   assertSysHandlerParts(sysHandler.length);
   const fieldRows = buildFieldPreviewRows(fieldPreview, fileToCpu(fieldPreview.offset));
@@ -739,22 +828,29 @@ export function buildDebugEnLayout(moduleJson) {
       `Base EN system-stream payloads \`0x00-0x${h2(BASE_STREAM_LAST)}\` (${BASE_STREAM_LAST + 1} streams, untouched)`
     )
   );
-  lines.push(
-    row28(
-      streamStart,
-      streamEndExclusive - 1,
-      'debug-en',
-      `**Stream payloads \`0x${h2(firstDebug)}-0x${h2(lastDebug)}\`** (\`${STREAM_PATCH_ID}\`, ` +
-        `${tone(streamIds.length)} streams; per-stream directory below)`
-    )
-  );
-  if (free28 > 0) {
+  let cursor28Row = streamStart;
+  for (const block of blocks28) {
+    if (block.off > cursor28Row) {
+      const size = block.off - cursor28Row;
+      lines.push(
+        row28(
+          cursor28Row,
+          block.off - 1,
+          'FREE',
+          `Erased-space gap (all \`$FF\` in base ROM); ${tone(size)} bytes`
+        )
+      );
+    }
+    lines.push(row28(block.off, block.off + block.len - 1, 'debug-en', block.desc));
+    cursor28Row = block.off + block.len;
+  }
+  if (cursor28Row < BANK_WINDOW) {
     lines.push(
       row28(
-        streamEndExclusive,
+        cursor28Row,
         BANK_WINDOW - 1,
         'FREE',
-        `Erased-space tail (all \`$FF\` in base ROM); ${tone(free28)} contiguous bytes`
+        `Erased-space tail (all \`$FF\` in base ROM); ${tone(BANK_WINDOW - cursor28Row)} bytes`
       )
     );
   }
@@ -777,8 +873,9 @@ export function buildDebugEnLayout(moduleJson) {
       `(\`${span(0x27, 0x8000 + largest27.off, 0x8000 + largest27.end)}\`, ${lowerFirst(largest27.note)}).`
   );
   lines.push(
-    `- Bank \`$28\` free subtotal: **${tone(free28)} bytes** in one contiguous tail ` +
-      `(\`${span(0x28, 0x8000 + largest28.off, 0x8000 + largest28.end)}\`).`
+    `- Bank \`$28\` free subtotal: **${tone(free28)} bytes** across ${gaps28.length} gaps; ` +
+      `largest contiguous gap is **${tone(largest28.size)} bytes** ` +
+      `(\`${span(0x28, 0x8000 + largest28.off, 0x8000 + largest28.end)}\`, ${lowerFirst(largest28.note)}).`
   );
   lines.push(`- Combined free subtotal: **${tone(free27 + free28)} bytes** (~${((free27 + free28) / 1024).toFixed(1)} KiB).`);
   lines.push(
@@ -823,7 +920,7 @@ export function buildDebugEnLayout(moduleJson) {
   lines.push('');
   lines.push(
     `### Debug-en stream payloads (\`${span(0x28, 0x8000 + streamStart, 0x8000 + streamEndExclusive - 1)}\`, ` +
-      `${tone(debug28)} bytes)`
+      `${tone(streamsPatch.length)} bytes)`
   );
   lines.push('');
   lines.push('| Stream ID | Contents | Bank offset | CPU | File | Bytes |');
@@ -836,6 +933,43 @@ export function buildDebugEnLayout(moduleJson) {
         `${span(0x28, 0x8000 + start, 0x8000 + end - 1)} | ` +
         `${rng(BANK28_FILE + start, BANK28_FILE + end - 1)} | ${end - start} |`
     );
+  }
+  lines.push('');
+  const toggleCpuLow = 0x8000 + toggleOff;
+  const togglesLast = toggleOff + togglesPatch.length - 1;
+  lines.push(
+    `### Toggles block (\`${span(0x28, toggleCpuLow, 0x8000 + togglesLast)}\`, ` +
+      `${tone(togglesPatch.length)} bytes)`
+  );
+  lines.push('');
+  lines.push('| Block offset | CPU | Bytes | Contents |');
+  lines.push('|---|---|---:|---|');
+  const toggleEntryLen = togglesPatch.bytes[0] === 0x4c ? 3 : 4;
+  const walkOff = walkHookCpu - toggleCpu24;
+  const symbolOff = symbolHookCpu - toggleCpu24;
+  const toggleRows = [
+    [0, toggleEntryLen - 1, `Entry ${togglesEntry.text}`],
+    [
+      toggleEntryLen,
+      walkOff - 1,
+      'Walk Thru Walls / Symbol Aggro screen (SYS 0x09 mode 0x08) with local text/overlay/input helpers; state `$7F:E850-$7F:E853`'
+    ],
+    [walkOff, symbolOff - 1, `Walk hook stub for \`$01:8D71\` (\`${cpu24(walkHookCpu)}\`)`],
+    [symbolOff, togglesPatch.length - 1, `Symbol hook stub for \`$01:C797\` (\`${cpu24(symbolHookCpu)}\`)`]
+  ];
+  let toggleExpected = 0;
+  for (const [start, end, desc] of toggleRows) {
+    if (start !== toggleExpected || end < start) {
+      throw new Error(`Toggles internal layout is not contiguous at toggle offset 0x${hex(start)}: ${desc}`);
+    }
+    lines.push(
+      `| \`${rng4(start, end)}\` | \`${span(0x28, toggleCpuLow + start, toggleCpuLow + end)}\` | ` +
+        `${tone(end - start + 1)} | ${desc} |`
+    );
+    toggleExpected = end + 1;
+  }
+  if (toggleExpected !== togglesPatch.length) {
+    throw new Error(`Toggles internal layout ends at 0x${hex(toggleExpected)}, expected 0x${hex(togglesPatch.length)}`);
   }
   lines.push('');
   const gaiaCpuLow = 0x8000 + gaiaPreview.offset - BANK27_FILE;
@@ -898,6 +1032,13 @@ export function buildDebugEnLayout(moduleJson) {
   lines.push(
     `| \`${fileToCpu(sysHook.offset)}\` | ${sysHook.length} | \`TextSys_Nop\` hook: \`JML ${cpu24(sysTarget)}\` (SYS handler) |`
   );
+  const walkExtra = walkHook.bytes.length > 4 && walkHook.bytes[4] === 0xea ? ' + 4 `NOP`' : '';
+  lines.push(
+    `| \`${fileToCpu(walkHook.offset)}\` | ${walkHook.length} | \`PartyStepCheck\` hook: \`JML ${cpu24(walkTarget)}\`${walkExtra} (Toggles walk stub) |`
+  );
+  lines.push(
+    `| \`${fileToCpu(symbolHook.offset)}\` | ${symbolHook.length} | \`NpcPath_Random\` hook: \`JML ${cpu24(symbolTarget)}\` (Toggles symbol stub) |`
+  );
   for (const reader of boundaryReaders) {
     lines.push(
       `| \`${fileToCpu(reader.offset)}\` | ${reader.length} | Boundary reader bank byte changed ` +
@@ -910,7 +1051,8 @@ export function buildDebugEnLayout(moduleJson) {
     { id: 'debug-en.money-editor', sys: '0x53' },
     { id: 'debug-en.magic-editor', sys: '0x09 mode 0x07' },
     { id: 'debug-en.magic-preview', sys: '0x5A' },
-    { id: 'debug-en.party-editor', sys: '0x09 mode 0x06' }
+    { id: 'debug-en.party-editor', sys: '0x09 mode 0x06' },
+    { id: TOGGLE_PATCH_ID, sys: '0x09 mode 0x08' }
   ];
   for (const hook of dispatchHooks) {
     const targetPatch = requirePatch(hook.id);
@@ -921,7 +1063,7 @@ export function buildDebugEnLayout(moduleJson) {
         `Expected one JML from debug-en.sys-handler to ${hook.id} (${cpu24(targetCpu)}), found ${hits.length}`
       );
     }
-    const targetBlock = blocks27.find((block) => block.id === hook.id);
+    const targetBlock = blocks27.find((block) => block.id === hook.id) ?? blocks28.find((block) => block.id === hook.id);
     lines.push(
       `| \`${handlerStartCpu}\` SYS \`${hook.sys}\` dispatch | 4 | \`JML ${cpu24(targetCpu)}\` (${targetBlock.name}) |`
     );
@@ -939,12 +1081,27 @@ export function buildDebugEnLayout(moduleJson) {
   lines.push(`- Bank \`$27\` free gaps are fragmented. The largest is ${tone(largest27.size)} bytes ${gapPlace(largest27)};`);
   lines.push(`  the second largest is ${tone(secondLargest.size)} bytes ${gapPlace(secondLargest)}. New blocks in bank \`$27\` must fit`);
   lines.push('  one of the listed gaps or move an existing block.');
-  const tailStartCpu = cpuLow(0x28, 0x8000 + streamEndExclusive);
-  const tailEndCpu = cpuLow(0x28, 0x8000 + BANK_WINDOW - 1);
-  lines.push(`- Bank \`$28\` has one ${tone(free28)}-byte contiguous free tail from \`${tailStartCpu}\` to`);
-  lines.push(`  \`${tailEndCpu}\`. Stream IDs beyond \`0x${h2(lastDebug)}\` would start at \`${tailStartCpu}\` and extend`);
-  lines.push('  the bank `$27` boundary table; code or data placed there must not overlap');
-  lines.push('  those stream slots.');
+  const streamTailCpu = cpuLow(0x28, 0x8000 + streamEndExclusive);
+  const toggleStartCpu = cpuLow(0x28, 0x8000 + toggleOff);
+  const bank28Tail = gaps28.find((gap) => gap.next === null);
+  lines.push(
+    `- Bank \`$28\` has ${tone(gaps28.length)} free regions totaling ${tone(free28)} bytes: ` +
+      joinAnd(
+        gaps28.map(
+          (gap) =>
+            `${tone(gap.size)} bytes \`${span(0x28, 0x8000 + gap.off, 0x8000 + gap.end)}\` (${lowerFirst(gap.note)})`
+        )
+      ) +
+      '.'
+  );
+  lines.push(
+    `  Stream IDs beyond \`0x${h2(lastDebug)}\` would start at \`${streamTailCpu}\` in the ` +
+      `${tone(toggleOff - streamEndExclusive)}-byte gap before the Toggles block at \`${toggleStartCpu}\`;`
+  );
+  lines.push(
+    `  the largest free area is the ${tone(bank28Tail.size)}-byte tail from ` +
+      `\`${cpuLow(0x28, 0x8000 + bank28Tail.off)}\` to \`${cpuLow(0x28, 0x8000 + bank28Tail.end)}\`.`
+  );
   lines.push(`- The ${tone(headerSize)} bytes at \`${span(0x28, 0x8000 + headerStart, 0x8000 + headerEnd)}\` are non-\`$FF\` base data in the pinned EN`);
   lines.push('  ROM. They are not boundary words or stream payloads and are not free space.');
   lines.push(
