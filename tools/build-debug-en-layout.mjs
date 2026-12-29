@@ -34,12 +34,13 @@ const STREAM_PATCH_ID = 'debug-en.streams';
 const TOGGLE_PATCH_ID = 'debug-en.toggles';
 const WORLD_PATCH_ID = 'debug-en.world-unlocks';
 const WORLD_DATA_PATCH_ID = 'debug-en.world-data';
+const BATTLE_RANK_PATCH_ID = 'debug-en.battle-rank';
 
 const STREAM_NAMES = {
   0x6b: 'Top page',
   0x6c: 'Exit stream',
   0x6d: 'Map Warp three-digit selector',
-  0x6e: 'Placeholder page',
+  0x6e: 'Battle Rank page',
   0x7a: 'Field Cmds menu',
   0x7b: 'Field Cmds: Item Rwd',
   0x7c: 'Field Cmds: Gold Rwd',
@@ -59,23 +60,23 @@ const STREAM_NAMES = {
 const SYS_HANDLER_PARTS = [
   [0x0000, 0x0076, 'Dispatch, exit, and stack baseline'],
   [0x0077, 0x078a, 'Shared helpers (stream reader, glyph/print, item names, reward flags, layer/DMA, input, nibbles)'],
-  [0x078b, 0x0870, 'SYS 0x09 print helper and dispatch stubs (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party, mode 07 Edit Magic, mode 08 Toggles, SYS 0x53/0x5A jump stubs)'],
-  [0x0871, 0x09f1, 'Map Warp preview helpers (lookup, area/scene/coords/Sub Map print)'],
-  [0x09f2, 0x0c2d, 'Map Warp overlay drawing'],
-  [0x0c2e, 0x0d47, 'SYS 0x08 Map Warp three-digit selector'],
-  [0x0d48, 0x0f68, 'Edit Items overlay drawing'],
-  [0x0f69, 0x10d9, 'SYS 0x0A Edit Items slot editor'],
-  [0x10da, 0x187f, 'Field Cmds overlays (Item/Gold Rwd, Audio, Battles, Magic Shops)'],
-  [0x1880, 0x19d8, 'SYS 0x0C Field Cmds editor loop'],
-  [0x19d9, 0x2002, 'City Overlay overlay and classifier helpers'],
-  [0x2003, 0x21b4, 'Screen FX overlay drawing and helpers'],
-  [0x21b5, 0x2255, 'SYS 0x0D screen-effect selector'],
-  [0x2256, 0x2259, 'SYS 0x0E dispatch JML to World Map / World Unlocks at $28:AB00'],
-  [0x225a, 0x231b, 'SYS 0x0F city-overlay low-byte editor'],
-  [0x231c, 0x2539, 'Reward Flags overlay drawing'],
-  [0x253a, 0x262f, 'SYS 0x20 reward-flag overview'],
-  [0x2630, 0x2632, 'SYS 0x0B no-op return'],
-  [0x2633, 0x26bb, 'SYS 0x20 packed glyph string pool']
+  [0x078b, 0x0878, 'SYS 0x09 print helper and dispatch stubs (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party, mode 07 Edit Magic, mode 08 Toggles, mode 09 Battle Rank, SYS 0x53/0x5A jump stubs)'],
+  [0x0879, 0x09f9, 'Map Warp preview helpers (lookup, area/scene/coords/Sub Map print)'],
+  [0x09fa, 0x0c35, 'Map Warp overlay drawing'],
+  [0x0c36, 0x0d4f, 'SYS 0x08 Map Warp three-digit selector'],
+  [0x0d50, 0x0f70, 'Edit Items overlay drawing'],
+  [0x0f71, 0x10e1, 'SYS 0x0A Edit Items slot editor'],
+  [0x10e2, 0x1887, 'Field Cmds overlays (Item/Gold Rwd, Audio, Battles, Magic Shops)'],
+  [0x1888, 0x19e0, 'SYS 0x0C Field Cmds editor loop'],
+  [0x19e1, 0x200a, 'City Overlay overlay and classifier helpers'],
+  [0x200b, 0x21bc, 'Screen FX overlay drawing and helpers'],
+  [0x21bd, 0x225d, 'SYS 0x0D screen-effect selector'],
+  [0x225e, 0x2261, 'SYS 0x0E dispatch JML to World Map / World Unlocks at $28:AB00'],
+  [0x2262, 0x2323, 'SYS 0x0F city-overlay low-byte editor'],
+  [0x2324, 0x2541, 'Reward Flags overlay drawing'],
+  [0x2542, 0x2637, 'SYS 0x20 reward-flag overview'],
+  [0x2638, 0x263a, 'SYS 0x0B no-op return'],
+  [0x263b, 0x26c3, 'SYS 0x20 packed glyph string pool']
 ];
 
 const NUMBER_WORDS = [
@@ -447,6 +448,7 @@ export function buildDebugEnLayout(moduleJson) {
   const togglesPatch = requirePatch(TOGGLE_PATCH_ID);
   const worldPatch = requirePatch(WORLD_PATCH_ID);
   const worldDataPatch = requirePatch(WORLD_DATA_PATCH_ID);
+  const battleRankPatch = requirePatch(BATTLE_RANK_PATCH_ID);
   const walkHook = requirePatch('debug-en.walk-hook');
   const symbolHook = requirePatch('debug-en.symbol-hook');
   const togglesEntry = describeEntryJump(togglesPatch, 0x28);
@@ -471,6 +473,8 @@ export function buildDebugEnLayout(moduleJson) {
   assertInsidePatch(magicEntry.target, magicPreview, 'Magic-shop preview entry');
   const partyEntry = describeEntryJump(partyEditor, 0x27);
   assertInsidePatch(partyEntry.target, partyEditor, 'Edit Party entry');
+  const battleRankEntry = describeEntryJump(battleRankPatch, 0x28);
+  assertInsidePatch(battleRankEntry.target, battleRankPatch, 'Battle Rank entry');
 
   const blockMeta = {
     'debug-en.stream-table': {
@@ -536,6 +540,11 @@ export function buildDebugEnLayout(moduleJson) {
       name: 'World Unlocks data',
       noteName: 'World Unlocks data',
       desc: () => 'Region/area names, town records, preset values, warnings and glyph string pool; internal layout below'
+    },
+    [BATTLE_RANK_PATCH_ID]: {
+      name: 'Battle Rank screen',
+      noteName: 'the Battle Rank screen',
+      desc: () => `SYS 0x09 mode 0x09 digit editor, stage/tier readouts and world check; entry ${battleRankEntry.text} at +0x000`
     }
   };
 
@@ -558,7 +567,8 @@ export function buildDebugEnLayout(moduleJson) {
       patch.id !== STREAM_PATCH_ID &&
       patch.id !== TOGGLE_PATCH_ID &&
       patch.id !== WORLD_PATCH_ID &&
-      patch.id !== WORLD_DATA_PATCH_ID
+      patch.id !== WORLD_DATA_PATCH_ID &&
+      patch.id !== BATTLE_RANK_PATCH_ID
     ) {
       throw new Error(
         `Unrecognized bank $28 patch ${patch.id}; add it to the layout map generator`
@@ -688,6 +698,7 @@ export function buildDebugEnLayout(moduleJson) {
   if (toggleEndExclusive > BANK_WINDOW) throw new Error('debug-en.toggles does not fit bank $28');
   const worldOff = worldPatch.offset - BANK28_FILE;
   const worldDataOff = worldDataPatch.offset - BANK28_FILE;
+  const battleRankOff = battleRankPatch.offset - BANK28_FILE;
   const blocks28 = [
     {
       id: STREAM_PATCH_ID,
@@ -718,6 +729,13 @@ export function buildDebugEnLayout(moduleJson) {
       len: worldDataPatch.length,
       name: worldMeta[WORLD_DATA_PATCH_ID].name,
       desc: `**${worldMeta[WORLD_DATA_PATCH_ID].name}** (\`${WORLD_DATA_PATCH_ID}\`): ${worldMeta[WORLD_DATA_PATCH_ID].desc()}`
+    },
+    {
+      id: BATTLE_RANK_PATCH_ID,
+      off: battleRankOff,
+      len: battleRankPatch.length,
+      name: worldMeta[BATTLE_RANK_PATCH_ID].name,
+      desc: `**${worldMeta[BATTLE_RANK_PATCH_ID].name}** (\`${BATTLE_RANK_PATCH_ID}\`): ${worldMeta[BATTLE_RANK_PATCH_ID].desc()}`
     }
   ].sort((a, b) => a.off - b.off);
   for (let i = 1; i < blocks28.length; i += 1) {
@@ -1085,6 +1103,21 @@ export function buildDebugEnLayout(moduleJson) {
     throw new Error(`World Unlocks data internal layout ends at 0x${hex(worldDataExpected)}, expected 0x${hex(worldDataPatch.length)}`);
   }
   lines.push('');
+  const battleRankCpuLow = 0x8000 + battleRankOff;
+  lines.push(
+    `### Battle Rank screen (\`${span(0x28, battleRankCpuLow, battleRankCpuLow + battleRankPatch.length - 1)}\`, ` +
+      `${tone(battleRankPatch.length)} bytes)`
+  );
+  lines.push('');
+  lines.push('| Block offset | CPU | Bytes | Contents |');
+  lines.push('|---|---|---:|---|');
+  lines.push(
+    `| \`${rng4(0x0000, battleRankPatch.length - 1)}\` | ` +
+      `\`${span(0x28, battleRankCpuLow, battleRankCpuLow + battleRankPatch.length - 1)}\` | ` +
+      `${tone(battleRankPatch.length)} | SYS 0x09 mode 0x09 Battle Rank editor (four decimal digits for $7E:1125-$7E:1126 clamped to 0-9998), stage/tier readouts, ` +
+      'X safe world check through event script $16, A save / B cancel, and bank-$28 text/overlay/input helpers |'
+  );
+  lines.push('');
   const handlerOff = sysHandler.offset - BANK27_FILE;
   const handlerCpuLow = 0x8000 + handlerOff;
   lines.push(
@@ -1150,6 +1183,7 @@ export function buildDebugEnLayout(moduleJson) {
     { id: 'debug-en.magic-preview', sys: '0x5A' },
     { id: 'debug-en.party-editor', sys: '0x09 mode 0x06' },
     { id: TOGGLE_PATCH_ID, sys: '0x09 mode 0x08' },
+    { id: BATTLE_RANK_PATCH_ID, sys: '0x09 mode 0x09' },
     { id: WORLD_PATCH_ID, sys: '0x0E' }
   ];
   for (const hook of dispatchHooks) {

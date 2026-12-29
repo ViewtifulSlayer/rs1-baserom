@@ -19,9 +19,9 @@ a 64 KB placement window.
 
 | Bank | Window | Debug-EN blocks | Base EN content | Free | Largest contiguous free |
 |---|---:|---:|---:|---:|---|
-| `$27` | 32,768 | 30,765 | 0 | 2,003 | 836 bytes (`$27:F0BC-$27:F3FF`) |
-| `$28` | 32,768 | 14,182 | 3,975 | 14,611 | 11,623 bytes (`$28:D299-$28:FFFF`) |
-| **Total** | **65,536** | **44,947** | **3,975** | **16,614** | |
+| `$27` | 32,768 | 30,773 | 0 | 1,995 | 828 bytes (`$27:F0C4-$27:F3FF`) |
+| `$28` | 32,768 | 17,221 | 3,975 | 11,572 | 8,499 bytes (`$28:DECD-$28:FFFF`) |
+| **Total** | **65,536** | **47,994** | **3,975** | **13,567** | |
 
 Bank `$27` is completely `$FF` in the base EN ROM, so all of its non-free
 regions are debug-en allocations. Bank `$28` also holds the untouched base
@@ -43,8 +43,8 @@ stream boundary words and base stream payloads.
 | 0x1F80-0x1FFF | $27:9F80-$27:9FFF | 0x139F80-0x139FFF | 128 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x2000-0x493B | $27:A000-$27:C93B | 0x13A000-0x13C93B | 10,556 | debug-en | **Gaia preview data** (`debug-en.gaia-preview`): Map Warp lookup data; internal layout below |
 | 0x493C-0x49FF | $27:C93C-$27:C9FF | 0x13C93C-0x13C9FF | 196 | FREE | Erased-space gap (all `$FF` in base ROM) |
-| 0x4A00-0x70BB | $27:CA00-$27:F0BB | 0x13CA00-0x13F0BB | 9,916 | debug-en | **SYS handler** (`debug-en.sys-handler`): Dispatch, shared helpers and SYS 0x08-0x20 screens; internal layout below |
-| 0x70BC-0x73FF | $27:F0BC-$27:F3FF | 0x13F0BC-0x13F3FF | 836 | FREE | Erased-space gap (all `$FF` in base ROM) |
+| 0x4A00-0x70C3 | $27:CA00-$27:F0C3 | 0x13CA00-0x13F0C3 | 9,924 | debug-en | **SYS handler** (`debug-en.sys-handler`): Dispatch, shared helpers and SYS 0x08-0x20 screens; internal layout below |
+| 0x70C4-0x73FF | $27:F0C4-$27:F3FF | 0x13F0C4-0x13F3FF | 828 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x7400-0x7DE5 | $27:F400-$27:FDE5 | 0x13F400-0x13FDE5 | 2,534 | debug-en | **Field preview data** (`debug-en.field-preview`): Screen FX, event-battle, city-overlay and magic-shop tables; internal layout below |
 | 0x7DE6-0x7FFF | $27:FDE6-$27:FFFF | 0x13FDE6-0x13FFFF | 538 | FREE | Erased-space gap (all `$FF` in base ROM) |
 
@@ -56,14 +56,16 @@ stream boundary words and base stream payloads.
 | 0x00D6-0x00D7 | $28:80D6-$28:80D7 | 0x1400D6-0x1400D7 | 2 | base EN | Boundary word `0x6B` = `$0F87`: end of base streams / start of the former free tail |
 | 0x00D8-0x00FF | $28:80D8-$28:80FF | 0x1400D8-0x1400FF | 40 | base EN | **Base header tail, 40 bytes non-`$FF`**; purpose not identified; not a boundary word or stream payload, untouched by debug-en, **not free** |
 | 0x0100-0x0F86 | $28:8100-$28:8F86 | 0x140100-0x140F86 | 3,719 | base EN | Base EN system-stream payloads `0x00-0x6A` (107 streams, untouched) |
-| 0x0F87-0x22B1 | $28:8F87-$28:A2B1 | 0x140F87-0x1422B1 | 4,907 | debug-en | **Stream payloads `0x6B-0x87`** (`debug-en.streams`, 29 streams; per-stream directory below) |
-| 0x22B2-0x22FF | $28:A2B2-$28:A2FF | 0x1422B2-0x1422FF | 78 | FREE | Erased-space gap (all `$FF` in base ROM); 78 bytes |
+| 0x0F87-0x22C3 | $28:8F87-$28:A2C3 | 0x140F87-0x1422C3 | 4,925 | debug-en | **Stream payloads `0x6B-0x87`** (`debug-en.streams`, 29 streams; per-stream directory below) |
+| 0x22C4-0x22FF | $28:A2C4-$28:A2FF | 0x1422C4-0x1422FF | 60 | FREE | Erased-space gap (all `$FF` in base ROM); 60 bytes |
 | 0x2300-0x2A0A | $28:A300-$28:AA0A | 0x142300-0x142A0A | 1,803 | debug-en | **Toggles block** (`debug-en.toggles`): SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro screen and the $01 hook stubs; entry JMP $28:A303 at +0x000; internal layout below |
 | 0x2A0B-0x2AFF | $28:AA0B-$28:AAFF | 0x142A0B-0x142AFF | 245 | FREE | Erased-space gap (all `$FF` in base ROM); 245 bytes |
 | 0x2B00-0x3D96 | $28:AB00-$28:BD96 | 0x142B00-0x143D96 | 4,759 | debug-en | **World Unlocks code** (`debug-en.world-unlocks`): SYS 0x0E World Map setup page and World Unlocks editor; entry JMP to worldMapStart at +0x000; internal layout below |
 | 0x3D97-0x47FF | $28:BD97-$28:C7FF | 0x143D97-0x1447FF | 2,665 | FREE | Erased-space gap (all `$FF` in base ROM); 2,665 bytes |
 | 0x4800-0x5298 | $28:C800-$28:D298 | 0x144800-0x145298 | 2,713 | debug-en | **World Unlocks data** (`debug-en.world-data`): Region/area names, town records, preset values, warnings and glyph string pool; internal layout below |
-| 0x5299-0x7FFF | $28:D299-$28:FFFF | 0x145299-0x147FFF | 11,623 | FREE | Erased-space tail (all `$FF` in base ROM); 11,623 bytes |
+| 0x5299-0x52FF | $28:D299-$28:D2FF | 0x145299-0x1452FF | 103 | FREE | Erased-space gap (all `$FF` in base ROM); 103 bytes |
+| 0x5300-0x5ECC | $28:D300-$28:DECC | 0x145300-0x145ECC | 3,021 | debug-en | **Battle Rank screen** (`debug-en.battle-rank`): SYS 0x09 mode 0x09 digit editor, stage/tier readouts and world check; entry JMP $28:D303 at +0x000 |
+| 0x5ECD-0x7FFF | $28:DECD-$28:FFFF | 0x145ECD-0x147FFF | 8,499 | FREE | Erased-space tail (all `$FF` in base ROM); 8,499 bytes |
 
 ## Free regions
 
@@ -73,16 +75,17 @@ stream boundary words and base stream payloads.
 | `$27:92E2-$27:93FF` | 0x1392E2-0x1393FF | 286 | Between Trigger stub and Magic-shop preview |
 | `$27:9F80-$27:9FFF` | 0x139F80-0x139FFF | 128 | Between Edit Party editor and Gaia preview data |
 | `$27:C93C-$27:C9FF` | 0x13C93C-0x13C9FF | 196 | Between Gaia preview data and SYS handler |
-| `$27:F0BC-$27:F3FF` | 0x13F0BC-0x13F3FF | 836 | Between SYS handler and Field preview data |
+| `$27:F0C4-$27:F3FF` | 0x13F0C4-0x13F3FF | 828 | Between SYS handler and Field preview data |
 | `$27:FDE6-$27:FFFF` | 0x13FDE6-0x13FFFF | 538 | After Field preview data to bank end |
-| `$28:A2B2-$28:A2FF` | 0x1422B2-0x1422FF | 78 | Between the Stream payloads and the Toggles block |
+| `$28:A2C4-$28:A2FF` | 0x1422C4-0x1422FF | 60 | Between the Stream payloads and the Toggles block |
 | `$28:AA0B-$28:AAFF` | 0x142A0B-0x142AFF | 245 | Between the Toggles block and the World Unlocks code |
 | `$28:BD97-$28:C7FF` | 0x143D97-0x1447FF | 2,665 | Between the World Unlocks code and the World Unlocks data |
-| `$28:D299-$28:FFFF` | 0x145299-0x147FFF | 11,623 | After the World Unlocks data to bank end |
+| `$28:D299-$28:D2FF` | 0x145299-0x1452FF | 103 | Between the World Unlocks data and the Battle Rank screen |
+| `$28:DECD-$28:FFFF` | 0x145ECD-0x147FFF | 8,499 | After the Battle Rank screen to bank end |
 
-- Bank `$27` free subtotal: **2,003 bytes** across 6 gaps; largest contiguous gap is **836 bytes** (`$27:F0BC-$27:F3FF`, between SYS handler and Field preview data).
-- Bank `$28` free subtotal: **14,611 bytes** across 4 gaps; largest contiguous gap is **11,623 bytes** (`$28:D299-$28:FFFF`, after the World Unlocks data to bank end).
-- Combined free subtotal: **16,614 bytes** (~16.2 KiB).
+- Bank `$27` free subtotal: **1,995 bytes** across 6 gaps; largest contiguous gap is **828 bytes** (`$27:F0C4-$27:F3FF`, between SYS handler and Field preview data).
+- Bank `$28` free subtotal: **11,572 bytes** across 5 gaps; largest contiguous gap is **8,499 bytes** (`$28:DECD-$28:FFFF`, after the Battle Rank screen to bank end).
+- Combined free subtotal: **13,567 bytes** (~13.2 KiB).
 - The 40 bytes at `$28:80D8-$28:80FF` are **not** included in free space.
 
 ## Internal layouts
@@ -93,45 +96,45 @@ stream boundary words and base stream payloads.
 |---|---|---:|---|
 | `0x0000-0x00D5` | `$27:8000-$27:80D5` | 214 | Words `0x00-0x6A`: base EN stream boundaries, copied unchanged |
 | `0x00D6-0x010F` | `$27:80D6-$27:810F` | 58 | Words `0x6B-0x87`: 29 debug-en stream starts |
-| `0x0110-0x0111` | `$27:8110-$27:8111` | 2 | Word `0x88` = `$22B2`: end of debug-en stream payloads |
+| `0x0110-0x0111` | `$27:8110-$27:8111` | 2 | Word `0x88` = `$22C4`: end of debug-en stream payloads |
 
 The table is 137 little-endian 16-bit words `0x00-0x88` (274 bytes).
 The four bank-byte patches at `$20:84A3`, `$20:84A9`, `$20:84C3` and `$20:84CA`
 redirect the boundary readers from bank `$28` to this table in bank `$27`.
 
-### Debug-en stream payloads (`$28:8F87-$28:A2B1`, 4,907 bytes)
+### Debug-en stream payloads (`$28:8F87-$28:A2C3`, 4,925 bytes)
 
 | Stream ID | Contents | Bank offset | CPU | File | Bytes |
 |---|---|---:|---|---|---:|
-| `0x6B` | Top page | 0x0F87-0x1060 | $28:8F87-$28:9060 | 0x140F87-0x141060 | 218 |
-| `0x6C` | Exit stream | 0x1061-0x1062 | $28:9061-$28:9062 | 0x141061-0x141062 | 2 |
-| `0x6D` | Map Warp three-digit selector | 0x1063-0x10AC | $28:9063-$28:90AC | 0x141063-0x1410AC | 74 |
-| `0x6E` | Placeholder page | 0x10AD-0x1100 | $28:90AD-$28:9100 | 0x1410AD-0x141100 | 84 |
-| `0x6F` | Edit Items page 1 | 0x1101-0x1235 | $28:9101-$28:9235 | 0x141101-0x141235 | 309 |
-| `0x70` | Edit Items page 2 | 0x1236-0x136A | $28:9236-$28:936A | 0x141236-0x14136A | 309 |
-| `0x71` | Edit Items page 3 | 0x136B-0x149F | $28:936B-$28:949F | 0x14136B-0x14149F | 309 |
-| `0x72` | Edit Items page 4 | 0x14A0-0x15D4 | $28:94A0-$28:95D4 | 0x1414A0-0x1415D4 | 309 |
-| `0x73` | Edit Items page 5 | 0x15D5-0x1709 | $28:95D5-$28:9709 | 0x1415D5-0x141709 | 309 |
-| `0x74` | Edit Items page 6 | 0x170A-0x183E | $28:970A-$28:983E | 0x14170A-0x14183E | 309 |
-| `0x75` | Edit Items page 7 | 0x183F-0x1973 | $28:983F-$28:9973 | 0x14183F-0x141973 | 309 |
-| `0x76` | Edit Items page 8 | 0x1974-0x1AA8 | $28:9974-$28:9AA8 | 0x141974-0x141AA8 | 309 |
-| `0x77` | Edit Items page 9 | 0x1AA9-0x1BDD | $28:9AA9-$28:9BDD | 0x141AA9-0x141BDD | 309 |
-| `0x78` | Edit Items page 10 | 0x1BDE-0x1D13 | $28:9BDE-$28:9D13 | 0x141BDE-0x141D13 | 310 |
-| `0x79` | Edit Items page 11 | 0x1D14-0x1DC9 | $28:9D14-$28:9DC9 | 0x141D14-0x141DC9 | 182 |
-| `0x7A` | Field Cmds menu | 0x1DCA-0x1EBC | $28:9DCA-$28:9EBC | 0x141DCA-0x141EBC | 243 |
-| `0x7B` | Field Cmds: Item Rwd | 0x1EBD-0x1F09 | $28:9EBD-$28:9F09 | 0x141EBD-0x141F09 | 77 |
-| `0x7C` | Field Cmds: Gold Rwd | 0x1F0A-0x1F56 | $28:9F0A-$28:9F56 | 0x141F0A-0x141F56 | 77 |
-| `0x7D` | Field Cmds: Audio | 0x1F57-0x1FA3 | $28:9F57-$28:9FA3 | 0x141F57-0x141FA3 | 77 |
-| `0x7E` | Field Cmds: Battles | 0x1FA4-0x1FF0 | $28:9FA4-$28:9FF0 | 0x141FA4-0x141FF0 | 77 |
-| `0x7F` | Field Cmds: Screen FX | 0x1FF1-0x203D | $28:9FF1-$28:A03D | 0x141FF1-0x14203D | 77 |
-| `0x80` | Field Cmds: World Map | 0x203E-0x208A | $28:A03E-$28:A08A | 0x14203E-0x14208A | 77 |
-| `0x81` | Field Cmds: City Ovl | 0x208B-0x20DA | $28:A08B-$28:A0DA | 0x14208B-0x1420DA | 80 |
-| `0x82` | Field Cmds: Reward Flags | 0x20DB-0x212A | $28:A0DB-$28:A12A | 0x1420DB-0x14212A | 80 |
-| `0x83` | Edit Money page | 0x212B-0x2178 | $28:A12B-$28:A178 | 0x14212B-0x142178 | 78 |
-| `0x84` | Field Cmds: Magic Shops | 0x2179-0x21C7 | $28:A179-$28:A1C7 | 0x142179-0x1421C7 | 79 |
-| `0x85` | Edit Party page | 0x21C8-0x2216 | $28:A1C8-$28:A216 | 0x1421C8-0x142216 | 79 |
-| `0x86` | Edit Magic page | 0x2217-0x2265 | $28:A217-$28:A265 | 0x142217-0x142265 | 79 |
-| `0x87` | Toggles page | 0x2266-0x22B1 | $28:A266-$28:A2B1 | 0x142266-0x1422B1 | 76 |
+| `0x6B` | Top page | 0x0F87-0x1076 | $28:8F87-$28:9076 | 0x140F87-0x141076 | 240 |
+| `0x6C` | Exit stream | 0x1077-0x1078 | $28:9077-$28:9078 | 0x141077-0x141078 | 2 |
+| `0x6D` | Map Warp three-digit selector | 0x1079-0x10C2 | $28:9079-$28:90C2 | 0x141079-0x1410C2 | 74 |
+| `0x6E` | Battle Rank page | 0x10C3-0x1112 | $28:90C3-$28:9112 | 0x1410C3-0x141112 | 80 |
+| `0x6F` | Edit Items page 1 | 0x1113-0x1247 | $28:9113-$28:9247 | 0x141113-0x141247 | 309 |
+| `0x70` | Edit Items page 2 | 0x1248-0x137C | $28:9248-$28:937C | 0x141248-0x14137C | 309 |
+| `0x71` | Edit Items page 3 | 0x137D-0x14B1 | $28:937D-$28:94B1 | 0x14137D-0x1414B1 | 309 |
+| `0x72` | Edit Items page 4 | 0x14B2-0x15E6 | $28:94B2-$28:95E6 | 0x1414B2-0x1415E6 | 309 |
+| `0x73` | Edit Items page 5 | 0x15E7-0x171B | $28:95E7-$28:971B | 0x1415E7-0x14171B | 309 |
+| `0x74` | Edit Items page 6 | 0x171C-0x1850 | $28:971C-$28:9850 | 0x14171C-0x141850 | 309 |
+| `0x75` | Edit Items page 7 | 0x1851-0x1985 | $28:9851-$28:9985 | 0x141851-0x141985 | 309 |
+| `0x76` | Edit Items page 8 | 0x1986-0x1ABA | $28:9986-$28:9ABA | 0x141986-0x141ABA | 309 |
+| `0x77` | Edit Items page 9 | 0x1ABB-0x1BEF | $28:9ABB-$28:9BEF | 0x141ABB-0x141BEF | 309 |
+| `0x78` | Edit Items page 10 | 0x1BF0-0x1D25 | $28:9BF0-$28:9D25 | 0x141BF0-0x141D25 | 310 |
+| `0x79` | Edit Items page 11 | 0x1D26-0x1DDB | $28:9D26-$28:9DDB | 0x141D26-0x141DDB | 182 |
+| `0x7A` | Field Cmds menu | 0x1DDC-0x1ECE | $28:9DDC-$28:9ECE | 0x141DDC-0x141ECE | 243 |
+| `0x7B` | Field Cmds: Item Rwd | 0x1ECF-0x1F1B | $28:9ECF-$28:9F1B | 0x141ECF-0x141F1B | 77 |
+| `0x7C` | Field Cmds: Gold Rwd | 0x1F1C-0x1F68 | $28:9F1C-$28:9F68 | 0x141F1C-0x141F68 | 77 |
+| `0x7D` | Field Cmds: Audio | 0x1F69-0x1FB5 | $28:9F69-$28:9FB5 | 0x141F69-0x141FB5 | 77 |
+| `0x7E` | Field Cmds: Battles | 0x1FB6-0x2002 | $28:9FB6-$28:A002 | 0x141FB6-0x142002 | 77 |
+| `0x7F` | Field Cmds: Screen FX | 0x2003-0x204F | $28:A003-$28:A04F | 0x142003-0x14204F | 77 |
+| `0x80` | Field Cmds: World Map | 0x2050-0x209C | $28:A050-$28:A09C | 0x142050-0x14209C | 77 |
+| `0x81` | Field Cmds: City Ovl | 0x209D-0x20EC | $28:A09D-$28:A0EC | 0x14209D-0x1420EC | 80 |
+| `0x82` | Field Cmds: Reward Flags | 0x20ED-0x213C | $28:A0ED-$28:A13C | 0x1420ED-0x14213C | 80 |
+| `0x83` | Edit Money page | 0x213D-0x218A | $28:A13D-$28:A18A | 0x14213D-0x14218A | 78 |
+| `0x84` | Field Cmds: Magic Shops | 0x218B-0x21D9 | $28:A18B-$28:A1D9 | 0x14218B-0x1421D9 | 79 |
+| `0x85` | Edit Party page | 0x21DA-0x2228 | $28:A1DA-$28:A228 | 0x1421DA-0x142228 | 79 |
+| `0x86` | Edit Magic page | 0x2229-0x2277 | $28:A229-$28:A277 | 0x142229-0x142277 | 79 |
+| `0x87` | Toggles page | 0x2278-0x22C3 | $28:A278-$28:A2C3 | 0x142278-0x1422C3 | 76 |
 
 ### Toggles block (`$28:A300-$28:AA0A`, 1,803 bytes)
 
@@ -178,29 +181,35 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 | `0x03C0-0x03C7` | `$28:CBC0-$28:CBC7` | 8 | Bit masks 1,2,4,8,16,32,64,128 |
 | `0x03C8-0x0A98` | `$28:CBC8-$28:D298` | 1,745 | Interned $FF-terminated glyph string pool |
 
-### SYS handler (`$27:CA00-$27:F0BB`, 9,916 bytes)
+### Battle Rank screen (`$28:D300-$28:DECC`, 3,021 bytes)
+
+| Block offset | CPU | Bytes | Contents |
+|---|---|---:|---|
+| `0x0000-0x0BCC` | `$28:D300-$28:DECC` | 3,021 | SYS 0x09 mode 0x09 Battle Rank editor (four decimal digits for $7E:1125-$7E:1126 clamped to 0-9998), stage/tier readouts, X safe world check through event script $16, A save / B cancel, and bank-$28 text/overlay/input helpers |
+
+### SYS handler (`$27:CA00-$27:F0C3`, 9,924 bytes)
 
 | Handler offset | CPU | Bytes | Contents |
 |---|---|---:|---|
 | `0x0000-0x0076` | `$27:CA00-$27:CA76` | 119 | Dispatch, exit, and stack baseline |
 | `0x0077-0x078A` | `$27:CA77-$27:D18A` | 1,812 | Shared helpers (stream reader, glyph/print, item names, reward flags, layer/DMA, input, nibbles) |
-| `0x078B-0x0870` | `$27:D18B-$27:D270` | 230 | SYS 0x09 print helper and dispatch stubs (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party, mode 07 Edit Magic, mode 08 Toggles, SYS 0x53/0x5A jump stubs) |
-| `0x0871-0x09F1` | `$27:D271-$27:D3F1` | 385 | Map Warp preview helpers (lookup, area/scene/coords/Sub Map print) |
-| `0x09F2-0x0C2D` | `$27:D3F2-$27:D62D` | 572 | Map Warp overlay drawing |
-| `0x0C2E-0x0D47` | `$27:D62E-$27:D747` | 282 | SYS 0x08 Map Warp three-digit selector |
-| `0x0D48-0x0F68` | `$27:D748-$27:D968` | 545 | Edit Items overlay drawing |
-| `0x0F69-0x10D9` | `$27:D969-$27:DAD9` | 369 | SYS 0x0A Edit Items slot editor |
-| `0x10DA-0x187F` | `$27:DADA-$27:E27F` | 1,958 | Field Cmds overlays (Item/Gold Rwd, Audio, Battles, Magic Shops) |
-| `0x1880-0x19D8` | `$27:E280-$27:E3D8` | 345 | SYS 0x0C Field Cmds editor loop |
-| `0x19D9-0x2002` | `$27:E3D9-$27:EA02` | 1,578 | City Overlay overlay and classifier helpers |
-| `0x2003-0x21B4` | `$27:EA03-$27:EBB4` | 434 | Screen FX overlay drawing and helpers |
-| `0x21B5-0x2255` | `$27:EBB5-$27:EC55` | 161 | SYS 0x0D screen-effect selector |
-| `0x2256-0x2259` | `$27:EC56-$27:EC59` | 4 | SYS 0x0E dispatch JML to World Map / World Unlocks at $28:AB00 |
-| `0x225A-0x231B` | `$27:EC5A-$27:ED1B` | 194 | SYS 0x0F city-overlay low-byte editor |
-| `0x231C-0x2539` | `$27:ED1C-$27:EF39` | 542 | Reward Flags overlay drawing |
-| `0x253A-0x262F` | `$27:EF3A-$27:F02F` | 246 | SYS 0x20 reward-flag overview |
-| `0x2630-0x2632` | `$27:F030-$27:F032` | 3 | SYS 0x0B no-op return |
-| `0x2633-0x26BB` | `$27:F033-$27:F0BB` | 137 | SYS 0x20 packed glyph string pool |
+| `0x078B-0x0878` | `$27:D18B-$27:D278` | 238 | SYS 0x09 print helper and dispatch stubs (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party, mode 07 Edit Magic, mode 08 Toggles, mode 09 Battle Rank, SYS 0x53/0x5A jump stubs) |
+| `0x0879-0x09F9` | `$27:D279-$27:D3F9` | 385 | Map Warp preview helpers (lookup, area/scene/coords/Sub Map print) |
+| `0x09FA-0x0C35` | `$27:D3FA-$27:D635` | 572 | Map Warp overlay drawing |
+| `0x0C36-0x0D4F` | `$27:D636-$27:D74F` | 282 | SYS 0x08 Map Warp three-digit selector |
+| `0x0D50-0x0F70` | `$27:D750-$27:D970` | 545 | Edit Items overlay drawing |
+| `0x0F71-0x10E1` | `$27:D971-$27:DAE1` | 369 | SYS 0x0A Edit Items slot editor |
+| `0x10E2-0x1887` | `$27:DAE2-$27:E287` | 1,958 | Field Cmds overlays (Item/Gold Rwd, Audio, Battles, Magic Shops) |
+| `0x1888-0x19E0` | `$27:E288-$27:E3E0` | 345 | SYS 0x0C Field Cmds editor loop |
+| `0x19E1-0x200A` | `$27:E3E1-$27:EA0A` | 1,578 | City Overlay overlay and classifier helpers |
+| `0x200B-0x21BC` | `$27:EA0B-$27:EBBC` | 434 | Screen FX overlay drawing and helpers |
+| `0x21BD-0x225D` | `$27:EBBD-$27:EC5D` | 161 | SYS 0x0D screen-effect selector |
+| `0x225E-0x2261` | `$27:EC5E-$27:EC61` | 4 | SYS 0x0E dispatch JML to World Map / World Unlocks at $28:AB00 |
+| `0x2262-0x2323` | `$27:EC62-$27:ED23` | 194 | SYS 0x0F city-overlay low-byte editor |
+| `0x2324-0x2541` | `$27:ED24-$27:EF41` | 542 | Reward Flags overlay drawing |
+| `0x2542-0x2637` | `$27:EF42-$27:F037` | 246 | SYS 0x20 reward-flag overview |
+| `0x2638-0x263A` | `$27:F038-$27:F03A` | 3 | SYS 0x0B no-op return |
+| `0x263B-0x26C3` | `$27:F03B-$27:F0C3` | 137 | SYS 0x20 packed glyph string pool |
 
 ### Field preview data (`$27:F400-$27:FDE5`, 2,534 bytes)
 
@@ -236,16 +245,17 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 | `$27:CA00` SYS `0x5A` dispatch | 4 | `JML $27:9400` (Magic-shop preview) |
 | `$27:CA00` SYS `0x09 mode 0x06` dispatch | 4 | `JML $27:970F` (Edit Party editor) |
 | `$27:CA00` SYS `0x09 mode 0x08` dispatch | 4 | `JML $28:A300` (Toggles block) |
+| `$27:CA00` SYS `0x09 mode 0x09` dispatch | 4 | `JML $28:D300` (Battle Rank screen) |
 | `$27:CA00` SYS `0x0E` dispatch | 4 | `JML $28:AB00` (World Unlocks code) |
 
 ## Placement notes
 
-- Bank `$27` free gaps are fragmented. The largest is 836 bytes between the the SYS handler and the the Field preview data;
+- Bank `$27` free gaps are fragmented. The largest is 828 bytes between the the SYS handler and the the Field preview data;
   the second largest is 538 bytes after the Field preview data to the bank end. New blocks in bank `$27` must fit
   one of the listed gaps or move an existing block.
-- Bank `$28` has 4 free regions totaling 14,611 bytes: 78 bytes `$28:A2B2-$28:A2FF` (between the Stream payloads and the Toggles block), 245 bytes `$28:AA0B-$28:AAFF` (between the Toggles block and the World Unlocks code), 2,665 bytes `$28:BD97-$28:C7FF` (between the World Unlocks code and the World Unlocks data) and 11,623 bytes `$28:D299-$28:FFFF` (after the World Unlocks data to bank end).
-  Stream IDs beyond `0x87` would start at `$28:A2B2` in the 78-byte gap before the Toggles block at `$28:A300`;
-  the largest free area is the 11,623-byte tail from `$28:D299` to `$28:FFFF`.
+- Bank `$28` has 5 free regions totaling 11,572 bytes: 60 bytes `$28:A2C4-$28:A2FF` (between the Stream payloads and the Toggles block), 245 bytes `$28:AA0B-$28:AAFF` (between the Toggles block and the World Unlocks code), 2,665 bytes `$28:BD97-$28:C7FF` (between the World Unlocks code and the World Unlocks data), 103 bytes `$28:D299-$28:D2FF` (between the World Unlocks data and the Battle Rank screen) and 8,499 bytes `$28:DECD-$28:FFFF` (after the Battle Rank screen to bank end).
+  Stream IDs beyond `0x87` would start at `$28:A2C4` in the 60-byte gap before the Toggles block at `$28:A300`;
+  the largest free area is the 8,499-byte tail from `$28:DECD` to `$28:FFFF`.
 - The 40 bytes at `$28:80D8-$28:80FF` are non-`$FF` base data in the pinned EN
   ROM. They are not boundary words or stream payloads and are not free space.
 - The base bank-`$28` boundary table at `$28:8000-$28:80D7` remains in the ROM;

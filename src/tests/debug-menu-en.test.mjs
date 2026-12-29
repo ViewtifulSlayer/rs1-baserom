@@ -215,14 +215,16 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
   assert.equal(new Set(scratchValues).size, scratchValues.length, 'scratch slots must not overlap');
   for (const [name, address] of Object.entries(SCRATCH)) {
     assert.ok(
-      address >= SCRATCH_BASE && address < SCRATCH_BASE + 0x65,
+      address >= SCRATCH_BASE && address < SCRATCH_BASE + 0x6e,
       `${name} should stay in the $7F:E800 scratch block`
     );
   }
   assert.equal(SCRATCH.toggleRow, 0x7fe853);
   assert.equal(SCRATCH.worldPickerInvalid, 0x7fe864);
+  assert.equal(SCRATCH.battleD0, 0x7fe865);
+  assert.equal(SCRATCH.battleTier, 0x7fe86d);
 
-  assert.deepEqual(module.owns.ram, ['0x7FE800-0x7FE864']);
+  assert.deepEqual(module.owns.ram, ['0x7FE800-0x7FE86D']);
   const ramRanges = module.owns.ram.map(parseRange);
   const oldScratch = { start: 0x7e2000, end: 0x7e201d };
   for (const range of ramRanges) {
@@ -254,7 +256,7 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
     offsets.set(patch.id, offset);
   }
 
-  assert.equal(module.patches.length, 22);
+  assert.equal(module.patches.length, 23);
   assert.equal(offsets.get('debug-en.pad-hook'), LAYOUT.padHookFile);
   assert.equal(offsets.get('debug-en.walk-hook'), LAYOUT.walkHookFile);
   assert.equal(offsets.get('debug-en.symbol-hook'), LAYOUT.symbolHookFile);
@@ -273,6 +275,7 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
   assert.equal(offsets.get('debug-en.toggles'), LAYOUT.toggleFile);
   assert.equal(offsets.get('debug-en.world-unlocks'), LAYOUT.worldFile);
   assert.equal(offsets.get('debug-en.world-data'), LAYOUT.worldDataFile);
+  assert.equal(offsets.get('debug-en.battle-rank'), LAYOUT.battleRankFile);
   LAYOUT.boundaryReaderFiles.forEach((file, index) => {
     assert.equal(offsets.get(`debug-en.boundary-reader-${index + 1}`), file);
   });
@@ -378,7 +381,7 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
 
   const topLabels = glyphRuns(top);
   assert.ok(topLabels.includes('Debug Menu'));
-  for (const label of ['Map Warp', 'Edit Party', 'Edit Items', 'Edit Magic', 'Edit Money', 'Field Cmds', 'Toggles']) {
+  for (const label of ['Map Warp', 'Edit Party', 'Edit Items', 'Edit Magic', 'Edit Money', 'Field Cmds', 'Toggles', 'Battle Rank']) {
     assert.ok(topLabels.includes(label), `top stream is missing row "${label}"`);
   }
   assert.ok(!topLabels.includes('999/999'), 'top stream should use the area-name command, not the old static subtitle');
@@ -386,7 +389,7 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
   const subStreams = [
     ...Array.from({ length: ITEM_PAGE_COUNT }, (_, index) => STREAM_IDS.itemBase + index),
     STREAM_IDS.warp,
-    STREAM_IDS.placeholder,
+    STREAM_IDS.battleRank,
     STREAM_IDS.fieldMenu,
     STREAM_IDS.fieldItem,
     STREAM_IDS.fieldGold,
@@ -412,7 +415,9 @@ test('top page selects roster slot 1 for its pose and sub-pages hide sprites', (
   const warp = built.streams.get(STREAM_IDS.warp);
   assert.ok(warp.indexOf(Buffer.from([0x40, 0x08])) >= 0, 'warp stream should invoke the nibble editor');
   assert.ok(glyphRuns(warp).includes('HEX EDIT'));
-  assert.ok(glyphRuns(built.streams.get(STREAM_IDS.placeholder)).includes('Not wired yet'));
+  const battleRankStream = built.streams.get(STREAM_IDS.battleRank);
+  assert.ok(battleRankStream.includes(Buffer.from([0x40, 0x09, 0x09])), 'Battle Rank stream should invoke SYS 0x09 mode 0x09');
+  assert.ok(glyphRuns(battleRankStream).includes('BATTLE RANK'));
 });
 
 test('Edit Money edits the live gold and jewel counters through SYS 0x53', () => {
@@ -662,6 +667,49 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.ok(module.owns.rom.includes(toggleRange), 'module should own the Toggles block');
   assert.ok(module.owns.rom.includes('0x8D71-0x8D78'), 'module should own the 8-byte PartyStepCheck hook');
   assert.ok(module.owns.rom.includes('0xC797-0xC79A'), 'module should own the 4-byte NpcPath_Random hook');
+});
+
+test('Battle Rank (SYS 0x09 mode 0x09) edits rank 0-9998 with stage/tier readouts and a safe world check', () => {
+  const { handler, streams, battleRank, module } = built;
+  const source = readFileSync(TOOL, 'utf8');
+  const stream = streams.get(STREAM_IDS.battleRank);
+  assert.equal(STREAM_IDS.battleRank, 0x6e);
+  assert.ok(stream.includes(Buffer.from([0x40, 0x09, 0x09])), 'Battle Rank stream should invoke SYS 0x09 mode 0x09');
+  assert.ok(stream.includes(Buffer.from([0x20, 30, 0x19])), 'Battle Rank overlay should use the 30-column box');
+  assert.deepEqual(choiceTargets(stream), [STREAM_IDS.top, STREAM_IDS.top]);
+  assert.ok(glyphRuns(stream).includes('BATTLE RANK'));
+  assert.ok(
+    handler.includes(Buffer.from([0xc9, 0x09, 0xd0, 0x04, 0x5c, ...le3(LAYOUT.battleRankCpu)])),
+    'SYS 0x09 mode 0x09 should jump to the $28:D300 Battle Rank block'
+  );
+  assert.equal(LAYOUT.battleRankCpu, 0x28d300);
+  assert.equal(LAYOUT.battleRankFile, 0x145300);
+  assert.ok(LAYOUT.worldDataFile + built.worldData.data.length <= LAYOUT.battleRankFile, 'Battle Rank should follow World Unlocks data');
+  assert.ok(LAYOUT.battleRankFile + battleRank.length <= LAYOUT.bank28EndFile, 'Battle Rank should fit bank $28');
+  assert.equal(battleRank[0], 0x4c, 'Battle Rank block should open with a JMP to its screen entry');
+  const entry = (LAYOUT.battleRankCpu & 0xff0000) | battleRank.readUInt16LE(1);
+  assert.ok(entry > LAYOUT.battleRankCpu && entry < LAYOUT.battleRankCpu + battleRank.length);
+  assert.ok(battleRank.includes(Buffer.from([0xaf, 0x25, 0x11, 0x7e])), 'screen should read the live rank word at $7E:1125');
+  assert.ok(battleRank.includes(Buffer.from([0xc9, 0x0f, 0x27, 0x90])), 'rank input should clamp at 9999 to keep 9998');
+  assert.ok(battleRank.includes(Buffer.from([0xaf, 0xf5, 0x10, 0x7e])), 'screen should read the live stage at $7E:10F5');
+  assert.ok(battleRank.includes(Buffer.from([0xa9, 0x16, 0x22, 0x21, 0x80, 0x00])), 'world check should run event script $16 through $00:8021');
+  assert.ok(battleRank.includes(Buffer.from([0xc9, 0x28, 0x00])), 'tier readout should compare the first formation threshold (40)');
+  assert.ok(battleRank.includes(Buffer.from([0x8f, 0x25, 0x11, 0x7e])), 'A should write rank low to $7E:1125');
+  assert.ok(battleRank.includes(Buffer.from([0x8f, 0x26, 0x11, 0x7e])), 'A should write rank high to $7E:1126');
+  assert.ok(battleRank.includes(Buffer.from([0xa9, 0x00, 0x8f, 0x14, 0x16, 0x7e, 0x8f, 0x15, 0x16, 0x7e])), 'A should confirm through $1614/$1615');
+  assert.ok(battleRank.includes(Buffer.from([0xa9, 0xff, 0x8f, 0x15, 0x16, 0x7e])), 'B should cancel through $1615=$FF');
+  assert.match(source, /export function buildBattleRank\(handlerProgram\)/);
+  assert.match(source, /cmpImm16\(9999\)/);
+  assert.match(source, /emitChars\('STAGE '\);/);
+  assert.match(source, /emitChars\('FORMATION TIER '\);/);
+  assert.match(source, /emitChars\('WORLD CHECK '\);/);
+  assert.match(source, /emitStringAt\(22, 3, 'LOWER RANK NEVER LOWERS'\);/);
+  assert.ok(module.owns.ram.includes('0x7FE800-0x7FE86D'));
+  const range = `0x${LAYOUT.battleRankFile.toString(16).toUpperCase()}-0x${(LAYOUT.battleRankFile + battleRank.length - 1).toString(16).toUpperCase()}`;
+  assert.ok(module.owns.rom.includes(range), 'module should own the Battle Rank block');
+  assert.ok(module.mappingDebt.some((item) => /^Battle Rank \(SYS 0x09 mode 0x09/.test(item)));
+  assert.equal(module.generator.battleRank.file, `0x${LAYOUT.battleRankFile.toString(16)}`);
+  assert.equal(module.generator.battleRank.bytes, battleRank.length);
 });
 
 test('World Unlocks data carries named regions, town records, area bits, warnings and presets', () => {
@@ -1055,7 +1103,8 @@ test('debug-en choice tables route the top page, warp page and all item pages', 
     STREAM_IDS.magic,
     STREAM_IDS.money,
     STREAM_IDS.fieldMenu,
-    STREAM_IDS.toggles
+    STREAM_IDS.toggles,
+    STREAM_IDS.battleRank
   ]);
 
   const warp = built.streams.get(STREAM_IDS.warp);

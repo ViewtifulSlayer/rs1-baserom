@@ -82,6 +82,8 @@ export const LAYOUT = {
   worldCpu: 0x28AB00,
   worldDataFile: 0x144800,
   worldDataCpu: 0x28C800,
+  battleRankFile: 0x145300,
+  battleRankCpu: 0x28D300,
   bank28EndFile: 0x148000
 };
 
@@ -89,7 +91,7 @@ export const STREAM_IDS = {
   top: 0x6b,
   exit: 0x6c,
   warp: 0x6d,
-  placeholder: 0x6e,
+  battleRank: 0x6e,
   itemBase: 0x6f,
   fieldMenu: 0x7a,
   fieldItem: 0x7b,
@@ -219,7 +221,16 @@ export const SCRATCH = {
   worldEntryState: SCRATCH_BASE + 0x61, // 0 out-of-range, 1 visible, 2 hidden
   worldIter: SCRATCH_BASE + 0x62,
   worldSub: SCRATCH_BASE + 0x63,
-  worldPickerInvalid: SCRATCH_BASE + 0x64 // stub: $15F0/$15F1 did not match visible entries
+  worldPickerInvalid: SCRATCH_BASE + 0x64, // stub: $15F0/$15F1 did not match visible entries
+  battleD0: SCRATCH_BASE + 0x65, // battle rank working digits: thousands
+  battleD1: SCRATCH_BASE + 0x66, // battle rank working digits: hundreds
+  battleD2: SCRATCH_BASE + 0x67, // battle rank working digits: tens
+  battleD3: SCRATCH_BASE + 0x68, // battle rank working digits: ones
+  battleDigit: SCRATCH_BASE + 0x69, // battle rank active digit 0..3
+  battleOldStage: SCRATCH_BASE + 0x6a, // stage before world check (event script $16)
+  battleNewStage: SCRATCH_BASE + 0x6b, // stage after world check
+  battleCheckRan: SCRATCH_BASE + 0x6c, // 1 after X world check runs
+  battleTier: SCRATCH_BASE + 0x6d // derived formation tier 0..15
 };
 
 // Bank-$28 World Unlocks code/data layout (CPU $28:AB00 / $28:C800).
@@ -1193,7 +1204,8 @@ function buildTopStream() {
     { label: 'Edit Magic', value: () => { s.emit(0x22, 13 - 1); s.fixed('8'); } },
     { label: 'Edit Money', value: () => { s.emit(0x22, 13 - 1); s.fixed('7'); } },
     { label: 'Field Cmds', value: () => { s.emit(0x22, 13 - 1); s.fixed('5'); } },
-    { label: 'Toggles', value: () => { s.emit(0x22, 13 - 1); s.fixed('2'); } }
+    { label: 'Toggles', value: () => { s.emit(0x22, 13 - 1); s.fixed('2'); } },
+    { label: 'Battle Rank', value: () => { s.emit(0x22, 13 - 4); s.sys(0x09, 0x00, 0x11, 0x25); } }
   ];
   rows.forEach((row, index) => {
     s.choice(row.label);
@@ -1211,6 +1223,7 @@ function buildTopStream() {
   s.emit(...pairGoto(STREAM_IDS.money));
   s.emit(...pairGoto(STREAM_IDS.fieldMenu));
   s.emit(...pairGoto(STREAM_IDS.toggles));
+  s.emit(...pairGoto(STREAM_IDS.battleRank));
   return s.bytesOut();
 }
 
@@ -1381,13 +1394,14 @@ function buildScreenFxStream() {
   return s.bytesOut();
 }
 
-function buildPlaceholderStream() {
+function buildBattleRankStream() {
   const s = new Stream();
-  appendPreamble(s, 'Debug Menu', 'UNWIRED');
-  s.emit(0x22, 0x03);
-  s.text('Not wired yet');
-  s.emit(0x12); // Wait any button
-  s.goto(STREAM_IDS.top);
+  appendPreamble(s, 'Debug Menu', 'BATTLE RANK', { boxWidth: 30 });
+  s.sys(0x09, 0x09); // Battle Rank editor in the $28:D300 block
+  s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
+  s.emit(0x19); // OnChoice consumes $1614/$1615
+  s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B) -> back to the top page
+  s.emit(...pairGoto(STREAM_IDS.top)); // confirm (A) -> back to the top page
   return s.bytesOut();
 }
 
@@ -1441,7 +1455,7 @@ export function buildStreams() {
   streams.set(STREAM_IDS.top, buildTopStream());
   streams.set(STREAM_IDS.exit, buildExitStream());
   streams.set(STREAM_IDS.warp, buildWarpStream());
-  streams.set(STREAM_IDS.placeholder, buildPlaceholderStream());
+  streams.set(STREAM_IDS.battleRank, buildBattleRankStream());
   for (let page = 1; page <= ITEM_PAGE_COUNT; page += 1) {
     streams.set(STREAM_IDS.itemBase + (page - 1), buildItemPageStream(page));
   }
@@ -2728,6 +2742,11 @@ function buildHandlerProgram() {
   a.bne(s09SkipToggles);
   a.jml(LAYOUT.toggleCpu);
   a.label(s09SkipToggles);
+  a.cmpImm(0x09);
+  const s09SkipBattleRank = `handler_skip_${skipId++}`;
+  a.bne(s09SkipBattleRank);
+  a.jml(LAYOUT.battleRankCpu);
+  a.label(s09SkipBattleRank);
   a.jmp('exitHandler');
 
   a.label('s09_hexWord');
@@ -6689,6 +6708,713 @@ export function buildToggles(handlerProgram) {
   };
 }
 
+// SYS 0x09 mode 0x09: Battle Rank digit editor and world-state check. The
+// screen runs in the bank-$28 tail at $28:D300 so the handler and earlier
+// blocks keep their gaps. 
+// State lives at $7F:E865-$7F:E86D: working decimal digits (thousands to
+// ones), active digit, old/new stage from the world check, check-ran marker
+// and derived formation tier. The editor clamps 0-9998; rank 9999 must never
+// be written because stage 32's next threshold is 9999 and would advance
+// past the 34-entry stage-record table. A saves the rank only; X saves and
+// runs event script $16 through JSL $00:8021 without reloading the field.
+export function buildBattleRank(handlerProgram) {
+  const a = new Asm(LAYOUT.battleRankCpu);
+  let skipId = 0;
+  const helperCpu = (name) => {
+    const pos = handlerProgram.labels.get(name);
+    if (pos === undefined) throw new Error(`Battle Rank needs handler label ${name}`);
+    return handlerProgram.baseCpu + pos;
+  };
+  const farBne = (label) => {
+    a.beq(`battle_skip_${skipId++}`);
+    a.jmp(label);
+    a.label(`battle_skip_${skipId - 1}`);
+  };
+  const farBeq = (label) => {
+    a.bne(`battle_skip_${skipId++}`);
+    a.jmp(label);
+    a.label(`battle_skip_${skipId - 1}`);
+  };
+  const emitSetCursor = (row, col) => {
+    a.ldaImm(col);
+    a.staLong(0x1607);
+    a.ldaImm(row);
+    a.staLong(0x1608);
+  };
+  const emitChars = (str) => {
+    for (const ch of str) {
+      a.ldaImm(glyph(ch));
+      a.jsr('brPutChar');
+    }
+  };
+  const emitStringAt = (row, col, str) => {
+    emitSetCursor(row, col);
+    emitChars(str);
+  };
+  const emitInc = (addr) => {
+    a.ldaLong(addr);
+    a.emit(0x1a);
+    a.staLong(addr);
+  };
+  const BR_DIGITS = [SCRATCH.battleD0, SCRATCH.battleD1, SCRATCH.battleD2, SCRATCH.battleD3];
+  const TIER_THRESHOLDS = [0, 40, 84, 132, 184, 240, 300, 364, 432, 504, 580, 660, 744, 832, 924, 1020];
+
+  // Entry at +0x000: the SYS 0x09 mode 0x09 JML lands here.
+  a.jmp('brStart');
+
+  a.label('brStart');
+  a.jsr('brSaveTextState');
+  a.ldaLong(0x1296);
+  a.staLong(SCRATCH.textAttr);
+  // Load the live rank and clamp an out-of-range value to 9998 before
+  // decomposing it into the four editable decimal digits.
+  a.ldaLong(0x7e1125);
+  a.staLong(SCRATCH.tmp0);
+  a.ldaLong(0x7e1126);
+  a.staLong(SCRATCH.tmp1);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.cmpImm16(9999);
+  a.bcc('br_rank_ok');
+  a.ldaImm16(9998);
+  a.staLong(SCRATCH.tmp0);
+  a.label('br_rank_ok');
+  a.emit(0xe2, 0x20); // SEP #$20
+  for (const [div, digit] of [[1000, BR_DIGITS[0]], [100, BR_DIGITS[1]], [10, BR_DIGITS[2]]]) {
+    a.ldaImm(0);
+    a.staLong(digit);
+    a.label(`br_dec_${div}_loop`);
+    a.emit(0xc2, 0x20);
+    a.ldaLong(SCRATCH.tmp0);
+    a.cmpImm16(div);
+    a.bcc(`br_dec_${div}_done16`);
+    a.emit(0x38); // SEC
+    a.sbcImm16(div);
+    a.staLong(SCRATCH.tmp0);
+    a.emit(0xe2, 0x20);
+    emitInc(digit);
+    a.bra(`br_dec_${div}_loop`);
+    a.label(`br_dec_${div}_done16`);
+    a.emit(0xe2, 0x20);
+  }
+  a.ldaLong(SCRATCH.tmp0);
+  a.staLong(BR_DIGITS[3]);
+  a.ldaImm(3); // start on the ones digit
+  a.staLong(SCRATCH.battleDigit);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.battleCheckRan);
+  a.staLong(SCRATCH.battleOldStage);
+  a.staLong(SCRATCH.battleNewStage);
+  a.jsr('brInitPrevJoy');
+
+  a.label('brLoop');
+  a.jsr('drawBattleRank');
+  a.jsr('brWaitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80); // A save
+  farBne('brConfirm');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80); // B back
+  farBne('brCancel');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x40); // X save + world check
+  farBne('brWorldCheck');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02); // Left
+  farBne('brLeft');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01); // Right
+  farBne('brRight');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08); // Up
+  farBne('brUp');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04); // Down
+  farBne('brDown');
+  a.jmp('brLoop');
+
+  a.label('brConfirm');
+  a.jsr('brSaveDigits');
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.staLong(0x1615);
+  a.jmp('brFinish');
+
+  a.label('brCancel');
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.ldaImm(0xff);
+  a.staLong(0x1615);
+  a.jmp('brFinish');
+
+  a.label('brWorldCheck');
+  a.jsr('brSaveDigits');
+  a.ldaLong(0x7e10f5);
+  a.staLong(SCRATCH.battleOldStage);
+  a.ldaImm(0x16); // event script 0x16 -> event_script_2nd_08
+  a.jsl(0x008021); // EventScriptRun_Bank00
+  a.ldaLong(0x7e10f5);
+  a.staLong(SCRATCH.battleNewStage);
+  a.ldaImm(1);
+  a.staLong(SCRATCH.battleCheckRan);
+  a.jmp('brLoop');
+
+  a.label('brFinish');
+  a.jsr('brRestoreTextState');
+  a.jml(helperCpu('exitHandlerClearTriggers'));
+
+  a.label('brLeft');
+  a.ldaLong(SCRATCH.battleDigit);
+  a.bne('br_left_dec');
+  a.ldaImm(3);
+  a.bra('br_left_store');
+  a.label('br_left_dec');
+  a.emit(0x3a); // DEC A
+  a.label('br_left_store');
+  a.staLong(SCRATCH.battleDigit);
+  a.jmp('brLoop');
+
+  a.label('brRight');
+  a.ldaLong(SCRATCH.battleDigit);
+  a.emit(0x1a); // INC A
+  a.cmpImm(4);
+  a.bcc('br_right_store');
+  a.ldaImm(0);
+  a.label('br_right_store');
+  a.staLong(SCRATCH.battleDigit);
+  a.jmp('brLoop');
+
+  a.label('brUp');
+  a.ldaLong(SCRATCH.battleDigit);
+  for (let i = 0; i < 4; i += 1) {
+    a.cmpImm(i);
+    farBeq(`br_up_${i}`);
+  }
+  a.jmp('brLoop');
+
+  a.label('brDown');
+  a.ldaLong(SCRATCH.battleDigit);
+  for (let i = 0; i < 4; i += 1) {
+    a.cmpImm(i);
+    farBeq(`br_down_${i}`);
+  }
+  a.jmp('brLoop');
+
+  const simpleDigit = (id, addr) => {
+    a.label(`br_up_${id}`);
+    a.ldaLong(addr);
+    a.cmpImm(9);
+    a.bne(`br_up_${id}_inc`);
+    a.ldaImm(0);
+    a.bra(`br_up_${id}_store`);
+    a.label(`br_up_${id}_inc`);
+    a.emit(0x1a);
+    a.label(`br_up_${id}_store`);
+    a.staLong(addr);
+    a.jmp('brAfterChange');
+    a.label(`br_down_${id}`);
+    a.ldaLong(addr);
+    a.bne(`br_down_${id}_dec`);
+    a.ldaImm(9);
+    a.bra(`br_down_${id}_store`);
+    a.label(`br_down_${id}_dec`);
+    a.emit(0x3a);
+    a.label(`br_down_${id}_store`);
+    a.staLong(addr);
+    a.jmp('brAfterChange');
+  };
+  simpleDigit(0, BR_DIGITS[0]);
+  simpleDigit(1, BR_DIGITS[1]);
+  simpleDigit(2, BR_DIGITS[2]);
+
+  // Ones digit cycles 0-8 at 999x and 0-9 otherwise; upper-digit changes that
+  // would form 9999 clamp back to 9998 in brAfterChange.
+  a.label('brMaxOnes');
+  a.ldaImm(9);
+  a.staLong(SCRATCH.tmp2);
+  a.ldaLong(BR_DIGITS[0]);
+  a.cmpImm(9);
+  a.bne('br_mo_done');
+  a.ldaLong(BR_DIGITS[1]);
+  a.cmpImm(9);
+  a.bne('br_mo_done');
+  a.ldaLong(BR_DIGITS[2]);
+  a.cmpImm(9);
+  a.bne('br_mo_done');
+  a.ldaImm(8);
+  a.staLong(SCRATCH.tmp2);
+  a.label('br_mo_done');
+  a.emit(0x60);
+
+  a.label('br_up_3');
+  a.jsr('brMaxOnes');
+  a.ldaLong(BR_DIGITS[3]);
+  a.cmpLong(SCRATCH.tmp2);
+  a.bne('br_up_3_inc');
+  a.ldaImm(0);
+  a.bra('br_up_3_store');
+  a.label('br_up_3_inc');
+  a.emit(0x1a);
+  a.label('br_up_3_store');
+  a.staLong(BR_DIGITS[3]);
+  a.jmp('brAfterChange');
+
+  a.label('br_down_3');
+  a.jsr('brMaxOnes');
+  a.ldaLong(BR_DIGITS[3]);
+  a.bne('br_down_3_dec');
+  a.ldaLong(SCRATCH.tmp2);
+  a.bra('br_down_3_store');
+  a.label('br_down_3_dec');
+  a.emit(0x3a);
+  a.label('br_down_3_store');
+  a.staLong(BR_DIGITS[3]);
+  a.jmp('brAfterChange');
+
+  a.label('brAfterChange');
+  a.ldaLong(BR_DIGITS[0]);
+  a.cmpImm(9);
+  a.bne('br_clamp_done');
+  a.ldaLong(BR_DIGITS[1]);
+  a.cmpImm(9);
+  a.bne('br_clamp_done');
+  a.ldaLong(BR_DIGITS[2]);
+  a.cmpImm(9);
+  a.bne('br_clamp_done');
+  a.ldaLong(BR_DIGITS[3]);
+  a.cmpImm(9);
+  a.bne('br_clamp_done');
+  a.ldaImm(8);
+  a.staLong(BR_DIGITS[3]);
+  a.label('br_clamp_done');
+  a.jmp('brLoop');
+
+  // Assemble the four working digits into the live rank word.
+  a.label('brSaveDigits');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp0);
+  a.staLong(SCRATCH.tmp1);
+  for (const addr of BR_DIGITS) {
+    a.ldaLong(addr);
+    a.jsr('brAppendDigit');
+  }
+  a.ldaLong(SCRATCH.tmp0);
+  a.staLong(0x7e1125);
+  a.ldaLong(SCRATCH.tmp1);
+  a.staLong(0x7e1126);
+  a.emit(0x60);
+
+  // brAppendDigit: A = digit 0..9; tmp0/tmp1 = tmp0/tmp1 * 10 + digit.
+  a.label('brAppendDigit');
+  a.staLong(SCRATCH.origLo);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.staLong(SCRATCH.tmp2);
+  a.emit(0x0a, 0x0a, 0x0a); // ASL x3 -> *8
+  a.staLong(SCRATCH.tmp0);
+  a.ldaLong(SCRATCH.tmp2);
+  a.emit(0x0a); // ASL -> *2
+  a.emit(0x18); // CLC
+  a.adcLong(SCRATCH.tmp0);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.ldaLong(SCRATCH.origLo);
+  a.staLong(SCRATCH.tmp2);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp3);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.emit(0x18);
+  a.adcLong(SCRATCH.tmp2);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x60);
+
+  // Derived formation tier from the working digits (before saving) and
+  // formation_value_thresholds.
+  a.label('brComputeTier');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp0);
+  a.staLong(SCRATCH.tmp1);
+  for (const addr of BR_DIGITS) {
+    a.ldaLong(addr);
+    a.jsr('brAppendDigit');
+  }
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.ldyImm(0);
+  for (let i = 1; i < TIER_THRESHOLDS.length; i += 1) {
+    a.cmpImm16(TIER_THRESHOLDS[i]);
+    a.bcc(`br_tier_skip_${i}`);
+    a.ldyImm(i);
+    a.label(`br_tier_skip_${i}`);
+  }
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x98); // TYA
+  a.staLong(SCRATCH.battleTier);
+  a.emit(0x60);
+
+  // A = stage byte -> two decimal digits, clamped to the stage-32 maximum.
+  a.label('brPrintStage2');
+  a.cmpImm(32);
+  a.bcc('br_stage_ok');
+  a.ldaImm(32);
+  a.label('br_stage_ok');
+  a.label('brPrint2Dec');
+  a.staLong(SCRATCH.tmp2);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.tmp3);
+  a.label('br_p2_loop');
+  a.ldaLong(SCRATCH.tmp2);
+  a.cmpImm(10);
+  a.bcc('br_p2_done');
+  a.emit(0x38);
+  a.sbcImm(10);
+  a.staLong(SCRATCH.tmp2);
+  a.ldaLong(SCRATCH.tmp3);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.tmp3);
+  a.bra('br_p2_loop');
+  a.label('br_p2_done');
+  a.ldaLong(SCRATCH.tmp3);
+  a.jsr('brPutDigit');
+  a.ldaLong(SCRATCH.tmp2);
+  a.jsr('brPutDigit');
+  a.emit(0x60);
+
+  a.label('drawBattleRank');
+  a.jsr('brBeginOverlayDraw');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  emitStringAt(4, 3, 'DEBUG MENU');
+  emitStringAt(6, 3, 'BATTLE RANK');
+  emitStringAt(8, 3, 'EVENT RANK ');
+  BR_DIGITS.forEach((addr, index) => {
+    a.ldaLong(SCRATCH.textAttr);
+    a.staLong(0x1296);
+    a.ldaLong(SCRATCH.battleDigit);
+    a.cmpImm(index);
+    a.bne(`br_draw_plain_${index}`);
+    a.ldaImm(0x24);
+    a.staLong(0x1296);
+    a.label(`br_draw_plain_${index}`);
+    a.ldaLong(addr);
+    a.jsr('brPutDigit');
+  });
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+
+  emitSetCursor(10, 3);
+  emitChars('STAGE ');
+  a.ldaLong(0x7e10f5);
+  a.cmpImm(32);
+  a.bcs('br_draw_stage_max');
+  a.jsr('brPrintStage2');
+  emitChars('/32');
+  a.bra('br_draw_stage_done');
+  a.label('br_draw_stage_max');
+  emitChars('MAX');
+  a.label('br_draw_stage_done');
+
+  emitSetCursor(12, 3);
+  emitChars('FORMATION TIER ');
+  a.jsr('brComputeTier');
+  a.ldaLong(SCRATCH.battleTier);
+  a.jsr('brPrint2Dec');
+  emitChars('/15');
+
+  emitSetCursor(14, 3);
+  a.ldaLong(SCRATCH.battleCheckRan);
+  farBeq('br_draw_no_check');
+  emitChars('WORLD CHECK ');
+  a.ldaLong(SCRATCH.battleOldStage);
+  a.jsr('brPrintStage2');
+  emitChars(' TO ');
+  a.ldaLong(SCRATCH.battleNewStage);
+  a.jsr('brPrintStage2');
+  a.jmp('br_draw_controls');
+  a.label('br_draw_no_check');
+  emitChars('WORLD CHECK NOT RUN');
+  a.label('br_draw_controls');
+  emitStringAt(16, 3, 'LEFT/RIGHT DIGIT');
+  emitStringAt(18, 3, 'UP/DOWN VALUE');
+  emitStringAt(20, 3, 'A SAVE  X WORLD CHECK');
+  emitStringAt(22, 3, 'LOWER RANK NEVER LOWERS');
+  emitStringAt(24, 3, 'STAGE OR FLAGS  B BACK');
+  a.jsr('brEndOverlayDraw');
+  a.emit(0x60);
+
+  // --- local text/overlay helpers (bank-$28 self-contained copies) ----------
+  const savedFields = [0x121a, 0x121b, 0x129a, 0x1605, 0x1606, 0x1607, 0x1608, 0x160f];
+  a.label('brSaveTextState');
+  savedFields.forEach((addr, index) => {
+    a.ldaLong(addr);
+    a.staLong(SCRATCH.saved + index);
+  });
+  a.emit(0x60);
+
+  a.label('brRestoreTextState');
+  savedFields.forEach((addr, index) => {
+    a.ldaLong(SCRATCH.saved + index);
+    a.staLong(addr);
+  });
+  a.emit(0x60);
+
+  a.label('brSetOverlayTextState');
+  for (const addr of [0x121a, 0x121b, 0x129a, 0x160f]) {
+    a.ldaImm(0x00);
+    a.staLong(addr);
+  }
+  a.ldaImm(0x20);
+  a.staLong(0x1605);
+  a.staLong(0x1606);
+  a.emit(0x60);
+
+  a.label('brBeginOverlayDraw');
+  a.jsr('brLayerClear');
+  a.jsr('brSetOverlayTextState');
+  a.emit(0x60);
+
+  a.label('brEndOverlayDraw');
+  a.jsr('brLayerUpload');
+  a.emit(0x60);
+
+  a.label('brLayerClear');
+  a.emit(0xda); // PHX
+  a.emit(0x5a); // PHY
+  a.ldxImm(0x0b48);
+  a.ldaLong(0x128c);
+  a.beq('brlc_first');
+  a.ldxImm(0x1348);
+  a.label('brlc_first');
+  a.jsr('brLayerFill');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.emit(0x8a); // TXA
+  a.emit(0x18); // CLC
+  a.emit(0x69, 0x00, 0x10); // ADC #$1000
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.jsr('brLayerFill');
+  a.emit(0x7a); // PLY
+  a.emit(0xfa); // PLX
+  a.emit(0x60);
+
+  a.label('brLayerFill');
+  a.ldaLong(0x1298);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.emit(0x29, 0xff, 0x00); // AND #$00FF
+  a.emit(0xeb); // XBA
+  a.emit(0x09, 0xff, 0x00); // ORA #$00FF
+  a.ldyImm(0x0400);
+  a.label('brlf_loop');
+  a.staLongX(0x7f0000);
+  a.emit(0xe8);
+  a.emit(0xe8);
+  a.emit(0x88);
+  a.bne('brlf_loop');
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x60);
+
+  a.label('brLayerUpload');
+  a.emit(0xda);
+  a.emit(0x5a);
+  a.ldaImm(0x80);
+  a.emit(0x14, 0x04); // TRB $04
+  a.ldxImm(0x5000);
+  a.ldyImm(0x0b48);
+  a.ldaLong(0x128c);
+  a.beq('brlu_check0f');
+  a.ldxImm(0x5400);
+  a.ldyImm(0x1348);
+  a.bra('brlu_first');
+  a.label('brlu_check0f');
+  a.ldaLong(0x120f);
+  a.beq('brlu_first');
+  a.ldxImm(0x4000);
+  a.ldyImm(0x0b48);
+  a.label('brlu_first');
+  a.ldaImm(0xc0);
+  a.emit(0x8d, 0xc8, 0x16);
+  a.emit(0x8e, 0xc9, 0x16);
+  a.ldaImm(0x01);
+  a.emit(0x8d, 0x70, 0x43);
+  a.ldaImm(0x18);
+  a.emit(0x8d, 0x71, 0x43);
+  a.emit(0x8c, 0x72, 0x43);
+  a.ldaImm(0x7f);
+  a.emit(0x8d, 0x74, 0x43);
+  a.ldxImm(0x0800);
+  a.emit(0x8e, 0x75, 0x43);
+  a.ldaImm(0x80);
+  a.emit(0x04, 0x04); // TSB $04
+  a.jsl(0x008003);
+  a.ldaImm(0x80);
+  a.emit(0x14, 0x04); // TRB $04
+  a.ldaLong(0x120f);
+  a.beq('brlu_second');
+  a.ldaLong(0x128c);
+  a.bne('brlu_second');
+  a.emit(0x7a);
+  a.emit(0xfa);
+  a.emit(0x60);
+  a.label('brlu_second');
+  a.ldxImm(0x5800);
+  a.ldyImm(0x1b48);
+  a.ldaLong(0x128c);
+  a.beq('brlu_second_go');
+  a.ldxImm(0x5c00);
+  a.ldyImm(0x2348);
+  a.label('brlu_second_go');
+  a.ldaImm(0xc0);
+  a.emit(0x8d, 0xc8, 0x16);
+  a.emit(0x8e, 0xc9, 0x16);
+  a.ldaImm(0x01);
+  a.emit(0x8d, 0x70, 0x43);
+  a.ldaImm(0x18);
+  a.emit(0x8d, 0x71, 0x43);
+  a.emit(0x8c, 0x72, 0x43);
+  a.ldaImm(0x7f);
+  a.emit(0x8d, 0x74, 0x43);
+  a.ldxImm(0x0800);
+  a.emit(0x8e, 0x75, 0x43);
+  a.ldaImm(0x80);
+  a.emit(0x04, 0x04);
+  a.jsl(0x008003);
+  a.emit(0x7a);
+  a.emit(0xfa);
+  a.emit(0x60);
+
+  a.label('brWaitInput');
+  a.jsl(0x008003);
+  a.ldaLong(0x1200);
+  a.staLong(SCRATCH.tmp4);
+  a.ldaLong(0x1201);
+  a.staLong(SCRATCH.tmp5);
+  a.ldaLong(SCRATCH.prev0);
+  a.eorImm(0xff);
+  a.andLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.edge0);
+  a.ldaLong(SCRATCH.prev1);
+  a.eorImm(0xff);
+  a.andLong(SCRATCH.tmp5);
+  a.staLong(SCRATCH.edge1);
+  a.ldaLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.prev0);
+  a.ldaLong(SCRATCH.tmp5);
+  a.staLong(SCRATCH.prev1);
+  a.ldaLong(SCRATCH.edge0);
+  a.oraLong(SCRATCH.edge1);
+  a.beq('brWaitInput');
+  a.emit(0x60);
+
+  a.label('brInitPrevJoy');
+  a.ldaLong(0x1200);
+  a.staLong(SCRATCH.prev0);
+  a.ldaLong(0x1201);
+  a.staLong(SCRATCH.prev1);
+  a.ldaImm(0x00);
+  a.staLong(0x1202);
+  a.staLong(0x1203);
+  a.emit(0x60);
+
+  a.label('brPutChar');
+  a.emit(0xda);
+  a.emit(0x48);
+  a.emit(0xae, 0x07, 0x16);
+  a.emit(0x86, 0x25);
+  a.ldaLong(0x1226);
+  a.emit(0x18);
+  a.emit(0x65, 0x1b);
+  a.emit(0xc2, 0x20);
+  a.emit(0x29, 0x3f, 0x00);
+  a.emit(0xeb);
+  a.emit(0x4a);
+  a.emit(0x4a);
+  a.emit(0x85, 0x22);
+  a.emit(0x29, 0x00, 0x08);
+  a.emit(0x18);
+  a.emit(0x65, 0x22);
+  a.emit(0x85, 0x22);
+  a.emit(0xe2, 0x20);
+  a.emit(0xa5, 0x25);
+  a.emit(0x18);
+  a.emit(0x65, 0x1a);
+  a.emit(0x29, 0x1f);
+  a.emit(0x0a);
+  a.emit(0x18);
+  a.emit(0x65, 0x22);
+  a.emit(0x85, 0x22);
+  a.emit(0xa6, 0x22);
+  a.emit(0x68);
+  a.emit(0xda);
+  a.emit(0xc2, 0x20);
+  a.emit(0x29, 0xff, 0x00);
+  a.emit(0x0a);
+  a.emit(0xaa);
+  a.ldaLongX(0x00009000);
+  a.emit(0x85, 0x1c);
+  a.emit(0xfa);
+  a.emit(0xe2, 0x20);
+  a.emit(0xa5, 0x1c);
+  a.staLongX(0x7f0b48);
+  a.emit(0xe8);
+  a.emit(0xa5, 0x96);
+  a.staLongX(0x7f0b48);
+  a.emit(0xa5, 0x1d);
+  a.beq('brpc_noMark');
+  a.emit(0xca);
+  a.emit(0x48);
+  a.emit(0xc2, 0x20);
+  a.emit(0x8a);
+  a.emit(0x29, 0x00, 0x08);
+  a.emit(0x85, 0x1c);
+  a.emit(0x8a);
+  a.emit(0x29, 0xff, 0x17);
+  a.emit(0x38);
+  a.emit(0xe9, 0x40, 0x00);
+  a.emit(0x29, 0xff, 0x17);
+  a.emit(0x05, 0x1c);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.emit(0x68);
+  a.emit(0x18);
+  a.emit(0x69, 0xf3);
+  a.staLongX(0x7f0b48);
+  a.emit(0xe8);
+  a.emit(0xa5, 0x96);
+  a.staLongX(0x7f0b48);
+  a.label('brpc_noMark');
+  a.ldaLong(0x1607);
+  a.emit(0x1a);
+  a.staLong(0x1607);
+  a.cmpLong(0x1605);
+  a.bcc('brpc_advDone');
+  a.ldaImm(0x00);
+  a.staLong(0x1607);
+  a.ldaLong(0x1608);
+  a.emit(0x1a);
+  a.emit(0x1a);
+  a.andImm(0x3f);
+  a.staLong(0x1608);
+  a.ldaLong(0x160f);
+  a.cmpLong(0x1606);
+  a.bcs('brpc_advDone');
+  a.emit(0x1a);
+  a.emit(0x1a);
+  a.staLong(0x160f);
+  a.label('brpc_advDone');
+  a.emit(0xfa);
+  a.emit(0x60);
+
+  a.label('brPutDigit');
+  a.emit(0x18);
+  a.adcImm(0x80);
+  a.jsr('brPutChar');
+  a.emit(0x60);
+
+  return { data: a.resolve() };
+}
+
 export function buildWorldUnlocks(handlerProgram, worldData) {
   const a = new Asm(LAYOUT.worldCpu);
   const D = WORLD_DATA_LAYOUT;
@@ -8161,6 +8887,7 @@ export function buildDebugMenu() {
   const toggleData = toggles.data;
   const worldData = buildWorldMapData();
   const worldUnlocks = buildWorldUnlocks(handlerProgram, worldData).data;
+  const battleRank = buildBattleRank(handlerProgram).data;
   const tableEndFile = LAYOUT.tableFile + tableBytes.length;
   const moneyEndFile = LAYOUT.moneyEditorFile + moneyEditor.length;
   const magicEditorEndFile = LAYOUT.magicEditorFile + magicEditor.length;
@@ -8170,6 +8897,7 @@ export function buildDebugMenu() {
   const toggleEndFile = LAYOUT.toggleFile + toggleData.length;
   const worldEndFile = LAYOUT.worldFile + worldUnlocks.length;
   const worldDataEndFile = LAYOUT.worldDataFile + worldData.data.length;
+  const battleRankEndFile = LAYOUT.battleRankFile + battleRank.length;
   const gaiaEndFile = LAYOUT.gaiaFile + gaiaPreview.data.length;
   if (tableEndFile > LAYOUT.magicEditorStringsFile) throw new Error('Stream table overlaps Edit Magic strings');
   if (magicEditorStringsEndFile > LAYOUT.moneyEditorFile) throw new Error('Edit Magic strings overlap money editor code');
@@ -8184,7 +8912,8 @@ export function buildDebugMenu() {
   if (LAYOUT.streamFile + blob.length > LAYOUT.toggleFile) throw new Error('Stream blob overlaps Toggles screen');
   if (toggleEndFile > LAYOUT.worldFile) throw new Error('Toggles screen overlaps World Unlocks code');
   if (worldEndFile > LAYOUT.worldDataFile) throw new Error('World Unlocks code overlaps World Unlocks data');
-  if (worldDataEndFile > LAYOUT.bank28EndFile) throw new Error('World Unlocks data does not fit bank $28 tail');
+  if (worldDataEndFile > LAYOUT.battleRankFile) throw new Error('World Unlocks data overlaps Battle Rank screen');
+  if (battleRankEndFile > LAYOUT.bank28EndFile) throw new Error(`Battle Rank screen does not fit bank $28 tail (${battleRank.length} bytes at 0x${LAYOUT.battleRankFile.toString(16)})`);
 
   const padHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.stubCpu & 0xffff), 0x27, 0xea]);
   const sysHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.handlerCpu & 0xffff), 0x27]);
@@ -8218,7 +8947,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0C40-0C5F magic-shop stocks, a guarded 0D world-map setup page with a named World Unlocks bitfield editor for $7E:109D-$10A8, battles and screen effects, a 256-bit reward-flag overview, and Walk Thru Walls / Symbol Aggro toggles.',
+    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0C40-0C5F magic-shop stocks, a guarded 0D world-map setup page with a named World Unlocks bitfield editor for $7E:109D-$10A8, battles and screen effects, a 256-bit reward-flag overview, Walk Thru Walls / Symbol Aggro toggles, and a Battle Rank editor with stage/tier readouts and a safe world check.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -8244,9 +8973,10 @@ export function buildDebugMenu() {
         `0x${LAYOUT.toggleFile.toString(16).toUpperCase()}-0x${(toggleEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.worldFile.toString(16).toUpperCase()}-0x${(worldEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.worldDataFile.toString(16).toUpperCase()}-0x${(worldDataEndFile - 1).toString(16).toUpperCase()}`,
+        `0x${LAYOUT.battleRankFile.toString(16).toUpperCase()}-0x${(battleRankEndFile - 1).toString(16).toUpperCase()}`,
         ...LAYOUT.boundaryReaderFiles.map((file) => `0x${file.toString(16).toUpperCase()}-0x${file.toString(16).toUpperCase()}`)
       ],
-      ram: ['0x7FE800-0x7FE864'],
+      ram: ['0x7FE800-0x7FE86D'],
       flags: [],
       text: []
     },
@@ -8266,6 +8996,7 @@ export function buildDebugMenu() {
       'Item names come from the untouched EN name table at $21:8000 (file 0x108000, 504 x 16 bytes): SYS 09 mode 05 reads the slot ID at the operand $7E address and printItemName walks at most 16 DDST glyph bytes until $FF, with an EMPTY fallback for $FF or an empty slot.',
       'The Field Cmds Item Rwd overlay adds a NAME row at row 14 col 3 (up to 16 glyphs) that prints the $21:8000 name for the reward byte at $1D:FAC0[workLo low] through the same printItemName helper as Edit Items (EMPTY for $FF or an empty record), and moves FLAG NEW/SET to row 16.',
       'Field Cmds Item Rwd and Gold Rwd add X RESET FLAG and Y FLAGS controls. X clears the 256-bit wear flag for the selected low byte in $10FD-$111C ($10FD + (low >> 3), bit low & 7) through rewardFlagClear so 09xx/0Axx rewards can re-trigger; the display flips back to FLAG NEW immediately. Y opens the Reward Flags overview at the matching flag bit and B returns to the same reward page with the edited word restored; Audio/Battles ignore X and Y and keep the original two control rows. The SYS handler moved to $27:970F (file 0x13970F) to make room before the field preview at $27:F400.',
+      'Battle Rank (SYS 0x09 mode 0x09 at $28:D300, file 0x145300) is the eighth top-page row, opened through stream 0x6E. It edits the 16-bit event rank at $7E:1125-$7E:1126 as four decimal digits (0-9998; rank 9999 is blocked because the stage-32 next threshold is 9999 and would advance past the 34-entry stage-record table). Left/Right selects the digit, Up/Down changes it, A writes the rank and returns to the top page, and B cancels. The screen shows the live stage ($7E:10F5, clamped display 32 as MAX) and the derived formation tier from formation_value_thresholds. X performs a safe world check: it saves the working rank, runs event script $16 ($00:8021 EventScriptRun_Bank00) without reloading the field, and displays the stage before and after the check. State lives at $7F:E865-$7F:E86D.',
       'Toggles (SYS 0x09 mode 0x08 at $28:A300, file 0x142300) draws WALK THRU WALLS OFF/ON and SYMBOL AGGRO NORMAL/PASSIVE/HUNT with the selected row red; Up/Down wraps the two rows, Left/Right and A change the selected value, and B returns to the top page. State lives at $7F:E850 (walk flag), $7F:E851 (aggro mode 0 normal / 1 passive / 2 hunt), $7F:E852 (init marker $A5) and $7F:E853 (selected row); the page initializes the state when the marker is not $A5. Hook $01:8D71 ($28 block) replays `LDA $11A0; BIT #$0080; BNE $01:8DB3` when off and, when on, blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E before jumping to $01:8DE8, bypassing only the tile/layer passability gate while leaving StepBlockFlagsCheck, NPC touch/step events and the 128x128 map-edge bound intact. Hook $01:C797 replays `LDA $CA; CMP #$F0` in normal mode; passive mode redirects $F3/$F4 symbols whose event high byte is $0E to the random-wander body at $01:C7CC; hunt mode redirects $F0-$F3 symbols with event high byte $0E to the chase body at $01:C81D.'
     ],
     patches: [
@@ -8344,7 +9075,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.handlerFile.toString(16)}`,
         bytes: hex(handler),
-        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000, mode 06 Edit Party dispatch, mode 07 Edit Magic dispatch, mode 08 Toggles dispatch), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, dynamic GOLD/JEWELS reward label and X reward-flag reset, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor, SYS 0x20 reward-flag overview with selected reward readout and packed glyph strings, SYS 0x53 dispatch to the $27:8200 gold/jewel editor, and SYS 0x5A dispatch to the $27:9400 magic-shop preview; all other SYS ids fall through to code_0020D2.'
+        note: 'TextSys_Nop replacement dispatch: SYS 08 Map Warp three-digit selector and rich preview, SYS 09 print helper (mode 04 inline fixed-width glyphs, mode 05 item-name lookup from $21:8000, mode 06 Edit Party dispatch, mode 07 Edit Magic dispatch, mode 08 Toggles dispatch, mode 09 Battle Rank dispatch), SYS 0A item slot editor with ROM item-name preview, SYS 0C field-command editor with the Item Rwd ROM item-name preview, dynamic GOLD/JEWELS reward label and X reward-flag reset, SYS 0D screen-effect selector, SYS 0E world-map picker setup, SYS 0F city-overlay table editor, SYS 0x20 reward-flag overview with selected reward readout and packed glyph strings, SYS 0x53 dispatch to the $27:8200 gold/jewel editor, and SYS 0x5A dispatch to the $27:9400 magic-shop preview; all other SYS ids fall through to code_0020D2.'
       },
       {
         id: 'debug-en.field-preview',
@@ -8372,7 +9103,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.sysNopFile.toString(16)}`,
         bytes: hex(sysHook),
-        note: `TextSys_Nop ($00:A223): JML $27:${(LAYOUT.handlerCpu & 0xffff).toString(16).toUpperCase().padStart(4, '0')} (SYS 0x09 mode 0x06 Edit Party, mode 0x07 Edit Magic and mode 0x08 Toggles screens, SYS 0x53 money editor and SYS 0x5A magic-shop stock browser are dispatched from this handler).`
+        note: `TextSys_Nop ($00:A223): JML $27:${(LAYOUT.handlerCpu & 0xffff).toString(16).toUpperCase().padStart(4, '0')} (SYS 0x09 mode 0x06 Edit Party, mode 0x07 Edit Magic, mode 0x08 Toggles and mode 0x09 Battle Rank screens, SYS 0x53 money editor and SYS 0x5A magic-shop stock browser are dispatched from this handler).`
       },
       {
         id: 'debug-en.streams',
@@ -8401,12 +9132,20 @@ export function buildDebugMenu() {
         offset: `0x${LAYOUT.worldDataFile.toString(16)}`,
         bytes: hex(worldData.data),
         note: `World Unlocks data block at $28:C800 (${worldData.data.length} bytes): 16 region labels/warnings/record counts, ${worldData.recordCount} named town records across 16 regions, 80 named area bits with broken-bit warnings, six preset value sets and the $FF-terminated glyph string pool.`
+      },
+      {
+        id: 'debug-en.battle-rank',
+        op: 'write',
+        offset: `0x${LAYOUT.battleRankFile.toString(16)}`,
+        bytes: hex(battleRank),
+        note: `SYS 0x09 mode 0x09 Battle Rank editor at $28:D300 (${battleRank.length} bytes): four-digit decimal editor for $7E:1125-$7E:1126 clamped to 0-9998, live stage ($7E:10F5) and formation tier readouts, A save / B cancel, and X safe world check through event script $16 ($00:8021) that reports the stage before and after.`
       }
     ],
     evidence: [
-      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A300; World Unlocks ${worldUnlocks.length} bytes at $28:AB00; World Unlocks data ${worldData.data.length} bytes at $28:C800.`,
+      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A300; World Unlocks ${worldUnlocks.length} bytes at $28:AB00; World Unlocks data ${worldData.data.length} bytes at $28:C800; Battle Rank ${battleRank.length} bytes at $28:D300.`,
       `World Map and World Unlocks: the SYS 0x0E setup page evaluates the $0Dxx setup against $7E:109D-$109E region bits and the $7E:109F-$10A8 FlagNibbleGet area bits using bank-$28 town record metadata built from data/en/text.json and tools/save-editor/catalog.mjs. It blocks A unless the requested/effective region is unlocked, has visible entries and the starting record is in range and visible; the stub validates $15F0-$15F1 against the $7F:2B50 visible entry commands ($7E:1234 count) and rejects unmatched results after a clean field reload. The World Unlocks editor toggles live bits in place, warns on zero regions, empty-town regions, and broken Doradol/Iron Rock/Kant Isle bits, and applies safe/all/none presets for regions ($FB1F/$FF1F/$0000) and corrected areas ($FF 37 EF 7F 1F FF 1F 1F 6F F0 / all FF / all 00).`,
       `Walk Thru Walls and Symbol Aggro toggles: the top-page Toggles row opens stream 0x87, which calls SYS 0x09 mode 0x08 and empties to the $28:A300 block; the screen edits $7F:E850-$7F:E853 and exits on B through the handler's exitHandlerClearTriggers. Hook $01:8D71 is an 8-byte JML+4 NOP replacement whose stub replays the vanilla 8 bytes until the $A5 marker is present; once active it blocks out-of-bounds $AA/$AC destinations at $01:8E4E before jumping to $01:8DE8; hook $01:C797 is a 4-byte JML whose stub replays LDA $CA; CMP #$F0 for normal mode and uses the $7E:147D + 2*slot event-high-byte $0E test for passive/hunt redirects. Original source bytes are verified by verifyRom.`,
+      `Battle Rank: stream 0x6E calls SYS 0x09 mode 0x09 and jumps to the $28:D300 block (file 0x145300, ${battleRank.length} bytes); the handler dispatch compares mode 0x09 and JMLs to $28:D300. Editing is limited to 0-9998, the stage readout clamps to 32/MAX, and the X world check invokes event script $16 ($00:8021) and reports old/new stage from $7E:10F5.`,
       `Edit Party at $27:970F ($27:970F-$27:9FFF gap, ${partyEditor.length} bytes, entry JMP to its roster loop): the top-page Edit Party row opens stream 0x85, which calls SYS 0x09 mode 0x06. The roster reads the six $80-byte records at $7E:0000-$7E:02FF and shows slot, stored name (+$00..+$07, up to 8 glyphs), character ID (+$0A, 2 digits) and current/max HP (+$0E..+$11, 4-digit decimals) in rows 8/10/12/14/16/18; the selected row is red via $7E:1296=$24 and the inherited attribute is saved/restored through $7F:E824. A copies the selected record to the unused scratch working copy at $7F:E833-$7F:E83F and opens the two-column editor (ID, HP, MAX, STR, VIT, DEX on the left; AGI, INT, WIL, COM, CHA on the right), where Left/Right cycles fields, Up/Down wraps values (ID 0-59, HP/max 0-999, stats 0-99), the active field is red, A clamps HP to max and writes the record plus the live stat mirror at +$1E..+$25, and B discards the working copy; both return to the roster and B on the roster returns to the top page.`,
       'Static prototype verified in EN field state rs1-en-field-20261212.mss (2026-12-26); live verification of wired handlers recorded in session log.',
       'Scratch state moved to $7F:E800-$7F:E83F (untouched bank-$7F tail per 2026-12-27 field/menu/warp access-counter survey); $7E:2000 is the lower map-layer buffer and is no longer written by this module.',
@@ -8424,6 +9163,7 @@ export function buildDebugMenu() {
       'Edit Money shows GOLD dddd and JEWELS ddd with a red active digit (7 digits, starting on the gold 1s digit); Left/Right wraps digits and Up/Down cycles the active digit, jewel ranges stay within 000-255, A saves to $7E:1006-$1007 and $7E:1008 and B cancels without writing, both returning to the top page.',
       'Field Cmds opens a nine-row page (Item Rwd 09, Gold Rwd 0A, Reward Flags, Audio 0B, City Ovl 0C, Magic Shops, World Map 0D, Battles 0E, Screen FX 0F); B returns to the top page. The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, the Gold Rwd GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) label and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Magic Shops opens the 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down picks one of the ten real schools 0-9 (Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage; wrapping 9<->0 and skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F), Left/Right toggles basic/advanced (0C4x/0C5x), the header shows MAGIC word plus BASIC/ADVANCED and the school name, and the 8 stock rows show slot, spell name, price and level for slots 1-7 (basic) or 1-8 (advanced, adding the ultimate); A confirms the selected word and B returns to Field Cmds. Reward Flags opens the 256-bit overview over $10FD-$111C in 8 pages of 4 byte rows showing address and 8 bits (bit 0 left, red cursor); Up/Down wraps rows, Left/Right wraps bits, L/R wraps pages, A toggles the selected bit, and B returns to Field Cmds; the readout shows the selected low byte, bit state and ITEM ddd plus GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0. Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again, plus Y FLAGS, which opens the overview at that entry\'s bit and returns to the reward page on B. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'Top page adds a seventh Toggles row; it opens the Walk Thru Walls OFF/ON and Symbol Aggro NORMAL/PASSIVE/HUNT screen (red selected row), where Up/Down wraps the two rows, Left/Right or A changes the value, and B returns to the top page. WALK THRU WALLS ON blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E and otherwise bypasses the party tile/layer passability gate at $01:8D71 while still running the tile descriptor copy, StepBlockFlagsCheck, NPC touch/step events and map-edge checks; SYMBOL AGGRO PASSIVE calms only event-high-byte $0E F3/F4 symbols to random wander at $01:C7CC, HUNT routes event-high-byte $0E F0-F3 symbols to the chase body at $01:C81D, and NORMAL replays vanilla $01:C79B.',
+      'Top page adds an eighth Battle Rank row (stream 0x6E) that opens the SYS 0x09 mode 0x09 screen: four red-highlighted decimal digits edit $7E:1125-$7E:1126 clamped to 0-9998, stage ($7E:10F5) and formation tier are displayed, A writes the rank and B cancels. X saves the working rank, runs event script $16 safely without reloading, and shows the stage before and after the check.',
       'World Map setup shows the region name, locked-to effective region when skipped, visible/total entry counts, start-entry name or OUT OF RANGE, and a CANNOT OPEN reason for no regions, no entries, bad entry or hidden entry; A only opens the picker when READY. X opens World Unlocks: the region tab shows 16 named bits in LOW/HIGH rows with the selected bit red, the area tab shows ten named bytes in a four-row bit grid (addresses $109F-$10A8), A toggles the live bit, L/R switches tabs, and X opens mode-filtered safe/all/none presets with warnings for zero regions, fake Ligau, and the three broken area bits. The picker return is validated against the visible $7F:2B50 entries before dispatch, and unmatched/hidden/empty results only restore the clean field.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
     ],
@@ -8445,7 +9185,8 @@ export function buildDebugMenu() {
         streamFile: `0x${LAYOUT.streamFile.toString(16)}`,
         toggleFile: `0x${LAYOUT.toggleFile.toString(16)}`,
         worldFile: `0x${LAYOUT.worldFile.toString(16)}`,
-        worldDataFile: `0x${LAYOUT.worldDataFile.toString(16)}`
+        worldDataFile: `0x${LAYOUT.worldDataFile.toString(16)}`,
+        battleRankFile: `0x${LAYOUT.battleRankFile.toString(16)}`
       },
       magicEditor: {
         file: `0x${LAYOUT.magicEditorFile.toString(16)}`,
@@ -8494,10 +9235,14 @@ export function buildDebugMenu() {
         bytes: worldData.data.length,
         records: worldData.recordCount,
         stringCount: worldData.stringCount
+      },
+      battleRank: {
+        file: `0x${LAYOUT.battleRankFile.toString(16)}`,
+        bytes: battleRank.length
       }
     }
   };
-  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicEditor, magicEditorStrings, magicPreview, partyEditor, toggles: toggleData, togglesBlock: toggles, walkHook, symbolHook, table, itemPages, gaiaPreview, fieldPreview, worldUnlocks, worldData };
+  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicEditor, magicEditorStrings, magicPreview, partyEditor, toggles: toggleData, togglesBlock: toggles, walkHook, symbolHook, table, itemPages, gaiaPreview, fieldPreview, worldUnlocks, worldData, battleRank };
 }
 
 export function serializeModule(module) {
@@ -8610,6 +9355,7 @@ function main() {
       togglesBytes: built.toggles.length,
       worldUnlocksBytes: built.worldUnlocks.length,
       worldDataBytes: built.worldData.data.length,
+      battleRankBytes: built.battleRank.length,
       fieldPreviewBytes: built.fieldPreview.length,
       streamIds: built.module.generator.streamIds,
       itemPages: built.itemPages
