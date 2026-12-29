@@ -20,8 +20,8 @@ a 64 KB placement window.
 | Bank | Window | Debug-EN blocks | Base EN content | Free | Largest contiguous free |
 |---|---:|---:|---:|---:|---|
 | `$27` | 32,768 | 30,773 | 0 | 1,995 | 828 bytes (`$27:F0C4-$27:F3FF`) |
-| `$28` | 32,768 | 17,905 | 3,975 | 10,888 | 7,815 bytes (`$28:E179-$28:FFFF`) |
-| **Total** | **65,536** | **48,678** | **3,975** | **12,883** | |
+| `$28` | 32,768 | 17,935 | 3,975 | 10,858 | 7,815 bytes (`$28:E179-$28:FFFF`) |
+| **Total** | **65,536** | **48,708** | **3,975** | **12,853** | |
 
 Bank `$27` is completely `$FF` in the base EN ROM, so all of its non-free
 regions are debug-en allocations. Bank `$28` also holds the untouched base
@@ -58,8 +58,8 @@ stream boundary words and base stream payloads.
 | 0x0100-0x0F86 | $28:8100-$28:8F86 | 0x140100-0x140F86 | 3,719 | base EN | Base EN system-stream payloads `0x00-0x6A` (107 streams, untouched) |
 | 0x0F87-0x22C3 | $28:8F87-$28:A2C3 | 0x140F87-0x1422C3 | 4,925 | debug-en | **Stream payloads `0x6B-0x87`** (`debug-en.streams`, 29 streams; per-stream directory below) |
 | 0x22C4-0x22FF | $28:A2C4-$28:A2FF | 0x1422C4-0x1422FF | 60 | FREE | Erased-space gap (all `$FF` in base ROM); 60 bytes |
-| 0x2300-0x2A0A | $28:A300-$28:AA0A | 0x142300-0x142A0A | 1,803 | debug-en | **Toggles block** (`debug-en.toggles`): SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro screen and the $01 hook stubs; entry JMP $28:A303 at +0x000; internal layout below |
-| 0x2A0B-0x2AFF | $28:AA0B-$28:AAFF | 0x142A0B-0x142AFF | 245 | FREE | Erased-space gap (all `$FF` in base ROM); 245 bytes |
+| 0x2300-0x2A28 | $28:A300-$28:AA28 | 0x142300-0x142A28 | 1,833 | debug-en | **Toggles block** (`debug-en.toggles`): SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro screen and the $01 hook stubs; entry JMP $28:A303 at +0x000; internal layout below |
+| 0x2A29-0x2AFF | $28:AA29-$28:AAFF | 0x142A29-0x142AFF | 215 | FREE | Erased-space gap (all `$FF` in base ROM); 215 bytes |
 | 0x2B00-0x3D96 | $28:AB00-$28:BD96 | 0x142B00-0x143D96 | 4,759 | debug-en | **World Unlocks code** (`debug-en.world-unlocks`): SYS 0x0E World Map setup page and World Unlocks editor; entry JMP to worldMapStart at +0x000; internal layout below |
 | 0x3D97-0x47FF | $28:BD97-$28:C7FF | 0x143D97-0x1447FF | 2,665 | FREE | Erased-space gap (all `$FF` in base ROM); 2,665 bytes |
 | 0x4800-0x5298 | $28:C800-$28:D298 | 0x144800-0x145298 | 2,713 | debug-en | **World Unlocks data** (`debug-en.world-data`): Region/area names, town records, preset values, warnings and glyph string pool; internal layout below |
@@ -78,14 +78,14 @@ stream boundary words and base stream payloads.
 | `$27:F0C4-$27:F3FF` | 0x13F0C4-0x13F3FF | 828 | Between SYS handler and Field preview data |
 | `$27:FDE6-$27:FFFF` | 0x13FDE6-0x13FFFF | 538 | After Field preview data to bank end |
 | `$28:A2C4-$28:A2FF` | 0x1422C4-0x1422FF | 60 | Between the Stream payloads and the Toggles block |
-| `$28:AA0B-$28:AAFF` | 0x142A0B-0x142AFF | 245 | Between the Toggles block and the World Unlocks code |
+| `$28:AA29-$28:AAFF` | 0x142A29-0x142AFF | 215 | Between the Toggles block and the World Unlocks code |
 | `$28:BD97-$28:C7FF` | 0x143D97-0x1447FF | 2,665 | Between the World Unlocks code and the World Unlocks data |
 | `$28:D299-$28:D2FF` | 0x145299-0x1452FF | 103 | Between the World Unlocks data and the Battle Rank screen |
 | `$28:E179-$28:FFFF` | 0x146179-0x147FFF | 7,815 | After the Battle Rank screen to bank end |
 
 - Bank `$27` free subtotal: **1,995 bytes** across 6 gaps; largest contiguous gap is **828 bytes** (`$27:F0C4-$27:F3FF`, between SYS handler and Field preview data).
-- Bank `$28` free subtotal: **10,888 bytes** across 5 gaps; largest contiguous gap is **7,815 bytes** (`$28:E179-$28:FFFF`, after the Battle Rank screen to bank end).
-- Combined free subtotal: **12,883 bytes** (~12.6 KiB).
+- Bank `$28` free subtotal: **10,858 bytes** across 5 gaps; largest contiguous gap is **7,815 bytes** (`$28:E179-$28:FFFF`, after the Battle Rank screen to bank end).
+- Combined free subtotal: **12,853 bytes** (~12.6 KiB).
 - The 40 bytes at `$28:80D8-$28:80FF` are **not** included in free space.
 
 ## Internal layouts
@@ -136,14 +136,14 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 | `0x86` | Edit Magic page | 0x2229-0x2277 | $28:A229-$28:A277 | 0x142229-0x142277 | 79 |
 | `0x87` | Toggles page | 0x2278-0x22C3 | $28:A278-$28:A2C3 | 0x142278-0x1422C3 | 76 |
 
-### Toggles block (`$28:A300-$28:AA0A`, 1,803 bytes)
+### Toggles block (`$28:A300-$28:AA28`, 1,833 bytes)
 
 | Block offset | CPU | Bytes | Contents |
 |---|---|---:|---|
 | `0x0000-0x0002` | `$28:A300-$28:A302` | 3 | Entry JMP $28:A303 |
 | `0x0003-0x065D` | `$28:A303-$28:A95D` | 1,627 | Walk Thru Walls / Symbol Aggro screen (SYS 0x09 mode 0x08) with local text/overlay/input helpers; state `$7F:E850-$7F:E853` |
 | `0x065E-0x0697` | `$28:A95E-$28:A997` | 58 | Walk hook stub for `$01:8D71` (`$28:A95E`) |
-| `0x0698-0x070A` | `$28:A998-$28:AA0A` | 115 | Symbol hook stub for `$01:C797` (`$28:A998`) |
+| `0x0698-0x0728` | `$28:A998-$28:AA28` | 145 | Symbol hook stub for `$01:C797` (`$28:A998`) |
 
 ### Gaia preview data (`$27:A000-$27:C93B`, 10,556 bytes)
 
@@ -253,7 +253,7 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 - Bank `$27` free gaps are fragmented. The largest is 828 bytes between the the SYS handler and the the Field preview data;
   the second largest is 538 bytes after the Field preview data to the bank end. New blocks in bank `$27` must fit
   one of the listed gaps or move an existing block.
-- Bank `$28` has 5 free regions totaling 10,888 bytes: 60 bytes `$28:A2C4-$28:A2FF` (between the Stream payloads and the Toggles block), 245 bytes `$28:AA0B-$28:AAFF` (between the Toggles block and the World Unlocks code), 2,665 bytes `$28:BD97-$28:C7FF` (between the World Unlocks code and the World Unlocks data), 103 bytes `$28:D299-$28:D2FF` (between the World Unlocks data and the Battle Rank screen) and 7,815 bytes `$28:E179-$28:FFFF` (after the Battle Rank screen to bank end).
+- Bank `$28` has 5 free regions totaling 10,858 bytes: 60 bytes `$28:A2C4-$28:A2FF` (between the Stream payloads and the Toggles block), 215 bytes `$28:AA29-$28:AAFF` (between the Toggles block and the World Unlocks code), 2,665 bytes `$28:BD97-$28:C7FF` (between the World Unlocks code and the World Unlocks data), 103 bytes `$28:D299-$28:D2FF` (between the World Unlocks data and the Battle Rank screen) and 7,815 bytes `$28:E179-$28:FFFF` (after the Battle Rank screen to bank end).
   Stream IDs beyond `0x87` would start at `$28:A2C4` in the 60-byte gap before the Toggles block at `$28:A300`;
   the largest free area is the 7,815-byte tail from `$28:E179` to `$28:FFFF`.
 - The 40 bytes at `$28:80D8-$28:80FF` are non-`$FF` base data in the pinned EN

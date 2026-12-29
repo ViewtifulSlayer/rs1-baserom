@@ -190,8 +190,8 @@ test('debug-en layout generator tracks moved block sizes and rejects unmapped pa
   togglesPatch.bytes += '01020304';
   const changed = buildDebugEnLayout(resized);
   assert.notEqual(changed.markdown, original.markdown);
-  assert.ok(changed.markdown.includes('| 0x2300-0x2A0E | $28:A300-$28:AA0E | 0x142300-0x142A0E | 1,807 | debug-en | **Toggles block**'));
-  assert.ok(changed.markdown.includes('| `$28:AA0F-$28:AAFF` | 0x142A0F-0x142AFF | 241 | Between the Toggles block and the World Unlocks code |'));
+  assert.ok(changed.markdown.includes('| 0x2300-0x2A2C | $28:A300-$28:AA2C | 0x142300-0x142A2C | 1,837 | debug-en | **Toggles block**'));
+  assert.ok(changed.markdown.includes('| `$28:AA2D-$28:AAFF` | 0x142A2D-0x142AFF | 211 | Between the Toggles block and the World Unlocks code |'));
   assert.equal(changed.summary.total.debug, original.summary.total.debug + 4);
   assert.equal(changed.summary.total.free, original.summary.total.free - 4);
 
@@ -650,7 +650,10 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.ok(symbolStub.includes(Buffer.from([0xaf, ...le3(SCRATCH.toggleInit)])), 'symbol stub should require the init marker');
   assert.ok(symbolStub.includes(Buffer.from([0xaf, ...le3(SCRATCH.symbolAggro)])), 'symbol stub should read the aggro mode');
   assert.ok(symbolStub.includes(Buffer.from([0xbf, 0x7d, 0x14, 0x7e])), 'symbol stub should read event high bytes at $7E:147D + 2*slot');
-  assert.ok(symbolStub.includes(Buffer.from([0xc9, 0x0e])), 'symbol stub should target event high byte $0E combat symbols only');
+  assert.ok(symbolStub.includes(Buffer.from([0xbf, 0x7c, 0x14, 0x7e])), 'passive mode should also read event low bytes at $7E:147C + 2*slot');
+  assert.ok(symbolStub.includes(Buffer.from([0xc9, 0x0e])), 'symbol stub should target event high byte $0E combat symbols');
+  assert.ok(symbolStub.includes(Buffer.from([0xc9, 0x03])), 'passive mode should accept the $03 event high byte of dragon-quest talk symbols');
+  assert.ok(symbolStub.includes(Buffer.from([0xc9, 0x5b])), 'passive mode should accept the $5B event low byte of dragon-quest talk symbols');
   assert.ok(symbolStub.includes(Buffer.from([0x5c, 0x9b, 0xc7, 0x01])), 'normal mode should resume at $01:C79B');
   assert.ok(symbolStub.includes(Buffer.from([0x5c, 0xcc, 0xc7, 0x01])), 'passive mode should redirect to $01:C7CC');
   assert.ok(symbolStub.includes(Buffer.from([0x5c, 0x1d, 0xc8, 0x01])), 'hunt mode should redirect to $01:C81D');
