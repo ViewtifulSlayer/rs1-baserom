@@ -34,10 +34,16 @@ import {
   WARP_WORD_FIRST,
   WARP_WORD_LAST
 } from './build-warp-tables.mjs';
+import {
+  AREA_CONDITION_BYTES,
+  AREA_CONDITION_PRESETS,
+  REGION_UNLOCK_PRESETS
+} from './save-editor/catalog.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODULE_PATH = join(ROOT, 'modules', 'debug-en', 'module.json');
 const EN_ROM_PATH = join(ROOT, 'roms', 'romancing-saga-en.sfc');
+const EN_TEXT_PATH = join(ROOT, 'data', 'en', 'text.json');
 
 export const LAYOUT = {
   tableFile: 0x138000,
@@ -46,8 +52,8 @@ export const LAYOUT = {
   moneyEditorCpu: 0x278200,
   magicEditorFile: 0x13895c,
   magicEditorCpu: 0x27895c,
-  magicEditorStringsFile: 0x13926d,
-  magicEditorStringsCpu: 0x27926d,
+  magicEditorStringsFile: 0x138112,
+  magicEditorStringsCpu: 0x278112,
   stubFile: 0x139000,
   stubCpu: 0x279000,
   magicPreviewFile: 0x139400,
@@ -72,6 +78,10 @@ export const LAYOUT = {
   streamOffset: 0x0F87,
   toggleFile: 0x142300,
   toggleCpu: 0x28A300,
+  worldFile: 0x142b00,
+  worldCpu: 0x28AB00,
+  worldDataFile: 0x144800,
+  worldDataCpu: 0x28C800,
   bank28EndFile: 0x148000
 };
 
@@ -120,7 +130,7 @@ const BASE_BOUNDARY_WORDS = [
   0x0eec, 0x0efa, 0x0f07
 ];
 
-// Free WRAM scratch state in the untouched bank-$7F tail ($7F:E800-$7F:E853).
+// Free WRAM scratch state in the untouched bank-$7F tail ($7F:E800-$7F:E864).
 // $7E:2000 was the lower map-layer buffer: map builds zeroed it and menu writes
 // clobbered the layer. A 2026-12-27 access-counter survey of field, debug menu,
 // item/warp pages and normal menu showed $7F:E800-$7FFFF never read or written.
@@ -192,7 +202,113 @@ export const SCRATCH = {
   walkWalls: SCRATCH_BASE + 0x50, // toggles: walk-through-walls flag ($7F:E850)
   symbolAggro: SCRATCH_BASE + 0x51, // toggles: symbol aggro mode 0 normal, 1 passive, 2 hunt ($7F:E851)
   toggleInit: SCRATCH_BASE + 0x52, // toggles: state initialized marker $A5 ($7F:E852)
-  toggleRow: SCRATCH_BASE + 0x53 // toggles: selected row 0..1 ($7F:E853)
+  toggleRow: SCRATCH_BASE + 0x53, // toggles: selected row 0..1 ($7F:E853)
+  worldTmp0: SCRATCH_BASE + 0x54,
+  worldTmp1: SCRATCH_BASE + 0x55,
+  worldTmp2: SCRATCH_BASE + 0x56,
+  worldTmp3: SCRATCH_BASE + 0x57,
+  worldTmp4: SCRATCH_BASE + 0x58,
+  worldTmp5: SCRATCH_BASE + 0x59,
+  worldMode: SCRATCH_BASE + 0x5a, // 0 region bits, 1 area bytes
+  worldByte: SCRATCH_BASE + 0x5b, // region row 0..1 or area byte 0..9
+  worldBit: SCRATCH_BASE + 0x5c, // bit 0..7
+  worldPreset: SCRATCH_BASE + 0x5d,
+  worldEff: SCRATCH_BASE + 0x5e, // effective region after locked-skip, $FF none
+  worldRecCount: SCRATCH_BASE + 0x5f,
+  worldVisCount: SCRATCH_BASE + 0x60,
+  worldEntryState: SCRATCH_BASE + 0x61, // 0 out-of-range, 1 visible, 2 hidden
+  worldIter: SCRATCH_BASE + 0x62,
+  worldSub: SCRATCH_BASE + 0x63,
+  worldPickerInvalid: SCRATCH_BASE + 0x64 // stub: $15F0/$15F1 did not match visible entries
+};
+
+// Bank-$28 World Unlocks code/data layout (CPU $28:AB00 / $28:C800).
+export const WORLD_DATA_LAYOUT = {
+  regionNamePtrs: 0x0000,
+  regionWarningPtrs: 0x0020,
+  regionRecordCounts: 0x0040,
+  records: 0x0050,
+  areaBitNamePtrs: 0x0250,
+  areaBitWarningPtrs: 0x02f0,
+  regionPresetValues: 0x0390,
+  areaPresetValues: 0x0396,
+  presetNamePtrs: 0x03b4,
+  bitMasks: 0x03c0,
+  poolStart: 0x03c8
+};
+
+// Display labels and warnings are limited to the fixed-width glyph set
+// (A-Z, a-z, 0-9, space, /) and to widths that fit the 30-column debug box.
+const WORLD_REGION_LABELS = [
+  'EAST BAFAL', 'WEST BAFAL', 'CORAL SEA', 'WALON ISLE',
+  'LIGAU ISLE', 'LIGAU ALIAS 5', 'LIGAU ALIAS 6', 'LIGAU ALIAS 7',
+  'FRONTIER', 'KJARAHT', 'LIGAU FAKE', 'KNIGHTS DOMINION',
+  'VALHALLAND', 'NORTHPOINT', 'NORTH ROSALIA', 'SOUTH ROSALIA'
+];
+
+const WORLD_REGION_WARNINGS = new Map([
+  [5, 'ALIAS NO TOWN ENTRIES'],
+  [6, 'ALIAS NO TOWN ENTRIES'],
+  [7, 'ALIAS NO TOWN ENTRIES'],
+  [10, 'FAKE LIGAU NO TOWNS'],
+  [12, 'VALHALLAND NO TOWNS']
+]);
+
+const WORLD_AREA_WARNINGS = new Map([
+  ['1:6', 'DORADOL BLACK SCREEN'],
+  ['7:5', 'IRON ROCK BUG OR ENDING'],
+  ['8:4', 'KANT ISLE SCREEN OFF']
+]);
+
+const WORLD_PRESET_NAMES = ['SAFE MAPS', 'ALL MAPS', 'NO MAPS', 'SAFE AREAS', 'ALL AREAS', 'NO AREAS'];
+
+const WORLD_STATIC_STRINGS = {
+  fieldCommands: 'FIELD COMMANDS',
+  worldMap: 'WORLD MAP',
+  worldUnlocks: 'WORLD UNLOCKS',
+  regionLabel: 'REGION ',
+  regionBits: 'REGION BITS ',
+  noRegions: 'NO REGIONS UNLOCKED',
+  open: 'OPEN  ',
+  openEmpty: 'OPEN  NO TOWN ENTRIES',
+  lockedTo: 'LOCKED ',
+  entriesSuffix: ' ENTRIES',
+  entryLabel: 'ENTRY ',
+  noRecord: ' NO RECORD',
+  outOfRange: ' OUT OF RANGE',
+  wordLabel: 'WORD ',
+  controlsRegion: 'L/R REGION  U/D ENTRY',
+  controlsOpen: 'A OPEN  X UNLOCKS  B BACK',
+  ready: 'READY  A TO OPEN',
+  cannotNoRegions: 'CANNOT OPEN NO REGIONS',
+  cannotNoEntries: 'CANNOT OPEN NO ENTRIES',
+  cannotBadEntry: 'CANNOT OPEN BAD ENTRY',
+  cannotHidden: 'CANNOT OPEN ENTRY HIDDEN',
+  bitHeader: 'BIT',
+  low: 'LOW ',
+  high: 'HIGH',
+  warnNoRegions: 'WARN NO REGIONS UNLOCKED',
+  noTownEntries: 'NO TOWN ENTRIES',
+  areaLabel: 'AREA ',
+  hex10: '10',
+  pageLabel: ' PAGE ',
+  pageSuffix: '/3',
+  presets: 'PRESETS',
+  presetRegionHeader: 'REGION BITS',
+  presetAreaHeader: 'AREA BYTES',
+  presetSafeRegion: 'SAFE EXCLUDES FAKE LIGAU',
+  presetWarnFake: 'INCLUDES FAKE LIGAU',
+  presetSafeArea: 'SAFE OMITS 3 BROKEN BITS',
+  presetWarnBroken: 'INCLUDES 3 BROKEN BITS',
+  presetWarnNoAreas: 'ALL TOWN ENTRIES HIDDEN',
+  presetControls1: 'U/D CHOOSE  A APPLY',
+  back: 'B BACK',
+  unlockControls1: 'LEFT/RIGHT BIT  A TOGGLE',
+  unlockControls2: 'L/R TAB  X PRESET  B BACK',
+  bitPrefix: ' B',
+  on: ' ON',
+  off: ' OFF',
+  space: ' '
 };
 
 // Screen-effect selector (SYS 0x0D) covers the decoded FieldSub_ScreenEffect
@@ -321,6 +437,168 @@ function encodePreviewString(text) {
   for (const ch of previewGlyphText(text)) bytes.push(glyph(ch));
   bytes.push(0xff);
   return Buffer.from(bytes);
+}
+
+// Build the bank-$28 World Unlocks data block from the save-editor catalog
+// (region/area names, presets, broken-bit metadata) and the EN town-block
+// labels in data/en/text.json. Pointer tables hold 16-bit offsets relative to
+// LAYOUT.worldDataCpu; zero means "no warning".
+export function buildWorldMapData() {
+  const D = WORLD_DATA_LAYOUT;
+  const chunks = [];
+  const offsetByText = new Map();
+  let poolLength = 0;
+  const addString = (text) => {
+    if (offsetByText.has(text)) return offsetByText.get(text);
+    for (const ch of text) {
+      if (!(ch in G)) {
+        throw new Error(`World Unlocks string uses unsupported glyph ${JSON.stringify(ch)}: ${text}`);
+      }
+    }
+    const bytes = Buffer.from([...text].map((ch) => glyph(ch)).concat(0xff));
+    const offset = D.poolStart + poolLength;
+    offsetByText.set(text, offset);
+    chunks.push(bytes);
+    poolLength += bytes.length;
+    return offset;
+  };
+
+  if (!existsSync(EN_TEXT_PATH)) {
+    throw new Error('Missing data/en/text.json; run the EN extraction/dump pipeline');
+  }
+  const textDoc = JSON.parse(readFileSync(EN_TEXT_PATH, 'utf8'));
+  const townFamily = (textDoc.families ?? []).find((family) => family.id === 'en-town-blocks');
+  if (!townFamily || !Array.isArray(townFamily.labels)) {
+    throw new Error('data/en/text.json has no en-town-blocks family');
+  }
+  const recordsByMap = Array.from({ length: 16 }, () => []);
+  for (const label of townFamily.labels) {
+    if (!Number.isInteger(label.map) || label.map < 0 || label.map > 15) {
+      throw new Error(`en-town-blocks label has invalid map ${label.map}`);
+    }
+    const record = Buffer.from(label.recordHex ?? '', 'hex');
+    if (record.length !== 16) {
+      throw new Error(`en-town-blocks record for map ${label.map} is not 16 bytes`);
+    }
+    const block = Number.isInteger(label.block) ? label.block : recordsByMap[label.map].length;
+    if (block !== recordsByMap[label.map].length) {
+      throw new Error(`en-town-blocks map ${label.map} blocks are not contiguous at ${block}`);
+    }
+    if (recordsByMap[label.map].length >= 8) {
+      throw new Error(`en-town-blocks map ${label.map} exceeds eight records`);
+    }
+    const name = previewGlyphText(label.text || (label.lines ?? []).join(' ')).toUpperCase();
+    if (!name) throw new Error(`en-town-blocks map ${label.map} block ${block} has an empty label`);
+    if (name.length > 18) {
+      throw new Error(`en-town-blocks label is too long for the setup page: ${name}`);
+    }
+    recordsByMap[label.map].push({ flagNibble: record[0], mask: record[1], name });
+  }
+
+  const staticOffsets = {};
+  for (const [key, text] of Object.entries(WORLD_STATIC_STRINGS)) {
+    staticOffsets[key] = addString(text);
+  }
+
+  if (WORLD_REGION_LABELS.length !== 16) throw new Error('World Unlocks needs 16 region labels');
+  const regionNamePtrs = Buffer.alloc(32);
+  WORLD_REGION_LABELS.forEach((name, index) => {
+    regionNamePtrs.writeUInt16LE(addString(name), index * 2);
+  });
+  const regionWarningPtrs = Buffer.alloc(32);
+  for (const [bit, text] of WORLD_REGION_WARNINGS) {
+    regionWarningPtrs.writeUInt16LE(addString(text), bit * 2);
+  }
+  const regionRecordCounts = Buffer.from(recordsByMap.map((list) => list.length));
+  const records = Buffer.alloc(16 * 8 * 4, 0);
+  for (let map = 0; map < 16; map += 1) {
+    recordsByMap[map].forEach((entry, index) => {
+      const offset = (map * 8 + index) * 4;
+      records[offset] = entry.flagNibble;
+      records[offset + 1] = entry.mask;
+      records.writeUInt16LE(addString(entry.name), offset + 2);
+    });
+  }
+
+  if (AREA_CONDITION_BYTES.length !== 10) throw new Error('World Unlocks needs 10 area bytes');
+  const areaBitNamePtrs = Buffer.alloc(10 * 8 * 2, 0);
+  const areaBitWarningPtrs = Buffer.alloc(10 * 8 * 2, 0);
+  for (const definition of AREA_CONDITION_BYTES) {
+    if (!Number.isInteger(definition.index) || definition.index < 0 || definition.index > 9) {
+      throw new Error(`Area definition has invalid index ${definition.index}`);
+    }
+    if (!Array.isArray(definition.bits) || definition.bits.length !== 8) {
+      throw new Error(`Area byte ${definition.index} does not define eight bits`);
+    }
+    definition.bits.forEach((entry, bit) => {
+      if (entry.bit !== bit) throw new Error(`Area byte ${definition.index} bit order mismatch`);
+      const name = previewGlyphText(entry.name).toUpperCase();
+      if (!name) throw new Error(`Area byte ${definition.index} bit ${bit} has an empty name`);
+      if (name.length > 26) throw new Error(`Area bit name is too long: ${name}`);
+      const pointerOffset = (definition.index * 8 + bit) * 2;
+      areaBitNamePtrs.writeUInt16LE(addString(name), pointerOffset);
+      const warning = WORLD_AREA_WARNINGS.get(`${definition.index}:${bit}`);
+      if (entry.broken && !warning) {
+        throw new Error(`Broken area bit ${definition.index}:${bit} has no display warning`);
+      }
+      if (warning) {
+        if (!entry.broken) throw new Error(`Warning set for non-broken area bit ${definition.index}:${bit}`);
+        areaBitWarningPtrs.writeUInt16LE(addString(warning), pointerOffset);
+      }
+    });
+  }
+
+  if (REGION_UNLOCK_PRESETS.map((preset) => preset.id).join(',') !== 'safe,all,none') {
+    throw new Error('World Unlocks expects region presets in safe/all/none order');
+  }
+  const regionPresetValues = Buffer.alloc(6);
+  REGION_UNLOCK_PRESETS.forEach((preset, index) => {
+    regionPresetValues.writeUInt16LE(preset.value, index * 2);
+  });
+  if (AREA_CONDITION_PRESETS.map((preset) => preset.id).join(',') !== 'safe,all,none') {
+    throw new Error('World Unlocks expects area presets in safe/all/none order');
+  }
+  const areaPresetValues = Buffer.alloc(30);
+  AREA_CONDITION_PRESETS.forEach((preset, index) => {
+    if (!Array.isArray(preset.values) || preset.values.length !== 10) {
+      throw new Error(`Area preset ${preset.id} must define 10 bytes`);
+    }
+    preset.values.forEach((value, byteIndex) => {
+      areaPresetValues[index * 10 + byteIndex] = value & 0xff;
+    });
+  });
+  const presetNamePtrs = Buffer.alloc(12);
+  WORLD_PRESET_NAMES.forEach((name, index) => {
+    presetNamePtrs.writeUInt16LE(addString(name), index * 2);
+  });
+  const bitMasks = Buffer.from([0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80]);
+
+  const pool = Buffer.concat(chunks);
+  const data = Buffer.alloc(D.poolStart + pool.length, 0);
+  const place = (buffer, offset, name) => {
+    if (offset < 0 || offset + buffer.length > D.poolStart) {
+      throw new Error(`World Unlocks ${name} overflows the fixed data area`);
+    }
+    buffer.copy(data, offset);
+  };
+  place(regionNamePtrs, D.regionNamePtrs, 'region name pointers');
+  place(regionWarningPtrs, D.regionWarningPtrs, 'region warning pointers');
+  place(regionRecordCounts, D.regionRecordCounts, 'region record counts');
+  place(records, D.records, 'town records');
+  place(areaBitNamePtrs, D.areaBitNamePtrs, 'area bit name pointers');
+  place(areaBitWarningPtrs, D.areaBitWarningPtrs, 'area bit warning pointers');
+  place(regionPresetValues, D.regionPresetValues, 'region presets');
+  place(areaPresetValues, D.areaPresetValues, 'area presets');
+  place(presetNamePtrs, D.presetNamePtrs, 'preset names');
+  place(bitMasks, D.bitMasks, 'bit masks');
+  pool.copy(data, D.poolStart);
+  return {
+    data,
+    staticOffsets,
+    recordCount: townFamily.labels.length,
+    regionCounts: recordsByMap.map((list) => list.length),
+    stringCount: offsetByText.size
+  };
 }
 
 function loadWarpPreviewEntries() {
@@ -1203,6 +1481,12 @@ export function buildStub() {
     a.jmp(label);
     a.label(skip);
   };
+  const farBcs = (label) => {
+    const skip = `stub_skip_${skipId++}`;
+    a.bcc(skip);
+    a.jmp(label);
+    a.label(skip);
+  };
   a.emit(0xe2, 0x20, 0xc2, 0x10); // SEP #$20; REP #$10
   a.emit(0x0b); // PHD
   a.emit(0x8b); // PHB
@@ -1377,6 +1661,48 @@ export function buildStub() {
   a.staLong(SCRATCH.chosenLo);
   a.ldaLong(0x15f1);
   a.staLong(SCRATCH.chosenHi);
+  // Validate the returned picker word against the visible entries at
+  // $7F:2B50 ($7E:1234 count) before dispatching it. Returned 0Dxx words are
+  // region-switch entries that only trigger a clean field reload, so they are
+  // safe; any other word must match a currently visible entry command.
+  a.ldaImm(0);
+  a.staLong(SCRATCH.worldPickerInvalid);
+  a.ldaLong(SCRATCH.chosenHi);
+  a.cmpImm(0x0d);
+  farBeq('worldPickerValid');
+  a.ldaLong(0x7e1234);
+  farBeq('worldPickerBad');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.worldIter);
+  a.label('worldPickerCheck');
+  a.ldaLong(SCRATCH.worldIter);
+  a.cmpLong(0x7e1234);
+  farBcs('worldPickerBad');
+  a.ldaLong(SCRATCH.worldIter);
+  a.emit(0xc2, 0x20);
+  a.andImm16(0x00ff);
+  a.emit(0x0a);
+  a.emit(0x0a);
+  a.emit(0x0a); // index * 8
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.ldaLongX(0x7f2b52); // command low at $7F:2B50 + index*8 + 2
+  a.cmpLong(SCRATCH.chosenLo);
+  farBne('worldPickerNext');
+  a.emit(0xe8);
+  a.ldaLongX(0x7f2b52); // command high at +3
+  a.cmpLong(SCRATCH.chosenHi);
+  farBne('worldPickerNext');
+  a.jmp('worldPickerValid');
+  a.label('worldPickerNext');
+  a.ldaLong(SCRATCH.worldIter);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.worldIter);
+  a.jmp('worldPickerCheck');
+  a.label('worldPickerBad');
+  a.ldaImm(1);
+  a.staLong(SCRATCH.worldPickerInvalid);
+  a.label('worldPickerValid');
   // The native map screen reset VRAM/fonts and INIDISP; reload the current
   // field through kind 4 before executing the confirmed destination word.
   a.ldaImm(0x00);
@@ -1384,6 +1710,9 @@ export function buildStub() {
   a.ldaImm(0x04);
   a.staLong(0x15f1);
   a.jsl(0x018005);
+  // A rejected picker result stops after the clean field reload.
+  a.ldaLong(SCRATCH.worldPickerInvalid);
+  farBne('afterWarp');
   // A returned 0Dxx word is a region-switch entry, not a destination:
   // keep the clean field and stop instead of reopening the picker.
   a.ldaLong(SCRATCH.chosenHi);
@@ -3526,124 +3855,11 @@ function buildHandlerProgram() {
   a.jsr('restoreTextState');
   a.jmp('exitHandlerClearTriggers');
 
-  // -------------------------------------------------------------------------
-  // SYS 0E: world-map picker setup. 0Dxx uses low nibble = region and high
-  // nibble = starting entry; confirming opens the native map-screen picker.
-  // -------------------------------------------------------------------------
-  a.label('drawWorldOverlay');
-  a.jsr('beginOverlayDraw');
-  emitStringAt(4, 3, 'FIELD COMMANDS');
-  emitStringAt(6, 3, 'WORLD MAP');
-  emitStringAt(8, 3, 'REGION ');
-  a.ldaLong(SCRATCH.workLo);
-  a.andImm(0x0f);
-  a.jsr('putDigit');
-  emitStringAt(10, 3, 'ENTRY  ');
-  a.ldaLong(SCRATCH.workLo);
-  for (let i = 0; i < 4; i += 1) a.emit(0x4a); // LSR A x4 -> high nibble
-  a.andImm(0x0f);
-  a.jsr('putDigit');
-  emitStringAt(12, 3, 'WORD ');
-  a.ldaLong(SCRATCH.workHi);
-  a.jsr('printHexByte');
-  a.ldaLong(SCRATCH.workLo);
-  a.jsr('printHexByte');
-  emitStringAt(14, 3, 'LEFT/RIGHT REGION');
-  emitStringAt(16, 3, 'UP/DOWN ENTRY');
-  emitStringAt(18, 3, 'A OPEN PICKER');
-  emitStringAt(20, 3, 'B BACK');
-  a.jsr('endOverlayDraw');
-  a.emit(0x60);
-
+  // ---------------------------------------------------------------------------
+  // SYS 0E: world-map setup and World Unlocks editor (bank-$28 $28:AB00).
+  // ---------------------------------------------------------------------------
   a.label('sys0e');
-  a.jsr('saveTextState');
-  a.ldaImm(0x00);
-  a.staLong(SCRATCH.workLo);
-  a.ldaImm(0x0d);
-  a.staLong(SCRATCH.workHi);
-  a.ldaImm(3);
-  a.staLong(SCRATCH.nib);
-  a.ldaImm(0);
-  a.staLong(SCRATCH.fieldCmdConfirmed);
-  a.jsr('initPrevJoy');
-
-  a.label('s0e_loop');
-  a.jsr('drawWorldOverlay');
-  a.jsr('waitInput');
-  a.ldaLong(SCRATCH.edge0);
-  a.bitImm(0x80);
-  farBne('s0e_confirm');
-  a.ldaLong(SCRATCH.edge1);
-  a.bitImm(0x80);
-  farBne('s0e_cancel');
-  a.ldaLong(SCRATCH.edge1);
-  a.bitImm(0x02);
-  farBne('s0e_left');
-  a.ldaLong(SCRATCH.edge1);
-  a.bitImm(0x01);
-  farBne('s0e_right');
-  a.ldaLong(SCRATCH.edge1);
-  a.bitImm(0x08);
-  farBne('s0e_up');
-  a.ldaLong(SCRATCH.edge1);
-  a.bitImm(0x04);
-  farBne('s0e_down');
-  a.jmp('s0e_loop');
-
-  a.label('s0e_left');
-  a.ldaImm(3);
-  a.staLong(SCRATCH.nib);
-  a.jsr('getNibble');
-  a.emit(0x38); // SEC
-  a.sbcImm(1);
-  a.andImm(0x0f);
-  a.jsr('setNibble');
-  a.jmp('s0e_loop');
-  a.label('s0e_right');
-  a.ldaImm(3);
-  a.staLong(SCRATCH.nib);
-  a.jsr('getNibble');
-  a.emit(0x18); // CLC
-  a.adcImm(1);
-  a.andImm(0x0f);
-  a.jsr('setNibble');
-  a.jmp('s0e_loop');
-  a.label('s0e_up');
-  a.ldaImm(2);
-  a.staLong(SCRATCH.nib);
-  a.jsr('getNibble');
-  a.emit(0x18); // CLC
-  a.adcImm(1);
-  a.andImm(0x0f);
-  a.jsr('setNibble');
-  a.jmp('s0e_loop');
-  a.label('s0e_down');
-  a.ldaImm(2);
-  a.staLong(SCRATCH.nib);
-  a.jsr('getNibble');
-  a.emit(0x38); // SEC
-  a.sbcImm(1);
-  a.andImm(0x0f);
-  a.jsr('setNibble');
-  a.jmp('s0e_loop');
-
-  a.label('s0e_confirm');
-  a.ldaImm(1);
-  a.staLong(SCRATCH.fieldCmdConfirmed);
-  a.ldaImm(0);
-  a.staLong(0x1614);
-  a.staLong(0x1615);
-  a.jmp('s0e_finish');
-  a.label('s0e_cancel');
-  a.ldaImm(0);
-  a.staLong(SCRATCH.fieldCmdConfirmed);
-  a.ldaImm(0);
-  a.staLong(0x1614);
-  a.ldaImm(0xff);
-  a.staLong(0x1615);
-  a.label('s0e_finish');
-  a.jsr('restoreTextState');
-  a.jmp('exitHandlerClearTriggers');
+  a.jml(LAYOUT.worldCpu);
 
   // -------------------------------------------------------------------------
   // SYS 0F: city-overlay low-byte editor (starts at 0C60)
@@ -6473,6 +6689,1440 @@ export function buildToggles(handlerProgram) {
   };
 }
 
+export function buildWorldUnlocks(handlerProgram, worldData) {
+  const a = new Asm(LAYOUT.worldCpu);
+  const D = WORLD_DATA_LAYOUT;
+  const D_BASE = LAYOUT.worldDataCpu;
+  const S = worldData.staticOffsets;
+  let skipId = 0;
+  const helperCpu = (name) => {
+    const pos = handlerProgram.labels.get(name);
+    if (pos === undefined) throw new Error(`World Unlocks needs handler label ${name}`);
+    return handlerProgram.baseCpu + pos;
+  };
+  const farBne = (label) => {
+    a.beq(`world_skip_${skipId++}`);
+    a.jmp(label);
+    a.label(`world_skip_${skipId - 1}`);
+  };
+  const farBeq = (label) => {
+    a.bne(`world_skip_${skipId++}`);
+    a.jmp(label);
+    a.label(`world_skip_${skipId - 1}`);
+  };
+  const farBcc = (label) => {
+    a.bcs(`world_skip_${skipId++}`);
+    a.jmp(label);
+    a.label(`world_skip_${skipId - 1}`);
+  };
+  const farBcs = (label) => {
+    a.bcc(`world_skip_${skipId++}`);
+    a.jmp(label);
+    a.label(`world_skip_${skipId - 1}`);
+  };
+  const emitSetCursor = (row, col) => {
+    a.ldaImm(col);
+    a.staLong(0x1607);
+    a.ldaImm(row);
+    a.staLong(0x1608);
+  };
+  const emitPacked = (key) => {
+    if (!(key in S)) throw new Error(`World Unlocks is missing static string ${key}`);
+    a.ldxImm(S[key]);
+    a.jsr('wPrintStringX');
+  };
+  const emitPackedAt = (row, col, key) => {
+    emitSetCursor(row, col);
+    emitPacked(key);
+  };
+  const emitTablePtrIndex = (tableOffset) => {
+    a.emit(0xc2, 0x20); // REP #$20
+    a.andImm16(0x00ff);
+    a.emit(0x0a); // ASL -> index * 2
+    a.emit(0x18); // CLC
+    a.emit(0x69, tableOffset & 0xff, (tableOffset >> 8) & 0xff); // ADC #tableOffset
+    a.emit(0xaa); // TAX
+    a.emit(0xe2, 0x20); // SEP #$20
+  };
+  const emitSelectedRegionIndex = () => {
+    a.ldaLong(SCRATCH.worldByte);
+    a.andImm(0x01);
+    for (let i = 0; i < 3; i += 1) a.emit(0x0a);
+    a.staLong(SCRATCH.worldTmp2);
+    a.ldaLong(SCRATCH.worldBit);
+    a.andImm(0x07);
+    a.oraLong(SCRATCH.worldTmp2);
+    a.staLong(SCRATCH.worldTmp2);
+  };
+  const emitPresetBase = () => {
+    a.ldaLong(SCRATCH.worldMode);
+    a.emit(0x0a); // ASL -> mode * 2
+    a.emit(0x18); // CLC
+    a.adcLong(SCRATCH.worldMode); // + mode -> mode * 3
+    a.staLong(SCRATCH.worldTmp2);
+  };
+
+  // Entry at +0x000: the SYS 0x0E dispatch JML lands here.
+  a.jmp('worldMapStart');
+
+  // --- World Map setup page (SYS 0x0E) ---------------------------------------
+  a.label('worldMapStart');
+  a.jsr('wSaveTextState');
+  a.ldaLong(0x1296);
+  a.staLong(SCRATCH.textAttr);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.workLo);
+  a.ldaImm(0x0d);
+  a.staLong(SCRATCH.workHi);
+  a.ldaImm(3);
+  a.staLong(SCRATCH.nib);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.staLong(SCRATCH.worldMode);
+  a.staLong(SCRATCH.worldByte);
+  a.staLong(SCRATCH.worldBit);
+  a.staLong(SCRATCH.worldPreset);
+  a.jsr('wInitPrevJoy');
+
+  a.label('wm_loop');
+  a.jsr('drawWorldOverlay');
+  a.jsr('wWaitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80); // A confirm
+  farBne('wm_confirm');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80); // B back
+  farBne('wm_cancel');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x40); // X World Unlocks editor
+  farBne('wm_unlocks');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02); // Left region
+  farBne('wm_left');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01); // Right region
+  farBne('wm_right');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08); // Up entry
+  farBne('wm_up');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04); // Down entry
+  farBne('wm_down');
+  a.jmp('wm_loop');
+
+  a.label('wm_left');
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.emit(0x38); // SEC
+  a.sbcImm(1);
+  a.andImm(0x0f);
+  a.staLong(SCRATCH.worldTmp2);
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0xf0);
+  a.oraLong(SCRATCH.worldTmp2);
+  a.staLong(SCRATCH.workLo);
+  a.jmp('wm_loop');
+
+  a.label('wm_right');
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.emit(0x18); // CLC
+  a.adcImm(1);
+  a.andImm(0x0f);
+  a.staLong(SCRATCH.worldTmp2);
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0xf0);
+  a.oraLong(SCRATCH.worldTmp2);
+  a.staLong(SCRATCH.workLo);
+  a.jmp('wm_loop');
+
+  a.label('wm_up');
+  a.ldaLong(SCRATCH.workLo);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.emit(0x18); // CLC
+  a.adcImm(1);
+  a.andImm(0x0f);
+  for (let i = 0; i < 4; i += 1) a.emit(0x0a);
+  a.staLong(SCRATCH.worldTmp2);
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.oraLong(SCRATCH.worldTmp2);
+  a.staLong(SCRATCH.workLo);
+  a.jmp('wm_loop');
+
+  a.label('wm_down');
+  a.ldaLong(SCRATCH.workLo);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.emit(0x38); // SEC
+  a.sbcImm(1);
+  a.andImm(0x0f);
+  for (let i = 0; i < 4; i += 1) a.emit(0x0a);
+  a.staLong(SCRATCH.worldTmp2);
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.oraLong(SCRATCH.worldTmp2);
+  a.staLong(SCRATCH.workLo);
+  a.jmp('wm_loop');
+
+  a.label('wm_unlocks');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.worldMode);
+  a.staLong(SCRATCH.worldPreset);
+  a.staLong(SCRATCH.worldByte);
+  a.staLong(SCRATCH.worldBit);
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.staLong(SCRATCH.worldTmp2);
+  a.emit(0x4a);
+  a.emit(0x4a);
+  a.emit(0x4a);
+  a.andImm(0x01);
+  a.staLong(SCRATCH.worldByte);
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.andImm(0x07);
+  a.staLong(SCRATCH.worldBit);
+  a.jsr('wInitPrevJoy');
+  a.jmp('wu_loop');
+
+  a.label('wm_confirm');
+  a.ldaLong(0x7e109d);
+  a.oraLong(0x7e109e);
+  farBeq('wm_loop');
+  a.jsr('wEvaluateSetup');
+  a.ldaLong(SCRATCH.worldEff);
+  a.cmpImm(0xff);
+  farBeq('wm_loop');
+  a.ldaLong(SCRATCH.worldRecCount);
+  farBeq('wm_loop');
+  a.ldaLong(SCRATCH.worldVisCount);
+  farBeq('wm_loop');
+  a.ldaLong(SCRATCH.worldEntryState);
+  a.cmpImm(1);
+  farBne('wm_loop');
+  a.ldaImm(1);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.ldaImm(0);
+  a.staLong(0x1614);
+  a.staLong(0x1615);
+  a.jmp('wm_finish');
+
+  a.label('wm_cancel');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.fieldCmdConfirmed);
+  a.staLong(0x1614);
+  a.ldaImm(0xff);
+  a.staLong(0x1615);
+
+  a.label('wm_finish');
+  a.jsr('wRestoreTextState');
+  a.jml(helperCpu('exitHandlerClearTriggers'));
+
+  // --- World Unlocks editor loop --------------------------------------------
+  a.label('wu_loop');
+  a.jsr('drawUnlocks');
+  a.jsr('wWaitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80); // A toggle bit
+  farBne('wu_toggle');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80); // B back to World Map setup
+  farBne('wu_exit');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x40); // X presets
+  farBne('wu_presetStart');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x20); // L switch tab
+  farBne('wu_tab');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x10); // R switch tab
+  farBne('wu_tab');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x02); // Left bit
+  farBne('wu_left');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x01); // Right bit
+  farBne('wu_right');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08); // Up row / area byte
+  farBne('wu_up');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04); // Down row / area byte
+  farBne('wu_down');
+  a.jmp('wu_loop');
+
+  a.label('wu_exit');
+  a.jsr('wInitPrevJoy');
+  a.jmp('wm_loop');
+
+  a.label('wu_tab');
+  a.ldaLong(SCRATCH.worldMode);
+  a.eorImm(0x01);
+  a.staLong(SCRATCH.worldMode);
+  farBne('wu_tabArea');
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.staLong(SCRATCH.worldTmp2);
+  a.emit(0x4a);
+  a.emit(0x4a);
+  a.emit(0x4a);
+  a.andImm(0x01);
+  a.staLong(SCRATCH.worldByte);
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.andImm(0x07);
+  a.staLong(SCRATCH.worldBit);
+  a.jmp('wu_loop');
+  a.label('wu_tabArea');
+  a.ldaImm(0);
+  a.staLong(SCRATCH.worldByte);
+  a.staLong(SCRATCH.worldBit);
+  a.jmp('wu_loop');
+
+  a.label('wu_left');
+  a.ldaLong(SCRATCH.worldBit);
+  a.beq('wu_leftWrap');
+  a.emit(0x3a); // DEC A
+  a.bra('wu_leftStore');
+  a.label('wu_leftWrap');
+  a.ldaImm(0x07);
+  a.label('wu_leftStore');
+  a.staLong(SCRATCH.worldBit);
+  a.jmp('wu_loop');
+
+  a.label('wu_right');
+  a.ldaLong(SCRATCH.worldBit);
+  a.cmpImm(0x07);
+  a.bcs('wu_rightWrap');
+  a.emit(0x1a); // INC A
+  a.bra('wu_rightStore');
+  a.label('wu_rightWrap');
+  a.ldaImm(0);
+  a.label('wu_rightStore');
+  a.staLong(SCRATCH.worldBit);
+  a.jmp('wu_loop');
+
+  a.label('wu_up');
+  a.ldaLong(SCRATCH.worldMode);
+  farBne('wu_upArea');
+  a.ldaLong(SCRATCH.worldByte);
+  a.eorImm(0x01);
+  a.andImm(0x01);
+  a.staLong(SCRATCH.worldByte);
+  a.jmp('wu_loop');
+  a.label('wu_upArea');
+  a.ldaLong(SCRATCH.worldByte);
+  a.beq('wu_upWrap');
+  a.emit(0x3a); // DEC A
+  a.bra('wu_upStore');
+  a.label('wu_upWrap');
+  a.ldaImm(9);
+  a.label('wu_upStore');
+  a.staLong(SCRATCH.worldByte);
+  a.jmp('wu_loop');
+
+  a.label('wu_down');
+  a.ldaLong(SCRATCH.worldMode);
+  farBne('wu_downArea');
+  a.ldaLong(SCRATCH.worldByte);
+  a.eorImm(0x01);
+  a.andImm(0x01);
+  a.staLong(SCRATCH.worldByte);
+  a.jmp('wu_loop');
+  a.label('wu_downArea');
+  a.ldaLong(SCRATCH.worldByte);
+  a.cmpImm(9);
+  a.bcs('wu_downWrap');
+  a.emit(0x1a); // INC A
+  a.bra('wu_downStore');
+  a.label('wu_downWrap');
+  a.ldaImm(0);
+  a.label('wu_downStore');
+  a.staLong(SCRATCH.worldByte);
+  a.jmp('wu_loop');
+
+  a.label('wu_toggle');
+  a.ldaLong(SCRATCH.worldMode);
+  farBne('wu_toggleArea');
+  a.ldaLong(SCRATCH.worldBit);
+  a.emit(0xaa); // TAX
+  a.ldaLongX(D_BASE + D.bitMasks);
+  a.staLong(SCRATCH.worldTmp4);
+  a.ldaLong(SCRATCH.worldByte);
+  a.andImm(0x01);
+  a.emit(0xaa); // TAX
+  a.ldaLongX(0x7e109d);
+  a.eorLong(SCRATCH.worldTmp4);
+  a.staLongX(0x7e109d);
+  a.jmp('wu_loop');
+  a.label('wu_toggleArea');
+  a.ldaLong(SCRATCH.worldBit);
+  a.emit(0xaa); // TAX
+  a.ldaLongX(D_BASE + D.bitMasks);
+  a.staLong(SCRATCH.worldTmp4);
+  a.ldaLong(SCRATCH.worldByte);
+  a.emit(0xaa); // TAX
+  a.ldaLongX(0x7e109f);
+  a.eorLong(SCRATCH.worldTmp4);
+  a.staLongX(0x7e109f);
+  a.jmp('wu_loop');
+
+  a.label('wu_presetStart');
+  emitPresetBase();
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.staLong(SCRATCH.worldPreset);
+  a.jsr('wInitPrevJoy');
+  a.jmp('wu_presetLoop');
+
+  // --- World Unlocks preset screen ------------------------------------------
+  a.label('wu_presetLoop');
+  a.jsr('drawPresetOverlay');
+  a.jsr('wWaitInput');
+  a.ldaLong(SCRATCH.edge0);
+  a.bitImm(0x80); // A apply
+  farBne('wu_presetApply');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x80); // B back
+  farBne('wu_presetBack');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x08); // Up previous
+  farBne('wu_presetUp');
+  a.ldaLong(SCRATCH.edge1);
+  a.bitImm(0x04); // Down next
+  farBne('wu_presetDown');
+  a.jmp('wu_presetLoop');
+
+  a.label('wu_presetBack');
+  a.jsr('wInitPrevJoy');
+  a.jmp('wu_loop');
+
+  a.label('wu_presetUp');
+  emitPresetBase();
+  a.ldaLong(SCRATCH.worldPreset);
+  a.cmpLong(SCRATCH.worldTmp2);
+  a.bne('wu_presetUpDec');
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.emit(0x18);
+  a.adcImm(2);
+  a.staLong(SCRATCH.worldPreset);
+  a.jmp('wu_presetLoop');
+  a.label('wu_presetUpDec');
+  a.emit(0x3a); // DEC A
+  a.staLong(SCRATCH.worldPreset);
+  a.jmp('wu_presetLoop');
+
+  a.label('wu_presetDown');
+  emitPresetBase();
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.emit(0x18);
+  a.adcImm(2);
+  a.staLong(SCRATCH.worldTmp3);
+  a.ldaLong(SCRATCH.worldPreset);
+  a.cmpLong(SCRATCH.worldTmp3);
+  a.bcs('wu_presetDownWrap');
+  a.emit(0x1a); // INC A
+  a.staLong(SCRATCH.worldPreset);
+  a.jmp('wu_presetLoop');
+  a.label('wu_presetDownWrap');
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.staLong(SCRATCH.worldPreset);
+  a.jmp('wu_presetLoop');
+
+  a.label('wu_presetApply');
+  a.ldaLong(SCRATCH.worldPreset);
+  a.cmpImm(3);
+  farBcs('wu_presetApplyArea');
+  // Region presets: X = regionPresetValues + preset * 2.
+  a.ldaLong(SCRATCH.worldPreset);
+  a.emit(0xc2, 0x20);
+  a.andImm16(0x00ff);
+  a.emit(0x0a); // ASL
+  a.emit(0x18);
+  a.emit(0x69, D.regionPresetValues & 0xff, (D.regionPresetValues >> 8) & 0xff);
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20);
+  a.ldaLongX(D_BASE);
+  a.staLong(0x7e109d);
+  a.emit(0xe8);
+  a.ldaLongX(D_BASE);
+  a.staLong(0x7e109e);
+  a.jsr('wInitPrevJoy');
+  a.jmp('wu_loop');
+
+  a.label('wu_presetApplyArea');
+  // Area presets: X = areaPresetValues + (preset - 3) * 10.
+  a.ldaLong(SCRATCH.worldPreset);
+  a.emit(0x38); // SEC
+  a.sbcImm(3);
+  a.staLong(SCRATCH.worldTmp2);
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.emit(0xc2, 0x20);
+  a.andImm16(0x00ff);
+  a.emit(0x0a);
+  a.emit(0x0a);
+  a.emit(0x0a); // idx * 8
+  a.staLong(SCRATCH.worldTmp0);
+  a.emit(0xe2, 0x20);
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.emit(0xc2, 0x20);
+  a.andImm16(0x00ff);
+  a.emit(0x0a); // idx * 2
+  a.emit(0x18);
+  a.adcLong(SCRATCH.worldTmp0);
+  a.emit(0x18);
+  a.emit(0x69, D.areaPresetValues & 0xff, (D.areaPresetValues >> 8) & 0xff);
+  a.emit(0xaa); // TAX
+  a.emit(0xe2, 0x20);
+  for (let i = 0; i < 10; i += 1) {
+    a.ldaLongX(D_BASE);
+    a.staLong(0x7e109f + i);
+    if (i < 9) a.emit(0xe8);
+  }
+  a.jsr('wInitPrevJoy');
+  a.jmp('wu_loop');
+
+  // --- World Map setup overlay ----------------------------------------------
+  a.label('drawWorldOverlay');
+  a.jsr('wBeginOverlayDraw');
+  emitPackedAt(4, 3, 'fieldCommands');
+  emitPackedAt(6, 3, 'worldMap');
+  a.jsr('wEvaluateSetup');
+
+  emitSetCursor(8, 3);
+  emitPacked('regionLabel');
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.jsr('wPutDigit');
+  emitPacked('space');
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.jsr('wPrintRegionName');
+
+  a.ldaLong(0x7e109d);
+  a.oraLong(0x7e109e);
+  farBeq('dw_noRegions');
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.jsr('wRegionBitUnlocked');
+  farBeq('dw_locked');
+  a.ldaLong(SCRATCH.worldRecCount);
+  farBeq('dw_openEmpty');
+  emitSetCursor(10, 3);
+  emitPacked('open');
+  a.ldaLong(SCRATCH.worldVisCount);
+  a.jsr('wPutDigit');
+  a.ldaImm(glyph('/'));
+  a.jsr('wPutChar');
+  a.ldaLong(SCRATCH.worldRecCount);
+  a.jsr('wPutDigit');
+  emitPacked('entriesSuffix');
+  a.jmp('dw_entryRow');
+  a.label('dw_openEmpty');
+  emitPackedAt(10, 3, 'openEmpty');
+  a.jmp('dw_entryRow');
+  a.label('dw_locked');
+  emitSetCursor(10, 3);
+  emitPacked('lockedTo');
+  a.ldaLong(SCRATCH.worldEff);
+  a.jsr('wPutDigit');
+  emitPacked('space');
+  a.ldaLong(SCRATCH.worldEff);
+  a.jsr('wPrintRegionName');
+  a.jmp('dw_entryRow');
+  a.label('dw_noRegions');
+  emitPackedAt(10, 3, 'noRegions');
+
+  a.label('dw_entryRow');
+  emitSetCursor(12, 3);
+  emitPacked('entryLabel');
+  a.ldaLong(SCRATCH.workLo);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.jsr('wPutDigit');
+  a.ldaLong(SCRATCH.worldEff);
+  a.cmpImm(0xff);
+  farBeq('dw_entryNone');
+  a.ldaLong(SCRATCH.worldRecCount);
+  farBeq('dw_entryNone');
+  a.ldaLong(SCRATCH.workLo);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.cmpLong(SCRATCH.worldRecCount);
+  farBcs('dw_entryOOR');
+  emitPacked('space');
+  a.ldaLong(SCRATCH.workLo);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.jsr('wRecordNamePtrX');
+  a.jsr('wPrintStringX');
+  a.jmp('dw_wordRow');
+  a.label('dw_entryNone');
+  emitPacked('noRecord');
+  a.jmp('dw_wordRow');
+  a.label('dw_entryOOR');
+  emitPacked('outOfRange');
+
+  a.label('dw_wordRow');
+  emitSetCursor(14, 3);
+  emitPacked('wordLabel');
+  a.ldaLong(SCRATCH.workHi);
+  a.jsr('wPrintHexByte');
+  a.ldaLong(SCRATCH.workLo);
+  a.jsr('wPrintHexByte');
+  emitPackedAt(16, 3, 'controlsRegion');
+  emitPackedAt(18, 3, 'controlsOpen');
+
+  a.ldaLong(0x7e109d);
+  a.oraLong(0x7e109e);
+  farBeq('dw_hintNoRegions');
+  a.ldaLong(SCRATCH.worldRecCount);
+  farBeq('dw_hintNoEntries');
+  a.ldaLong(SCRATCH.worldVisCount);
+  farBeq('dw_hintNoEntries');
+  a.ldaLong(SCRATCH.worldEntryState);
+  farBeq('dw_hintBadEntry');
+  a.cmpImm(2);
+  farBeq('dw_hintHidden');
+  emitPackedAt(20, 3, 'ready');
+  a.jmp('dw_hintDone');
+  a.label('dw_hintNoRegions');
+  emitPackedAt(20, 3, 'cannotNoRegions');
+  a.jmp('dw_hintDone');
+  a.label('dw_hintNoEntries');
+  emitPackedAt(20, 3, 'cannotNoEntries');
+  a.jmp('dw_hintDone');
+  a.label('dw_hintBadEntry');
+  emitPackedAt(20, 3, 'cannotBadEntry');
+  a.jmp('dw_hintDone');
+  a.label('dw_hintHidden');
+  emitPackedAt(20, 3, 'cannotHidden');
+
+  a.label('dw_hintDone');
+  a.jsr('wEndOverlayDraw');
+  a.emit(0x60);
+
+  // --- World Unlocks overlay ------------------------------------------------
+  a.label('drawUnlocks');
+  a.jsr('wBeginOverlayDraw');
+  emitPackedAt(4, 3, 'fieldCommands');
+  emitPackedAt(6, 3, 'worldUnlocks');
+  a.ldaLong(SCRATCH.worldMode);
+  farBne('drawAreaMode');
+
+  emitSetCursor(8, 3);
+  emitPacked('regionBits');
+  a.ldaLong(0x7e109d);
+  a.jsr('wPrintHexByte');
+  emitPacked('space');
+  a.ldaLong(0x7e109e);
+  a.jsr('wPrintHexByte');
+  emitSetCursor(10, 3);
+  emitPacked('bitHeader');
+  for (let bit = 0; bit < 8; bit += 1) {
+    emitSetCursor(10, 10 + bit * 2);
+    a.ldaImm(bit);
+    a.jsr('wPutDigit');
+  }
+  for (const rowByte of [0, 1]) {
+    const row = 12 + rowByte * 2;
+    emitSetCursor(row, 3);
+    a.ldaLong(SCRATCH.textAttr);
+    a.staLong(0x1296);
+    emitPacked(rowByte === 0 ? 'low' : 'high');
+    emitSetCursor(row, 10);
+    a.ldaImm(0);
+    a.staLong(SCRATCH.worldSub);
+    a.label(`rg_r${rowByte}_loop`);
+    a.ldaLong(SCRATCH.textAttr);
+    a.staLong(0x1296);
+    a.ldaLong(SCRATCH.worldByte);
+    a.cmpImm(rowByte);
+    a.bne(`rg_r${rowByte}_noRed`);
+    a.ldaLong(SCRATCH.worldSub);
+    a.cmpLong(SCRATCH.worldBit);
+    a.bne(`rg_r${rowByte}_noRed`);
+    a.ldaImm(0x24);
+    a.staLong(0x1296);
+    a.label(`rg_r${rowByte}_noRed`);
+    a.ldaLong(SCRATCH.worldSub);
+    a.emit(0xaa); // TAX
+    a.ldaLongX(D_BASE + D.bitMasks);
+    a.staLong(SCRATCH.worldTmp3);
+    a.ldaLong(0x7e109d + rowByte);
+    a.andLong(SCRATCH.worldTmp3);
+    a.beq(`rg_r${rowByte}_state0`);
+    a.ldaImm(1);
+    a.bra(`rg_r${rowByte}_stateDone`);
+    a.label(`rg_r${rowByte}_state0`);
+    a.ldaImm(0);
+    a.label(`rg_r${rowByte}_stateDone`);
+    a.jsr('wPutDigit');
+    a.ldaImm(glyph(' '));
+    a.jsr('wPutChar');
+    a.ldaLong(SCRATCH.worldSub);
+    a.emit(0x1a);
+    a.staLong(SCRATCH.worldSub);
+    a.cmpImm(8);
+    farBcc(`rg_r${rowByte}_loop`);
+  }
+
+  emitSetCursor(18, 3);
+  emitPacked('regionLabel');
+  emitSelectedRegionIndex();
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.jsr('wPutDigit');
+  emitSelectedRegionIndex();
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.jsr('wRegionBitUnlocked');
+  farBeq('rg_readoutOff');
+  emitPacked('on');
+  a.jmp('rg_readoutDone');
+  a.label('rg_readoutOff');
+  emitPacked('off');
+  a.label('rg_readoutDone');
+
+  emitSetCursor(20, 3);
+  a.ldaLong(0x7e109d);
+  a.oraLong(0x7e109e);
+  farBeq('rg_zeroWarn');
+  emitSelectedRegionIndex();
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.jsr('wRegionBitUnlocked');
+  farBeq('rg_printName');
+  emitSelectedRegionIndex();
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.emit(0xc2, 0x20);
+  a.andImm16(0x00ff);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.ldaLongX(D_BASE + D.regionRecordCounts);
+  farBne('rg_printName');
+  a.ldaLong(SCRATCH.worldTmp2);
+  emitTablePtrIndex(D.regionWarningPtrs);
+  a.jsr('wLoadPtrAtX');
+  a.emit(0xe0, 0x00); // CPX #$0000
+  farBeq('rg_noTownsStatic');
+  a.jsr('wPrintStringX');
+  a.jmp('drawUnlockControls');
+  a.label('rg_zeroWarn');
+  emitPacked('warnNoRegions');
+  a.jmp('drawUnlockControls');
+  a.label('rg_noTownsStatic');
+  emitPacked('noTownEntries');
+  a.jmp('drawUnlockControls');
+  a.label('rg_printName');
+  emitSelectedRegionIndex();
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.jsr('wPrintRegionName');
+  a.jmp('drawUnlockControls');
+
+  a.label('drawAreaMode');
+  emitSetCursor(8, 3);
+  emitPacked('areaLabel');
+  emitPacked('hex10');
+  a.ldaLong(SCRATCH.worldByte);
+  a.emit(0x18);
+  a.adcImm(0x9f);
+  a.jsr('wPrintHexByte');
+  emitPacked('space');
+  a.ldaLong(SCRATCH.worldByte);
+  a.emit(0xaa);
+  a.ldaLongX(0x7e109f);
+  a.jsr('wPrintHexByte');
+  emitPacked('pageLabel');
+  a.ldaLong(SCRATCH.worldByte);
+  a.emit(0x4a);
+  a.emit(0x4a);
+  a.emit(0x1a);
+  a.jsr('wPutDigit');
+  emitPacked('pageSuffix');
+
+  a.ldaLong(SCRATCH.worldByte);
+  a.emit(0x4a);
+  a.emit(0x4a);
+  a.emit(0x0a);
+  a.emit(0x0a);
+  a.staLong(SCRATCH.worldIter);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.worldSub);
+  a.label('ag_rowLoop');
+  a.ldaLong(SCRATCH.worldSub);
+  a.cmpImm(4);
+  farBcs('ag_done');
+  a.ldaLong(SCRATCH.worldIter);
+  a.cmpImm(10);
+  farBcs('ag_nextRow');
+  a.ldaLong(SCRATCH.worldSub);
+  a.emit(0x0a);
+  a.emit(0x18);
+  a.adcImm(10);
+  a.staLong(0x1608);
+  a.ldaImm(3);
+  a.staLong(0x1607);
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  emitPacked('hex10');
+  a.ldaLong(SCRATCH.worldIter);
+  a.emit(0x18);
+  a.adcImm(0x9f);
+  a.jsr('wPrintHexByte');
+  a.ldaImm(10);
+  a.staLong(0x1607);
+  a.ldaLong(SCRATCH.worldIter);
+  a.emit(0xaa);
+  a.ldaLongX(0x7e109f);
+  a.staLong(SCRATCH.worldTmp4);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.worldTmp5);
+  a.label('ag_bitLoop');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  a.ldaLong(SCRATCH.worldIter);
+  a.cmpLong(SCRATCH.worldByte);
+  farBne('ag_noRed');
+  a.ldaLong(SCRATCH.worldTmp5);
+  a.cmpLong(SCRATCH.worldBit);
+  farBne('ag_noRed');
+  a.ldaImm(0x24);
+  a.staLong(0x1296);
+  a.label('ag_noRed');
+  a.ldaLong(SCRATCH.worldTmp5);
+  a.emit(0xaa);
+  a.ldaLongX(D_BASE + D.bitMasks);
+  a.andLong(SCRATCH.worldTmp4);
+  a.beq('ag_bitOff');
+  a.ldaImm(1);
+  a.bra('ag_bitPrint');
+  a.label('ag_bitOff');
+  a.ldaImm(0);
+  a.label('ag_bitPrint');
+  a.jsr('wPutDigit');
+  a.ldaImm(glyph(' '));
+  a.jsr('wPutChar');
+  a.ldaLong(SCRATCH.worldTmp5);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.worldTmp5);
+  a.cmpImm(8);
+  farBcc('ag_bitLoop');
+  a.label('ag_nextRow');
+  a.ldaLong(SCRATCH.worldIter);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.worldIter);
+  a.ldaLong(SCRATCH.worldSub);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.worldSub);
+  a.jmp('ag_rowLoop');
+  a.label('ag_done');
+
+  emitSetCursor(18, 3);
+  emitPacked('hex10');
+  a.ldaLong(SCRATCH.worldByte);
+  a.emit(0x18);
+  a.adcImm(0x9f);
+  a.jsr('wPrintHexByte');
+  emitPacked('bitPrefix');
+  a.ldaLong(SCRATCH.worldBit);
+  a.jsr('wPutDigit');
+  a.ldaLong(SCRATCH.worldByte);
+  a.emit(0xaa);
+  a.ldaLongX(0x7e109f);
+  a.staLong(SCRATCH.worldTmp4);
+  a.ldaLong(SCRATCH.worldBit);
+  a.emit(0xaa);
+  a.ldaLongX(D_BASE + D.bitMasks);
+  a.andLong(SCRATCH.worldTmp4);
+  farBeq('ag_readoutOff');
+  emitPacked('on');
+  a.jmp('ag_row20');
+  a.label('ag_readoutOff');
+  emitPacked('off');
+
+  a.label('ag_row20');
+  emitSetCursor(20, 3);
+  a.ldaLong(SCRATCH.worldByte);
+  for (let i = 0; i < 3; i += 1) a.emit(0x0a);
+  a.staLong(SCRATCH.worldTmp2);
+  a.ldaLong(SCRATCH.worldBit);
+  a.oraLong(SCRATCH.worldTmp2);
+  a.staLong(SCRATCH.worldTmp2);
+  a.ldaLong(SCRATCH.worldTmp2);
+  emitTablePtrIndex(D.areaBitWarningPtrs);
+  a.jsr('wLoadPtrAtX');
+  a.emit(0xe0, 0x00); // CPX #$0000
+  farBeq('ag_noWarn');
+  a.jsr('wPrintStringX');
+  a.jmp('drawUnlockControls');
+  a.label('ag_noWarn');
+  a.ldaLong(SCRATCH.worldTmp2);
+  emitTablePtrIndex(D.areaBitNamePtrs);
+  a.jsr('wLoadPtrAtX');
+  a.jsr('wPrintStringX');
+
+  a.label('drawUnlockControls');
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  emitPackedAt(22, 3, 'unlockControls1');
+  emitPackedAt(24, 3, 'unlockControls2');
+  a.jsr('wEndOverlayDraw');
+  a.emit(0x60);
+
+  a.label('drawPresetOverlay');
+  a.jsr('wBeginOverlayDraw');
+  emitPackedAt(4, 3, 'fieldCommands');
+  emitPackedAt(6, 3, 'worldUnlocks');
+  emitPackedAt(8, 3, 'presets');
+  a.ldaLong(SCRATCH.worldMode);
+  farBne('dp_modeArea');
+  emitPackedAt(10, 3, 'presetRegionHeader');
+  a.jmp('dp_list');
+  a.label('dp_modeArea');
+  emitPackedAt(10, 3, 'presetAreaHeader');
+  a.label('dp_list');
+  emitPresetBase();
+  for (let i = 0; i < 3; i += 1) {
+    emitSetCursor(12 + i * 2, 5);
+    a.ldaLong(SCRATCH.textAttr);
+    a.staLong(0x1296);
+    a.ldaLong(SCRATCH.worldPreset);
+    a.emit(0x38); // SEC
+    a.sbcLong(SCRATCH.worldTmp2);
+    a.cmpImm(i);
+    a.bne(`dp_noRed_${i}`);
+    a.ldaImm(0x24);
+    a.staLong(0x1296);
+    a.label(`dp_noRed_${i}`);
+    a.ldaLong(SCRATCH.worldTmp2);
+    if (i > 0) {
+      a.emit(0x18); // CLC
+      a.adcImm(i);
+    }
+    a.jsr('wPrintPresetName');
+  }
+  a.ldaLong(SCRATCH.textAttr);
+  a.staLong(0x1296);
+  a.ldaLong(SCRATCH.worldMode);
+  farBne('dp_warnArea');
+  a.ldaLong(SCRATCH.worldPreset);
+  a.beq('dp_warnSafeRegion');
+  a.cmpImm(1);
+  a.beq('dp_warnFake');
+  emitPackedAt(18, 3, 'warnNoRegions');
+  a.jmp('dp_warnDone');
+  a.label('dp_warnSafeRegion');
+  emitPackedAt(18, 3, 'presetSafeRegion');
+  a.jmp('dp_warnDone');
+  a.label('dp_warnFake');
+  emitPackedAt(18, 3, 'presetWarnFake');
+  a.jmp('dp_warnDone');
+  a.label('dp_warnArea');
+  a.ldaLong(SCRATCH.worldPreset);
+  a.cmpImm(3);
+  a.beq('dp_warnSafeArea');
+  a.cmpImm(4);
+  a.beq('dp_warnBroken');
+  emitPackedAt(18, 3, 'presetWarnNoAreas');
+  a.jmp('dp_warnDone');
+  a.label('dp_warnSafeArea');
+  emitPackedAt(18, 3, 'presetSafeArea');
+  a.jmp('dp_warnDone');
+  a.label('dp_warnBroken');
+  emitPackedAt(18, 3, 'presetWarnBroken');
+  a.label('dp_warnDone');
+  emitPackedAt(22, 3, 'presetControls1');
+  emitPackedAt(24, 3, 'back');
+  a.jsr('wEndOverlayDraw');
+  a.emit(0x60);
+
+  // --- local text/overlay helpers (bank-$28 self-contained copies) ----------
+  const savedFields = [0x121a, 0x121b, 0x129a, 0x1605, 0x1606, 0x1607, 0x1608, 0x160f];
+  a.label('wSaveTextState');
+  savedFields.forEach((addr, index) => {
+    a.ldaLong(addr);
+    a.staLong(SCRATCH.saved + index);
+  });
+  a.emit(0x60);
+
+  a.label('wRestoreTextState');
+  savedFields.forEach((addr, index) => {
+    a.ldaLong(SCRATCH.saved + index);
+    a.staLong(addr);
+  });
+  a.emit(0x60);
+
+  a.label('wSetOverlayTextState');
+  for (const addr of [0x121a, 0x121b, 0x129a, 0x160f]) {
+    a.ldaImm(0x00);
+    a.staLong(addr);
+  }
+  a.ldaImm(0x20);
+  a.staLong(0x1605);
+  a.staLong(0x1606);
+  a.emit(0x60);
+
+  a.label('wBeginOverlayDraw');
+  a.jsr('wLayerClear');
+  a.jsr('wSetOverlayTextState');
+  a.emit(0x60);
+
+  a.label('wEndOverlayDraw');
+  a.jsr('wLayerUpload');
+  a.emit(0x60);
+
+  a.label('wLayerClear');
+  a.emit(0xda);
+  a.emit(0x5a);
+  a.ldxImm(0x0b48);
+  a.ldaLong(0x128c);
+  a.beq('wlc_first');
+  a.ldxImm(0x1348);
+  a.label('wlc_first');
+  a.jsr('wLayerFill');
+  a.emit(0xc2, 0x20);
+  a.emit(0x8a);
+  a.emit(0x18);
+  a.emit(0x69, 0x00, 0x10);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.jsr('wLayerFill');
+  a.emit(0x7a);
+  a.emit(0xfa);
+  a.emit(0x60);
+
+  a.label('wLayerFill');
+  a.ldaLong(0x1298);
+  a.emit(0xc2, 0x20);
+  a.emit(0x29, 0xff, 0x00);
+  a.emit(0xeb);
+  a.emit(0x09, 0xff, 0x00);
+  a.ldyImm(0x0400);
+  a.label('wlf_loop');
+  a.staLongX(0x7f0000);
+  a.emit(0xe8);
+  a.emit(0xe8);
+  a.emit(0x88);
+  a.bne('wlf_loop');
+  a.emit(0xe2, 0x20);
+  a.emit(0x60);
+
+  a.label('wLayerUpload');
+  a.emit(0xda);
+  a.emit(0x5a);
+  a.ldaImm(0x80);
+  a.emit(0x14, 0x04);
+  a.ldxImm(0x5000);
+  a.ldyImm(0x0b48);
+  a.ldaLong(0x128c);
+  a.beq('wlu_check0f');
+  a.ldxImm(0x5400);
+  a.ldyImm(0x1348);
+  a.bra('wlu_first');
+  a.label('wlu_check0f');
+  a.ldaLong(0x120f);
+  a.beq('wlu_first');
+  a.ldxImm(0x4000);
+  a.ldyImm(0x0b48);
+  a.label('wlu_first');
+  a.ldaImm(0xc0);
+  a.emit(0x8d, 0xc8, 0x16);
+  a.emit(0x8e, 0xc9, 0x16);
+  a.ldaImm(0x01);
+  a.emit(0x8d, 0x70, 0x43);
+  a.ldaImm(0x18);
+  a.emit(0x8d, 0x71, 0x43);
+  a.emit(0x8c, 0x72, 0x43);
+  a.ldaImm(0x7f);
+  a.emit(0x8d, 0x74, 0x43);
+  a.ldxImm(0x0800);
+  a.emit(0x8e, 0x75, 0x43);
+  a.ldaImm(0x80);
+  a.emit(0x04, 0x04);
+  a.jsl(0x008003);
+  a.ldaImm(0x80);
+  a.emit(0x14, 0x04);
+  a.ldaLong(0x120f);
+  a.beq('wlu_second');
+  a.ldaLong(0x128c);
+  a.bne('wlu_second');
+  a.emit(0x7a);
+  a.emit(0xfa);
+  a.emit(0x60);
+  a.label('wlu_second');
+  a.ldxImm(0x5800);
+  a.ldyImm(0x1b48);
+  a.ldaLong(0x128c);
+  a.beq('wlu_second_go');
+  a.ldxImm(0x5c00);
+  a.ldyImm(0x2348);
+  a.label('wlu_second_go');
+  a.ldaImm(0xc0);
+  a.emit(0x8d, 0xc8, 0x16);
+  a.emit(0x8e, 0xc9, 0x16);
+  a.ldaImm(0x01);
+  a.emit(0x8d, 0x70, 0x43);
+  a.ldaImm(0x18);
+  a.emit(0x8d, 0x71, 0x43);
+  a.emit(0x8c, 0x72, 0x43);
+  a.ldaImm(0x7f);
+  a.emit(0x8d, 0x74, 0x43);
+  a.ldxImm(0x0800);
+  a.emit(0x8e, 0x75, 0x43);
+  a.ldaImm(0x80);
+  a.emit(0x04, 0x04);
+  a.jsl(0x008003);
+  a.emit(0x7a);
+  a.emit(0xfa);
+  a.emit(0x60);
+
+  a.label('wWaitInput');
+  a.jsl(0x008003);
+  a.ldaLong(0x1200);
+  a.staLong(SCRATCH.tmp4);
+  a.ldaLong(0x1201);
+  a.staLong(SCRATCH.tmp5);
+  a.ldaLong(SCRATCH.prev0);
+  a.eorImm(0xff);
+  a.andLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.edge0);
+  a.ldaLong(SCRATCH.prev1);
+  a.eorImm(0xff);
+  a.andLong(SCRATCH.tmp5);
+  a.staLong(SCRATCH.edge1);
+  a.ldaLong(SCRATCH.tmp4);
+  a.staLong(SCRATCH.prev0);
+  a.ldaLong(SCRATCH.tmp5);
+  a.staLong(SCRATCH.prev1);
+  a.ldaLong(SCRATCH.edge0);
+  a.oraLong(SCRATCH.edge1);
+  a.beq('wWaitInput');
+  a.emit(0x60);
+
+  a.label('wInitPrevJoy');
+  a.ldaLong(0x1200);
+  a.staLong(SCRATCH.prev0);
+  a.ldaLong(0x1201);
+  a.staLong(SCRATCH.prev1);
+  a.ldaImm(0x00);
+  a.staLong(0x1202);
+  a.staLong(0x1203);
+  a.emit(0x60);
+
+  a.label('wPutChar');
+  a.emit(0xda);
+  a.emit(0x48);
+  a.emit(0xae, 0x07, 0x16);
+  a.emit(0x86, 0x25);
+  a.ldaLong(0x1226);
+  a.emit(0x18);
+  a.emit(0x65, 0x1b);
+  a.emit(0xc2, 0x20);
+  a.emit(0x29, 0x3f, 0x00);
+  a.emit(0xeb);
+  a.emit(0x4a);
+  a.emit(0x4a);
+  a.emit(0x85, 0x22);
+  a.emit(0x29, 0x00, 0x08);
+  a.emit(0x18);
+  a.emit(0x65, 0x22);
+  a.emit(0x85, 0x22);
+  a.emit(0xe2, 0x20);
+  a.emit(0xa5, 0x25);
+  a.emit(0x18);
+  a.emit(0x65, 0x1a);
+  a.emit(0x29, 0x1f);
+  a.emit(0x0a);
+  a.emit(0x18);
+  a.emit(0x65, 0x22);
+  a.emit(0x85, 0x22);
+  a.emit(0xa6, 0x22);
+  a.emit(0x68);
+  a.emit(0xda);
+  a.emit(0xc2, 0x20);
+  a.emit(0x29, 0xff, 0x00);
+  a.emit(0x0a);
+  a.emit(0xaa);
+  a.ldaLongX(0x00009000);
+  a.emit(0x85, 0x1c);
+  a.emit(0xfa);
+  a.emit(0xe2, 0x20);
+  a.emit(0xa5, 0x1c);
+  a.staLongX(0x7f0b48);
+  a.emit(0xe8);
+  a.emit(0xa5, 0x96);
+  a.staLongX(0x7f0b48);
+  a.emit(0xa5, 0x1d);
+  a.beq('wpc_noMark');
+  a.emit(0xca);
+  a.emit(0x48);
+  a.emit(0xc2, 0x20);
+  a.emit(0x8a);
+  a.emit(0x29, 0x00, 0x08);
+  a.emit(0x85, 0x1c);
+  a.emit(0x8a);
+  a.emit(0x29, 0xff, 0x17);
+  a.emit(0x38);
+  a.emit(0xe9, 0x40, 0x00);
+  a.emit(0x29, 0xff, 0x17);
+  a.emit(0x05, 0x1c);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.emit(0x68);
+  a.emit(0x18);
+  a.emit(0x69, 0xf3);
+  a.staLongX(0x7f0b48);
+  a.emit(0xe8);
+  a.emit(0xa5, 0x96);
+  a.staLongX(0x7f0b48);
+  a.label('wpc_noMark');
+  a.ldaLong(0x1607);
+  a.emit(0x1a);
+  a.staLong(0x1607);
+  a.cmpLong(0x1605);
+  a.bcc('wpc_advDone');
+  a.ldaImm(0x00);
+  a.staLong(0x1607);
+  a.ldaLong(0x1608);
+  a.emit(0x1a);
+  a.emit(0x1a);
+  a.andImm(0x3f);
+  a.staLong(0x1608);
+  a.ldaLong(0x160f);
+  a.cmpLong(0x1606);
+  a.bcs('wpc_advDone');
+  a.emit(0x1a);
+  a.emit(0x1a);
+  a.staLong(0x160f);
+  a.label('wpc_advDone');
+  a.emit(0xfa);
+  a.emit(0x60);
+
+  a.label('wPutDigit');
+  a.emit(0x18);
+  a.adcImm(0x80);
+  a.jsr('wPutChar');
+  a.emit(0x60);
+
+  a.label('wPrintHexByte');
+  a.emit(0x48);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.jsr('wPutDigit');
+  a.emit(0x68);
+  a.andImm(0x0f);
+  a.jsr('wPutDigit');
+  a.emit(0x60);
+
+  a.label('wPrintStringX');
+  a.ldaLongX(D_BASE);
+  a.cmpImm(0xff);
+  a.beq('wps_done');
+  a.jsr('wPutChar');
+  a.emit(0xe8);
+  a.bra('wPrintStringX');
+  a.label('wps_done');
+  a.emit(0x60);
+
+  a.label('wLoadPtrAtX');
+  a.ldaLongX(D_BASE);
+  a.staLong(SCRATCH.worldTmp4);
+  a.emit(0xe8);
+  a.ldaLongX(D_BASE);
+  a.staLong(SCRATCH.worldTmp5);
+  a.emit(0xc2, 0x20);
+  a.ldaLong(SCRATCH.worldTmp4);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.emit(0x60);
+
+  a.label('wPrintRegionName');
+  a.emit(0xc2, 0x20);
+  a.andImm16(0x00ff);
+  a.emit(0x0a);
+  a.emit(0x18);
+  a.emit(0x69, D.regionNamePtrs & 0xff, (D.regionNamePtrs >> 8) & 0xff);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.jsr('wLoadPtrAtX');
+  a.jsr('wPrintStringX');
+  a.emit(0x60);
+
+  a.label('wPrintPresetName');
+  a.emit(0xc2, 0x20);
+  a.andImm16(0x00ff);
+  a.emit(0x0a);
+  a.emit(0x18);
+  a.emit(0x69, D.presetNamePtrs & 0xff, (D.presetNamePtrs >> 8) & 0xff);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.jsr('wLoadPtrAtX');
+  a.jsr('wPrintStringX');
+  a.emit(0x60);
+
+  // X = record offset in the data block for entry A (0..7) of worldEff.
+  a.label('wRecordOffsetX');
+  a.emit(0xc2, 0x20);
+  a.andImm16(0x00ff);
+  a.staLong(SCRATCH.worldTmp0);
+  a.ldaLong(SCRATCH.worldEff);
+  a.andImm16(0x00ff);
+  for (let i = 0; i < 3; i += 1) a.emit(0x0a); // *8 records per region
+  a.emit(0x18);
+  a.adcLong(SCRATCH.worldTmp0);
+  a.emit(0x0a);
+  a.emit(0x0a); // *4 bytes per record
+  a.emit(0x18);
+  a.emit(0x69, D.records & 0xff, (D.records >> 8) & 0xff);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.emit(0x60);
+
+  a.label('wRecordNamePtrX');
+  a.jsr('wRecordOffsetX');
+  a.emit(0xe8);
+  a.emit(0xe8); // name pointer at record +2
+  a.jsr('wLoadPtrAtX');
+  a.emit(0x60);
+
+  // A = record index -> A nonzero if its FlagNibbleGet bit is set.
+  a.label('wRecordVisible');
+  a.jsr('wRecordOffsetX');
+  a.ldaLongX(D_BASE);
+  a.staLong(SCRATCH.worldTmp2); // flag nibble
+  a.emit(0xe8);
+  a.ldaLongX(D_BASE);
+  a.staLong(SCRATCH.worldTmp3); // mask
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.andImm(0x01);
+  a.staLong(SCRATCH.worldTmp4); // odd nibble -> low half
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.emit(0x4a); // LSR -> byte index flagNibble / 2
+  a.staLong(SCRATCH.worldTmp2);
+  a.emit(0xc2, 0x20);
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.andImm16(0x00ff);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.ldaLongX(0x7e109d);
+  a.staLong(SCRATCH.worldTmp0);
+  a.ldaLong(SCRATCH.worldTmp4);
+  farBne('wrv_low');
+  a.ldaLong(SCRATCH.worldTmp0);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.jmp('wrv_nibble');
+  a.label('wrv_low');
+  a.ldaLong(SCRATCH.worldTmp0);
+  a.andImm(0x0f);
+  a.label('wrv_nibble');
+  a.andLong(SCRATCH.worldTmp3);
+  a.emit(0x60);
+
+  // A = region 0..15 -> A nonzero (Z clear) when its $7E:109D-$109E bit is set.
+  a.label('wRegionBitUnlocked');
+  a.emit(0xc2, 0x20);
+  a.andImm16(0x00ff);
+  a.staLong(SCRATCH.worldTmp2);
+  a.emit(0x4a);
+  a.emit(0x4a);
+  a.emit(0x4a); // /8 -> byte index
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.ldaLongX(0x7e109d);
+  a.staLong(SCRATCH.worldTmp4);
+  a.ldaLong(SCRATCH.worldTmp2);
+  a.andImm(0x07);
+  a.emit(0xaa);
+  a.ldaLongX(D_BASE + D.bitMasks);
+  a.andLong(SCRATCH.worldTmp4);
+  a.emit(0x60);
+
+  // Derive the effective region (locked-skip), record/visible counts and start
+  // entry state for the current workLo setup byte.
+  a.label('wEvaluateSetup');
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm(0x0f);
+  a.staLong(SCRATCH.worldTmp0); // requested region
+  a.ldaImm(0xff);
+  a.staLong(SCRATCH.worldEff);
+  a.ldaImm(0x00);
+  a.staLong(SCRATCH.worldRecCount);
+  a.staLong(SCRATCH.worldVisCount);
+  a.staLong(SCRATCH.worldEntryState);
+  a.ldaLong(0x7e109d);
+  a.oraLong(0x7e109e);
+  farBeq('wes_return');
+  a.ldaLong(SCRATCH.worldTmp0);
+  a.jsr('wRegionBitUnlocked');
+  farBne('wes_req');
+  a.ldaImm(1);
+  a.staLong(SCRATCH.worldSub);
+  a.label('wes_scan');
+  a.ldaLong(SCRATCH.worldSub);
+  a.cmpImm(16);
+  farBcs('wes_return');
+  a.ldaLong(SCRATCH.worldTmp0);
+  a.emit(0x18);
+  a.adcLong(SCRATCH.worldSub);
+  a.andImm(0x0f);
+  a.staLong(SCRATCH.worldTmp1);
+  a.jsr('wRegionBitUnlocked');
+  farBne('wes_found');
+  a.ldaLong(SCRATCH.worldSub);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.worldSub);
+  a.jmp('wes_scan');
+  a.label('wes_found');
+  a.ldaLong(SCRATCH.worldTmp1);
+  a.staLong(SCRATCH.worldEff);
+  a.jmp('wes_eff');
+  a.label('wes_req');
+  a.ldaLong(SCRATCH.worldTmp0);
+  a.staLong(SCRATCH.worldEff);
+  a.label('wes_eff');
+  a.ldaLong(SCRATCH.worldEff);
+  a.emit(0xc2, 0x20);
+  a.andImm16(0x00ff);
+  a.emit(0xaa);
+  a.emit(0xe2, 0x20);
+  a.ldaLongX(D_BASE + D.regionRecordCounts);
+  a.staLong(SCRATCH.worldRecCount);
+  a.ldaImm(0);
+  a.staLong(SCRATCH.worldIter);
+  a.label('wes_loop');
+  a.ldaLong(SCRATCH.worldIter);
+  a.cmpLong(SCRATCH.worldRecCount);
+  farBcs('wes_return');
+  a.ldaLong(SCRATCH.worldIter);
+  a.jsr('wRecordVisible');
+  farBeq('wes_hidden');
+  a.ldaLong(SCRATCH.worldVisCount);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.worldVisCount);
+  a.ldaLong(SCRATCH.workLo);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.cmpLong(SCRATCH.worldIter);
+  farBne('wes_next');
+  a.ldaImm(1);
+  a.staLong(SCRATCH.worldEntryState);
+  a.jmp('wes_next');
+  a.label('wes_hidden');
+  a.ldaLong(SCRATCH.workLo);
+  for (let i = 0; i < 4; i += 1) a.emit(0x4a);
+  a.andImm(0x0f);
+  a.cmpLong(SCRATCH.worldIter);
+  farBne('wes_next');
+  a.ldaImm(2);
+  a.staLong(SCRATCH.worldEntryState);
+  a.label('wes_next');
+  a.ldaLong(SCRATCH.worldIter);
+  a.emit(0x1a);
+  a.staLong(SCRATCH.worldIter);
+  a.jmp('wes_loop');
+  a.label('wes_return');
+  a.emit(0x60);
+
+  return { data: a.resolve() };
+}
+
 export function buildDebugMenu() {
   const gaiaPreview = buildGaiaPreviewData();
   const fieldPreview = buildFieldPreviewData();
@@ -6509,6 +8159,8 @@ export function buildDebugMenu() {
   const partyEditor = buildPartyEditor(handlerProgram);
   const toggles = buildToggles(handlerProgram);
   const toggleData = toggles.data;
+  const worldData = buildWorldMapData();
+  const worldUnlocks = buildWorldUnlocks(handlerProgram, worldData).data;
   const tableEndFile = LAYOUT.tableFile + tableBytes.length;
   const moneyEndFile = LAYOUT.moneyEditorFile + moneyEditor.length;
   const magicEditorEndFile = LAYOUT.magicEditorFile + magicEditor.length;
@@ -6516,19 +8168,23 @@ export function buildDebugMenu() {
   const magicEndFile = LAYOUT.magicPreviewFile + magicPreview.length;
   const partyEndFile = LAYOUT.partyEditorFile + partyEditor.length;
   const toggleEndFile = LAYOUT.toggleFile + toggleData.length;
+  const worldEndFile = LAYOUT.worldFile + worldUnlocks.length;
+  const worldDataEndFile = LAYOUT.worldDataFile + worldData.data.length;
   const gaiaEndFile = LAYOUT.gaiaFile + gaiaPreview.data.length;
-  if (tableEndFile > LAYOUT.moneyEditorFile) throw new Error('Stream table overlaps money editor code');
+  if (tableEndFile > LAYOUT.magicEditorStringsFile) throw new Error('Stream table overlaps Edit Magic strings');
+  if (magicEditorStringsEndFile > LAYOUT.moneyEditorFile) throw new Error('Edit Magic strings overlap money editor code');
   if (moneyEndFile > LAYOUT.magicEditorFile) throw new Error('Money editor code overlaps Edit Magic editor code');
   if (magicEditorEndFile > LAYOUT.stubFile) throw new Error(`Edit Magic editor code overlaps trigger stub (${magicEditor.length} bytes at 0x${LAYOUT.magicEditorFile.toString(16)}, gap ${LAYOUT.stubFile - LAYOUT.magicEditorFile})`);
-  if (LAYOUT.stubFile + stub.length > LAYOUT.magicEditorStringsFile) throw new Error('Trigger stub overlaps Edit Magic strings');
-  if (magicEditorStringsEndFile > LAYOUT.magicPreviewFile) throw new Error('Edit Magic strings overlap magic preview code');
+  if (LAYOUT.stubFile + stub.length > LAYOUT.magicPreviewFile) throw new Error('Trigger stub overlaps magic preview code');
   if (magicEndFile > LAYOUT.partyEditorFile) throw new Error('Magic preview code overlaps party editor code');
   if (partyEndFile > LAYOUT.gaiaFile) throw new Error('Party editor code overlaps Gaia preview data');
   if (gaiaEndFile > LAYOUT.handlerFile) throw new Error('Gaia preview data overlaps handler');
   if (LAYOUT.handlerFile + handler.length > LAYOUT.fieldPreviewFile) throw new Error('Handler overlaps field preview data');
   if (LAYOUT.fieldPreviewFile + fieldPreview.length > 0x140000) throw new Error('Field preview data does not fit bank $27');
   if (LAYOUT.streamFile + blob.length > LAYOUT.toggleFile) throw new Error('Stream blob overlaps Toggles screen');
-  if (toggleEndFile > LAYOUT.bank28EndFile) throw new Error('Toggles screen does not fit bank $28 tail');
+  if (toggleEndFile > LAYOUT.worldFile) throw new Error('Toggles screen overlaps World Unlocks code');
+  if (worldEndFile > LAYOUT.worldDataFile) throw new Error('World Unlocks code overlaps World Unlocks data');
+  if (worldDataEndFile > LAYOUT.bank28EndFile) throw new Error('World Unlocks data does not fit bank $28 tail');
 
   const padHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.stubCpu & 0xffff), 0x27, 0xea]);
   const sysHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.handlerCpu & 0xffff), 0x27]);
@@ -6562,7 +8218,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0C40-0C5F magic-shop stocks, the 0D world-map picker, battles and screen effects, a 256-bit reward-flag overview, and Walk Thru Walls / Symbol Aggro toggles.',
+    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0C40-0C5F magic-shop stocks, a guarded 0D world-map setup page with a named World Unlocks bitfield editor for $7E:109D-$10A8, battles and screen effects, a 256-bit reward-flag overview, and Walk Thru Walls / Symbol Aggro toggles.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -6586,9 +8242,11 @@ export function buildDebugMenu() {
         `0x${LAYOUT.fieldPreviewFile.toString(16).toUpperCase()}-0x${(LAYOUT.fieldPreviewFile + fieldPreview.length - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.streamFile.toString(16).toUpperCase()}-0x${(LAYOUT.streamFile + blob.length - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.toggleFile.toString(16).toUpperCase()}-0x${(toggleEndFile - 1).toString(16).toUpperCase()}`,
+        `0x${LAYOUT.worldFile.toString(16).toUpperCase()}-0x${(worldEndFile - 1).toString(16).toUpperCase()}`,
+        `0x${LAYOUT.worldDataFile.toString(16).toUpperCase()}-0x${(worldDataEndFile - 1).toString(16).toUpperCase()}`,
         ...LAYOUT.boundaryReaderFiles.map((file) => `0x${file.toString(16).toUpperCase()}-0x${file.toString(16).toUpperCase()}`)
       ],
-      ram: ['0x7FE800-0x7FE853'],
+      ram: ['0x7FE800-0x7FE864'],
       flags: [],
       text: []
     },
@@ -6603,7 +8261,7 @@ export function buildDebugMenu() {
       'The Field Cmds top menu adds Magic Shops between City Ovl and World Map; it opens the 0C40-0C5F magic-shop stock preview through SYS 0x5A at $27:9400 ($139400). workLo holds the low byte 0C40 (school nibble 0-9 plus bit 4 for basic/advanced); Up/Down wraps the ten real schools (Fire through Mirage), skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F, Left/Right toggles basic/advanced (0C4x/0C5x), and the header shows the word plus BASIC/ADVANCED and the school name. Basic rows show slots 1-7, advanced rows add slot 8 (the ultimate); each row shows slot, spell name (up to 18 glyphs), price and level. A confirms the selected 0C4x/0C5x word for dispatch through the clean kind-4 reload, and B returns to Field Cmds.',
       'Reward Flags (SYS 0x20) browses the 256 reward flags in $10FD-$111C as 8 pages of 4 bytes. Each row shows the byte address and its 8 bits (bit 0 left); Up/Down wraps the 4 rows, Left/Right wraps the 8 bits, L/R wraps the 8 pages, A toggles the selected bit through rewardFlagToggle, and B returns to the caller without dispatching a field command (Field Cmds for direct entry, or the originating reward page after the Y shortcut). Item Rwd/Gold Rwd show X RESET FLAG  Y FLAGS; Y calls loadRewardFlagPos (low >> 5, (low >> 3) & 3, low & 7) and shares flagOverviewLoop with SYS 0x20, saving/restoring workLo/workHi through origLo/origHi so B returns to the same reward page. The packed glyph-string helper reads $FF-terminated strings from bank $27 so the new overlay stays inside the $27:CA00 window.',
       'The Field Cmds City Overlay page edits the 0Cxx low byte (left/right nibble, up/down value), previews the generated 32-entry $09:BC00 sound/field-word table for 0C60-0C7F, and classifies the eight event-script-12 special checks plus the $78 table gate: 0C60-0C77 fall through to $0FF1 while 0C78-0C7F play the row sound and dispatch the row field word.',
-      'The Field Cmds World Map page edits the $0Dxx picker setup (left/right region 0-F, up/down starting entry 0-F) and opens the native MapScreenSelect picker through $01:8005. The stub captures the selected $15F0-$15F1 word, reloads the current field through kind 4, routes map words $0500-$08FF through the warp/hub path, dispatches other confirmed command classes, and treats a returned region-switch 0Dxx word as a clean reload.',
+      'The Field Cmds World Map setup page (SYS 0x0E at $28:AB00, file 0x142B00) edits the $0Dxx region/start entry and shows the readable region name, effective locked-skip region, visible/record entry counts, start-entry name or OUT OF RANGE, and a CANNOT OPEN reason when no region bits are set, the region has no visible entries, or the start entry is out of range/hidden. X opens the World Unlocks editor for $7E:109D-$109E (16 named region bits, LOW/HIGH rows) and $7E:109F-$10A8 (ten named area bytes, four-row bit grid): Left/Right picks a bit, Up/Down changes row/byte, A toggles the live bit, L/R switches tabs, X opens mode-filtered safe/all/none presets with broken-location and zero-region warnings, and B returns to setup. The stub validates the picker result against the visible entries at $7F:2B50 ($7E:1234 count), accepts returned 0Dxx region-switch words as a clean reload, reloads the current field through kind 4, and rejects unmatched, hidden or empty results without dispatching them; map words $0500-$08FF use the warp/hub path and other confirmed command classes dispatch once.',
       'Right-aligned debug values use SYS 09 mode 04 fixed-width putChar glyphs (ending at $FF), so mid-row Col jumps no longer leave the EN variable-width-font pixel cursor stale and garble the Field Cmds labels.',
       'Item names come from the untouched EN name table at $21:8000 (file 0x108000, 504 x 16 bytes): SYS 09 mode 05 reads the slot ID at the operand $7E address and printItemName walks at most 16 DDST glyph bytes until $FF, with an EMPTY fallback for $FF or an empty slot.',
       'The Field Cmds Item Rwd overlay adds a NAME row at row 14 col 3 (up to 16 glyphs) that prints the $21:8000 name for the reward byte at $1D:FAC0[workLo low] through the same printItemName helper as Edit Items (EMPTY for $FF or an empty record), and moves FLAG NEW/SET to row 16.',
@@ -6658,7 +8316,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.magicEditorStringsFile.toString(16)}`,
         bytes: hex(magicEditorStrings.data),
-        note: 'Edit Magic string pool at $27:926D: packed glyph strings for the roster/school/editor headers, hints and 0C-0F style status text, plus the ten 8-byte padded school names.'
+        note: 'Edit Magic string pool at $27:8112: packed glyph strings for the roster/school/editor headers, hints and 0C-0F style status text, plus the ten 8-byte padded school names.'
       },
       {
         id: 'debug-en.magic-preview',
@@ -6679,7 +8337,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.stubFile.toString(16)}`,
         bytes: hex(stub),
-        note: 'L+R+Start trigger stub, original field-map word save, field reload, safe warp apply via $01:8005, and 0D world-picker result handling (clean kind-4 reload, map-word warp/hub routing, or non-map dispatch).'
+        note: 'L+R+Start trigger stub, original field-map word save, field reload, safe warp apply via $01:8005, and 0D world-picker result handling (validate $15F0-$15F1 against the $7F:2B50 visible entries and $7E:1234 count, clean kind-4 reload, map-word warp/hub routing, or non-map dispatch).'
       },
       {
         id: 'debug-en.sys-handler',
@@ -6729,10 +8387,25 @@ export function buildDebugMenu() {
         offset: `0x${LAYOUT.toggleFile.toString(16)}`,
         bytes: hex(toggleData),
         note: `SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro toggle screen and the bank-$01 hook stubs at $28:A300 (${toggleData.length} bytes): walk hook at $28:${(walkHookCpu & 0xffff).toString(16).toUpperCase()}, symbol hook at $28:${(symbolHookCpu & 0xffff).toString(16).toUpperCase()}.`
+      },
+      {
+        id: 'debug-en.world-unlocks',
+        op: 'write',
+        offset: `0x${LAYOUT.worldFile.toString(16)}`,
+        bytes: hex(worldUnlocks),
+        note: `SYS 0x0E World Map setup page and World Unlocks editor at $28:AB00 (${worldUnlocks.length} bytes): readable region/entry labels, visible/record counts, locked-region feedback, no-region/no-entry/bad-entry/hidden-entry open guards, and the named region/area bitfield editor with live bit warnings and safe/all/none presets.`
+      },
+      {
+        id: 'debug-en.world-data',
+        op: 'write',
+        offset: `0x${LAYOUT.worldDataFile.toString(16)}`,
+        bytes: hex(worldData.data),
+        note: `World Unlocks data block at $28:C800 (${worldData.data.length} bytes): 16 region labels/warnings/record counts, ${worldData.recordCount} named town records across 16 regions, 80 named area bits with broken-bit warnings, six preset value sets and the $FF-terminated glyph string pool.`
       }
     ],
     evidence: [
-      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A300.`,
+      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A300; World Unlocks ${worldUnlocks.length} bytes at $28:AB00; World Unlocks data ${worldData.data.length} bytes at $28:C800.`,
+      `World Map and World Unlocks: the SYS 0x0E setup page evaluates the $0Dxx setup against $7E:109D-$109E region bits and the $7E:109F-$10A8 FlagNibbleGet area bits using bank-$28 town record metadata built from data/en/text.json and tools/save-editor/catalog.mjs. It blocks A unless the requested/effective region is unlocked, has visible entries and the starting record is in range and visible; the stub validates $15F0-$15F1 against the $7F:2B50 visible entry commands ($7E:1234 count) and rejects unmatched results after a clean field reload. The World Unlocks editor toggles live bits in place, warns on zero regions, empty-town regions, and broken Doradol/Iron Rock/Kant Isle bits, and applies safe/all/none presets for regions ($FB1F/$FF1F/$0000) and corrected areas ($FF 37 EF 7F 1F FF 1F 1F 6F F0 / all FF / all 00).`,
       `Walk Thru Walls and Symbol Aggro toggles: the top-page Toggles row opens stream 0x87, which calls SYS 0x09 mode 0x08 and empties to the $28:A300 block; the screen edits $7F:E850-$7F:E853 and exits on B through the handler's exitHandlerClearTriggers. Hook $01:8D71 is an 8-byte JML+4 NOP replacement whose stub replays the vanilla 8 bytes until the $A5 marker is present; once active it blocks out-of-bounds $AA/$AC destinations at $01:8E4E before jumping to $01:8DE8; hook $01:C797 is a 4-byte JML whose stub replays LDA $CA; CMP #$F0 for normal mode and uses the $7E:147D + 2*slot event-high-byte $0E test for passive/hunt redirects. Original source bytes are verified by verifyRom.`,
       `Edit Party at $27:970F ($27:970F-$27:9FFF gap, ${partyEditor.length} bytes, entry JMP to its roster loop): the top-page Edit Party row opens stream 0x85, which calls SYS 0x09 mode 0x06. The roster reads the six $80-byte records at $7E:0000-$7E:02FF and shows slot, stored name (+$00..+$07, up to 8 glyphs), character ID (+$0A, 2 digits) and current/max HP (+$0E..+$11, 4-digit decimals) in rows 8/10/12/14/16/18; the selected row is red via $7E:1296=$24 and the inherited attribute is saved/restored through $7F:E824. A copies the selected record to the unused scratch working copy at $7F:E833-$7F:E83F and opens the two-column editor (ID, HP, MAX, STR, VIT, DEX on the left; AGI, INT, WIL, COM, CHA on the right), where Left/Right cycles fields, Up/Down wraps values (ID 0-59, HP/max 0-999, stats 0-99), the active field is red, A clamps HP to max and writes the record plus the live stat mirror at +$1E..+$25, and B discards the working copy; both return to the roster and B on the roster returns to the top page.`,
       'Static prototype verified in EN field state rs1-en-field-20261212.mss (2026-12-26); live verification of wired handlers recorded in session log.',
@@ -6751,6 +8424,7 @@ export function buildDebugMenu() {
       'Edit Money shows GOLD dddd and JEWELS ddd with a red active digit (7 digits, starting on the gold 1s digit); Left/Right wraps digits and Up/Down cycles the active digit, jewel ranges stay within 000-255, A saves to $7E:1006-$1007 and $7E:1008 and B cancels without writing, both returning to the top page.',
       'Field Cmds opens a nine-row page (Item Rwd 09, Gold Rwd 0A, Reward Flags, Audio 0B, City Ovl 0C, Magic Shops, World Map 0D, Battles 0E, Screen FX 0F); B returns to the top page. The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, the Gold Rwd GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) label and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Magic Shops opens the 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down picks one of the ten real schools 0-9 (Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage; wrapping 9<->0 and skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F), Left/Right toggles basic/advanced (0C4x/0C5x), the header shows MAGIC word plus BASIC/ADVANCED and the school name, and the 8 stock rows show slot, spell name, price and level for slots 1-7 (basic) or 1-8 (advanced, adding the ultimate); A confirms the selected word and B returns to Field Cmds. Reward Flags opens the 256-bit overview over $10FD-$111C in 8 pages of 4 byte rows showing address and 8 bits (bit 0 left, red cursor); Up/Down wraps rows, Left/Right wraps bits, L/R wraps pages, A toggles the selected bit, and B returns to Field Cmds; the readout shows the selected low byte, bit state and ITEM ddd plus GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0. Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again, plus Y FLAGS, which opens the overview at that entry\'s bit and returns to the reward page on B. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'Top page adds a seventh Toggles row; it opens the Walk Thru Walls OFF/ON and Symbol Aggro NORMAL/PASSIVE/HUNT screen (red selected row), where Up/Down wraps the two rows, Left/Right or A changes the value, and B returns to the top page. WALK THRU WALLS ON blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E and otherwise bypasses the party tile/layer passability gate at $01:8D71 while still running the tile descriptor copy, StepBlockFlagsCheck, NPC touch/step events and map-edge checks; SYMBOL AGGRO PASSIVE calms only event-high-byte $0E F3/F4 symbols to random wander at $01:C7CC, HUNT routes event-high-byte $0E F0-F3 symbols to the chase body at $01:C81D, and NORMAL replays vanilla $01:C79B.',
+      'World Map setup shows the region name, locked-to effective region when skipped, visible/total entry counts, start-entry name or OUT OF RANGE, and a CANNOT OPEN reason for no regions, no entries, bad entry or hidden entry; A only opens the picker when READY. X opens World Unlocks: the region tab shows 16 named bits in LOW/HIGH rows with the selected bit red, the area tab shows ten named bytes in a four-row bit grid (addresses $109F-$10A8), A toggles the live bit, L/R switches tabs, and X opens mode-filtered safe/all/none presets with warnings for zero regions, fake Ligau, and the three broken area bits. The picker return is validated against the visible $7F:2B50 entries before dispatch, and unmatched/hidden/empty results only restore the clean field.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
     ],
     generator: {
@@ -6769,7 +8443,9 @@ export function buildDebugMenu() {
         fieldPreviewFile: `0x${LAYOUT.fieldPreviewFile.toString(16)}`,
         gaiaFile: `0x${LAYOUT.gaiaFile.toString(16)}`,
         streamFile: `0x${LAYOUT.streamFile.toString(16)}`,
-        toggleFile: `0x${LAYOUT.toggleFile.toString(16)}`
+        toggleFile: `0x${LAYOUT.toggleFile.toString(16)}`,
+        worldFile: `0x${LAYOUT.worldFile.toString(16)}`,
+        worldDataFile: `0x${LAYOUT.worldDataFile.toString(16)}`
       },
       magicEditor: {
         file: `0x${LAYOUT.magicEditorFile.toString(16)}`,
@@ -6808,10 +8484,20 @@ export function buildDebugMenu() {
         bytes: toggleData.length,
         walkHookCpu: `0x${walkHookCpu.toString(16).toUpperCase()}`,
         symbolHookCpu: `0x${symbolHookCpu.toString(16).toUpperCase()}`
+      },
+      worldUnlocks: {
+        file: `0x${LAYOUT.worldFile.toString(16)}`,
+        bytes: worldUnlocks.length
+      },
+      worldData: {
+        file: `0x${LAYOUT.worldDataFile.toString(16)}`,
+        bytes: worldData.data.length,
+        records: worldData.recordCount,
+        stringCount: worldData.stringCount
       }
     }
   };
-  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicEditor, magicEditorStrings, magicPreview, partyEditor, toggles: toggleData, togglesBlock: toggles, walkHook, symbolHook, table, itemPages, gaiaPreview, fieldPreview };
+  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicEditor, magicEditorStrings, magicPreview, partyEditor, toggles: toggleData, togglesBlock: toggles, walkHook, symbolHook, table, itemPages, gaiaPreview, fieldPreview, worldUnlocks, worldData };
 }
 
 export function serializeModule(module) {
@@ -6922,6 +8608,8 @@ function main() {
       magicPreviewBytes: built.magicPreview.length,
       partyEditorBytes: built.partyEditor.length,
       togglesBytes: built.toggles.length,
+      worldUnlocksBytes: built.worldUnlocks.length,
+      worldDataBytes: built.worldData.data.length,
       fieldPreviewBytes: built.fieldPreview.length,
       streamIds: built.module.generator.streamIds,
       itemPages: built.itemPages

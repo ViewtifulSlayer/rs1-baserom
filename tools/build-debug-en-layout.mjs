@@ -19,7 +19,8 @@ import { ROOT, writeText } from '../src/lib/io.mjs';
 import {
   FIELD_PREVIEW_LAYOUT,
   FIELD_SCREEN_EFFECTS,
-  GAIA_PREVIEW_LAYOUT
+  GAIA_PREVIEW_LAYOUT,
+  WORLD_DATA_LAYOUT
 } from './build-debug-menu-en.mjs';
 
 export const DEBUG_EN_LAYOUT_PATH = join(ROOT, 'data', 'references', 'rs1-debug-en-layout.md');
@@ -31,6 +32,8 @@ const BANK28_FILE = 0x140000;
 const BASE_STREAM_LAST = 0x6a;
 const STREAM_PATCH_ID = 'debug-en.streams';
 const TOGGLE_PATCH_ID = 'debug-en.toggles';
+const WORLD_PATCH_ID = 'debug-en.world-unlocks';
+const WORLD_DATA_PATCH_ID = 'debug-en.world-data';
 
 const STREAM_NAMES = {
   0x6b: 'Top page',
@@ -54,18 +57,25 @@ const STREAM_NAMES = {
 };
 
 const SYS_HANDLER_PARTS = [
-  [0x0000, 0x007e, 'Dispatch, exit, and stack/stream baseline'],
-  [0x007f, 0x0792, 'Shared helpers (stream reader, glyph/print, item names, reward flags, layer/DMA, input, nibbles)'],
-  [0x0793, 0x0c2d, 'SYS 0x09 print helper (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party dispatch, mode 07 Edit Magic dispatch)'],
-  [0x0c2e, 0x0f68, 'SYS 0x08 Map Warp three-digit selector and rich preview'],
-  [0x0f69, 0x187f, 'SYS 0x0A Edit Items slot editor'],
-  [0x1880, 0x21b4, 'SYS 0x0C Field Cmds editor (Item/Gold Rwd, Audio, Battles, etc.)'],
-  [0x21b5, 0x24b3, 'SYS 0x0D screen-effect selector'],
-  [0x24b4, 0x2597, 'SYS 0x0E world-map picker setup'],
-  [0x2598, 0x2877, 'SYS 0x0F city-overlay editor'],
-  [0x2878, 0x296d, 'SYS 0x20 reward-flag overview'],
-  [0x296e, 0x2970, 'SYS 0x0B no-op return'],
-  [0x2971, 0x29f9, 'SYS 0x20 packed glyph string pool']
+  [0x0000, 0x0076, 'Dispatch, exit, and stack baseline'],
+  [0x0077, 0x078a, 'Shared helpers (stream reader, glyph/print, item names, reward flags, layer/DMA, input, nibbles)'],
+  [0x078b, 0x0870, 'SYS 0x09 print helper and dispatch stubs (mode 04 fixed-width glyphs, mode 05 item-name lookup, mode 06 Edit Party, mode 07 Edit Magic, mode 08 Toggles, SYS 0x53/0x5A jump stubs)'],
+  [0x0871, 0x09f1, 'Map Warp preview helpers (lookup, area/scene/coords/Sub Map print)'],
+  [0x09f2, 0x0c2d, 'Map Warp overlay drawing'],
+  [0x0c2e, 0x0d47, 'SYS 0x08 Map Warp three-digit selector'],
+  [0x0d48, 0x0f68, 'Edit Items overlay drawing'],
+  [0x0f69, 0x10d9, 'SYS 0x0A Edit Items slot editor'],
+  [0x10da, 0x187f, 'Field Cmds overlays (Item/Gold Rwd, Audio, Battles, Magic Shops)'],
+  [0x1880, 0x19d8, 'SYS 0x0C Field Cmds editor loop'],
+  [0x19d9, 0x2002, 'City Overlay overlay and classifier helpers'],
+  [0x2003, 0x21b4, 'Screen FX overlay drawing and helpers'],
+  [0x21b5, 0x2255, 'SYS 0x0D screen-effect selector'],
+  [0x2256, 0x2259, 'SYS 0x0E dispatch JML to World Map / World Unlocks at $28:AB00'],
+  [0x225a, 0x231b, 'SYS 0x0F city-overlay low-byte editor'],
+  [0x231c, 0x2539, 'Reward Flags overlay drawing'],
+  [0x253a, 0x262f, 'SYS 0x20 reward-flag overview'],
+  [0x2630, 0x2632, 'SYS 0x0B no-op return'],
+  [0x2633, 0x26bb, 'SYS 0x20 packed glyph string pool']
 ];
 
 const NUMBER_WORDS = [
@@ -435,6 +445,8 @@ export function buildDebugEnLayout(moduleJson) {
   const sysHandler = requirePatch('debug-en.sys-handler');
   const fieldPreview = requirePatch('debug-en.field-preview');
   const togglesPatch = requirePatch(TOGGLE_PATCH_ID);
+  const worldPatch = requirePatch(WORLD_PATCH_ID);
+  const worldDataPatch = requirePatch(WORLD_DATA_PATCH_ID);
   const walkHook = requirePatch('debug-en.walk-hook');
   const symbolHook = requirePatch('debug-en.symbol-hook');
   const togglesEntry = describeEntryJump(togglesPatch, 0x28);
@@ -514,6 +526,18 @@ export function buildDebugEnLayout(moduleJson) {
       desc: () => 'Screen FX, event-battle, city-overlay and magic-shop tables; internal layout below'
     }
   };
+  const worldMeta = {
+    [WORLD_PATCH_ID]: {
+      name: 'World Unlocks code',
+      noteName: 'World Unlocks code',
+      desc: () => `SYS 0x0E World Map setup page and World Unlocks editor; entry JMP to worldMapStart at +0x000; internal layout below`
+    },
+    [WORLD_DATA_PATCH_ID]: {
+      name: 'World Unlocks data',
+      noteName: 'World Unlocks data',
+      desc: () => 'Region/area names, town records, preset values, warnings and glyph string pool; internal layout below'
+    }
+  };
 
   const bank27Patches = patches.filter((patch) => Math.floor(patch.offset / BANK_WINDOW) === 0x27);
   const bank28Patches = patches.filter((patch) => Math.floor(patch.offset / BANK_WINDOW) === 0x28);
@@ -530,7 +554,12 @@ export function buildDebugEnLayout(moduleJson) {
     }
   }
   for (const patch of bank28Patches) {
-    if (patch.id !== STREAM_PATCH_ID && patch.id !== TOGGLE_PATCH_ID) {
+    if (
+      patch.id !== STREAM_PATCH_ID &&
+      patch.id !== TOGGLE_PATCH_ID &&
+      patch.id !== WORLD_PATCH_ID &&
+      patch.id !== WORLD_DATA_PATCH_ID
+    ) {
       throw new Error(
         `Unrecognized bank $28 patch ${patch.id}; add it to the layout map generator`
       );
@@ -657,6 +686,8 @@ export function buildDebugEnLayout(moduleJson) {
   }
   const toggleEndExclusive = toggleOff + togglesPatch.length;
   if (toggleEndExclusive > BANK_WINDOW) throw new Error('debug-en.toggles does not fit bank $28');
+  const worldOff = worldPatch.offset - BANK28_FILE;
+  const worldDataOff = worldDataPatch.offset - BANK28_FILE;
   const blocks28 = [
     {
       id: STREAM_PATCH_ID,
@@ -673,6 +704,20 @@ export function buildDebugEnLayout(moduleJson) {
       name: 'Toggles block',
       desc: `**Toggles block** (\`${TOGGLE_PATCH_ID}\`): SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro screen and the ` +
         `$01 hook stubs; entry ${togglesEntry.text} at +0x000; internal layout below`
+    },
+    {
+      id: WORLD_PATCH_ID,
+      off: worldOff,
+      len: worldPatch.length,
+      name: worldMeta[WORLD_PATCH_ID].name,
+      desc: `**${worldMeta[WORLD_PATCH_ID].name}** (\`${WORLD_PATCH_ID}\`): ${worldMeta[WORLD_PATCH_ID].desc()}`
+    },
+    {
+      id: WORLD_DATA_PATCH_ID,
+      off: worldDataOff,
+      len: worldDataPatch.length,
+      name: worldMeta[WORLD_DATA_PATCH_ID].name,
+      desc: `**${worldMeta[WORLD_DATA_PATCH_ID].name}** (\`${WORLD_DATA_PATCH_ID}\`): ${worldMeta[WORLD_DATA_PATCH_ID].desc()}`
     }
   ].sort((a, b) => a.off - b.off);
   for (let i = 1; i < blocks28.length; i += 1) {
@@ -988,6 +1033,58 @@ export function buildDebugEnLayout(moduleJson) {
     );
   }
   lines.push('');
+  const worldCpuLow = 0x8000 + worldOff;
+  lines.push(
+    `### World Unlocks code (\`${span(0x28, worldCpuLow, worldCpuLow + worldPatch.length - 1)}\`, ` +
+      `${tone(worldPatch.length)} bytes)`
+  );
+  lines.push('');
+  lines.push('| Block offset | CPU | Bytes | Contents |');
+  lines.push('|---|---|---:|---|');
+  lines.push(
+    `| \`${rng4(0x0000, worldPatch.length - 1)}\` | ` +
+      `\`${span(0x28, worldCpuLow, worldCpuLow + worldPatch.length - 1)}\` | ` +
+      `${tone(worldPatch.length)} | SYS 0x0E World Map setup page (region/entry labels, counts, locked/empty/bad-entry guards), ` +
+      'World Unlocks region/area bitfield editor, mode-filtered safe/all/none preset screen, and bank-$28 text/overlay/input helpers |'
+  );
+  lines.push('');
+  const worldDataCpuLow = 0x8000 + worldDataOff;
+  lines.push(
+    `### World Unlocks data (\`${span(0x28, worldDataCpuLow, worldDataCpuLow + worldDataPatch.length - 1)}\`, ` +
+      `${tone(worldDataPatch.length)} bytes)`
+  );
+  lines.push('');
+  lines.push('| Block offset | CPU | Bytes | Contents |');
+  lines.push('|---|---|---:|---|');
+  const worldDataRows = [
+    [WORLD_DATA_LAYOUT.regionNamePtrs, 16 * 2, '16 region name pointers (offsets relative to World Unlocks data)'],
+    [WORLD_DATA_LAYOUT.regionWarningPtrs, 16 * 2, '16 region warning pointers (0 = none)'],
+    [WORLD_DATA_LAYOUT.regionRecordCounts, 16, 'Town record counts for regions 0-15'],
+    [WORLD_DATA_LAYOUT.records, 16 * 8 * 4, '16 x 8 town records: flag nibble, mask, 16-bit name pointer'],
+    [WORLD_DATA_LAYOUT.areaBitNamePtrs, 10 * 8 * 2, '80 area-bit name pointers (10 bytes x 8 bits)'],
+    [WORLD_DATA_LAYOUT.areaBitWarningPtrs, 10 * 8 * 2, '80 area-bit warning pointers (0 = none)'],
+    [WORLD_DATA_LAYOUT.regionPresetValues, 6, 'Safe/all/none region preset words ($FB1F/$FF1F/$0000)'],
+    [WORLD_DATA_LAYOUT.areaPresetValues, 30, 'Safe/all/none area preset byte sets (10 bytes each)'],
+    [WORLD_DATA_LAYOUT.presetNamePtrs, 6 * 2, 'Six preset name pointers'],
+    [WORLD_DATA_LAYOUT.bitMasks, 8, 'Bit masks 1,2,4,8,16,32,64,128'],
+    [WORLD_DATA_LAYOUT.poolStart, worldDataPatch.length - WORLD_DATA_LAYOUT.poolStart, 'Interned $FF-terminated glyph string pool']
+  ];
+  let worldDataExpected = 0;
+  for (const [start, size, desc] of worldDataRows) {
+    if (start !== worldDataExpected || size < 0) {
+      throw new Error(`World Unlocks data internal layout is not contiguous at offset 0x${hex(start)}: ${desc}`);
+    }
+    const end = start + size - 1;
+    lines.push(
+      `| \`${rng4(start, end)}\` | \`${span(0x28, worldDataCpuLow + start, worldDataCpuLow + end)}\` | ` +
+        `${tone(size)} | ${desc} |`
+    );
+    worldDataExpected = end + 1;
+  }
+  if (worldDataExpected !== worldDataPatch.length) {
+    throw new Error(`World Unlocks data internal layout ends at 0x${hex(worldDataExpected)}, expected 0x${hex(worldDataPatch.length)}`);
+  }
+  lines.push('');
   const handlerOff = sysHandler.offset - BANK27_FILE;
   const handlerCpuLow = 0x8000 + handlerOff;
   lines.push(
@@ -1052,7 +1149,8 @@ export function buildDebugEnLayout(moduleJson) {
     { id: 'debug-en.magic-editor', sys: '0x09 mode 0x07' },
     { id: 'debug-en.magic-preview', sys: '0x5A' },
     { id: 'debug-en.party-editor', sys: '0x09 mode 0x06' },
-    { id: TOGGLE_PATCH_ID, sys: '0x09 mode 0x08' }
+    { id: TOGGLE_PATCH_ID, sys: '0x09 mode 0x08' },
+    { id: WORLD_PATCH_ID, sys: '0x0E' }
   ];
   for (const hook of dispatchHooks) {
     const targetPatch = requirePatch(hook.id);

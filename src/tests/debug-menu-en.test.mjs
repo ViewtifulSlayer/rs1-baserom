@@ -18,7 +18,8 @@ import {
   SLOTS_PER_PAGE,
   STREAM_IDS,
   TOTAL_SLOTS,
-  verifyRom
+  verifyRom,
+  WORLD_DATA_LAYOUT
 } from '../../tools/build-debug-menu-en.mjs';
 import { MAGIC_SCHOOL_NAMES } from '../../tools/build-field-command-tables.mjs';
 import { buildDebugEnLayout, DEBUG_EN_LAYOUT_PATH } from '../../tools/build-debug-en-layout.mjs';
@@ -149,6 +150,8 @@ test('debug-en generator output is deterministic and matches module JSON on disk
   assert.ok(first.symbolHook.equals(second.symbolHook));
   assert.ok(first.gaiaPreview.data.equals(second.gaiaPreview.data));
   assert.ok(first.fieldPreview.equals(second.fieldPreview));
+  assert.ok(first.worldUnlocks.equals(second.worldUnlocks));
+  assert.ok(first.worldData.data.equals(second.worldData.data));
   assert.deepEqual([...buildStreams()], [...first.streams]);
   assert.equal(serializeModule(first.module), readFileSync(MODULE_PATH, 'utf8'));
 
@@ -182,12 +185,12 @@ test('debug-en layout generator tracks moved block sizes and rejects unmapped pa
   const original = buildDebugEnLayout(module);
 
   const resized = JSON.parse(JSON.stringify(module));
-  const stringsPatch = resized.patches.find((patch) => patch.id === 'debug-en.magic-editor-strings');
-  stringsPatch.bytes += '01020304';
+  const togglesPatch = resized.patches.find((patch) => patch.id === 'debug-en.toggles');
+  togglesPatch.bytes += '01020304';
   const changed = buildDebugEnLayout(resized);
   assert.notEqual(changed.markdown, original.markdown);
-  assert.ok(changed.markdown.includes('| 242 | debug-en | **Edit Magic strings**'));
-  assert.ok(changed.markdown.includes('| 0x135F-0x13FF | $27:935F-$27:93FF | 0x13935F-0x1393FF | 161 | FREE |'));
+  assert.ok(changed.markdown.includes('| 0x2300-0x2A0E | $28:A300-$28:AA0E | 0x142300-0x142A0E | 1,807 | debug-en | **Toggles block**'));
+  assert.ok(changed.markdown.includes('| `$28:AA0F-$28:AAFF` | 0x142A0F-0x142AFF | 241 | Between the Toggles block and the World Unlocks code |'));
   assert.equal(changed.summary.total.debug, original.summary.total.debug + 4);
   assert.equal(changed.summary.total.free, original.summary.total.free - 4);
 
@@ -212,13 +215,14 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
   assert.equal(new Set(scratchValues).size, scratchValues.length, 'scratch slots must not overlap');
   for (const [name, address] of Object.entries(SCRATCH)) {
     assert.ok(
-      address >= SCRATCH_BASE && address < SCRATCH_BASE + 0x54,
+      address >= SCRATCH_BASE && address < SCRATCH_BASE + 0x65,
       `${name} should stay in the $7F:E800 scratch block`
     );
   }
   assert.equal(SCRATCH.toggleRow, 0x7fe853);
+  assert.equal(SCRATCH.worldPickerInvalid, 0x7fe864);
 
-  assert.deepEqual(module.owns.ram, ['0x7FE800-0x7FE853']);
+  assert.deepEqual(module.owns.ram, ['0x7FE800-0x7FE864']);
   const ramRanges = module.owns.ram.map(parseRange);
   const oldScratch = { start: 0x7e2000, end: 0x7e201d };
   for (const range of ramRanges) {
@@ -250,7 +254,7 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
     offsets.set(patch.id, offset);
   }
 
-  assert.equal(module.patches.length, 20);
+  assert.equal(module.patches.length, 22);
   assert.equal(offsets.get('debug-en.pad-hook'), LAYOUT.padHookFile);
   assert.equal(offsets.get('debug-en.walk-hook'), LAYOUT.walkHookFile);
   assert.equal(offsets.get('debug-en.symbol-hook'), LAYOUT.symbolHookFile);
@@ -267,6 +271,8 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
   assert.equal(offsets.get('debug-en.sys-hook'), LAYOUT.sysNopFile);
   assert.equal(offsets.get('debug-en.streams'), LAYOUT.streamFile);
   assert.equal(offsets.get('debug-en.toggles'), LAYOUT.toggleFile);
+  assert.equal(offsets.get('debug-en.world-unlocks'), LAYOUT.worldFile);
+  assert.equal(offsets.get('debug-en.world-data'), LAYOUT.worldDataFile);
   LAYOUT.boundaryReaderFiles.forEach((file, index) => {
     assert.equal(offsets.get(`debug-en.boundary-reader-${index + 1}`), file);
   });
@@ -524,12 +530,12 @@ test('Edit Magic opens from the top page and edits party school levels and spell
     'Edit Magic editor should fit in the gap before the trigger stub'
   );
   assert.ok(
-    LAYOUT.stubFile + stub.length <= LAYOUT.magicEditorStringsFile,
-    'Edit Magic strings should follow the trigger stub'
+    LAYOUT.magicEditorStringsFile + magicEditorStrings.data.length <= LAYOUT.moneyEditorFile,
+    'Edit Magic strings should fit in the gap before the money editor'
   );
   assert.ok(
-    LAYOUT.magicEditorStringsFile + magicEditorStrings.data.length <= LAYOUT.magicPreviewFile,
-    'Edit Magic strings should fit before the magic-shop preview'
+    LAYOUT.stubFile + stub.length <= LAYOUT.magicPreviewFile,
+    'Trigger stub should fit before the magic-shop preview'
   );
   for (const offset of [0x0a, 0x26, 0x30, 0x3a]) {
     assert.ok(
@@ -656,6 +662,109 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.ok(module.owns.rom.includes(toggleRange), 'module should own the Toggles block');
   assert.ok(module.owns.rom.includes('0x8D71-0x8D78'), 'module should own the 8-byte PartyStepCheck hook');
   assert.ok(module.owns.rom.includes('0xC797-0xC79A'), 'module should own the 4-byte NpcPath_Random hook');
+});
+
+test('World Unlocks data carries named regions, town records, area bits, warnings and presets', () => {
+  const data = built.worldData.data;
+  const D = WORLD_DATA_LAYOUT;
+  const stringAt = (offset) => decodePreviewString(data, offset);
+  assert.equal(built.worldData.recordCount, 65);
+  assert.deepEqual([...data.subarray(D.regionRecordCounts, D.regionRecordCounts + 16)], [
+    5, 6, 7, 4, 4, 0, 0, 0, 8, 7, 0, 8, 0, 3, 5, 8
+  ]);
+  const regionName = (index) => stringAt(data.readUInt16LE(D.regionNamePtrs + index * 2));
+  assert.deepEqual(
+    Array.from({ length: 16 }, (_, index) => regionName(index)),
+    [
+      'EAST BAFAL', 'WEST BAFAL', 'CORAL SEA', 'WALON ISLE',
+      'LIGAU ISLE', 'LIGAU ALIAS 5', 'LIGAU ALIAS 6', 'LIGAU ALIAS 7',
+      'FRONTIER', 'KJARAHT', 'LIGAU FAKE', 'KNIGHTS DOMINION',
+      'VALHALLAND', 'NORTHPOINT', 'NORTH ROSALIA', 'SOUTH ROSALIA'
+    ]
+  );
+  const regionWarning = (index) => {
+    const offset = data.readUInt16LE(D.regionWarningPtrs + index * 2);
+    return offset ? stringAt(offset) : null;
+  };
+  assert.equal(regionWarning(5), 'ALIAS NO TOWN ENTRIES');
+  assert.equal(regionWarning(10), 'FAKE LIGAU NO TOWNS');
+  assert.equal(regionWarning(12), 'VALHALLAND NO TOWNS');
+  assert.equal(regionWarning(0), null);
+  const record = (region, entry) => {
+    const base = D.records + (region * 8 + entry) * 4;
+    return { flag: data[base], mask: data[base + 1], name: stringAt(data.readUInt16LE(base + 2)) };
+  };
+  assert.deepEqual(record(0, 0), { flag: 15, mask: 1, name: 'MELVIR' });
+  assert.deepEqual(record(3, 3), { flag: 21, mask: 8, name: 'CORAL SEA' });
+  assert.deepEqual(record(14, 0), { flag: 11, mask: 1, name: 'TO NORTHPOINT' });
+  const areaName = (byteIndex, bit) =>
+    stringAt(data.readUInt16LE(D.areaBitNamePtrs + (byteIndex * 8 + bit) * 2));
+  assert.equal(areaName(0, 0), 'VILLAGE NORTH');
+  assert.equal(areaName(1, 6), 'DORADOL');
+  assert.equal(areaName(7, 5), 'IRON ROCK');
+  assert.equal(areaName(8, 4), 'KANT ISLE');
+  assert.equal(areaName(9, 0), 'EMPTY');
+  const areaWarning = (byteIndex, bit) => {
+    const offset = data.readUInt16LE(D.areaBitWarningPtrs + (byteIndex * 8 + bit) * 2);
+    return offset ? stringAt(offset) : null;
+  };
+  assert.equal(areaWarning(0, 0), null);
+  assert.equal(areaWarning(1, 6), 'DORADOL BLACK SCREEN');
+  assert.equal(areaWarning(7, 5), 'IRON ROCK BUG OR ENDING');
+  assert.equal(areaWarning(8, 4), 'KANT ISLE SCREEN OFF');
+  assert.deepEqual(
+    Array.from({ length: 3 }, (_, index) => data.readUInt16LE(D.regionPresetValues + index * 2)),
+    [0xfb1f, 0xff1f, 0x0000]
+  );
+  assert.deepEqual(
+    Array.from({ length: 3 }, (_, index) => [...data.subarray(D.areaPresetValues + index * 10, D.areaPresetValues + index * 10 + 10)]),
+    [
+      [0xff, 0x37, 0xef, 0x7f, 0x1f, 0xff, 0x1f, 0x1f, 0x6f, 0xf0],
+      Array(10).fill(0xff),
+      Array(10).fill(0)
+    ]
+  );
+  assert.deepEqual(
+    Array.from({ length: 6 }, (_, index) => stringAt(data.readUInt16LE(D.presetNamePtrs + index * 2))),
+    ['SAFE MAPS', 'ALL MAPS', 'NO MAPS', 'SAFE AREAS', 'ALL AREAS', 'NO AREAS']
+  );
+  assert.deepEqual([...data.subarray(D.bitMasks, D.bitMasks + 8)], [1, 2, 4, 8, 16, 32, 64, 128]);
+  assert.equal(stringAt(built.worldData.staticOffsets.fieldCommands), 'FIELD COMMANDS');
+  assert.ok(LAYOUT.worldDataFile + data.length <= LAYOUT.bank28EndFile, 'World Unlocks data must fit bank $28');
+});
+
+test('World Map setup page and World Unlocks editor enforce unlock, entry and preset safeguards', () => {
+  const { handler, stub, worldUnlocks, module } = built;
+  const source = readFileSync(TOOL, 'utf8');
+  assert.ok(handler.includes(Buffer.from([0xc9, 0x0e])), 'handler should dispatch SYS 0x0E');
+  assert.ok(
+    handler.includes(Buffer.from([0x5c, ...le3(LAYOUT.worldCpu)])),
+    'SYS 0x0E should jump to the bank-$28 World Map block'
+  );
+  assert.equal(worldUnlocks[0], 0x4c, 'World Unlocks block should open with a JMP to its setup entry');
+  const entry = (LAYOUT.worldCpu & 0xff0000) | worldUnlocks.readUInt16LE(1);
+  assert.ok(entry > LAYOUT.worldCpu && entry < LAYOUT.worldCpu + worldUnlocks.length);
+  assert.ok(LAYOUT.toggleFile + built.toggles.length <= LAYOUT.worldFile, 'World Unlocks code should follow Toggles');
+  assert.ok(LAYOUT.worldFile + worldUnlocks.length <= LAYOUT.worldDataFile, 'World Unlocks code should fit before its data');
+  assert.ok(worldUnlocks.includes(Buffer.from([0xaf, 0x9d, 0x10, 0x7e, 0x0f, 0x9e, 0x10, 0x7e])), 'setup should OR $7E:109D-$109E region bits');
+  assert.ok(worldUnlocks.includes(Buffer.from([0xaf, ...le3(SCRATCH.worldEff), 0xc9, 0xff])), 'setup should reject when no effective region exists');
+  assert.ok(worldUnlocks.includes(Buffer.from([0xaf, ...le3(SCRATCH.worldRecCount), 0xd0])), 'setup should reject zero-record regions');
+  assert.ok(worldUnlocks.includes(Buffer.from([0xaf, ...le3(SCRATCH.worldVisCount), 0xd0])), 'setup should reject regions with no visible entries');
+  assert.ok(worldUnlocks.includes(Buffer.from([0xaf, ...le3(SCRATCH.worldEntryState), 0xc9, 0x01])), 'setup should require a visible start entry');
+
+  assert.ok(stub.includes(Buffer.from([0xaf, 0x34, 0x12, 0x7e])), 'stub should read the visible entry count at $7E:1234');
+  assert.ok(stub.includes(Buffer.from([0xbf, 0x52, 0x2b, 0x7f])), 'stub should read entry command lows from $7F:2B52 + index*8');
+  assert.ok(stub.includes(Buffer.from([0xa9, 0x01, 0x8f, ...le3(SCRATCH.worldPickerInvalid)])), 'stub should mark unmatched picker results invalid');
+  assert.ok(stub.includes(Buffer.from([0xaf, ...le3(SCRATCH.chosenHi), 0xc9, 0x0d])), 'stub should accept returned 0Dxx region-switch words');
+  assert.match(source, /export function buildWorldMapData\(\)/);
+  assert.match(source, /export function buildWorldUnlocks\(handlerProgram, worldData\)/);
+  for (const label of ['worldMapStart', 'drawWorldOverlay', 'wu_loop', 'wu_presetLoop', 'drawUnlocks', 'wEvaluateSetup', 'wRecordVisible', 'wRegionBitUnlocked']) {
+    assert.ok(source.includes(`a.label('${label}');`), `World Map builder is missing label ${label}`);
+  }
+  const worldRange = `0x${LAYOUT.worldFile.toString(16).toUpperCase()}-0x${(LAYOUT.worldFile + worldUnlocks.length - 1).toString(16).toUpperCase()}`;
+  const dataRange = `0x${LAYOUT.worldDataFile.toString(16).toUpperCase()}-0x${(LAYOUT.worldDataFile + built.worldData.data.length - 1).toString(16).toUpperCase()}`;
+  assert.ok(module.owns.rom.includes(worldRange), 'module should own the World Unlocks code block');
+  assert.ok(module.owns.rom.includes(dataRange), 'module should own the World Unlocks data block');
 });
 
 test('map warp preview data carries interned area/scene rows, area IDs and manual Sub Map labels', () => {
