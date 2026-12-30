@@ -21,6 +21,9 @@ jobs:
       - name: Tests
         run: npm test
 
+      - name: Monster-family reference
+        run: npm run monster-families:check-reference
+
       - name: Data check
         run: npm run check
 

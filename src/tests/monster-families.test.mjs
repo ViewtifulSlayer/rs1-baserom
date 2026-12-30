@@ -1,0 +1,213 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import {
+  buildMonsterFamilies,
+  checkMonsterFamiliesReference,
+  DEFAULT_GAIA_DIR,
+  DEFAULT_NAMES_PATH,
+  MONSTER_FAMILIES_JSON_PATH,
+  MONSTER_FAMILIES_MD_PATH,
+  renderMonsterFamilies,
+  validateMonsterFamiliesReference
+} from '../../tools/build-monster-families.mjs';
+import { PATHS } from '../lib/io.mjs';
+
+const TOOL = join(PATHS.root, 'tools', 'build-monster-families.mjs');
+const hasSource = existsSync(join(DEFAULT_GAIA_DIR, 'system', 'display_objects', 'monster_data.asm'))
+  && existsSync(join(DEFAULT_GAIA_DIR, 'system', 'display_objects', 'formation_tables.asm'))
+  && existsSync(DEFAULT_NAMES_PATH);
+
+function hex2(value) {
+  return value.toString(16).toUpperCase().padStart(2, '0');
+}
+
+function hex4(value) {
+  return value.toString(16).toUpperCase().padStart(4, '0');
+}
+
+function writeSyntheticSource() {
+  const root = mkdtempSync(join(tmpdir(), 'rs1-monster-families-'));
+  const gaiaDir = join(root, 'gaia');
+  const monsterDir = join(gaiaDir, 'system', 'display_objects');
+  const mapDir = join(gaiaDir, 'test_map', 'test_01');
+  mkdirSync(monsterDir, { recursive: true });
+  mkdirSync(mapDir, { recursive: true });
+
+  const cellTables = [];
+  for (let table = 0; table < 64; table += 1) {
+    for (let cell = 0; cell < 16; cell += 1) {
+      let value = 0;
+      if (table === 0 && cell === 1) value = 0x01;
+      if (table === 2 && cell === 1) value = 0x02;
+      cellTables.push(`  #${hex2(value)}`);
+    }
+  }
+  const chanceTables = [];
+  for (let table = 0; table < 64; table += 1) {
+    for (let row = 0; row < 8; row += 1) {
+      let value = 0;
+      if ((table === 1 || table === 2) && row === 0) value = 0x0f;
+      chanceTables.push(`  #${hex2(value)}`);
+    }
+  }
+
+  const families = [0x0, 0x1, 0x2, 0x4, 0x5, 0x6];
+  const monsterRecordLines = (count) => Array.from({ length: count }, (_, commentIndex) => {
+    const id = commentIndex;
+    const family = id === 1 ? 0x02 : id === 2 ? 0x04 : families[id % families.length];
+    return `  monster-record < #$${hex4(0x0064 + commentIndex)}, #00, #${hex2(family)}, #00, &test, #00, #00 > ;${hex2(commentIndex)}`;
+  });
+  const monsterSource = [
+    'formation_cell_tables [',
+    ...cellTables,
+    ']',
+    'formation_chance_tables [',
+    ...chanceTables,
+    ']',
+    'monster_records [',
+    ...monsterRecordLines(0xd0),
+    ']',
+    'monster_records_e0 [',
+    ...monsterRecordLines(0x20),
+    ']'
+  ].join('\n');
+
+  const groupLines = [];
+  for (let group = 0; group < 16; group += 1) {
+    const words = Array.from({ length: 23 }, () => 0x0000);
+    if (group === 0) words[1] = 0x0100;
+    if (group === 1) words.fill(0x0202);
+    groupLines.push(`  display-object-lookup-block < ${words.map((word) => `#$${hex4(word)}`).join(', ')} >`);
+  }
+  const fixedLines = Array.from({ length: 128 }, (_, index) => {
+    if (index === 0) return `  #$${hex4(0x0100)}`;
+    return `  #$${hex4(0x0000)}`;
+  });
+  const formationSource = [
+    'formation_groups [',
+    ...groupLines,
+    ']',
+    'formation_fixed [',
+    ...fixedLines,
+    ']'
+  ].join('\n');
+
+  const nameLines = Array.from({ length: 192 }, (_, slot) => `${slot} 0x${hex4(slot * 8)} 1 Test Monster ${slot}`);
+  const mapLines = [
+    `map-object < #00, #00, #00, #00, #00, #00, #00, #0E, #00 > ; group 0`,
+    `map-object-copy < #00, #00, #00, #00, #00, #00, #00, #00, #00 > ; copy`,
+    `map-object < #00, #00, #00, #00, #00, #00, #01, #0E, #00 > ; group 1`,
+    `map-object < #00, #00, #00, #00, #00, #00, #80, #0E, #00 > ; fixed 80`,
+    `map-object < #00, #00, #00, #00, #00, #00, #D3, #0E, #00 > ; fixed d3`
+  ].join('\n');
+
+  writeFileSync(join(monsterDir, 'monster_data.asm'), monsterSource);
+  writeFileSync(join(monsterDir, 'formation_tables.asm'), formationSource);
+  writeFileSync(join(root, 'en-monster-names.txt'), nameLines.join('\n'));
+  writeFileSync(join(mapDir, 'test_01_map.asm'), mapLines);
+  return { root, gaiaDir, namesPath: join(root, 'en-monster-names.txt') };
+}
+
+test('tracked monster-family reference JSON is valid and Markdown matches the renderer', () => {
+  const payload = JSON.parse(readFileSync(MONSTER_FAMILIES_JSON_PATH, 'utf8'));
+  assert.deepEqual(validateMonsterFamiliesReference(payload), { objects: 507, symbols: 80, families: 6 });
+  const markdown = readFileSync(MONSTER_FAMILIES_MD_PATH, 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(markdown, renderMonsterFamilies(payload));
+
+  const check = spawnSync(process.execPath, [TOOL, '--check-reference'], {
+    cwd: PATHS.root,
+    encoding: 'utf8',
+    env: { ...process.env, NO_COLOR: '1' }
+  });
+  assert.equal(check.status, 0, `${check.stdout}\n${check.stderr}`);
+  assert.match(check.stdout, /rs1-monster-families\.md matches rs1-monster-families\.json/);
+});
+
+test('monster-family reference flags empty formations and unreachable group slots', () => {
+  const payload = JSON.parse(readFileSync(MONSTER_FAMILIES_JSON_PATH, 'utf8'));
+  assert.equal(payload.families.reduce((total, family) => total + family.count, 0), 240);
+  assert.equal(payload.symbols.length, 80);
+  assert.ok(payload.symbols.every((symbol) => symbol.occurrences > 0));
+  assert.equal(payload.objects.filter((object) => object.kind === 'group').length, 409);
+  assert.equal(payload.objects.filter((object) => object.kind === 'fixed').length, 98);
+
+  const emptySymbol = payload.symbols.find((symbol) => symbol.event === '0ED3');
+  assert.equal(emptySymbol.emptyFormation, true);
+  assert.deepEqual(emptySymbol.familyMasks, []);
+  assert.deepEqual(emptySymbol.monsterIds, []);
+  const emptyObjects = payload.objects.filter((object) => object.monsterIdsHex.length === 0);
+  assert.equal(emptyObjects.length, 1);
+  assert.equal(emptyObjects[0].event, '0ED3');
+  assert.equal(emptyObjects[0].map, 'galessa_steppes_01');
+
+  const group0 = payload.symbols.find((symbol) => symbol.event === '0E00');
+  assert.deepEqual(group0.groupEntries[0], {
+    index: 0,
+    word: 0,
+    wordHex: '0000',
+    mask: 0,
+    monsterIds: [],
+    empty: true,
+    reachable: true
+  });
+  for (const symbol of payload.symbols.filter((entry) => entry.kind === 'group')) {
+    assert.equal(symbol.groupEntries.length, 23);
+    assert.ok(symbol.groupEntries.slice(0, 22).every((entry) => entry.reachable));
+    assert.equal(symbol.groupEntries[22].reachable, false);
+  }
+  assert.equal(payload.families.flatMap((family) => family.monsters).filter((monster) => monster.name.startsWith('#')).length, 48);
+  assert.match(readFileSync(MONSTER_FAMILIES_MD_PATH, 'utf8'), /## Empty formations/);
+});
+
+test('monster-family generator matches tracked references and --check passes', {
+  skip: hasSource ? false : 'local extracted source or EN monster-name dump not present'
+}, () => {
+  const built = buildMonsterFamilies();
+  assert.deepEqual(built.payload, JSON.parse(readFileSync(MONSTER_FAMILIES_JSON_PATH, 'utf8')));
+  assert.equal(built.markdown, readFileSync(MONSTER_FAMILIES_MD_PATH, 'utf8').replace(/\r\n/g, '\n'));
+  assert.deepEqual(built.summary, { objects: 507, symbols: 80, families: 6, emptyFormations: 1 });
+
+  const check = spawnSync(process.execPath, [TOOL, '--check'], {
+    cwd: PATHS.root,
+    encoding: 'utf8',
+    env: { ...process.env, NO_COLOR: '1' }
+  });
+  assert.equal(check.status, 0, `${check.stdout}\n${check.stderr}`);
+  assert.match(check.stdout, /rs1-monster-families\.md and rs1-monster-families\.json match generator output/);
+});
+
+test('monster-family generator and reference check work on a synthetic source tree', () => {
+  const fixture = writeSyntheticSource();
+  try {
+    const built = buildMonsterFamilies({ gaiaDir: fixture.gaiaDir, namesPath: fixture.namesPath });
+    assert.equal(built.payload.objects.length, 4);
+    assert.equal(built.payload.symbols.length, 4);
+    assert.deepEqual(built.summary, { objects: 4, symbols: 4, families: 6, emptyFormations: 1 });
+
+    const group0 = built.payload.symbols.find((symbol) => symbol.event === '0E00');
+    assert.equal(group0.groupEntries[0].empty, true);
+    assert.equal(group0.groupEntries[1].wordHex, '0100');
+    assert.deepEqual(group0.familyMasks, [0x2]);
+    const fixedEmpty = built.payload.symbols.find((symbol) => symbol.event === '0ED3');
+    assert.equal(fixedEmpty.emptyFormation, true);
+    assert.deepEqual(fixedEmpty.familyMasks, []);
+    assert.equal(built.payload.objects.find((object) => object.event === '0E01').object, '02');
+    assert.equal(built.payload.symbols.find((symbol) => symbol.event === '0E80').monsters[0].name, 'Test Monster 1');
+    assert.ok(built.markdown.includes('## Empty formations'));
+    validateMonsterFamiliesReference(built.payload);
+
+    const jsonPath = join(fixture.root, 'reference.json');
+    const mdPath = join(fixture.root, 'reference.md');
+    writeFileSync(jsonPath, `${JSON.stringify(built.payload, null, 2)}\n`);
+    writeFileSync(mdPath, built.markdown);
+    assert.deepEqual(checkMonsterFamiliesReference({ jsonPath, mdPath }), { objects: 4, symbols: 4, families: 6 });
+    writeFileSync(mdPath, `${built.markdown}\nstale\n`);
+    assert.throws(() => checkMonsterFamiliesReference({ jsonPath, mdPath }), /out of date/);
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
