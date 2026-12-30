@@ -17,6 +17,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, writeText } from '../src/lib/io.mjs';
 import {
+  AUDIO_TRACKS_LAYOUT,
   FIELD_PREVIEW_LAYOUT,
   FIELD_SCREEN_EFFECTS,
   GAIA_PREVIEW_LAYOUT,
@@ -35,6 +36,7 @@ const TOGGLE_PATCH_ID = 'debug-en.toggles';
 const WORLD_PATCH_ID = 'debug-en.world-unlocks';
 const WORLD_DATA_PATCH_ID = 'debug-en.world-data';
 const BATTLE_RANK_PATCH_ID = 'debug-en.battle-rank';
+const AUDIO_TRACKS_PATCH_ID = 'debug-en.audio-tracks';
 
 const STREAM_NAMES = {
   0x6b: 'Top page',
@@ -66,17 +68,18 @@ const SYS_HANDLER_PARTS = [
   [0x0c36, 0x0d4f, 'SYS 0x08 Map Warp three-digit selector'],
   [0x0d50, 0x0f70, 'Edit Items overlay drawing'],
   [0x0f71, 0x10e1, 'SYS 0x0A Edit Items slot editor'],
-  [0x10e2, 0x1887, 'Field Cmds overlays (Item/Gold Rwd, Audio, Battles, Magic Shops)'],
-  [0x1888, 0x19e0, 'SYS 0x0C Field Cmds editor loop'],
-  [0x19e1, 0x200a, 'City Overlay overlay and classifier helpers'],
-  [0x200b, 0x21bc, 'Screen FX overlay drawing and helpers'],
-  [0x21bd, 0x225d, 'SYS 0x0D screen-effect selector'],
-  [0x225e, 0x2261, 'SYS 0x0E dispatch JML to World Map / World Unlocks at $28:AB00'],
-  [0x2262, 0x2323, 'SYS 0x0F city-overlay low-byte editor'],
-  [0x2324, 0x2541, 'Reward Flags overlay drawing'],
-  [0x2542, 0x2637, 'SYS 0x20 reward-flag overview'],
-  [0x2638, 0x263a, 'SYS 0x0B no-op return'],
-  [0x263b, 0x26c3, 'SYS 0x20 packed glyph string pool']
+  [0x10e2, 0x18fd, 'Field Cmds overlays (Item/Gold Rwd, Audio, Battles, Magic Shops)'],
+  [0x18fe, 0x1a56, 'SYS 0x0C Field Cmds editor loop'],
+  [0x1a57, 0x2080, 'City Overlay overlay and classifier helpers'],
+  [0x2081, 0x2232, 'Screen FX overlay drawing and helpers'],
+  [0x2233, 0x22d3, 'SYS 0x0D screen-effect selector'],
+  [0x22d4, 0x22d7, 'SYS 0x0E dispatch JML to World Map / World Unlocks at $28:AB00'],
+  [0x22d8, 0x2399, 'SYS 0x0F city-overlay low-byte editor'],
+  [0x239a, 0x25b7, 'Reward Flags overlay drawing'],
+  [0x25b8, 0x26ad, 'SYS 0x20 reward-flag overview'],
+  [0x26ae, 0x26b0, 'SYS 0x0B no-op return'],
+  [0x26b1, 0x2777, 'Audio track metadata helpers (entry lookup, title string/line print, album/title readout)'],
+  [0x2778, 0x2800, 'SYS 0x20 packed glyph string pool']
 ];
 
 const NUMBER_WORDS = [
@@ -449,6 +452,7 @@ export function buildDebugEnLayout(moduleJson) {
   const worldPatch = requirePatch(WORLD_PATCH_ID);
   const worldDataPatch = requirePatch(WORLD_DATA_PATCH_ID);
   const battleRankPatch = requirePatch(BATTLE_RANK_PATCH_ID);
+  const audioTracksPatch = requirePatch(AUDIO_TRACKS_PATCH_ID);
   const walkHook = requirePatch('debug-en.walk-hook');
   const symbolHook = requirePatch('debug-en.symbol-hook');
   const eventHook = requirePatch('debug-en.event-hook');
@@ -548,6 +552,11 @@ export function buildDebugEnLayout(moduleJson) {
       name: 'Battle Rank screen',
       noteName: 'the Battle Rank screen',
       desc: () => `SYS 0x09 mode 0x09 digit editor, stage/tier readouts, world check and Y world-state reset; entry ${battleRankEntry.text} at +0x000`
+    },
+    [AUDIO_TRACKS_PATCH_ID]: {
+      name: 'Audio track metadata',
+      noteName: 'the Audio track metadata',
+      desc: () => '45 x 5-byte entries for $0B00-$0B2C plus the interned glyph title pool; internal layout below'
     }
   };
 
@@ -571,7 +580,8 @@ export function buildDebugEnLayout(moduleJson) {
       patch.id !== TOGGLE_PATCH_ID &&
       patch.id !== WORLD_PATCH_ID &&
       patch.id !== WORLD_DATA_PATCH_ID &&
-      patch.id !== BATTLE_RANK_PATCH_ID
+      patch.id !== BATTLE_RANK_PATCH_ID &&
+      patch.id !== AUDIO_TRACKS_PATCH_ID
     ) {
       throw new Error(
         `Unrecognized bank $28 patch ${patch.id}; add it to the layout map generator`
@@ -708,6 +718,7 @@ export function buildDebugEnLayout(moduleJson) {
   const worldOff = worldPatch.offset - BANK28_FILE;
   const worldDataOff = worldDataPatch.offset - BANK28_FILE;
   const battleRankOff = battleRankPatch.offset - BANK28_FILE;
+  const audioTracksOff = audioTracksPatch.offset - BANK28_FILE;
   const blocks28 = [
     {
       id: STREAM_PATCH_ID,
@@ -745,6 +756,13 @@ export function buildDebugEnLayout(moduleJson) {
       len: battleRankPatch.length,
       name: worldMeta[BATTLE_RANK_PATCH_ID].name,
       desc: `**${worldMeta[BATTLE_RANK_PATCH_ID].name}** (\`${BATTLE_RANK_PATCH_ID}\`): ${worldMeta[BATTLE_RANK_PATCH_ID].desc()}`
+    },
+    {
+      id: AUDIO_TRACKS_PATCH_ID,
+      off: audioTracksOff,
+      len: audioTracksPatch.length,
+      name: worldMeta[AUDIO_TRACKS_PATCH_ID].name,
+      desc: `**${worldMeta[AUDIO_TRACKS_PATCH_ID].name}** (\`${AUDIO_TRACKS_PATCH_ID}\`): ${worldMeta[AUDIO_TRACKS_PATCH_ID].desc()}`
     }
   ].sort((a, b) => a.off - b.off);
   for (let i = 1; i < blocks28.length; i += 1) {
@@ -1128,6 +1146,35 @@ export function buildDebugEnLayout(moduleJson) {
       `${tone(battleRankPatch.length)} | SYS 0x09 mode 0x09 Battle Rank editor (four decimal digits for $7E:1125-$7E:1126 clamped to 0-9998), stage/tier readouts, ` +
       'X safe world check through event script $16, Y world-state reset rebuilding $7E:10BD-$10EC from the $1C:F0A0 records, A save / B cancel, and bank-$28 text/overlay/input helpers |'
   );
+  lines.push('');
+  const audioTracksCpuLow = 0x8000 + audioTracksOff;
+  lines.push(
+    `### Audio track metadata (\`${span(0x28, audioTracksCpuLow, audioTracksCpuLow + audioTracksPatch.length - 1)}\`, ` +
+      `${tone(audioTracksPatch.length)} bytes)`
+  );
+  lines.push('');
+  lines.push('| Block offset | CPU | Bytes | Contents |');
+  lines.push('|---|---|---:|---|');
+  const audioEntriesSize = AUDIO_TRACKS_LAYOUT.trackCount * AUDIO_TRACKS_LAYOUT.entryBytes;
+  const audioRows = [
+    [0, audioEntriesSize, `${AUDIO_TRACKS_LAYOUT.trackCount} x 5-byte entries for $0B00-$0B2C (album-track byte 0=none, LE16 line 1 pointer, LE16 line 2 pointer)`],
+    [AUDIO_TRACKS_LAYOUT.stringsOffset, audioTracksPatch.length - AUDIO_TRACKS_LAYOUT.stringsOffset, 'Interned $FF-terminated glyph title pool (up to 26 glyphs per line, two lines per track)']
+  ];
+  let audioExpected = 0;
+  for (const [start, size, desc] of audioRows) {
+    if (start !== audioExpected || size < 0) {
+      throw new Error(`Audio track metadata internal layout is not contiguous at offset 0x${hex(start)}: ${desc}`);
+    }
+    const end = start + size - 1;
+    lines.push(
+      `| \`${rng4(start, end)}\` | \`${span(0x28, audioTracksCpuLow + start, audioTracksCpuLow + end)}\` | ` +
+        `${tone(size)} | ${desc} |`
+    );
+    audioExpected = end + 1;
+  }
+  if (audioExpected !== audioTracksPatch.length) {
+    throw new Error(`Audio track metadata internal layout ends at 0x${hex(audioExpected)}, expected 0x${hex(audioTracksPatch.length)}`);
+  }
   lines.push('');
   const handlerOff = sysHandler.offset - BANK27_FILE;
   const handlerCpuLow = 0x8000 + handlerOff;

@@ -19,9 +19,9 @@ a 64 KB placement window.
 
 | Bank | Window | Debug-EN blocks | Base EN content | Free | Largest contiguous free |
 |---|---:|---:|---:|---:|---|
-| `$27` | 32,768 | 30,773 | 0 | 1,995 | 828 bytes (`$27:F0C4-$27:F3FF`) |
-| `$28` | 32,768 | 18,050 | 3,975 | 10,743 | 7,815 bytes (`$28:E179-$28:FFFF`) |
-| **Total** | **65,536** | **48,823** | **3,975** | **12,738** | |
+| `$27` | 32,768 | 31,090 | 0 | 1,678 | 538 bytes (`$27:FDE6-$27:FFFF`) |
+| `$28` | 32,768 | 19,132 | 3,975 | 9,661 | 6,598 bytes (`$28:E63A-$28:FFFF`) |
+| **Total** | **65,536** | **50,222** | **3,975** | **11,339** | |
 
 Bank `$27` is completely `$FF` in the base EN ROM, so all of its non-free
 regions are debug-en allocations. Bank `$28` also holds the untouched base
@@ -43,8 +43,8 @@ stream boundary words and base stream payloads.
 | 0x1F80-0x1FFF | $27:9F80-$27:9FFF | 0x139F80-0x139FFF | 128 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x2000-0x493B | $27:A000-$27:C93B | 0x13A000-0x13C93B | 10,556 | debug-en | **Gaia preview data** (`debug-en.gaia-preview`): Map Warp lookup data; internal layout below |
 | 0x493C-0x49FF | $27:C93C-$27:C9FF | 0x13C93C-0x13C9FF | 196 | FREE | Erased-space gap (all `$FF` in base ROM) |
-| 0x4A00-0x70C3 | $27:CA00-$27:F0C3 | 0x13CA00-0x13F0C3 | 9,924 | debug-en | **SYS handler** (`debug-en.sys-handler`): Dispatch, shared helpers and SYS 0x08-0x20 screens; internal layout below |
-| 0x70C4-0x73FF | $27:F0C4-$27:F3FF | 0x13F0C4-0x13F3FF | 828 | FREE | Erased-space gap (all `$FF` in base ROM) |
+| 0x4A00-0x7200 | $27:CA00-$27:F200 | 0x13CA00-0x13F200 | 10,241 | debug-en | **SYS handler** (`debug-en.sys-handler`): Dispatch, shared helpers and SYS 0x08-0x20 screens; internal layout below |
+| 0x7201-0x73FF | $27:F201-$27:F3FF | 0x13F201-0x13F3FF | 511 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x7400-0x7DE5 | $27:F400-$27:FDE5 | 0x13F400-0x13FDE5 | 2,534 | debug-en | **Field preview data** (`debug-en.field-preview`): Screen FX, event-battle, city-overlay and magic-shop tables; internal layout below |
 | 0x7DE6-0x7FFF | $27:FDE6-$27:FFFF | 0x13FDE6-0x13FFFF | 538 | FREE | Erased-space gap (all `$FF` in base ROM) |
 
@@ -65,7 +65,9 @@ stream boundary words and base stream payloads.
 | 0x4800-0x5298 | $28:C800-$28:D298 | 0x144800-0x145298 | 2,713 | debug-en | **World Unlocks data** (`debug-en.world-data`): Region/area names, town records, preset values, warnings and glyph string pool; internal layout below |
 | 0x5299-0x52FF | $28:D299-$28:D2FF | 0x145299-0x1452FF | 103 | FREE | Erased-space gap (all `$FF` in base ROM); 103 bytes |
 | 0x5300-0x6178 | $28:D300-$28:E178 | 0x145300-0x146178 | 3,705 | debug-en | **Battle Rank screen** (`debug-en.battle-rank`): SYS 0x09 mode 0x09 digit editor, stage/tier readouts, world check and Y world-state reset; entry JMP $28:D303 at +0x000 |
-| 0x6179-0x7FFF | $28:E179-$28:FFFF | 0x146179-0x147FFF | 7,815 | FREE | Erased-space tail (all `$FF` in base ROM); 7,815 bytes |
+| 0x6179-0x61FF | $28:E179-$28:E1FF | 0x146179-0x1461FF | 135 | FREE | Erased-space gap (all `$FF` in base ROM); 135 bytes |
+| 0x6200-0x6639 | $28:E200-$28:E639 | 0x146200-0x146639 | 1,082 | debug-en | **Audio track metadata** (`debug-en.audio-tracks`): 45 x 5-byte entries for $0B00-$0B2C plus the interned glyph title pool; internal layout below |
+| 0x663A-0x7FFF | $28:E63A-$28:FFFF | 0x14663A-0x147FFF | 6,598 | FREE | Erased-space tail (all `$FF` in base ROM); 6,598 bytes |
 
 ## Free regions
 
@@ -75,17 +77,18 @@ stream boundary words and base stream payloads.
 | `$27:92E2-$27:93FF` | 0x1392E2-0x1393FF | 286 | Between Trigger stub and Magic-shop preview |
 | `$27:9F80-$27:9FFF` | 0x139F80-0x139FFF | 128 | Between Edit Party editor and Gaia preview data |
 | `$27:C93C-$27:C9FF` | 0x13C93C-0x13C9FF | 196 | Between Gaia preview data and SYS handler |
-| `$27:F0C4-$27:F3FF` | 0x13F0C4-0x13F3FF | 828 | Between SYS handler and Field preview data |
+| `$27:F201-$27:F3FF` | 0x13F201-0x13F3FF | 511 | Between SYS handler and Field preview data |
 | `$27:FDE6-$27:FFFF` | 0x13FDE6-0x13FFFF | 538 | After Field preview data to bank end |
 | `$28:A2C4-$28:A2FF` | 0x1422C4-0x1422FF | 60 | Between the Stream payloads and the Toggles block |
 | `$28:AA9C-$28:AAFF` | 0x142A9C-0x142AFF | 100 | Between the Toggles block and the World Unlocks code |
 | `$28:BD97-$28:C7FF` | 0x143D97-0x1447FF | 2,665 | Between the World Unlocks code and the World Unlocks data |
 | `$28:D299-$28:D2FF` | 0x145299-0x1452FF | 103 | Between the World Unlocks data and the Battle Rank screen |
-| `$28:E179-$28:FFFF` | 0x146179-0x147FFF | 7,815 | After the Battle Rank screen to bank end |
+| `$28:E179-$28:E1FF` | 0x146179-0x1461FF | 135 | Between the Battle Rank screen and the Audio track metadata |
+| `$28:E63A-$28:FFFF` | 0x14663A-0x147FFF | 6,598 | After the Audio track metadata to bank end |
 
-- Bank `$27` free subtotal: **1,995 bytes** across 6 gaps; largest contiguous gap is **828 bytes** (`$27:F0C4-$27:F3FF`, between SYS handler and Field preview data).
-- Bank `$28` free subtotal: **10,743 bytes** across 5 gaps; largest contiguous gap is **7,815 bytes** (`$28:E179-$28:FFFF`, after the Battle Rank screen to bank end).
-- Combined free subtotal: **12,738 bytes** (~12.4 KiB).
+- Bank `$27` free subtotal: **1,678 bytes** across 6 gaps; largest contiguous gap is **538 bytes** (`$27:FDE6-$27:FFFF`, after Field preview data to bank end).
+- Bank `$28` free subtotal: **9,661 bytes** across 6 gaps; largest contiguous gap is **6,598 bytes** (`$28:E63A-$28:FFFF`, after the Audio track metadata to bank end).
+- Combined free subtotal: **11,339 bytes** (~11.1 KiB).
 - The 40 bytes at `$28:80D8-$28:80FF` are **not** included in free space.
 
 ## Internal layouts
@@ -188,7 +191,14 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 |---|---|---:|---|
 | `0x0000-0x0E78` | `$28:D300-$28:E178` | 3,705 | SYS 0x09 mode 0x09 Battle Rank editor (four decimal digits for $7E:1125-$7E:1126 clamped to 0-9998), stage/tier readouts, X safe world check through event script $16, Y world-state reset rebuilding $7E:10BD-$10EC from the $1C:F0A0 records, A save / B cancel, and bank-$28 text/overlay/input helpers |
 
-### SYS handler (`$27:CA00-$27:F0C3`, 9,924 bytes)
+### Audio track metadata (`$28:E200-$28:E639`, 1,082 bytes)
+
+| Block offset | CPU | Bytes | Contents |
+|---|---|---:|---|
+| `0x0000-0x00E0` | `$28:E200-$28:E2E0` | 225 | 45 x 5-byte entries for $0B00-$0B2C (album-track byte 0=none, LE16 line 1 pointer, LE16 line 2 pointer) |
+| `0x00E1-0x0439` | `$28:E2E1-$28:E639` | 857 | Interned $FF-terminated glyph title pool (up to 26 glyphs per line, two lines per track) |
+
+### SYS handler (`$27:CA00-$27:F200`, 10,241 bytes)
 
 | Handler offset | CPU | Bytes | Contents |
 |---|---|---:|---|
@@ -200,17 +210,18 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 | `0x0C36-0x0D4F` | `$27:D636-$27:D74F` | 282 | SYS 0x08 Map Warp three-digit selector |
 | `0x0D50-0x0F70` | `$27:D750-$27:D970` | 545 | Edit Items overlay drawing |
 | `0x0F71-0x10E1` | `$27:D971-$27:DAE1` | 369 | SYS 0x0A Edit Items slot editor |
-| `0x10E2-0x1887` | `$27:DAE2-$27:E287` | 1,958 | Field Cmds overlays (Item/Gold Rwd, Audio, Battles, Magic Shops) |
-| `0x1888-0x19E0` | `$27:E288-$27:E3E0` | 345 | SYS 0x0C Field Cmds editor loop |
-| `0x19E1-0x200A` | `$27:E3E1-$27:EA0A` | 1,578 | City Overlay overlay and classifier helpers |
-| `0x200B-0x21BC` | `$27:EA0B-$27:EBBC` | 434 | Screen FX overlay drawing and helpers |
-| `0x21BD-0x225D` | `$27:EBBD-$27:EC5D` | 161 | SYS 0x0D screen-effect selector |
-| `0x225E-0x2261` | `$27:EC5E-$27:EC61` | 4 | SYS 0x0E dispatch JML to World Map / World Unlocks at $28:AB00 |
-| `0x2262-0x2323` | `$27:EC62-$27:ED23` | 194 | SYS 0x0F city-overlay low-byte editor |
-| `0x2324-0x2541` | `$27:ED24-$27:EF41` | 542 | Reward Flags overlay drawing |
-| `0x2542-0x2637` | `$27:EF42-$27:F037` | 246 | SYS 0x20 reward-flag overview |
-| `0x2638-0x263A` | `$27:F038-$27:F03A` | 3 | SYS 0x0B no-op return |
-| `0x263B-0x26C3` | `$27:F03B-$27:F0C3` | 137 | SYS 0x20 packed glyph string pool |
+| `0x10E2-0x18FD` | `$27:DAE2-$27:E2FD` | 2,076 | Field Cmds overlays (Item/Gold Rwd, Audio, Battles, Magic Shops) |
+| `0x18FE-0x1A56` | `$27:E2FE-$27:E456` | 345 | SYS 0x0C Field Cmds editor loop |
+| `0x1A57-0x2080` | `$27:E457-$27:EA80` | 1,578 | City Overlay overlay and classifier helpers |
+| `0x2081-0x2232` | `$27:EA81-$27:EC32` | 434 | Screen FX overlay drawing and helpers |
+| `0x2233-0x22D3` | `$27:EC33-$27:ECD3` | 161 | SYS 0x0D screen-effect selector |
+| `0x22D4-0x22D7` | `$27:ECD4-$27:ECD7` | 4 | SYS 0x0E dispatch JML to World Map / World Unlocks at $28:AB00 |
+| `0x22D8-0x2399` | `$27:ECD8-$27:ED99` | 194 | SYS 0x0F city-overlay low-byte editor |
+| `0x239A-0x25B7` | `$27:ED9A-$27:EFB7` | 542 | Reward Flags overlay drawing |
+| `0x25B8-0x26AD` | `$27:EFB8-$27:F0AD` | 246 | SYS 0x20 reward-flag overview |
+| `0x26AE-0x26B0` | `$27:F0AE-$27:F0B0` | 3 | SYS 0x0B no-op return |
+| `0x26B1-0x2777` | `$27:F0B1-$27:F177` | 199 | Audio track metadata helpers (entry lookup, title string/line print, album/title readout) |
+| `0x2778-0x2800` | `$27:F178-$27:F200` | 137 | SYS 0x20 packed glyph string pool |
 
 ### Field preview data (`$27:F400-$27:FDE5`, 2,534 bytes)
 
@@ -252,12 +263,12 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 
 ## Placement notes
 
-- Bank `$27` free gaps are fragmented. The largest is 828 bytes between the the SYS handler and the the Field preview data;
-  the second largest is 538 bytes after the Field preview data to the bank end. New blocks in bank `$27` must fit
+- Bank `$27` free gaps are fragmented. The largest is 538 bytes after the Field preview data to the bank end;
+  the second largest is 511 bytes between the the SYS handler and the the Field preview data. New blocks in bank `$27` must fit
   one of the listed gaps or move an existing block.
-- Bank `$28` has 5 free regions totaling 10,743 bytes: 60 bytes `$28:A2C4-$28:A2FF` (between the Stream payloads and the Toggles block), 100 bytes `$28:AA9C-$28:AAFF` (between the Toggles block and the World Unlocks code), 2,665 bytes `$28:BD97-$28:C7FF` (between the World Unlocks code and the World Unlocks data), 103 bytes `$28:D299-$28:D2FF` (between the World Unlocks data and the Battle Rank screen) and 7,815 bytes `$28:E179-$28:FFFF` (after the Battle Rank screen to bank end).
+- Bank `$28` has 6 free regions totaling 9,661 bytes: 60 bytes `$28:A2C4-$28:A2FF` (between the Stream payloads and the Toggles block), 100 bytes `$28:AA9C-$28:AAFF` (between the Toggles block and the World Unlocks code), 2,665 bytes `$28:BD97-$28:C7FF` (between the World Unlocks code and the World Unlocks data), 103 bytes `$28:D299-$28:D2FF` (between the World Unlocks data and the Battle Rank screen), 135 bytes `$28:E179-$28:E1FF` (between the Battle Rank screen and the Audio track metadata) and 6,598 bytes `$28:E63A-$28:FFFF` (after the Audio track metadata to bank end).
   Stream IDs beyond `0x87` would start at `$28:A2C4` in the 60-byte gap before the Toggles block at `$28:A300`;
-  the largest free area is the 7,815-byte tail from `$28:E179` to `$28:FFFF`.
+  the largest free area is the 6,598-byte tail from `$28:E63A` to `$28:FFFF`.
 - The 40 bytes at `$28:80D8-$28:80FF` are non-`$FF` base data in the pinned EN
   ROM. They are not boundary words or stream payloads and are not free space.
 - The base bank-`$28` boundary table at `$28:8000-$28:80D7` remains in the ROM;

@@ -40,6 +40,12 @@ import {
   REGION_UNLOCK_PRESETS
 } from './save-editor/catalog.mjs';
 import { DEBUG_EN_MENU_LAYOUT as MENU_LAYOUT } from './debug-en-menu-layout.mjs';
+import {
+  AUDIO_TRACK_COUNT,
+  AUDIO_TRACK_MAX_TITLE_LENGTH,
+  AUDIO_TRACK_MAX_TITLE_LINES,
+  loadAudioTrackMetadata
+} from './audio-track-metadata.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODULE_PATH = join(ROOT, 'modules', 'debug-en', 'module.json');
@@ -86,6 +92,8 @@ export const LAYOUT = {
   worldDataCpu: 0x28C800,
   battleRankFile: 0x145300,
   battleRankCpu: 0x28D300,
+  audioTracksFile: 0x146200,
+  audioTracksCpu: 0x28E200,
   bank28EndFile: 0x148000
 };
 
@@ -336,6 +344,22 @@ export const FIELD_PREVIEW_LAYOUT = {
   magicStringsOffset: 0x610,
   magicMaxNameLength: 18,
   magicMaxRowWidth: 28
+};
+
+// Audio-track metadata at $28:E200: 45 contiguous entries for $0B00-$0B2C,
+// five bytes each (album-track byte with 0 = none, 16-bit line 1 pointer,
+// 16-bit line 2 pointer), followed by interned $FF-terminated title glyph
+// strings. Pointers are low-16 addresses in bank $28.
+export const AUDIO_TRACKS_LAYOUT = {
+  trackCount: AUDIO_TRACK_COUNT,
+  entryBytes: 5,
+  albumOffset: 0,
+  line1PointerOffset: 1,
+  line2PointerOffset: 3,
+  stringsOffset: AUDIO_TRACK_COUNT * 5,
+  maxTitleLength: AUDIO_TRACK_MAX_TITLE_LENGTH,
+  maxTitleLines: AUDIO_TRACK_MAX_TITLE_LINES,
+  noneAlbum: 0
 };
 
 const G = {};
@@ -963,6 +987,62 @@ export function buildFieldPreviewData() {
   magicSchoolPointers.copy(data, FIELD_PREVIEW_LAYOUT.magicSchoolOffsetsOffset);
   for (const chunk of magicChunks) chunk.bytes.copy(data, chunk.offset);
   return data;
+}
+
+// Build the bank-$28 audio-track metadata block from the tracked sidecar.
+// Each of the 45 entries is [albumTrack, line1Ptr LE16, line2Ptr LE16]; zero
+// means no album track or no title line. Pointers are low-16 addresses in
+// bank $28, and title strings are interned as $FF-terminated glyph bytes.
+export function buildAudioTrackData(metadata = loadAudioTrackMetadata()) {
+  const layout = AUDIO_TRACKS_LAYOUT;
+  const entries = Buffer.alloc(layout.trackCount * layout.entryBytes, 0);
+  const chunks = [];
+  const interned = new Map();
+  let cursor = layout.stringsOffset;
+  let titleLineCount = 0;
+  const pointerOffsets = [layout.line1PointerOffset, layout.line2PointerOffset];
+  const intern = (raw, label) => {
+    const display = previewGlyphText(raw);
+    if (display.length === 0) throw new Error(`Audio title ${label} has no drawable glyphs`);
+    if (display.length > layout.maxTitleLength) {
+      throw new Error(
+        `Audio title ${label} is ${display.length} glyphs (max ${layout.maxTitleLength}): ${JSON.stringify(raw)}`
+      );
+    }
+    if (interned.has(display)) return interned.get(display);
+    const bytes = encodePreviewString(display);
+    const cpu = LAYOUT.audioTracksCpu + cursor;
+    if ((cpu >> 16) !== (LAYOUT.audioTracksCpu >> 16)) {
+      throw new Error(`Audio title pool crosses bank $28 at ${label}`);
+    }
+    if (LAYOUT.audioTracksFile + cursor + bytes.length > LAYOUT.bank28EndFile) {
+      throw new Error(`Audio title pool overflows bank $28 tail at ${label}`);
+    }
+    const pointer = cpu & 0xffff;
+    chunks.push({ offset: cursor, bytes });
+    interned.set(display, pointer);
+    cursor += bytes.length;
+    return pointer;
+  };
+  for (let low = 0; low < layout.trackCount; low += 1) {
+    const key = low.toString(16).toUpperCase().padStart(2, '0');
+    const track = metadata.tracks[key];
+    if (!track) throw new Error(`Audio track metadata is missing track $${key}`);
+    const base = low * layout.entryBytes;
+    entries[base + layout.albumOffset] = track.albumTrack ?? layout.noneAlbum;
+    if (track.titleLines.length > layout.maxTitleLines) {
+      throw new Error(`Audio track $${key} has too many title lines`);
+    }
+    track.titleLines.forEach((line, index) => {
+      const pointer = intern(line, `$${key} line ${index + 1}`);
+      entries.writeUInt16LE(pointer, base + pointerOffsets[index]);
+      titleLineCount += 1;
+    });
+  }
+  const data = Buffer.alloc(cursor, 0xff);
+  entries.copy(data, 0);
+  for (const chunk of chunks) chunk.bytes.copy(data, chunk.offset);
+  return { data, trackCount: layout.trackCount, titleLines: titleLineCount, stringCount: interned.size, bytes: data.length };
 }
 
 // ---------------------------------------------------------------------------
@@ -3435,16 +3515,20 @@ function buildHandlerProgram() {
   a.cmpImm(0x80);
   farBcc('dfo_audio_oob');
   emitChars(fc.strings.audioRaw);
-  a.jmp('dfo_controls');
+  a.jmp('dfo_audio_controls');
   a.label('dfo_audio_seq');
   emitChars(fc.strings.audioSequence);
-  a.jmp('dfo_controls');
+  a.jsr('printAudioTrackInfo');
+  a.jmp('dfo_audio_controls');
   a.label('dfo_audio_zero');
   emitChars(fc.strings.audioZeroPointer);
-  a.jmp('dfo_controls');
+  a.jmp('dfo_audio_controls');
   a.label('dfo_audio_oob');
   emitChars(fc.strings.audioOutOfBounds);
-  a.jmp('dfo_controls');
+  a.jmp('dfo_audio_controls');
+  a.label('dfo_audio_controls');
+  for (const cell of fc.labels.controlsAudioRows) emitLabel(cell);
+  a.jmp('dfo_controls_end');
 
   a.label('dfo_battle');
   a.ldaLong(SCRATCH.workLo);
@@ -4188,6 +4272,73 @@ function buildHandlerProgram() {
   // -------------------------------------------------------------------------
   a.label('sys0b');
   a.jmp('exitHandler');
+
+  // Audio-track metadata helpers. Entries live at $28:E200, five bytes each
+  // (albumTrack byte 0=none, LE16 line1 pointer, LE16 line2 pointer), with
+  // $FF-terminated glyph strings in the same bank. X is a low-16 pointer.
+  a.label('audioTrackEntryX');
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.workLo);
+  a.andImm16(0x00ff);
+  a.staLong(SCRATCH.tmp4);
+  a.emit(0x0a, 0x0a); // ASL x2 -> *4
+  a.emit(0x18); // CLC
+  a.adcLong(SCRATCH.tmp4); // *5
+  a.emit(0xaa); // TAX = entry offset
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0x60);
+
+  // printAudioTrackString: X = bank-$28 pointer to a $FF-terminated string.
+  a.label('printAudioTrackString');
+  a.label('parts_loop');
+  a.ldaLongX(LAYOUT.audioTracksCpu & 0xff0000); // base $28:0000 + X
+  a.cmpImm(0xff);
+  a.beq('parts_done');
+  a.jsr('putChar');
+  a.emit(0xe8); // INX
+  a.bra('parts_loop');
+  a.label('parts_done');
+  a.emit(0x60);
+
+  // printAudioTrackEntryLine: X = entry offset + pointer offset. Read the
+  // 16-bit pointer and print it, or nothing when the pointer is zero.
+  a.label('printAudioTrackEntryLine');
+  a.ldaLongX(LAYOUT.audioTracksCpu);
+  a.staLong(SCRATCH.tmp0);
+  a.emit(0xe8);
+  a.ldaLongX(LAYOUT.audioTracksCpu);
+  a.staLong(SCRATCH.tmp1);
+  a.emit(0xc2, 0x20); // REP #$20
+  a.ldaLong(SCRATCH.tmp0);
+  a.emit(0xaa); // TAX = pointer low16
+  a.emit(0xe2, 0x20); // SEP #$20
+  a.emit(0xe0, 0x00, 0x00); // CPX #$0000
+  farBeq('patl_done');
+  a.jsr('printAudioTrackString');
+  a.label('patl_done');
+  a.emit(0x60);
+
+  // printAudioTrackInfo: workLo (0..44) -> ALBUM row, title line rows 16/18.
+  a.label('printAudioTrackInfo');
+  emitLabel(fc.labels.audioAlbum);
+  a.jsr('audioTrackEntryX');
+  a.ldaLongX(LAYOUT.audioTracksCpu + AUDIO_TRACKS_LAYOUT.albumOffset);
+  a.cmpImm(AUDIO_TRACKS_LAYOUT.noneAlbum);
+  farBeq('pati_none');
+  a.jsr('printByte2');
+  a.bra('pati_title1');
+  a.label('pati_none');
+  emitChars(fc.strings.audioNoTrack);
+  a.label('pati_title1');
+  emitSetCursor(fc.layout.audioTitle1Row, fc.layout.audioTitle1Col);
+  a.jsr('audioTrackEntryX');
+  a.emit(0xe8); // + line1 pointer offset
+  a.jsr('printAudioTrackEntryLine');
+  emitSetCursor(fc.layout.audioTitle2Row, fc.layout.audioTitle2Col);
+  a.jsr('audioTrackEntryX');
+  a.emit(0xe8, 0xe8, 0xe8); // + line2 pointer offset
+  a.jsr('printAudioTrackEntryLine');
+  a.emit(0x60);
 
   // Packed glyph strings for SYS 0x20 (unreachable after sys0b's JMP).
   for (const [name, text] of Object.entries(flagText)) {
@@ -9145,6 +9296,7 @@ export function buildDebugMenu() {
   const worldData = buildWorldMapData();
   const worldUnlocks = buildWorldUnlocks(handlerProgram, worldData).data;
   const battleRank = buildBattleRank(handlerProgram).data;
+  const audioTracks = buildAudioTrackData();
   const tableEndFile = LAYOUT.tableFile + tableBytes.length;
   const moneyEndFile = LAYOUT.moneyEditorFile + moneyEditor.length;
   const magicEditorEndFile = LAYOUT.magicEditorFile + magicEditor.length;
@@ -9155,6 +9307,7 @@ export function buildDebugMenu() {
   const worldEndFile = LAYOUT.worldFile + worldUnlocks.length;
   const worldDataEndFile = LAYOUT.worldDataFile + worldData.data.length;
   const battleRankEndFile = LAYOUT.battleRankFile + battleRank.length;
+  const audioTracksEndFile = LAYOUT.audioTracksFile + audioTracks.data.length;
   const gaiaEndFile = LAYOUT.gaiaFile + gaiaPreview.data.length;
   if (tableEndFile > LAYOUT.magicEditorStringsFile) throw new Error('Stream table overlaps Edit Magic strings');
   if (magicEditorStringsEndFile > LAYOUT.moneyEditorFile) throw new Error('Edit Magic strings overlap money editor code');
@@ -9170,7 +9323,8 @@ export function buildDebugMenu() {
   if (toggleEndFile > LAYOUT.worldFile) throw new Error('Toggles screen overlaps World Unlocks code');
   if (worldEndFile > LAYOUT.worldDataFile) throw new Error('World Unlocks code overlaps World Unlocks data');
   if (worldDataEndFile > LAYOUT.battleRankFile) throw new Error('World Unlocks data overlaps Battle Rank screen');
-  if (battleRankEndFile > LAYOUT.bank28EndFile) throw new Error(`Battle Rank screen does not fit bank $28 tail (${battleRank.length} bytes at 0x${LAYOUT.battleRankFile.toString(16)})`);
+  if (battleRankEndFile > LAYOUT.audioTracksFile) throw new Error('Battle Rank screen overlaps Audio track metadata');
+  if (audioTracksEndFile > LAYOUT.bank28EndFile) throw new Error(`Audio track metadata does not fit bank $28 tail (${audioTracks.data.length} bytes at 0x${LAYOUT.audioTracksFile.toString(16)})`);
 
   const padHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.stubCpu & 0xffff), 0x27, 0xea]);
   const sysHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.handlerCpu & 0xffff), 0x27]);
@@ -9212,7 +9366,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio, the 0C city overlay, the 0C40-0C5F magic-shop stocks, a guarded 0D world-map setup page with a named World Unlocks bitfield editor for $7E:109D-$10A8, battles and screen effects, a 256-bit reward-flag overview, Walk Thru Walls / Symbol Aggro (NORMAL/PASSIVE/HUNT/FRIENDLY) toggles, and a Battle Rank editor with stage/tier readouts, a safe world check and a Y world-state reset.',
+    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio with an album-track/two-line title preview, the 0C city overlay, the 0C40-0C5F magic-shop stocks, a guarded 0D world-map setup page with a named World Unlocks bitfield editor for $7E:109D-$10A8, battles and screen effects, a 256-bit reward-flag overview, Walk Thru Walls / Symbol Aggro (NORMAL/PASSIVE/HUNT/FRIENDLY) toggles, and a Battle Rank editor with stage/tier readouts, a safe world check and a Y world-state reset.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -9240,6 +9394,7 @@ export function buildDebugMenu() {
         `0x${LAYOUT.worldFile.toString(16).toUpperCase()}-0x${(worldEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.worldDataFile.toString(16).toUpperCase()}-0x${(worldDataEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.battleRankFile.toString(16).toUpperCase()}-0x${(battleRankEndFile - 1).toString(16).toUpperCase()}`,
+        `0x${LAYOUT.audioTracksFile.toString(16).toUpperCase()}-0x${(audioTracksEndFile - 1).toString(16).toUpperCase()}`,
         ...LAYOUT.boundaryReaderFiles.map((file) => `0x${file.toString(16).toUpperCase()}-0x${file.toString(16).toUpperCase()}`)
       ],
       ram: ['0x7FE800-0x7FE87A'],
@@ -9253,7 +9408,8 @@ export function buildDebugMenu() {
       'Edit Items shows each slot as slot, decimal ID, decimal quantity and the EN item name read live from the base-ROM 504-slot table at $21:8000 (16-byte records; EMPTY for ID $FF or an empty slot); the 29-column box has 27 interior columns and rows stop at 16 name glyphs so the longest entry fits.',
       'Warp apply path copies the confirmed scratch word to $15F0-$15F1 and calls $01:8005, leaves $7E:1009-$100A for FieldCmd_Map, invalidates the $7E:15E4/$7E:18D8/$7E:18DA visual cache keys, then rewrites the previous-map record ($7E:111D-$1120/$7E:11A1) to a same-area _01 hub (or restores the pre-warp copy for hub, sentinel and unmapped targets) so real $08FE/$08FF exits do not bounce through recent warps.',
       'Map Warp edits only the three low hex nibbles of the field word (thousands fixed at 0; hundreds 5-8, tens/ones 0-F; starts on the 1s digit with Left/Right wrapping through the hundreds, tens and ones digits) and clamps out-of-range entry words into $0500-$08FF; the active digit is redrawn in red via $7E:1296=$24 and restored from $7F:E824. The preview shows AREA ID with the raw area byte and literal record `+7` area name, SCENE as the GaiaLabs scene key in thin digits, X/Y from $19:E802 + index*4, and the manual Sub Map label from the sparse sidecar table (VOID for *unused* sidecar labels, UNLABELED on a miss). Area and scene strings are interned into 1,024 x 2-byte row indexes plus offset tables; shared-byte aliases (Kant Isle/Mazewood) keep literal area names and show the Gaia scene separately.',
-      'Field Cmds subpages cover $0900-$09FF item rewards, $0A00-$0AFF gold/jewel rewards, $0B00-$0BFF audio, $0C00-$0CFF city overlay, the $0C40-$0C5F magic-shop stocks, $0D00-$0DFF the world-map picker, $0E00-$0EFF battles, the decoded $0Fxx screen-effect parameters, and the $10FD-$111C reward-flag overview; confirm reloads a clean field through kind 4 and then dispatches the selected word.',
+      'Field Cmds subpages cover $0900-$09FF item rewards, $0A00-$0AFF gold/jewel rewards, $0B00-$0BFF audio with an album-track/two-line title preview, $0C00-$0CFF city overlay, the $0C40-$0C5F magic-shop stocks, $0D00-$0DFF the world-map picker, $0E00-$0EFF battles, the decoded $0Fxx screen-effect parameters, and the $10FD-$111C reward-flag overview; confirm reloads a clean field through kind 4 and then dispatches the selected word.',
+      'The Field Cmds Audio (0B) page reads the tracked sidecar data/references/rs1-audio-tracks.json through tools/audio-track-metadata.mjs and embeds it at $28:E200 (file 0x146200): 45 x 5-byte entries for $0B00-$0B2C (album-track byte, 0 = none; LE16 line1 pointer; LE16 line2 pointer) followed by interned $FF-terminated glyph title strings. The 0B00-0B2C sequence type shows ALBUM dd (or NONE for [Inn]/[SFX]) at row 14 and the two-line title at rows 16 and 18 with the audio control rows L/R DIGIT  U/D VALUE and A APPLY  B BACK; RAW SOUND, ZERO POINTER and OUT OF BOUNDS show only the control rows. The validator enforces all 45 keys in ID order, album numbers 1-38, numeric album ordering with unnumbered last, and 26-character one-or-two-line titles before glyph cleanup.',
       'The Field Cmds top menu adds Magic Shops between City Ovl and World Map; it opens the 0C40-0C5F magic-shop stock preview through SYS 0x5A at $27:9400 ($139400). workLo holds the low byte 0C40 (school nibble 0-9 plus bit 4 for basic/advanced); Up/Down wraps the ten real schools (Fire through Mirage), skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F, Left/Right toggles basic/advanced (0C4x/0C5x), and the header shows the word plus BASIC/ADVANCED and the school name. Basic rows show slots 1-7, advanced rows add slot 8 (the ultimate); each row shows slot, spell name (up to 18 glyphs), price and level. A confirms the selected 0C4x/0C5x word for dispatch through the clean kind-4 reload, and B returns to Field Cmds.',
       'Reward Flags (SYS 0x20) browses the 256 reward flags in $10FD-$111C as 8 pages of 4 bytes. Each row shows the byte address and its 8 bits (bit 0 left); Up/Down wraps the 4 rows, Left/Right wraps the 8 bits, L/R wraps the 8 pages, A toggles the selected bit through rewardFlagToggle, and B returns to the caller without dispatching a field command (Field Cmds for direct entry, or the originating reward page after the Y shortcut). Item Rwd/Gold Rwd show X RESET FLAG  Y FLAGS; Y calls loadRewardFlagPos (low >> 5, (low >> 3) & 3, low & 7) and shares flagOverviewLoop with SYS 0x20, saving/restoring workLo/workHi through origLo/origHi so B returns to the same reward page. The packed glyph-string helper reads $FF-terminated strings from bank $27 so the new overlay stays inside the $27:CA00 window.',
       'The Field Cmds City Overlay page edits the 0Cxx low byte (left/right nibble, up/down value), previews the generated 32-entry $09:BC00 sound/field-word table for 0C60-0C7F, and classifies the eight event-script-12 special checks plus the $78 table gate: 0C60-0C77 fall through to $0FF1 while 0C78-0C7F play the row sound and dispatch the row field word.',
@@ -9261,7 +9417,7 @@ export function buildDebugMenu() {
       'Right-aligned debug values use SYS 09 mode 04 fixed-width putChar glyphs (ending at $FF), so mid-row Col jumps no longer leave the EN variable-width-font pixel cursor stale and garble the Field Cmds labels.',
       'Item names come from the untouched EN name table at $21:8000 (file 0x108000, 504 x 16 bytes): SYS 09 mode 05 reads the slot ID at the operand $7E address and printItemName walks at most 16 DDST glyph bytes until $FF, with an EMPTY fallback for $FF or an empty slot.',
       'The Field Cmds Item Rwd overlay adds a NAME row at row 14 col 3 (up to 16 glyphs) that prints the $21:8000 name for the reward byte at $1D:FAC0[workLo low] through the same printItemName helper as Edit Items (EMPTY for $FF or an empty record), and moves FLAG NEW/SET to row 16.',
-      'Field Cmds Item Rwd and Gold Rwd add X RESET FLAG and Y FLAGS controls. X clears the 256-bit wear flag for the selected low byte in $10FD-$111C ($10FD + (low >> 3), bit low & 7) through rewardFlagClear so 09xx/0Axx rewards can re-trigger; the display flips back to FLAG NEW immediately. Y opens the Reward Flags overview at the matching flag bit and B returns to the same reward page with the edited word restored; Audio/Battles ignore X and Y and keep the original two control rows. The SYS handler moved to $27:970F (file 0x13970F) to make room before the field preview at $27:F400.',
+      'Field Cmds Item Rwd and Gold Rwd add X RESET FLAG and Y FLAGS controls. X clears the 256-bit wear flag for the selected low byte in $10FD-$111C ($10FD + (low >> 3), bit low & 7) through rewardFlagClear so 09xx/0Axx rewards can re-trigger; the display flips back to FLAG NEW immediately. Y opens the Reward Flags overview at the matching flag bit and B returns to the same reward page with the edited word restored; Audio and Battles ignore X and Y, with Audio showing its two audio control rows and Battles keeping the two plain control rows. The SYS handler moved to $27:970F (file 0x13970F) to make room before the field preview at $27:F400.',
       'Battle Rank (SYS 0x09 mode 0x09 at $28:D300, file 0x145300) is the eighth top-page row, opened through stream 0x6E. It edits the 16-bit event rank at $7E:1125-$7E:1126 as four decimal digits (0-9998; rank 9999 is blocked because the stage-32 next threshold is 9999 and would advance past the 34-entry stage-record table). Left/Right selects the digit, Up/Down changes it, A writes the rank and returns to the top page, and B cancels. The screen shows the live stage ($7E:10F5, clamped display 32 as MAX) and the derived formation tier from formation_value_thresholds. X performs a safe world check: it saves the working rank, runs event script $16 ($00:8021 EventScriptRun_Bank00) without reloading the field, and displays the stage before and after the check. Y performs a deliberate world-state reset: it saves the working rank, computes the target stage 0-32 from $09:BC60, sets $7E:10F5 directly, replays the 34 x 48-byte $1C:F0A0 stage records over the 96 nibbles at $7E:10BD-$10EC from a zero base with the game rules (F skip, current >= D skip, local nibbles 0-15/80-95 overwrite, E increments, otherwise max), and preserves any non-zero nibble that differs from the live stage canonical value (sticky markers and non-rank flags). It sets $10BC=1, stays on the screen and shows WORLD RESET old TO new; state lives at $7F:E865-$7F:E87A.',
       'Toggles (SYS 0x09 mode 0x08 at $28:A300, file 0x142300) draws WALK THRU WALLS OFF/ON and SYMBOL AGGRO NORMAL/PASSIVE/HUNT/FRIENDLY with the selected row red; Up/Down wraps the two rows, Left/Right and A change the selected value, and B returns to the top page. State lives at $7F:E850 (walk flag), $7F:E851 (aggro mode 0 normal / 1 passive / 2 hunt / 3 friendly), $7F:E852 (init marker $A5) and $7F:E853 (selected row); the page initializes the state when the marker is not $A5. Hook $01:8D71 ($28 block) replays `LDA $11A0; BIT #$0080; BNE $01:8DB3` when off and, when on, blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E before jumping to $01:8DE8, bypassing only the tile/layer passability gate while leaving StepBlockFlagsCheck, NPC touch/step events and the 128x128 map-edge bound intact. Hook $01:C797 replays `LDA $CA; CMP #$F0` in normal mode; passive mode redirects $F3/$F4 symbols whose event high byte is $0E or whose event word is `$035B` (dragon-quest talk symbols) to the random-wander body at $01:C7CC; hunt mode redirects $F0-$F3 symbols with event high byte $0E to the chase body at $01:C81D; friendly mode shares passive calm movement and cancels queued $0Exx contact events at FieldEventStart ($01:C1AD) by clearing $7E:18F6-$18F7 and $7E:180A before the event runner runs them, while leaving $035B talk and $09/$0A/$0C scripted triggers intact.'
     ],
@@ -9412,10 +9568,18 @@ export function buildDebugMenu() {
         offset: `0x${LAYOUT.battleRankFile.toString(16)}`,
         bytes: hex(battleRank),
         note: `SYS 0x09 mode 0x09 Battle Rank editor at $28:D300 (${battleRank.length} bytes): four-digit decimal editor for $7E:1125-$7E:1126 clamped to 0-9998, live stage ($7E:10F5) and formation tier readouts, A save / B cancel, X safe world check through event script $16 ($00:8021), and Y world-state reset that sets the stage and rebuilds $7E:10BD-$7E:10EC from the $1C:F0A0 records while preserving non-rank flags, reporting the stage before and after.`
+      },
+      {
+        id: 'debug-en.audio-tracks',
+        op: 'write',
+        offset: `0x${LAYOUT.audioTracksFile.toString(16)}`,
+        bytes: hex(audioTracks.data),
+        note: `Audio track metadata at $28:E200 (${audioTracks.data.length} bytes): ${audioTracks.trackCount} x 5-byte entries for $0B00-$0B2C (album-track byte 0=none, LE16 line1/line2 title pointers), then ${audioTracks.stringCount} interned $FF-terminated glyph title strings.`
       }
     ],
     evidence: [
-      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A300; World Unlocks ${worldUnlocks.length} bytes at $28:AB00; World Unlocks data ${worldData.data.length} bytes at $28:C800; Battle Rank ${battleRank.length} bytes at $28:D300.`,
+      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A300; World Unlocks ${worldUnlocks.length} bytes at $28:AB00; World Unlocks data ${worldData.data.length} bytes at $28:C800; Battle Rank ${battleRank.length} bytes at $28:D300; Audio tracks ${audioTracks.data.length} bytes at $28:E200.`,
+      `Audio track metadata at $28:E200 (file 0x146200, ${audioTracks.data.length} bytes): ${audioTracks.trackCount} 5-byte entries for $0B00-$0B2C and ${audioTracks.stringCount} interned title strings (${audioTracks.titleLines} title lines), validated from data/references/rs1-audio-tracks.json by tools/audio-track-metadata.mjs. The Field Cmds Audio (0B) overlay prints ALBUM dd or NONE on row 14 and the two title lines on rows 16 and 18 for SEQUENCE words; other classifications show no track readout.`,
       `World Map and World Unlocks: the SYS 0x0E setup page evaluates the $0Dxx setup against $7E:109D-$109E region bits and the $7E:109F-$10A8 FlagNibbleGet area bits using bank-$28 town record metadata built from data/en/text.json and tools/save-editor/catalog.mjs. It blocks A unless the requested/effective region is unlocked, has visible entries and the starting record is in range and visible; the stub validates $15F0-$15F1 against the $7F:2B50 visible entry commands ($7E:1234 count) and rejects unmatched results after a clean field reload. The World Unlocks editor toggles live bits in place, warns on zero regions, empty-town regions, and broken Doradol/Iron Rock/Kant Isle bits, and applies safe/all/none presets for regions ($FB1F/$FF1F/$0000) and corrected areas ($FF 37 EF 7F 1F FF 1F 1F 6F F0 / all FF / all 00).`,
       `Walk Thru Walls and Symbol Aggro toggles: the top-page Toggles row opens stream 0x87, which calls SYS 0x09 mode 0x08 and empties to the $28:A300 block; the screen edits $7F:E850-$7F:E853 and exits on B through the handler's exitHandlerClearTriggers. Hook $01:8D71 is an 8-byte JML+4 NOP replacement whose stub replays the vanilla 8 bytes until the $A5 marker is present; once active it blocks out-of-bounds $AA/$AC destinations at $01:8E4E before jumping to $01:8DE8; hook $01:C797 is a 4-byte JML whose stub replays LDA $CA; CMP #$F0 for normal mode and tests the $7E:147D/147C + 2*slot event bytes for passive/friendly/hunt redirects: passive and friendly accept event high byte $0E or event word $035B and redirect to $01:C7CC, while hunt accepts event high byte $0E only and redirects to $01:C81D; hook $01:C1AD is a 4-byte JML whose FieldEventStart stub suppresses only FRIENDLY mode 3 with a $0Exx pending command by clearing $7E:18F6-$18F7 and $7E:180A, leaving $035B talk and $09/$0A/$0C scripted events untouched. Original source bytes are verified by verifyRom.`,
       `Battle Rank: stream 0x6E calls SYS 0x09 mode 0x09 and jumps to the $28:D300 block (file 0x145300, ${battleRank.length} bytes); the handler dispatch compares mode 0x09 and JMLs to $28:D300. Editing is limited to 0-9998, the stage readout clamps to 32/MAX, and the X world check invokes event script $16 ($00:8021) and reports old/new stage from $7E:10F5. Y saves the working rank, derives the target stage from the $09:BC60 threshold words (clamped to 32), sets $7E:10F5 directly, and rebuilds the 96 nibbles at $7E:10BD-$10EC by replaying the 34 x 48-byte $1C:F0A0 records through $1C:F6FF with the game rules while preserving nibbles that differ from the live stage canonical value; it sets $10BC=1 and reports WORLD RESET old TO new.`,
@@ -9425,7 +9589,7 @@ export function buildDebugMenu() {
       'Top-page portrait selects roster slot 1 (record 0) by character id; sub-pages call HideSprites so no face overlays page text; top subtitle prints the current save-screen area name from $7E:11A3 via SYS 0x66.',
       `Map Warp preview block at $27:A000 ($13A000): 1,024 x 2-byte rows (area index + non-normal bit, scene index), 1,024-word return-hub table at $0800, area/scene offset tables at $1000/$1100, sparse sorted Sub Map label table at $1300 terminated by $FFFF, specials at $1500/$1520/$1540 and the glyph pool from $1560. AREA ID strings carry the raw two-hex-digit ID (00 Melvir), SCENE digits use the thin glyphs, coordinates read $19:E802 + index*4, and sidecar *unused* labels render VOID while missing labels render UNLABELED; ${gaiaPreview.areaStrings} area strings, ${gaiaPreview.sceneStrings} scene strings, ${gaiaPreview.labelEntries.length} Sub Map labels.`,
       'Field Cmds preview data at $27:F400 ($13F400): screen-effect low bytes and names, 128 event-battle W0/W1/W2 records, and 32 city-overlay sound/field-word records at $27:F800 read from data/references/rs1-field-command-tables.md; reward bytes are read directly from $1D:FAC0 and reward flags from $10FD-$111C. Magic-shop preview data at $27:9400 ($139400) is ${magicPreview.length} bytes carrying 10 schools x 8 spell names, prices and levels (80 rows) plus school names for the 0C40-0C5F selector; the preview opens on 0C40 (basic Fire), shows slots 1-7 for basic and 1-8 for advanced, and cycles only the ten real schools (Up/Down wraps 0-9 and skips the filler nibbles 0C4A-0C4F/0C5A-0C5F).',
-      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the nine-row Field Cmds page (B returns to the top page) includes Reward Flags, City Ovl (0C), Magic Shops (SYS 0x5A) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes. Magic Shops opens a 30-column 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down wraps the ten real schools 0-9 (skipping the filler nibbles A-F and wrapping 9<->0), Left/Right toggles basic/advanced, header shows MAGIC word + BASIC/ADVANCED + school name, slots 1-7 are listed for basic and 1-8 for advanced (ultimate), A confirms and B returns; the Item Rwd hex overlay shows ITEM ID, the ROM item name (printItemName from $21:8000) and FLAG NEW/SET, and the Gold Rwd overlay shows GOLD dddd (reward byte * 20) when bit 7 is clear or JEWELS ddd (reward byte & $7F) when bit 7 is set, with FLAG NEW/SET. SYS 0x20 shows the $10FD-$111C bits as 8 pages x 4 byte rows (address + 8 bits, bit 0 left) with a red cursor, Up/Down rows, Left/Right bits, L/R pages, A toggling through rewardFlagToggle and B returning to Field Cmds; the selected-bit readout shows ITEM ddd and GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0[low], and packed glyph strings live in bank $27. The SYS handler starts at $27:CA00 (file 0x13CA00), leaving a 10,752-byte window to the $27:F400 field preview (22 bytes free after the 10,730-byte handler); its SYS 0x09 mode 0x06 branch jumps to the separate $27:970F (file 0x13970F) Edit Party editor, its SYS 0x53 branch jumps to a separate $27:8200 (file 0x138200) Edit Money editor, and its SYS 0x5A branch jumps to the separate $27:9400 (file 0x139400) magic-shop preview block. Edit Money decomposes $7E:1006-$1007 (gold LE16, 0000-9999) and $7E:1008 (jewels byte, 000-255) into seven decimal digits, starts on the gold 1s digit, draws the active digit red via $7E:1296=$24 (inherited attribute saved in $7F:E824), wraps Left/Right across all seven digits, cycles Up/Down within valid ranges (jewel ranges clamp lower digits on entering 2xx so the byte stays <=255), writes the recomputed gold bytes and jewel byte on A, and discards edits on B; both return to the top page; Item Rwd and Gold Rwd show X RESET FLAG  Y FLAGS: X clears the workLo low-byte bit in $10FD-$111C through rewardFlagClear, and Y opens the Reward Flags overview at that bit and returns to the reward page on B through the shared flagOverviewLoop (restoring workLo/workHi through origLo/origHi).'
+      'Field Cmds values render through SYS 09 mode 04 fixed-width glyphs so no mid-row TextCmd_Col VWF cursor state remains stale; the nine-row Field Cmds page (B returns to the top page) includes Reward Flags, City Ovl (0C), Magic Shops (SYS 0x5A) and World Map (0D), with the city page previewing the $09:BC00 table and the event-script-12 branch/fallback routes. Magic Shops opens a 30-column 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down wraps the ten real schools 0-9 (skipping the filler nibbles A-F and wrapping 9<->0), Left/Right toggles basic/advanced, header shows MAGIC word + BASIC/ADVANCED + school name, slots 1-7 are listed for basic and 1-8 for advanced (ultimate), A confirms and B returns; the Item Rwd hex overlay shows ITEM ID, the ROM item name (printItemName from $21:8000) and FLAG NEW/SET, and the Gold Rwd overlay shows GOLD dddd (reward byte * 20) when bit 7 is clear or JEWELS ddd (reward byte & $7F) when bit 7 is set, with FLAG NEW/SET. SYS 0x20 shows the $10FD-$111C bits as 8 pages x 4 byte rows (address + 8 bits, bit 0 left) with a red cursor, Up/Down rows, Left/Right bits, L/R pages, A toggling through rewardFlagToggle and B returning to Field Cmds; the selected-bit readout shows ITEM ddd and GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0[low], and packed glyph strings live in bank $27. The SYS handler starts at $27:CA00 (file 0x13CA00), leaving a 10,752-byte window to the $27:F400 field preview (511 bytes free after the 10,241-byte handler); its SYS 0x09 mode 0x06 branch jumps to the separate $27:970F (file 0x13970F) Edit Party editor, its SYS 0x53 branch jumps to a separate $27:8200 (file 0x138200) Edit Money editor, and its SYS 0x5A branch jumps to the separate $27:9400 (file 0x139400) magic-shop preview block. Edit Money decomposes $7E:1006-$1007 (gold LE16, 0000-9999) and $7E:1008 (jewels byte, 000-255) into seven decimal digits, starts on the gold 1s digit, draws the active digit red via $7E:1296=$24 (inherited attribute saved in $7F:E824), wraps Left/Right across all seven digits, cycles Up/Down within valid ranges (jewel ranges clamp lower digits on entering 2xx so the byte stays <=255), writes the recomputed gold bytes and jewel byte on A, and discards edits on B; both return to the top page; Item Rwd and Gold Rwd show X RESET FLAG  Y FLAGS: X clears the workLo low-byte bit in $10FD-$111C through rewardFlagClear, and Y opens the Reward Flags overview at that bit and returns to the reward page on B through the shared flagOverviewLoop (restoring workLo/workHi through origLo/origHi).'
     ],
     acceptance: [
       'L+R+Start opens the Magic-style debug page; Start alone keeps the normal field PAUSE stream.',
@@ -9435,6 +9599,7 @@ export function buildDebugMenu() {
       'Edit Items pages through all 11 pages covering slots 1-62 in 29-column boxes (27 interior columns) showing slot, three-digit ID, three-digit quantity and the ROM item name (or EMPTY); it edits ID and quantity at $7E:101D + 2*(slot-1), shows the live name in the slot editor, saves on A, and cancels on B.',
       'Edit Money shows GOLD dddd and JEWELS ddd with a red active digit (7 digits, starting on the gold 1s digit); Left/Right wraps digits and Up/Down cycles the active digit, jewel ranges stay within 000-255, A saves to $7E:1006-$1007 and $7E:1008 and B cancels without writing, both returning to the top page.',
       'Field Cmds opens a nine-row page (Item Rwd 09, Gold Rwd 0A, Reward Flags, Audio 0B, City Ovl 0C, Magic Shops, World Map 0D, Battles 0E, Screen FX 0F); B returns to the top page. The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, the Gold Rwd GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) label and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Magic Shops opens the 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down picks one of the ten real schools 0-9 (Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage; wrapping 9<->0 and skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F), Left/Right toggles basic/advanced (0C4x/0C5x), the header shows MAGIC word plus BASIC/ADVANCED and the school name, and the 8 stock rows show slot, spell name, price and level for slots 1-7 (basic) or 1-8 (advanced, adding the ultimate); A confirms the selected word and B returns to Field Cmds. Reward Flags opens the 256-bit overview over $10FD-$111C in 8 pages of 4 byte rows showing address and 8 bits (bit 0 left, red cursor); Up/Down wraps rows, Left/Right wraps bits, L/R wraps pages, A toggles the selected bit, and B returns to Field Cmds; the readout shows the selected low byte, bit state and ITEM ddd plus GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0. Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again, plus Y FLAGS, which opens the overview at that entry\'s bit and returns to the reward page on B. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
+      'Field Cmds Audio (0B) edits the low byte of 0Bxx and classifies it as RAW SOUND, SEQUENCE, ZERO POINTER or OUT OF BOUNDS. For SEQUENCE ($0B00-$0B2C) the overlay shows ALBUM dd from the sidecar album track (or NONE for unnumbered [Inn]/[SFX] entries) and up to two title lines at rows 16 and 18; its control rows are L/R DIGIT  U/D VALUE / A APPLY  B BACK, and other audio classes show the two rows without a track readout.',
       'Top page adds a seventh Toggles row; it opens the Walk Thru Walls OFF/ON and Symbol Aggro NORMAL/PASSIVE/HUNT/FRIENDLY screen (red selected row), where Up/Down wraps the two rows, Left/Right or A changes the value, and B returns to the top page. WALK THRU WALLS ON blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E and otherwise bypasses the party tile/layer passability gate at $01:8D71 while still running the tile descriptor copy, StepBlockFlagsCheck, NPC touch/step events and map-edge checks; SYMBOL AGGRO PASSIVE calms event-high-byte $0E or event-word $035B F3/F4 symbols to random wander at $01:C7CC, HUNT routes event-high-byte $0E F0-F3 symbols to the chase body at $01:C81D, FRIENDLY shares the passive calm and suppresses queued $0Exx contact battles at FieldEventStart ($01:C1AD) without touching $035B talk or scripted $09/$0A/$0C triggers (returning via $01:C2A3 restores the caller bank), and NORMAL replays vanilla $01:C79B.',
       'Top page adds an eighth Battle Rank row (stream 0x6E) that opens the SYS 0x09 mode 0x09 screen: four red-highlighted decimal digits edit $7E:1125-$7E:1126 clamped to 0-9998, stage ($7E:10F5) and formation tier are displayed, A writes the rank and B cancels. X saves the working rank, runs event script $16 safely without reloading, and shows the stage before and after the check. Y saves the working rank, sets the stage to the target implied by that rank (0-32), rebuilds the $10BD-$10EC rank nibbles from the $1C:F0A0 stage records while preserving non-rank markers, sets $10BC=1, and shows WORLD RESET old TO new.',
       'World Map setup shows the region name, locked-to effective region when skipped, visible/total entry counts, start-entry name or OUT OF RANGE, and a CANNOT OPEN reason for no regions, no entries, bad entry or hidden entry; A only opens the picker when READY. X opens World Unlocks: the region tab shows 16 named bits in LOW/HIGH rows with the selected bit red, the area tab shows ten named bytes in a four-row bit grid (addresses $109F-$10A8), A toggles the live bit, L/R switches tabs, and X opens mode-filtered safe/all/none presets with warnings for zero regions, fake Ligau, and the three broken area bits. The picker return is validated against the visible $7F:2B50 entries before dispatch, and unmatched/hidden/empty results only restore the clean field.',
@@ -9459,7 +9624,8 @@ export function buildDebugMenu() {
         toggleFile: `0x${LAYOUT.toggleFile.toString(16)}`,
         worldFile: `0x${LAYOUT.worldFile.toString(16)}`,
         worldDataFile: `0x${LAYOUT.worldDataFile.toString(16)}`,
-        battleRankFile: `0x${LAYOUT.battleRankFile.toString(16)}`
+        battleRankFile: `0x${LAYOUT.battleRankFile.toString(16)}`,
+        audioTracksFile: `0x${LAYOUT.audioTracksFile.toString(16)}`
       },
       magicEditor: {
         file: `0x${LAYOUT.magicEditorFile.toString(16)}`,
@@ -9513,10 +9679,17 @@ export function buildDebugMenu() {
       battleRank: {
         file: `0x${LAYOUT.battleRankFile.toString(16)}`,
         bytes: battleRank.length
+      },
+      audioTracks: {
+        file: `0x${LAYOUT.audioTracksFile.toString(16)}`,
+        bytes: audioTracks.data.length,
+        tracks: audioTracks.trackCount,
+        titleLines: audioTracks.titleLines,
+        stringCount: audioTracks.stringCount
       }
     }
   };
-  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicEditor, magicEditorStrings, magicPreview, partyEditor, toggles: toggleData, togglesBlock: toggles, walkHook, symbolHook, eventHook, table, itemPages, gaiaPreview, fieldPreview, worldUnlocks, worldData, battleRank };
+  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicEditor, magicEditorStrings, magicPreview, partyEditor, toggles: toggleData, togglesBlock: toggles, walkHook, symbolHook, eventHook, table, itemPages, gaiaPreview, fieldPreview, worldUnlocks, worldData, battleRank, audioTracks };
 }
 
 export function serializeModule(module) {
@@ -9635,6 +9808,7 @@ function main() {
       worldUnlocksBytes: built.worldUnlocks.length,
       worldDataBytes: built.worldData.data.length,
       battleRankBytes: built.battleRank.length,
+      audioTracksBytes: built.audioTracks.data.length,
       fieldPreviewBytes: built.fieldPreview.length,
       streamIds: built.module.generator.streamIds,
       itemPages: built.itemPages

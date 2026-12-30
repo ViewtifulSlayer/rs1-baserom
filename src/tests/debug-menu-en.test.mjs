@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
+  AUDIO_TRACKS_LAYOUT,
+  buildAudioTrackData,
   buildDebugMenu,
   buildStreams,
   FIELD_PREVIEW_LAYOUT,
@@ -12,6 +14,7 @@ import {
   GAIA_PREVIEW_LAYOUT,
   ITEM_PAGE_COUNT,
   LAYOUT,
+  previewGlyphText,
   SCRATCH,
   SCRATCH_BASE,
   serializeModule,
@@ -22,6 +25,10 @@ import {
   WORLD_DATA_LAYOUT
 } from '../../tools/build-debug-menu-en.mjs';
 import { MAGIC_SCHOOL_NAMES } from '../../tools/build-field-command-tables.mjs';
+import {
+  loadAudioTrackMetadata,
+  validateAudioTrackMetadata
+} from '../../tools/audio-track-metadata.mjs';
 import { buildDebugEnLayout, DEBUG_EN_LAYOUT_PATH } from '../../tools/build-debug-en-layout.mjs';
 import { DEBUG_EN_MENU_LAYOUT } from '../../tools/debug-en-menu-layout.mjs';
 import { runBuild } from '../commands/build.mjs';
@@ -154,6 +161,7 @@ test('debug-en generator output is deterministic and matches module JSON on disk
   assert.ok(first.fieldPreview.equals(second.fieldPreview));
   assert.ok(first.worldUnlocks.equals(second.worldUnlocks));
   assert.ok(first.worldData.data.equals(second.worldData.data));
+  assert.ok(first.audioTracks.data.equals(second.audioTracks.data));
   assert.deepEqual([...buildStreams()], [...first.streams]);
   assert.equal(serializeModule(first.module), readFileSync(MODULE_PATH, 'utf8'));
 
@@ -260,7 +268,7 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
     offsets.set(patch.id, offset);
   }
 
-  assert.equal(module.patches.length, 24);
+  assert.equal(module.patches.length, 25);
   assert.equal(offsets.get('debug-en.pad-hook'), LAYOUT.padHookFile);
   assert.equal(offsets.get('debug-en.walk-hook'), LAYOUT.walkHookFile);
   assert.equal(offsets.get('debug-en.symbol-hook'), LAYOUT.symbolHookFile);
@@ -281,6 +289,7 @@ test('debug-en module contract is EN-only and scratch avoids the map-layer buffe
   assert.equal(offsets.get('debug-en.world-unlocks'), LAYOUT.worldFile);
   assert.equal(offsets.get('debug-en.world-data'), LAYOUT.worldDataFile);
   assert.equal(offsets.get('debug-en.battle-rank'), LAYOUT.battleRankFile);
+  assert.equal(offsets.get('debug-en.audio-tracks'), LAYOUT.audioTracksFile);
   LAYOUT.boundaryReaderFiles.forEach((file, index) => {
     assert.equal(offsets.get(`debug-en.boundary-reader-${index + 1}`), file);
   });
@@ -1826,4 +1835,118 @@ test('release workflow builds and uploads the debug-en IPS patch', () => {
   assert.match(workflow, /for file in dist\/\*\.exe dist\/\*\.ips/);
   assert.match(workflow, /gh release upload[^\n]*dist\/\*\.ips/);
   assert.match(workflow, /gh release create[^\n]*dist\/\*\.ips/);
+});
+
+test('audio track metadata sidecar covers $0B00-$0B2C and embeds album/title lines', () => {
+  const metadata = loadAudioTrackMetadata();
+  assert.deepEqual(validateAudioTrackMetadata(metadata), { tracks: 45, albumTracks: 38, unnumbered: 4 });
+  assert.equal(Object.keys(metadata.tracks).length, 45);
+  assert.equal(metadata.albumOrder.length, 45);
+  assert.deepEqual([...metadata.albumOrder].sort(), Object.keys(metadata.tracks).sort());
+  assert.equal(metadata.tracks['0D'].albumTrack, null);
+  assert.deepEqual(metadata.tracks['0D'].titleLines, ['[Inn]']);
+  assert.deepEqual(metadata.tracks['0A'].titleLines, ["Bard's Tale -", 'Once Upon a Time']);
+  assert.deepEqual(metadata.tracks['21'].titleLines, ['Opening - Overture (1/2)']);
+  assert.equal(AUDIO_TRACKS_LAYOUT.stringsOffset, AUDIO_TRACKS_LAYOUT.trackCount * AUDIO_TRACKS_LAYOUT.entryBytes);
+
+  const generated = buildAudioTrackData(metadata);
+  assert.ok(generated.data.equals(built.audioTracks.data));
+  assert.equal(built.audioTracks.trackCount, 45);
+  assert.equal(built.audioTracks.bytes, built.audioTracks.data.length);
+  assert.ok(generated.data.length > AUDIO_TRACKS_LAYOUT.stringsOffset);
+
+  const data = built.audioTracks.data;
+  const lowBase = LAYOUT.audioTracksCpu & 0xffff;
+  let titleLines = 0;
+  for (let low = 0; low < AUDIO_TRACKS_LAYOUT.trackCount; low += 1) {
+    const key = low.toString(16).toUpperCase().padStart(2, '0');
+    const track = metadata.tracks[key];
+    const base = low * AUDIO_TRACKS_LAYOUT.entryBytes;
+    assert.equal(data[base + AUDIO_TRACKS_LAYOUT.albumOffset], track.albumTrack ?? AUDIO_TRACKS_LAYOUT.noneAlbum);
+    const line1 = data.readUInt16LE(base + AUDIO_TRACKS_LAYOUT.line1PointerOffset);
+    const line2 = data.readUInt16LE(base + AUDIO_TRACKS_LAYOUT.line2PointerOffset);
+    const pointers = [line1, line2];
+    track.titleLines.forEach((raw, index) => {
+      const pointer = pointers[index];
+      const offset = pointer - lowBase;
+      assert.ok(
+        offset >= AUDIO_TRACKS_LAYOUT.stringsOffset && offset < data.length,
+        `audio track $${key} line ${index + 1} pointer 0x${pointer.toString(16)} is outside the title pool`
+      );
+      const text = decodePreviewString(data, offset);
+      assert.equal(text, previewGlyphText(raw));
+      assert.ok(text.length <= AUDIO_TRACKS_LAYOUT.maxTitleLength);
+      titleLines += 1;
+    });
+    for (let index = track.titleLines.length; index < AUDIO_TRACKS_LAYOUT.maxTitleLines; index += 1) {
+      assert.equal(pointers[index], 0, `audio track $${key} should have no line ${index + 1}`);
+    }
+  }
+  assert.equal(built.audioTracks.titleLines, titleLines);
+  assert.ok(built.audioTracks.stringCount < titleLines, 'duplicate [SFX] titles should be interned');
+  assert.equal(data.readUInt16LE(0x24 * 5 + 1), data.readUInt16LE(0x2b * 5 + 1));
+  assert.equal(data.readUInt16LE(0x24 * 5 + 1), data.readUInt16LE(0x2c * 5 + 1));
+  assert.notEqual(data.readUInt16LE(0x01 * 5 + 3), 0, 'two-line tracks should carry a line 2 pointer');
+  assert.equal(data.readUInt16LE(0x00 * 5 + 3), 0, 'single-line tracks should leave line 2 null');
+
+  assert.deepEqual(built.module.generator.audioTracks, {
+    file: `0x${LAYOUT.audioTracksFile.toString(16)}`,
+    bytes: data.length,
+    tracks: 45,
+    titleLines,
+    stringCount: built.audioTracks.stringCount
+  });
+  const layoutMarkdown = readFileSync(DEBUG_EN_LAYOUT_PATH, 'utf8');
+  assert.match(layoutMarkdown, /\*\*Audio track metadata\*\* \(`debug-en\.audio-tracks`\)/);
+  assert.match(layoutMarkdown, /### Audio track metadata/);
+  assert.match(layoutMarkdown, /45 x 5-byte entries for \$0B00-\$0B2C/);
+
+  const broken = JSON.parse(JSON.stringify(metadata));
+  broken.tracks['00'].albumTrack = 39;
+  assert.throws(() => validateAudioTrackMetadata(broken), /albumTrack must be null or 1-38/);
+});
+
+test('field cmds Audio (0B) shows ALBUM and two-line title from bank-$28 metadata', () => {
+  const { handler } = built;
+  const source = readFileSync(TOOL, 'utf8');
+  const fcLayout = DEBUG_EN_MENU_LAYOUT.screens.fieldCommandPage;
+  assert.deepEqual(fcLayout.labels.audioAlbum, { row: 14, col: 3, text: 'ALBUM ' });
+  assert.deepEqual(fcLayout.labels.controlsAudioRows, [
+    { row: 20, col: 3, text: 'L/R DIGIT  U/D VALUE' }
+  ]);
+  assert.equal(fcLayout.strings.audioNoTrack, 'NONE');
+  assert.deepEqual(fcLayout.layout, {
+    valueRow: 10,
+    valueCol: 4,
+    audioTitle1Row: 16,
+    audioTitle1Col: 3,
+    audioTitle2Row: 18,
+    audioTitle2Col: 3
+  });
+  assert.match(
+    source,
+    /a\.label\('dfo_audio_seq'\);\s*emitChars\(fc\.strings\.audioSequence\);\s*a\.jsr\('printAudioTrackInfo'\);\s*a\.jmp\('dfo_audio_controls'\);/,
+    'SEQUENCE audio entries should print the track readout'
+  );
+  assert.match(
+    source,
+    /a\.label\('dfo_audio_controls'\);\s*for \(const cell of fc\.labels\.controlsAudioRows\) emitLabel\(cell\);\s*a\.jmp\('dfo_controls_end'\);/,
+    'Audio should draw its audio control row before the shared apply row'
+  );
+  assert.match(source, /a\.label\('audioTrackEntryX'\);[\s\S]*?a\.emit\(0x0a, 0x0a\);[\s\S]*?a\.adcLong\(SCRATCH\.tmp4\);[\s\S]*?a\.emit\(0xaa\);/);
+  assert.match(source, /a\.label\('printAudioTrackString'\);\s*a\.label\('parts_loop'\);\s*a\.ldaLongX\(LAYOUT\.audioTracksCpu & 0xff0000\);/);
+  assert.match(source, /a\.label\('printAudioTrackEntryLine'\);[\s\S]*?a\.emit\(0xe0, 0x00, 0x00\);[\s\S]*?farBeq\('patl_done'\);[\s\S]*?a\.jsr\('printAudioTrackString'\);/);
+  assert.match(
+    source,
+    /a\.label\('printAudioTrackInfo'\);[\s\S]*?emitLabel\(fc\.labels\.audioAlbum\);[\s\S]*?a\.cmpImm\(AUDIO_TRACKS_LAYOUT\.noneAlbum\);[\s\S]*?emitChars\(fc\.strings\.audioNoTrack\);[\s\S]*?emitSetCursor\(fc\.layout\.audioTitle1Row, fc\.layout\.audioTitle1Col\);[\s\S]*?emitSetCursor\(fc\.layout\.audioTitle2Row, fc\.layout\.audioTitle2Col\);/,
+    'printAudioTrackInfo should draw ALBUM/NONE and both title rows'
+  );
+  assert.ok(
+    handler.includes(Buffer.from([0xbf, 0x00, 0xe2, 0x28])),
+    'audio metadata should be read with LDA $28:E200,X'
+  );
+  assert.ok(
+    handler.includes(Buffer.from([0xbf, 0x00, 0x00, 0x28])),
+    'audio title strings should be read from bank $28'
+  );
 });

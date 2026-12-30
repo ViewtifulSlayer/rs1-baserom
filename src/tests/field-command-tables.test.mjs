@@ -9,6 +9,7 @@ import {
   FIELD_COMMAND_TABLES_PATH,
   renderFieldCommandTables
 } from '../../tools/build-field-command-tables.mjs';
+import { loadAudioTrackMetadata } from '../../tools/audio-track-metadata.mjs';
 import { PATHS } from '../lib/io.mjs';
 import { loadTarget } from '../lib/rom.mjs';
 
@@ -147,6 +148,12 @@ test('field-command table covers the 16 dispatch classes and their indexed table
   assert.ok(built.audio[0x2c].pointer > 0);
   assert.equal(built.audio[0x2d].kind, 'none');
   assert.equal(built.audio[0x40].kind, 'out-of-bounds');
+  const audioMetadata = loadAudioTrackMetadata();
+  assert.deepEqual(
+    Object.keys(audioMetadata.tracks).map((key) => Number.parseInt(key, 16)).sort((a, b) => a - b),
+    built.audio.filter((entry) => entry.kind === 'sequence').map((entry) => entry.index),
+    'audio track sidecar should cover every sequence entry in the ROM pointer table'
+  );
 
   const city60 = built.city[0];
   assert.equal(city60.index, 0);

@@ -129,6 +129,7 @@ export const DEBUG_EN_MENU_LAYOUT = {
         jewels: { row: 12, col: 3, text: 'JEWELS ' },
         goldFlag: { row: 14, col: 3, text: 'FLAG ' },
         audioType: { row: 12, col: 3, text: 'TYPE ' },
+        audioAlbum: { row: 14, col: 3, text: 'ALBUM ' },
         battleEventType: { row: 12, col: 3, text: 'TYPE EVENT BATTLE' },
         battleNormalType: { row: 12, col: 3, text: 'TYPE NORMAL BATTLE' },
         battleW0: { row: 14, col: 3, text: 'W0 ' },
@@ -140,6 +141,9 @@ export const DEBUG_EN_MENU_LAYOUT = {
           { row: 18, col: 3, text: 'L/R DIGIT' },
           { row: 20, col: 3, text: 'U/D VALUE' }
         ],
+        controlsAudioRows: [
+          { row: 20, col: 3, text: 'L/R DIGIT  U/D VALUE' }
+        ],
         controlsApply: { row: 22, col: 3, text: 'A APPLY  B BACK' }
       },
       strings: {
@@ -149,12 +153,17 @@ export const DEBUG_EN_MENU_LAYOUT = {
         audioSequence: 'SEQUENCE',
         audioZeroPointer: 'ZERO POINTER',
         audioOutOfBounds: 'OUT OF BOUNDS',
+        audioNoTrack: 'NONE',
         battleW1: 'W1 ',
         battleW2: 'W2 '
       },
       layout: {
         valueRow: 10,
-        valueCol: 4
+        valueCol: 4,
+        audioTitle1Row: 16,
+        audioTitle1Col: 3,
+        audioTitle2Row: 18,
+        audioTitle2Col: 3
       }
     },
 
