@@ -46,6 +46,7 @@ import {
   AUDIO_TRACK_MAX_TITLE_LINES,
   loadAudioTrackMetadata
 } from './audio-track-metadata.mjs';
+import { MONSTER_FAMILIES_JSON_PATH } from './build-monster-families.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODULE_PATH = join(ROOT, 'modules', 'debug-en', 'module.json');
@@ -59,8 +60,10 @@ export const LAYOUT = {
   moneyEditorCpu: 0x278200,
   magicEditorFile: 0x13895c,
   magicEditorCpu: 0x27895c,
-  magicEditorStringsFile: 0x138112,
-  magicEditorStringsCpu: 0x278112,
+  // Edit Magic strings moved from $27:8112 to the post-stub gap at $27:92E2
+  // so the extended 0x00-0x90 stream boundary table can occupy $27:8000-$27:8121.
+  magicEditorStringsFile: 0x1392e2,
+  magicEditorStringsCpu: 0x2792e2,
   stubFile: 0x139000,
   stubCpu: 0x279000,
   magicPreviewFile: 0x139400,
@@ -94,6 +97,10 @@ export const LAYOUT = {
   battleRankCpu: 0x28D300,
   audioTracksFile: 0x146200,
   audioTracksCpu: 0x28E200,
+  talkQuoteFile: 0x14663a,
+  talkQuoteCpu: 0x28e63a,
+  talkQuoteStreamFile: 0x14683a,
+  talkQuoteStreamCpu: 0x28e83a,
   bank28EndFile: 0x148000
 };
 
@@ -116,7 +123,8 @@ export const STREAM_IDS = {
   fieldMagic: 0x84,
   party: 0x85,
   magic: 0x86,
-  toggles: 0x87
+  toggles: 0x87,
+  talkQuoteBase: 0x88
 };
 
 export const ITEM_PAGE_COUNT = 11;
@@ -253,7 +261,8 @@ export const SCRATCH = {
   battleResetParity: SCRATCH_BASE + 0x77, // nibble parity 0 high, 1 low
   battleResetByteIdx: SCRATCH_BASE + 0x78, // nibble byte index 0..47 (low byte)
   battleResetByteIdxHi: SCRATCH_BASE + 0x79, // high byte kept 0 for 16-bit X loads
-  battleResetCurCanon: SCRATCH_BASE + 0x7a // canonical value for the live source stage
+  battleResetCurCanon: SCRATCH_BASE + 0x7a, // canonical value for the live source stage
+  talkStyle: SCRATCH_BASE + 0x7b // FRIENDLY contact quote: saved window style ($15FA)
 };
 
 // Bank-$28 World Unlocks code/data layout (CPU $28:AB00 / $28:C800).
@@ -361,6 +370,33 @@ export const AUDIO_TRACKS_LAYOUT = {
   maxTitleLines: AUDIO_TRACK_MAX_TITLE_LINES,
   noneAlbum: 0
 };
+
+// FRIENDLY contact talk quotes at $28:E63A (file 0x14663A), in the free tail
+// after the Audio metadata. The table is 256 little-endian words indexed by the
+// pending field command's low byte: each word is the RunTextStream X value for
+// system stream 0x88 + union family mask. The eight two-line quote streams
+// follow immediately at $28:E83A (file 0x14683A).
+export const TALK_QUOTES_LAYOUT = {
+  tableOffset: 0x663a,
+  tableBytes: 256 * 2,
+  streamOffset: 0x683a,
+  streamBase: 0x88,
+  maxLineLength: 21
+};
+
+// Per-family quotes indexed by the 3-bit monster family union mask. Each quote
+// is rendered as two lines separated by TextCmd_HalfLine ($2E). Mask 3 has no
+// single monster family in the reference data, so its line is a mixed fallback.
+export const TALK_QUOTE_TEXTS = [
+  ['WE MEAN NO HARM', 'PASS IN PEACE'],
+  ['DRAGONS GREET YOU', 'IN PEACE TODAY'],
+  ['THE DEAD MEAN NO HARM', 'REST EASY TRAVELER'],
+  ['OLD FOES CALL A TRUCE', 'LET OLD WARS REST'],
+  ['WE FLY IN PEACE', 'ACROSS THE BLUE'],
+  ['SCALED WINGS WELCOME', 'WE SOAR IN PEACE'],
+  ['STONE WINGS GREET YOU', 'PASS BELOW IN PEACE'],
+  ['WE ALL OFFER A TRUCE', 'TRAVEL WITHOUT FEAR']
+];
 
 const G = {};
 for (let i = 0; i < 26; i += 1) {
@@ -1045,6 +1081,61 @@ export function buildAudioTrackData(metadata = loadAudioTrackMetadata()) {
   return { data, trackCount: layout.trackCount, titleLines: titleLineCount, stringCount: interned.size, bytes: data.length };
 }
 
+// Build the FRIENDLY contact quote block: a 256-word lookup table indexed by the
+// pending field command's low byte (each word is the RunTextStream X value for
+// system stream 0x88 + union family mask) followed by the eight quote streams.
+export function buildTalkQuoteData(reference = JSON.parse(readFileSync(MONSTER_FAMILIES_JSON_PATH, 'utf8'))) {
+  if (!reference || !Array.isArray(reference.symbols)) {
+    throw new Error('Monster-family reference has no symbols array');
+  }
+  const masks = new Uint8Array(256);
+  for (const symbol of reference.symbols) {
+    if (!Number.isInteger(symbol.low) || symbol.low < 0 || symbol.low > 0xff) {
+      throw new Error(`Monster-family symbol low byte is invalid: ${symbol.low}`);
+    }
+    if (symbol.lowHex !== symbol.low.toString(16).toUpperCase().padStart(2, '0')) {
+      throw new Error(`Monster-family symbol ${symbol.event} has a mismatched lowHex`);
+    }
+    const union = symbol.unionMask;
+    if (!Number.isInteger(union) || union < 0 || union > 7) {
+      throw new Error(`Monster-family symbol ${symbol.event} has invalid unionMask ${union}`);
+    }
+    masks[symbol.low] = union;
+  }
+  if (TALK_QUOTE_TEXTS.length !== 8) throw new Error(`Expected 8 talk quotes, found ${TALK_QUOTE_TEXTS.length}`);
+  if (TALK_QUOTES_LAYOUT.streamBase !== STREAM_IDS.talkQuoteBase) {
+    throw new Error('Talk quote stream base does not match STREAM_IDS.talkQuoteBase');
+  }
+  const table = Buffer.alloc(TALK_QUOTES_LAYOUT.tableBytes);
+  for (let low = 0; low < 256; low += 1) {
+    const streamX = 0x0400 | (TALK_QUOTES_LAYOUT.streamBase + masks[low]);
+    table.writeUInt16LE(streamX, low * 2);
+  }
+  const chunks = [];
+  const streamOffsets = [];
+  let cursor = TALK_QUOTES_LAYOUT.streamOffset;
+  for (let mask = 0; mask < TALK_QUOTE_TEXTS.length; mask += 1) {
+    const bytes = buildTalkQuoteStream(mask);
+    streamOffsets.push(cursor);
+    chunks.push(bytes);
+    cursor += bytes.length;
+  }
+  const streamData = Buffer.concat(chunks);
+  if (TALK_QUOTES_LAYOUT.streamOffset !== TALK_QUOTES_LAYOUT.tableOffset + TALK_QUOTES_LAYOUT.tableBytes) {
+    throw new Error('Talk quote streams must directly follow the lookup table');
+  }
+  const data = Buffer.concat([table, streamData]);
+  return {
+    data,
+    table,
+    streamData,
+    streamOffsets,
+    streamEndOffset: cursor,
+    streamCount: TALK_QUOTE_TEXTS.length,
+    tableBytes: table.length
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 65816 mini-emitter (M=8, X/Y=16 for all generated code unless noted)
 // ---------------------------------------------------------------------------
@@ -1415,6 +1506,21 @@ function buildTogglesStream() {
   return s.bytesOut();
 }
 
+function buildTalkQuoteStream(mask) {
+  const lines = TALK_QUOTE_TEXTS[mask];
+  if (!Array.isArray(lines) || lines.length === 0) throw new Error(`Missing talk quote for family mask ${mask}`);
+  const s = new Stream();
+  lines.forEach((line, index) => {
+    if (line.length === 0 || line.length > TALK_QUOTES_LAYOUT.maxLineLength) {
+      throw new Error(`Talk quote ${mask} line ${index + 1} must be 1-${TALK_QUOTES_LAYOUT.maxLineLength} glyphs: ${JSON.stringify(line)}`);
+    }
+    if (index > 0) s.emit(0x2e); // TextCmd_HalfLine
+    s.text(line);
+  });
+  s.end();
+  return s.bytesOut();
+}
+
 function buildWorldMapStream() {
   const s = new Stream();
   appendStreamPreamble(s, 'worldMap');
@@ -1528,6 +1634,9 @@ export function buildStreams() {
   streams.set(STREAM_IDS.party, buildPartyStream());
   streams.set(STREAM_IDS.magic, buildMagicStream());
   streams.set(STREAM_IDS.toggles, buildTogglesStream());
+  for (let mask = 0; mask < TALK_QUOTE_TEXTS.length; mask += 1) {
+    streams.set(STREAM_IDS.talkQuoteBase + mask, buildTalkQuoteStream(mask));
+  }
   return streams;
 }
 
@@ -6844,14 +6953,49 @@ export function buildToggles(handlerProgram) {
   a.ldaLong(0x7e18f1); // pendingFieldCommand high byte
   a.cmpImm(0x0e);
   farBne('eh_replay');
+  // FRIENDLY contact: clear the run/delay/frame-mode words, look up the quote
+  // for the contact symbol's family union mask, and speak it before returning.
+  // Save P before REP #$10 so the caller's X/Y index width is restored on exit.
+  a.emit(0x08); // PHP
   a.emit(0xc2, 0x20); // REP #$20
   a.ldaImm16(0x0000);
   a.staLong(0x7e18f6); // clear fieldCommandRun and fieldCommandDelay
   a.staLong(0x7e180a); // clear fieldFrameMode
+  a.emit(0xc2, 0x10); // REP #$10 (16-bit X index)
+  a.ldaLong(0x7e18f0); // pendingFieldCommand = $0Exx (low byte = symbol)
+  a.andImm16(0x00ff);
+  a.emit(0x0a); // ASL A
+  a.emit(0xaa); // TAX
+  a.ldaLongX(LAYOUT.talkQuoteCpu); // word = RunTextStream X value (0x0488 + mask)
+  a.emit(0xaa); // TAX
   a.emit(0xe2, 0x20); // SEP #$20 (match FieldEventStart's $0Exx return)
+  a.jsr('eh_sayQuote');
+  a.emit(0x28); // PLP (restore M=8 and the caller's X/Y width)
   // The hook was entered with JML, so PBR is still $28. Jump through bank
   // $01's FieldNoOp2 RTS so the caller's JSR return resumes in bank $01.
   a.jml(0x01c2a3);
+
+  // X: RunTextStream system-stream number (0x0488-0x048F). Preserve DP/DB
+  // around the field text stream, force window style 0, and hold field run
+  // flag bit 5 while TextWaitButton keeps the field alive.
+  a.label('eh_sayQuote');
+  a.emit(0x8b); // PHB
+  a.emit(0x0b); // PHD
+  a.ldaImm(0x20);
+  a.emit(0x0c, 0x80, 0x18); // TSB $1880 (fieldRunFlags bit 5)
+  a.ldaLong(0x15fa);
+  a.staLong(SCRATCH.talkStyle);
+  a.ldaImm(0x00);
+  a.staLong(0x15fa); // window style 0
+  a.ldyImm(0x0000); // LDY #$0000 (16-bit Y)
+  a.jsl(0x00980c); // RunTextStream_Far
+  a.ldaLong(SCRATCH.talkStyle);
+  a.staLong(0x15fa);
+  a.ldaImm(0x20);
+  a.emit(0x1c, 0x80, 0x18); // TRB $1880
+  a.emit(0x2b); // PLD
+  a.emit(0xab); // PLB
+  a.emit(0x60); // RTS
   a.label('eh_replay');
   a.emit(0xc2, 0x20); // REP #$20
   a.emit(0xa5, 0xf0); // LDA $F0 (DP)
@@ -9260,6 +9404,7 @@ export function buildWorldUnlocks(handlerProgram, worldData) {
 export function buildDebugMenu() {
   const gaiaPreview = buildGaiaPreviewData();
   const fieldPreview = buildFieldPreviewData();
+  const talkQuotes = buildTalkQuoteData();
   const streams = buildStreams();
   const ids = [...streams.keys()].sort((a, b) => a - b);
   const firstId = STREAM_IDS.top;
@@ -9267,18 +9412,36 @@ export function buildDebugMenu() {
   if (ids[0] !== firstId || ids.some((id, i) => id !== firstId + i)) {
     throw new Error('Stream ids are not contiguous');
   }
+  if (STREAM_IDS.talkQuoteBase + talkQuotes.streamCount - 1 !== lastId) {
+    throw new Error('Talk quote streams must be the last contiguous stream ids');
+  }
+  if (LAYOUT.streamFile - 0x140000 !== LAYOUT.streamOffset) throw new Error('Stream file offset mismatch');
+  if (LAYOUT.talkQuoteFile - 0x140000 !== TALK_QUOTES_LAYOUT.tableOffset) throw new Error('Talk quote file offset mismatch');
+  if (LAYOUT.talkQuoteStreamFile !== LAYOUT.talkQuoteFile + talkQuotes.tableBytes) {
+    throw new Error('Talk quote stream file offset mismatch');
+  }
   const table = new Array(lastId + 2).fill(0);
   for (let i = 0; i < BASE_BOUNDARY_WORDS.length; i += 1) table[i] = BASE_BOUNDARY_WORDS[i];
   table[STREAM_IDS.top] = LAYOUT.streamOffset;
   let offset = LAYOUT.streamOffset;
   let blob = Buffer.alloc(0);
   for (const id of ids) {
-    table[id] = offset;
     const data = streams.get(id);
-    blob = Buffer.concat([blob, data]);
-    offset += data.length;
+    if (id >= STREAM_IDS.talkQuoteBase) {
+      const mask = id - STREAM_IDS.talkQuoteBase;
+      const streamStart = talkQuotes.streamOffsets[mask];
+      const relative = streamStart - talkQuotes.streamOffsets[0];
+      if (!data.equals(talkQuotes.streamData.subarray(relative, relative + data.length))) {
+        throw new Error(`Talk quote stream 0x${id.toString(16)} does not match the quote block`);
+      }
+      table[id] = streamStart;
+    } else {
+      table[id] = offset;
+      blob = Buffer.concat([blob, data]);
+      offset += data.length;
+    }
   }
-  table[lastId + 1] = offset;
+  table[lastId + 1] = talkQuotes.streamEndOffset;
   if (table[STREAM_IDS.top] !== 0x0f87) throw new Error('Stream table start mismatch');
   const tableBytes = Buffer.alloc(table.length * 2);
   table.forEach((value, i) => tableBytes.writeUInt16LE(value, i * 2));
@@ -9308,9 +9471,11 @@ export function buildDebugMenu() {
   const worldDataEndFile = LAYOUT.worldDataFile + worldData.data.length;
   const battleRankEndFile = LAYOUT.battleRankFile + battleRank.length;
   const audioTracksEndFile = LAYOUT.audioTracksFile + audioTracks.data.length;
+  const talkQuotesEndFile = LAYOUT.talkQuoteFile + talkQuotes.data.length;
   const gaiaEndFile = LAYOUT.gaiaFile + gaiaPreview.data.length;
-  if (tableEndFile > LAYOUT.magicEditorStringsFile) throw new Error('Stream table overlaps Edit Magic strings');
-  if (magicEditorStringsEndFile > LAYOUT.moneyEditorFile) throw new Error('Edit Magic strings overlap money editor code');
+  if (tableEndFile > LAYOUT.moneyEditorFile) throw new Error('Stream table overlaps Edit Money editor');
+  if (LAYOUT.magicEditorStringsFile < LAYOUT.stubFile + stub.length) throw new Error('Edit Magic strings overlap trigger stub');
+  if (magicEditorStringsEndFile > LAYOUT.magicPreviewFile) throw new Error('Edit Magic strings overlap magic preview code');
   if (moneyEndFile > LAYOUT.magicEditorFile) throw new Error('Money editor code overlaps Edit Magic editor code');
   if (magicEditorEndFile > LAYOUT.stubFile) throw new Error(`Edit Magic editor code overlaps trigger stub (${magicEditor.length} bytes at 0x${LAYOUT.magicEditorFile.toString(16)}, gap ${LAYOUT.stubFile - LAYOUT.magicEditorFile})`);
   if (LAYOUT.stubFile + stub.length > LAYOUT.magicPreviewFile) throw new Error('Trigger stub overlaps magic preview code');
@@ -9324,7 +9489,8 @@ export function buildDebugMenu() {
   if (worldEndFile > LAYOUT.worldDataFile) throw new Error('World Unlocks code overlaps World Unlocks data');
   if (worldDataEndFile > LAYOUT.battleRankFile) throw new Error('World Unlocks data overlaps Battle Rank screen');
   if (battleRankEndFile > LAYOUT.audioTracksFile) throw new Error('Battle Rank screen overlaps Audio track metadata');
-  if (audioTracksEndFile > LAYOUT.bank28EndFile) throw new Error(`Audio track metadata does not fit bank $28 tail (${audioTracks.data.length} bytes at 0x${LAYOUT.audioTracksFile.toString(16)})`);
+  if (audioTracksEndFile > LAYOUT.talkQuoteFile) throw new Error('Audio track metadata overlaps FRIENDLY talk quotes');
+  if (talkQuotesEndFile > LAYOUT.bank28EndFile) throw new Error(`FRIENDLY talk quotes do not fit bank $28 tail (${talkQuotes.data.length} bytes at 0x${LAYOUT.talkQuoteFile.toString(16)})`);
 
   const padHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.stubCpu & 0xffff), 0x27, 0xea]);
   const sysHook = Buffer.from([0x5c, ...wordBytes(LAYOUT.handlerCpu & 0xffff), 0x27]);
@@ -9366,7 +9532,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio with an album-track/two-line title preview, the 0C city overlay, the 0C40-0C5F magic-shop stocks, a guarded 0D world-map setup page with a named World Unlocks bitfield editor for $7E:109D-$10A8, battles and screen effects, a 256-bit reward-flag overview, Walk Thru Walls / Symbol Aggro (NORMAL/PASSIVE/HUNT/FRIENDLY) toggles, and a Battle Rank editor with stage/tier readouts, a safe world check and a Y world-state reset.',
+    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio with an album-track/two-line title preview, the 0C city overlay, the 0C40-0C5F magic-shop stocks, a guarded 0D world-map setup page with a named World Unlocks bitfield editor for $7E:109D-$10A8, battles and screen effects, a 256-bit reward-flag overview, Walk Thru Walls / Symbol Aggro (NORMAL/PASSIVE/HUNT/FRIENDLY with per-family FRIENDLY contact talk quotes) toggles, and a Battle Rank editor with stage/tier readouts, a safe world check and a Y world-state reset.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -9395,9 +9561,10 @@ export function buildDebugMenu() {
         `0x${LAYOUT.worldDataFile.toString(16).toUpperCase()}-0x${(worldDataEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.battleRankFile.toString(16).toUpperCase()}-0x${(battleRankEndFile - 1).toString(16).toUpperCase()}`,
         `0x${LAYOUT.audioTracksFile.toString(16).toUpperCase()}-0x${(audioTracksEndFile - 1).toString(16).toUpperCase()}`,
+        `0x${LAYOUT.talkQuoteFile.toString(16).toUpperCase()}-0x${(talkQuotesEndFile - 1).toString(16).toUpperCase()}`,
         ...LAYOUT.boundaryReaderFiles.map((file) => `0x${file.toString(16).toUpperCase()}-0x${file.toString(16).toUpperCase()}`)
       ],
-      ram: ['0x7FE800-0x7FE87A'],
+      ram: ['0x7FE800-0x7FE87B'],
       flags: [],
       text: []
     },
@@ -9419,7 +9586,8 @@ export function buildDebugMenu() {
       'The Field Cmds Item Rwd overlay adds a NAME row at row 14 col 3 (up to 16 glyphs) that prints the $21:8000 name for the reward byte at $1D:FAC0[workLo low] through the same printItemName helper as Edit Items (EMPTY for $FF or an empty record), and moves FLAG NEW/SET to row 16.',
       'Field Cmds Item Rwd and Gold Rwd add X RESET FLAG and Y FLAGS controls. X clears the 256-bit wear flag for the selected low byte in $10FD-$111C ($10FD + (low >> 3), bit low & 7) through rewardFlagClear so 09xx/0Axx rewards can re-trigger; the display flips back to FLAG NEW immediately. Y opens the Reward Flags overview at the matching flag bit and B returns to the same reward page with the edited word restored; Audio and Battles ignore X and Y, with Audio showing its two audio control rows and Battles keeping the two plain control rows. The SYS handler moved to $27:970F (file 0x13970F) to make room before the field preview at $27:F400.',
       'Battle Rank (SYS 0x09 mode 0x09 at $28:D300, file 0x145300) is the eighth top-page row, opened through stream 0x6E. It edits the 16-bit event rank at $7E:1125-$7E:1126 as four decimal digits (0-9998; rank 9999 is blocked because the stage-32 next threshold is 9999 and would advance past the 34-entry stage-record table). Left/Right selects the digit, Up/Down changes it, A writes the rank and returns to the top page, and B cancels. The screen shows the live stage ($7E:10F5, clamped display 32 as MAX) and the derived formation tier from formation_value_thresholds. X performs a safe world check: it saves the working rank, runs event script $16 ($00:8021 EventScriptRun_Bank00) without reloading the field, and displays the stage before and after the check. Y performs a deliberate world-state reset: it saves the working rank, computes the target stage 0-32 from $09:BC60, sets $7E:10F5 directly, replays the 34 x 48-byte $1C:F0A0 stage records over the 96 nibbles at $7E:10BD-$10EC from a zero base with the game rules (F skip, current >= D skip, local nibbles 0-15/80-95 overwrite, E increments, otherwise max), and preserves any non-zero nibble that differs from the live stage canonical value (sticky markers and non-rank flags). It sets $10BC=1, stays on the screen and shows WORLD RESET old TO new; state lives at $7F:E865-$7F:E87A.',
-      'Toggles (SYS 0x09 mode 0x08 at $28:A300, file 0x142300) draws WALK THRU WALLS OFF/ON and SYMBOL AGGRO NORMAL/PASSIVE/HUNT/FRIENDLY with the selected row red; Up/Down wraps the two rows, Left/Right and A change the selected value, and B returns to the top page. State lives at $7F:E850 (walk flag), $7F:E851 (aggro mode 0 normal / 1 passive / 2 hunt / 3 friendly), $7F:E852 (init marker $A5) and $7F:E853 (selected row); the page initializes the state when the marker is not $A5. Hook $01:8D71 ($28 block) replays `LDA $11A0; BIT #$0080; BNE $01:8DB3` when off and, when on, blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E before jumping to $01:8DE8, bypassing only the tile/layer passability gate while leaving StepBlockFlagsCheck, NPC touch/step events and the 128x128 map-edge bound intact. Hook $01:C797 replays `LDA $CA; CMP #$F0` in normal mode; passive mode redirects $F3/$F4 symbols whose event high byte is $0E or whose event word is `$035B` (dragon-quest talk symbols) to the random-wander body at $01:C7CC; hunt mode redirects $F0-$F3 symbols with event high byte $0E to the chase body at $01:C81D; friendly mode shares passive calm movement and cancels queued $0Exx contact events at FieldEventStart ($01:C1AD) by clearing $7E:18F6-$18F7 and $7E:180A before the event runner runs them, while leaving $035B talk and $09/$0A/$0C scripted triggers intact.'
+      'Toggles (SYS 0x09 mode 0x08 at $28:A300, file 0x142300) draws WALK THRU WALLS OFF/ON and SYMBOL AGGRO NORMAL/PASSIVE/HUNT/FRIENDLY with the selected row red; Up/Down wraps the two rows, Left/Right and A change the selected value, and B returns to the top page. State lives at $7F:E850 (walk flag), $7F:E851 (aggro mode 0 normal / 1 passive / 2 hunt / 3 friendly), $7F:E852 (init marker $A5) and $7F:E853 (selected row); the page initializes the state when the marker is not $A5. Hook $01:8D71 ($28 block) replays `LDA $11A0; BIT #$0080; BNE $01:8DB3` when off and, when on, blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E before jumping to $01:8DE8, bypassing only the tile/layer passability gate while leaving StepBlockFlagsCheck, NPC touch/step events and the 128x128 map-edge bound intact. Hook $01:C797 replays `LDA $CA; CMP #$F0` in normal mode; passive mode redirects $F3/$F4 symbols whose event high byte is $0E or whose event word is `$035B` (dragon-quest talk symbols) to the random-wander body at $01:C7CC; hunt mode redirects $F0-$F3 symbols with event high byte $0E to the chase body at $01:C81D; friendly mode shares passive calm movement and intercepts queued $0Exx contact events at FieldEventStart ($01:C1AD), clearing $7E:18F6-$18F7 and $7E:180A, looking up the contact low byte in the $28:E63A family-quote table, and speaking the matching $28:683A stream through RunTextStream_Far before returning through $01:C2A3; $035B talk and $09/$0A/$0C scripted triggers stay intact.',
+      'FRIENDLY contact talk quotes live at $28:E63A (file 0x14663A, 809 bytes): a 256-word little-endian table indexed by the pending $0Exx symbol low byte holds the RunTextStream X value 0x0488 + union family mask (mask 0-7 from data/references/rs1-monster-families.json; unknown low bytes fall back to mask 0), followed at $28:E83A by eight two-line quote streams 0x88-0x8F ending in TextCmd_End. The FieldEventStart hook speaks the quote through RunTextStream_Far with window style 0 and $1880 bit 5 while FRIENDLY suppresses the battle.'
     ],
     patches: [
       {
@@ -9448,7 +9616,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.eventHookFile.toString(16)}`,
         bytes: hex(eventHook),
-        note: `FieldEventStart ($01:C1AD): JML $28:${(eventHookCpu & 0xffff).toString(16).toUpperCase()}. With the Toggles marker active, SYMBOL AGGRO FRIENDLY (mode 3) and a pending field command whose high byte is $0E, it clears $7E:18F6-$18F7 and $7E:180A and returns through bank $01's FieldNoOp2 RTS ($01:C2A3) so PBR is restored; otherwise it replays REP #$20; LDA $F0 and resumes at $01:C1B1.`
+        note: `FieldEventStart ($01:C1AD): JML $28:${(eventHookCpu & 0xffff).toString(16).toUpperCase()}. With the Toggles marker active, SYMBOL AGGRO FRIENDLY (mode 3) and a pending field command whose high byte is $0E, it clears $7E:18F6-$18F7 and $7E:180A, looks up the contact low byte's family union mask in the $28:E63A table, speaks the matching stream 0x88-0x8F through RunTextStream_Far with window style 0, and returns through bank $01's FieldNoOp2 RTS ($01:C2A3) after restoring the caller's X/Y index width; otherwise it replays REP #$20; LDA $F0 and resumes at $01:C1B1.`
       },
       {
         id: 'debug-en.stream-table',
@@ -9476,7 +9644,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.magicEditorStringsFile.toString(16)}`,
         bytes: hex(magicEditorStrings.data),
-        note: 'Edit Magic string pool at $27:8112: packed glyph strings for the roster/school/editor headers, hints and 0C-0F style status text, plus the ten 8-byte padded school names.'
+        note: 'Edit Magic string pool at $27:92E2: packed glyph strings for the roster/school/editor headers, hints and 0C-0F style status text, plus the ten 8-byte padded school names.'
       },
       {
         id: 'debug-en.magic-preview',
@@ -9575,10 +9743,19 @@ export function buildDebugMenu() {
         offset: `0x${LAYOUT.audioTracksFile.toString(16)}`,
         bytes: hex(audioTracks.data),
         note: `Audio track metadata at $28:E200 (${audioTracks.data.length} bytes): ${audioTracks.trackCount} x 5-byte entries for $0B00-$0B2C (album-track byte 0=none, LE16 line1/line2 title pointers), then ${audioTracks.stringCount} interned $FF-terminated glyph title strings.`
+      },
+      {
+        id: 'debug-en.talk-quotes',
+        op: 'write',
+        offset: `0x${LAYOUT.talkQuoteFile.toString(16)}`,
+        bytes: hex(talkQuotes.data),
+        note: `FRIENDLY contact talk quotes at $28:E63A (${talkQuotes.data.length} bytes): 256-word low-byte lookup table (RunTextStream X value 0x0488 + union family mask), then eight two-line glyph quote streams 0x88-0x8F at $28:E83A ending in TextCmd_End.`
       }
     ],
     evidence: [
-      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A300; World Unlocks ${worldUnlocks.length} bytes at $28:AB00; World Unlocks data ${worldData.data.length} bytes at $28:C800; Battle Rank ${battleRank.length} bytes at $28:D300; Audio tracks ${audioTracks.data.length} bytes at $28:E200.`,
+      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic editor strings ${magicEditorStrings.data.length} bytes at $27:92E2; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A300; World Unlocks ${worldUnlocks.length} bytes at $28:AB00; World Unlocks data ${worldData.data.length} bytes at $28:C800; Battle Rank ${battleRank.length} bytes at $28:D300; Audio tracks ${audioTracks.data.length} bytes at $28:E200; FRIENDLY talk quotes ${talkQuotes.data.length} bytes at $28:E63A.`,
+      `FRIENDLY contact talk quotes at $28:E63A (file 0x14663A, ${talkQuotes.data.length} bytes): ${talkQuotes.tableBytes}-byte lookup table indexed by the pending $0Exx low byte (word = RunTextStream X 0x0488 + union family mask 0-7, unknown lows use mask 0), followed by ${talkQuotes.streamCount} two-line quote streams 0x88-0x8F at $28:E83A using TextCmd_HalfLine ($2E) and TextCmd_End ($1A).`,
+
       `Audio track metadata at $28:E200 (file 0x146200, ${audioTracks.data.length} bytes): ${audioTracks.trackCount} 5-byte entries for $0B00-$0B2C and ${audioTracks.stringCount} interned title strings (${audioTracks.titleLines} title lines), validated from data/references/rs1-audio-tracks.json by tools/audio-track-metadata.mjs. The Field Cmds Audio (0B) overlay prints ALBUM dd or NONE on row 14 and the two title lines on rows 16 and 18 for SEQUENCE words; other classifications show no track readout.`,
       `World Map and World Unlocks: the SYS 0x0E setup page evaluates the $0Dxx setup against $7E:109D-$109E region bits and the $7E:109F-$10A8 FlagNibbleGet area bits using bank-$28 town record metadata built from data/en/text.json and tools/save-editor/catalog.mjs. It blocks A unless the requested/effective region is unlocked, has visible entries and the starting record is in range and visible; the stub validates $15F0-$15F1 against the $7F:2B50 visible entry commands ($7E:1234 count) and rejects unmatched results after a clean field reload. The World Unlocks editor toggles live bits in place, warns on zero regions, empty-town regions, and broken Doradol/Iron Rock/Kant Isle bits, and applies safe/all/none presets for regions ($FB1F/$FF1F/$0000) and corrected areas ($FF 37 EF 7F 1F FF 1F 1F 6F F0 / all FF / all 00).`,
       `Walk Thru Walls and Symbol Aggro toggles: the top-page Toggles row opens stream 0x87, which calls SYS 0x09 mode 0x08 and empties to the $28:A300 block; the screen edits $7F:E850-$7F:E853 and exits on B through the handler's exitHandlerClearTriggers. Hook $01:8D71 is an 8-byte JML+4 NOP replacement whose stub replays the vanilla 8 bytes until the $A5 marker is present; once active it blocks out-of-bounds $AA/$AC destinations at $01:8E4E before jumping to $01:8DE8; hook $01:C797 is a 4-byte JML whose stub replays LDA $CA; CMP #$F0 for normal mode and tests the $7E:147D/147C + 2*slot event bytes for passive/friendly/hunt redirects: passive and friendly accept event high byte $0E or event word $035B and redirect to $01:C7CC, while hunt accepts event high byte $0E only and redirects to $01:C81D; hook $01:C1AD is a 4-byte JML whose FieldEventStart stub suppresses only FRIENDLY mode 3 with a $0Exx pending command by clearing $7E:18F6-$18F7 and $7E:180A, leaving $035B talk and $09/$0A/$0C scripted events untouched. Original source bytes are verified by verifyRom.`,
@@ -9600,7 +9777,7 @@ export function buildDebugMenu() {
       'Edit Money shows GOLD dddd and JEWELS ddd with a red active digit (7 digits, starting on the gold 1s digit); Left/Right wraps digits and Up/Down cycles the active digit, jewel ranges stay within 000-255, A saves to $7E:1006-$1007 and $7E:1008 and B cancels without writing, both returning to the top page.',
       'Field Cmds opens a nine-row page (Item Rwd 09, Gold Rwd 0A, Reward Flags, Audio 0B, City Ovl 0C, Magic Shops, World Map 0D, Battles 0E, Screen FX 0F); B returns to the top page. The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, the Gold Rwd GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) label and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Magic Shops opens the 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down picks one of the ten real schools 0-9 (Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage; wrapping 9<->0 and skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F), Left/Right toggles basic/advanced (0C4x/0C5x), the header shows MAGIC word plus BASIC/ADVANCED and the school name, and the 8 stock rows show slot, spell name, price and level for slots 1-7 (basic) or 1-8 (advanced, adding the ultimate); A confirms the selected word and B returns to Field Cmds. Reward Flags opens the 256-bit overview over $10FD-$111C in 8 pages of 4 byte rows showing address and 8 bits (bit 0 left, red cursor); Up/Down wraps rows, Left/Right wraps bits, L/R wraps pages, A toggles the selected bit, and B returns to Field Cmds; the readout shows the selected low byte, bit state and ITEM ddd plus GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0. Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again, plus Y FLAGS, which opens the overview at that entry\'s bit and returns to the reward page on B. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'Field Cmds Audio (0B) edits the low byte of 0Bxx and classifies it as RAW SOUND, SEQUENCE, ZERO POINTER or OUT OF BOUNDS. For SEQUENCE ($0B00-$0B2C) the overlay shows ALBUM dd from the sidecar album track (or NONE for unnumbered [Inn]/[SFX] entries) and up to two title lines at rows 16 and 18; its control rows are L/R DIGIT  U/D VALUE / A APPLY  B BACK, and other audio classes show the two rows without a track readout.',
-      'Top page adds a seventh Toggles row; it opens the Walk Thru Walls OFF/ON and Symbol Aggro NORMAL/PASSIVE/HUNT/FRIENDLY screen (red selected row), where Up/Down wraps the two rows, Left/Right or A changes the value, and B returns to the top page. WALK THRU WALLS ON blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E and otherwise bypasses the party tile/layer passability gate at $01:8D71 while still running the tile descriptor copy, StepBlockFlagsCheck, NPC touch/step events and map-edge checks; SYMBOL AGGRO PASSIVE calms event-high-byte $0E or event-word $035B F3/F4 symbols to random wander at $01:C7CC, HUNT routes event-high-byte $0E F0-F3 symbols to the chase body at $01:C81D, FRIENDLY shares the passive calm and suppresses queued $0Exx contact battles at FieldEventStart ($01:C1AD) without touching $035B talk or scripted $09/$0A/$0C triggers (returning via $01:C2A3 restores the caller bank), and NORMAL replays vanilla $01:C79B.',
+      'Top page adds a seventh Toggles row; it opens the Walk Thru Walls OFF/ON and Symbol Aggro NORMAL/PASSIVE/HUNT/FRIENDLY screen (red selected row), where Up/Down wraps the two rows, Left/Right or A changes the value, and B returns to the top page. WALK THRU WALLS ON blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E and otherwise bypasses the party tile/layer passability gate at $01:8D71 while still running the tile descriptor copy, StepBlockFlagsCheck, NPC touch/step events and map-edge checks; SYMBOL AGGRO PASSIVE calms event-high-byte $0E or event-word $035B F3/F4 symbols to random wander at $01:C7CC, HUNT routes event-high-byte $0E F0-F3 symbols to the chase body at $01:C81D, FRIENDLY shares the passive calm and suppresses queued $0Exx contact battles at FieldEventStart ($01:C1AD) while speaking the per-family quote selected by the contact low byte\'s union family mask (table at $28:E63A, streams 0x88-0x8F) and leaves $035B talk and scripted $09/$0A/$0C triggers untouched (returning via $01:C2A3 restores the caller bank), and NORMAL replays vanilla $01:C79B.',
       'Top page adds an eighth Battle Rank row (stream 0x6E) that opens the SYS 0x09 mode 0x09 screen: four red-highlighted decimal digits edit $7E:1125-$7E:1126 clamped to 0-9998, stage ($7E:10F5) and formation tier are displayed, A writes the rank and B cancels. X saves the working rank, runs event script $16 safely without reloading, and shows the stage before and after the check. Y saves the working rank, sets the stage to the target implied by that rank (0-32), rebuilds the $10BD-$10EC rank nibbles from the $1C:F0A0 stage records while preserving non-rank markers, sets $10BC=1, and shows WORLD RESET old TO new.',
       'World Map setup shows the region name, locked-to effective region when skipped, visible/total entry counts, start-entry name or OUT OF RANGE, and a CANNOT OPEN reason for no regions, no entries, bad entry or hidden entry; A only opens the picker when READY. X opens World Unlocks: the region tab shows 16 named bits in LOW/HIGH rows with the selected bit red, the area tab shows ten named bytes in a four-row bit grid (addresses $109F-$10A8), A toggles the live bit, L/R switches tabs, and X opens mode-filtered safe/all/none presets with warnings for zero regions, fake Ligau, and the three broken area bits. The picker return is validated against the visible $7F:2B50 entries before dispatch, and unmatched/hidden/empty results only restore the clean field.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
@@ -9625,7 +9802,9 @@ export function buildDebugMenu() {
         worldFile: `0x${LAYOUT.worldFile.toString(16)}`,
         worldDataFile: `0x${LAYOUT.worldDataFile.toString(16)}`,
         battleRankFile: `0x${LAYOUT.battleRankFile.toString(16)}`,
-        audioTracksFile: `0x${LAYOUT.audioTracksFile.toString(16)}`
+        audioTracksFile: `0x${LAYOUT.audioTracksFile.toString(16)}`,
+        talkQuoteFile: `0x${LAYOUT.talkQuoteFile.toString(16)}`,
+        talkQuoteStreamFile: `0x${LAYOUT.talkQuoteStreamFile.toString(16)}`
       },
       magicEditor: {
         file: `0x${LAYOUT.magicEditorFile.toString(16)}`,
@@ -9686,10 +9865,17 @@ export function buildDebugMenu() {
         tracks: audioTracks.trackCount,
         titleLines: audioTracks.titleLines,
         stringCount: audioTracks.stringCount
+      },
+      talkQuotes: {
+        file: `0x${LAYOUT.talkQuoteFile.toString(16)}`,
+        streamFile: `0x${LAYOUT.talkQuoteStreamFile.toString(16)}`,
+        bytes: talkQuotes.data.length,
+        tableBytes: talkQuotes.tableBytes,
+        streamCount: talkQuotes.streamCount
       }
     }
   };
-  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicEditor, magicEditorStrings, magicPreview, partyEditor, toggles: toggleData, togglesBlock: toggles, walkHook, symbolHook, eventHook, table, itemPages, gaiaPreview, fieldPreview, worldUnlocks, worldData, battleRank, audioTracks };
+  return { module, streams, tableBytes, blob, stub, handler, moneyEditor, magicEditor, magicEditorStrings, magicPreview, partyEditor, toggles: toggleData, togglesBlock: toggles, walkHook, symbolHook, eventHook, table, itemPages, gaiaPreview, fieldPreview, worldUnlocks, worldData, battleRank, audioTracks, talkQuotes };
 }
 
 export function serializeModule(module) {
@@ -9742,6 +9928,9 @@ function verifyRom(built) {
   }
   for (let i = LAYOUT.handlerFile; i < LAYOUT.fieldPreviewFile; i += 1) {
     if (rom[i] !== 0xff) throw new Error(`Bank $27 handler area not free at 0x${i.toString(16)}`);
+  }
+  for (let i = LAYOUT.magicEditorStringsFile; i < LAYOUT.magicPreviewFile; i += 1) {
+    if (rom[i] !== 0xff) throw new Error(`Bank $27 Edit Magic strings area not free at 0x${i.toString(16)}`);
   }
   for (let i = LAYOUT.magicPreviewFile; i < LAYOUT.magicPreviewFile + built.magicPreview.length; i += 1) {
     if (rom[i] !== 0xff) throw new Error(`Bank $27 magic preview area not free at 0x${i.toString(16)}`);
@@ -9809,6 +9998,7 @@ function main() {
       worldDataBytes: built.worldData.data.length,
       battleRankBytes: built.battleRank.length,
       audioTracksBytes: built.audioTracks.data.length,
+      talkQuoteBytes: built.talkQuotes.data.length,
       fieldPreviewBytes: built.fieldPreview.length,
       streamIds: built.module.generator.streamIds,
       itemPages: built.itemPages

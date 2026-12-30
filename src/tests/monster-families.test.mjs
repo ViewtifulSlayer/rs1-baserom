@@ -50,6 +50,7 @@ function writeSyntheticSource() {
   for (let table = 0; table < 64; table += 1) {
     for (let row = 0; row < 8; row += 1) {
       let value = 0;
+      if (table === 0 && row === 0) value = 0xf0;
       if ((table === 1 || table === 2) && row === 0) value = 0x0f;
       chanceTables.push(`  #${hex2(value)}`);
     }
@@ -58,7 +59,7 @@ function writeSyntheticSource() {
   const families = [0x0, 0x1, 0x2, 0x4, 0x5, 0x6];
   const monsterRecordLines = (count) => Array.from({ length: count }, (_, commentIndex) => {
     const id = commentIndex;
-    const family = id === 1 ? 0x02 : id === 2 ? 0x04 : families[id % families.length];
+    const family = id === 0 || id === 1 ? 0x02 : id === 2 ? 0x04 : families[id % families.length];
     return `  monster-record < #$${hex4(0x0064 + commentIndex)}, #00, #${hex2(family)}, #00, &test, #00, #00 > ;${hex2(commentIndex)}`;
   });
   const monsterSource = [
@@ -127,40 +128,48 @@ test('tracked monster-family reference JSON is valid and Markdown matches the re
   assert.match(check.stdout, /rs1-monster-families\.md matches rs1-monster-families\.json/);
 });
 
-test('monster-family reference flags empty formations and unreachable group slots', () => {
+test('monster-family reference treats cell byte 00 as Zombie and marks unreachable group slots', () => {
   const payload = JSON.parse(readFileSync(MONSTER_FAMILIES_JSON_PATH, 'utf8'));
   assert.equal(payload.families.reduce((total, family) => total + family.count, 0), 240);
   assert.equal(payload.symbols.length, 80);
   assert.ok(payload.symbols.every((symbol) => symbol.occurrences > 0));
   assert.equal(payload.objects.filter((object) => object.kind === 'group').length, 409);
   assert.equal(payload.objects.filter((object) => object.kind === 'fixed').length, 98);
+  assert.ok(payload.symbols.every((symbol) => symbol.monsterIds.length > 0));
+  assert.equal(payload.objects.filter((object) => object.monsterIdsHex.length === 0).length, 0);
 
-  const emptySymbol = payload.symbols.find((symbol) => symbol.event === '0ED3');
-  assert.equal(emptySymbol.emptyFormation, true);
-  assert.deepEqual(emptySymbol.familyMasks, []);
-  assert.deepEqual(emptySymbol.monsterIds, []);
-  const emptyObjects = payload.objects.filter((object) => object.monsterIdsHex.length === 0);
-  assert.equal(emptyObjects.length, 1);
-  assert.equal(emptyObjects[0].event, '0ED3');
-  assert.equal(emptyObjects[0].map, 'galessa_steppes_01');
+  const zeroWordSymbol = payload.symbols.find((symbol) => symbol.event === '0ED3');
+  assert.deepEqual(zeroWordSymbol.familyMasks, [2]);
+  assert.equal(zeroWordSymbol.unionMask, 2);
+  assert.deepEqual(zeroWordSymbol.monsterIds, [0]);
+  assert.deepEqual(zeroWordSymbol.monsterIdsHex, ['00']);
+  assert.deepEqual(zeroWordSymbol.monsters, [{ id: 0, idHex: '00', name: 'Zombie', family: 2 }]);
+  const zeroWordObjects = payload.objects.filter((object) => object.event === '0ED3');
+  assert.equal(zeroWordObjects.length, 1);
+  assert.equal(zeroWordObjects[0].map, 'galessa_steppes_01');
+  assert.deepEqual(zeroWordObjects[0].familyMasks, [2]);
 
   const group0 = payload.symbols.find((symbol) => symbol.event === '0E00');
   assert.deepEqual(group0.groupEntries[0], {
     index: 0,
     word: 0,
     wordHex: '0000',
-    mask: 0,
-    monsterIds: [],
-    empty: true,
+    mask: 2,
+    monsterIds: ['00'],
     reachable: true
   });
+  assert.deepEqual(group0.groupEntries[1].monsterIds, ['00', '0C']);
+  assert.ok(group0.monsterIds.includes(0));
+  assert.ok(payload.symbols.find((symbol) => symbol.event === '0E08').monsterIds.includes(0));
   for (const symbol of payload.symbols.filter((entry) => entry.kind === 'group')) {
     assert.equal(symbol.groupEntries.length, 23);
     assert.ok(symbol.groupEntries.slice(0, 22).every((entry) => entry.reachable));
     assert.equal(symbol.groupEntries[22].reachable, false);
   }
   assert.equal(payload.families.flatMap((family) => family.monsters).filter((monster) => monster.name.startsWith('#')).length, 48);
-  assert.match(readFileSync(MONSTER_FAMILIES_MD_PATH, 'utf8'), /## Empty formations/);
+  const markdown = readFileSync(MONSTER_FAMILIES_MD_PATH, 'utf8');
+  assert.match(markdown, /Cell byte `0` is monster ID `\$00`/);
+  assert.doesNotMatch(markdown, /## Empty formations/);
 });
 
 test('monster-family generator matches tracked references and --check passes', {
@@ -169,7 +178,7 @@ test('monster-family generator matches tracked references and --check passes', {
   const built = buildMonsterFamilies();
   assert.deepEqual(built.payload, JSON.parse(readFileSync(MONSTER_FAMILIES_JSON_PATH, 'utf8')));
   assert.equal(built.markdown, readFileSync(MONSTER_FAMILIES_MD_PATH, 'utf8').replace(/\r\n/g, '\n'));
-  assert.deepEqual(built.summary, { objects: 507, symbols: 80, families: 6, emptyFormations: 1 });
+  assert.deepEqual(built.summary, { objects: 507, symbols: 80, families: 6 });
 
   const check = spawnSync(process.execPath, [TOOL, '--check'], {
     cwd: PATHS.root,
@@ -186,18 +195,19 @@ test('monster-family generator and reference check work on a synthetic source tr
     const built = buildMonsterFamilies({ gaiaDir: fixture.gaiaDir, namesPath: fixture.namesPath });
     assert.equal(built.payload.objects.length, 4);
     assert.equal(built.payload.symbols.length, 4);
-    assert.deepEqual(built.summary, { objects: 4, symbols: 4, families: 6, emptyFormations: 1 });
+    assert.deepEqual(built.summary, { objects: 4, symbols: 4, families: 6 });
 
     const group0 = built.payload.symbols.find((symbol) => symbol.event === '0E00');
-    assert.equal(group0.groupEntries[0].empty, true);
+    assert.deepEqual(group0.groupEntries[0].monsterIds, ['00']);
+    assert.equal(group0.groupEntries[0].mask, 0x2);
     assert.equal(group0.groupEntries[1].wordHex, '0100');
     assert.deepEqual(group0.familyMasks, [0x2]);
-    const fixedEmpty = built.payload.symbols.find((symbol) => symbol.event === '0ED3');
-    assert.equal(fixedEmpty.emptyFormation, true);
-    assert.deepEqual(fixedEmpty.familyMasks, []);
+    const fixedZeroWord = built.payload.symbols.find((symbol) => symbol.event === '0ED3');
+    assert.deepEqual(fixedZeroWord.familyMasks, [0x2]);
+    assert.deepEqual(fixedZeroWord.monsterIds, [0]);
     assert.equal(built.payload.objects.find((object) => object.event === '0E01').object, '02');
     assert.equal(built.payload.symbols.find((symbol) => symbol.event === '0E80').monsters[0].name, 'Test Monster 1');
-    assert.ok(built.markdown.includes('## Empty formations'));
+    assert.doesNotMatch(built.markdown, /## Empty formations/);
     validateMonsterFamiliesReference(built.payload);
 
     const jsonPath = join(fixture.root, 'reference.json');

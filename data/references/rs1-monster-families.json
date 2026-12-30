@@ -31,9 +31,9 @@
     "selection": "event low < 0x80: formation_groups[low & 0x0F][bucket + variant], bucket 0-15 from eventRank $1125 thresholds and variant 0-6 (group word index 22 is unreachable); low >= 0x80: formation_fixed[low & 0x7F]",
     "word": "low byte = 16-cell formation cell table, high byte = 8-byte chance table",
     "chanceNibble": "columns 1 and 3 (1-based) use the high nibble, columns 2 and 4 use the low nibble; cell opens when RandomBelow(15) < nibble",
-    "emptyCell": "cell byte 0 is empty; cell table 0x38 (E0-E3) is never referenced by any formation word",
-    "zeroWord": "formation word $0000 opens no monsters: cell table 0 cell 0 is empty and all other chance nibbles are zero",
-    "maskRule": "OR the family bytes of every non-empty cell whose chance nibble is > 0; rotation by $15FC does not change the set of cell/chance pairs",
+    "cellByteZero": "cell byte 0 is monster ID 00 (Zombie), not an empty cell; a cell opens only when its chance nibble is > 0",
+    "zeroWord": "formation word $0000 opens cell table 0 cell 0 (monster 00 Zombie): chance table 0 gives cell 0 chance 15 and all other cells zero chance; it is not an empty formation",
+    "maskRule": "OR the family bytes of every opened cell (chance nibble > 0); rotation by $15FC does not change the set of cell/chance pairs",
     "groupWordCount": 23,
     "reachableGroupWordCount": 22
   },
@@ -1804,9 +1804,10 @@
           "index": 0,
           "word": 0,
           "wordHex": "0000",
-          "mask": 0,
-          "monsterIds": [],
-          "empty": true,
+          "mask": 2,
+          "monsterIds": [
+            "00"
+          ],
           "reachable": true
         },
         {
@@ -1815,9 +1816,9 @@
           "wordHex": "1600",
           "mask": 2,
           "monsterIds": [
+            "00",
             "0C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1828,7 +1829,6 @@
           "monsterIds": [
             "04"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1841,7 +1841,6 @@
             "26",
             "3C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1852,7 +1851,6 @@
           "monsterIds": [
             "08"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1861,10 +1859,10 @@
           "wordHex": "1C04",
           "mask": 6,
           "monsterIds": [
+            "00",
             "08",
             "5C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1875,7 +1873,6 @@
           "monsterIds": [
             "01"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1886,7 +1883,6 @@
           "monsterIds": [
             "05"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1900,7 +1896,6 @@
             "16",
             "5A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1911,7 +1906,6 @@
           "monsterIds": [
             "09"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1922,7 +1916,6 @@
           "monsterIds": [
             "02"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1935,7 +1928,6 @@
             "51",
             "54"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1949,7 +1941,6 @@
             "4E",
             "62"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1960,7 +1951,6 @@
           "monsterIds": [
             "0A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1972,7 +1962,6 @@
             "06",
             "36"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1984,7 +1973,6 @@
             "06",
             "36"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -1996,7 +1984,6 @@
             "06",
             "2B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2009,7 +1996,6 @@
             "2B",
             "4A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2021,7 +2007,6 @@
             "07",
             "4A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2034,7 +2019,6 @@
             "53",
             "63"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2048,7 +2032,6 @@
             "53",
             "63"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2062,7 +2045,6 @@
             "53",
             "63"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2076,7 +2058,6 @@
             "53",
             "63"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -2133,8 +2114,8 @@
         6
       ],
       "unionMask": 6,
-      "emptyFormation": false,
       "monsterIds": [
+        0,
         1,
         2,
         3,
@@ -2165,6 +2146,7 @@
         99
       ],
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -2195,6 +2177,12 @@
         "63"
       ],
       "monsters": [
+        {
+          "id": 0,
+          "idHex": "00",
+          "name": "Zombie",
+          "family": 2
+        },
         {
           "id": 1,
           "idHex": "01",
@@ -2418,7 +2406,6 @@
           "monsterIds": [
             "0C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2429,7 +2416,6 @@
           "monsterIds": [
             "0C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2440,7 +2426,6 @@
           "monsterIds": [
             "12"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2451,7 +2436,6 @@
           "monsterIds": [
             "12"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2462,7 +2446,6 @@
           "monsterIds": [
             "10"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2475,7 +2458,6 @@
             "10",
             "5C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2486,7 +2468,6 @@
           "monsterIds": [
             "16"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2498,7 +2479,6 @@
             "16",
             "6E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2510,7 +2490,6 @@
             "0E",
             "16"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2522,7 +2501,6 @@
             "14",
             "78"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2535,7 +2513,6 @@
             "14",
             "81"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2549,7 +2526,6 @@
             "78",
             "81"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2560,7 +2536,6 @@
           "monsterIds": [
             "15"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2573,7 +2548,6 @@
             "52",
             "5E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2587,7 +2561,6 @@
             "52",
             "5E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2601,7 +2574,6 @@
             "3A",
             "6C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2615,7 +2587,6 @@
             "6C",
             "83"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2626,7 +2597,6 @@
           "monsterIds": [
             "11"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2638,7 +2608,6 @@
             "13",
             "8E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2651,7 +2620,6 @@
             "17",
             "83"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2665,7 +2633,6 @@
             "3B",
             "5B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2679,7 +2646,6 @@
             "3B",
             "5B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -2693,7 +2659,6 @@
             "3B",
             "5B"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -2748,7 +2713,6 @@
         6
       ],
       "unionMask": 6,
-      "emptyFormation": false,
       "monsterIds": [
         3,
         8,
@@ -3040,7 +3004,6 @@
           "monsterIds": [
             "18"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3051,7 +3014,6 @@
           "monsterIds": [
             "18"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3062,7 +3024,6 @@
           "monsterIds": [
             "18"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3073,7 +3034,6 @@
           "monsterIds": [
             "18"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3084,7 +3044,6 @@
           "monsterIds": [
             "19"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3095,7 +3054,6 @@
           "monsterIds": [
             "19"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3107,7 +3065,6 @@
             "08",
             "19"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3120,7 +3077,6 @@
             "19",
             "61"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3133,7 +3089,6 @@
             "19",
             "51"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3144,7 +3099,6 @@
           "monsterIds": [
             "1C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3158,7 +3112,6 @@
             "1E",
             "1F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3172,7 +3125,6 @@
             "1E",
             "1F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3185,7 +3137,6 @@
             "4E",
             "59"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3197,7 +3148,6 @@
             "1B",
             "5E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3210,7 +3160,6 @@
             "1B",
             "5E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3223,7 +3172,6 @@
             "1B",
             "5E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3236,7 +3184,6 @@
             "1B",
             "5E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3249,7 +3196,6 @@
             "1B",
             "5E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3262,7 +3208,6 @@
             "1B",
             "5E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3273,7 +3218,6 @@
           "monsterIds": [
             "21"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3286,7 +3230,6 @@
             "22",
             "23"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3299,7 +3242,6 @@
             "22",
             "23"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3312,7 +3254,6 @@
             "22",
             "23"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -3352,7 +3293,6 @@
         6
       ],
       "unionMask": 6,
-      "emptyFormation": false,
       "monsterIds": [
         8,
         18,
@@ -3575,7 +3515,6 @@
           "monsterIds": [
             "24"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3587,7 +3526,6 @@
             "24",
             "32"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3598,7 +3536,6 @@
           "monsterIds": [
             "26"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3612,7 +3549,6 @@
             "6D",
             "84"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3623,7 +3559,6 @@
           "monsterIds": [
             "29"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3635,7 +3570,6 @@
             "29",
             "3E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3646,7 +3580,6 @@
           "monsterIds": [
             "25"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3660,7 +3593,6 @@
             "4B",
             "55"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3673,7 +3605,6 @@
             "37",
             "85"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3686,7 +3617,6 @@
             "27",
             "87"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3697,7 +3627,6 @@
           "monsterIds": [
             "2C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3709,7 +3638,6 @@
             "2A",
             "4C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3721,7 +3649,6 @@
             "2C",
             "3F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3733,7 +3660,6 @@
             "2C",
             "2D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3745,7 +3671,6 @@
             "28",
             "56"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3758,7 +3683,6 @@
             "4A",
             "56"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3769,7 +3693,6 @@
           "monsterIds": [
             "2E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3781,7 +3704,6 @@
             "2E",
             "58"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3793,7 +3715,6 @@
             "07",
             "2E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3807,7 +3728,6 @@
             "38",
             "4D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3821,7 +3741,6 @@
             "38",
             "4D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3835,7 +3754,6 @@
             "38",
             "4D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -3849,7 +3767,6 @@
             "38",
             "4D"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -3905,7 +3822,6 @@
         6
       ],
       "unionMask": 7,
-      "emptyFormation": false,
       "monsterIds": [
         5,
         7,
@@ -4210,7 +4126,6 @@
           "monsterIds": [
             "32"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4222,7 +4137,6 @@
             "32",
             "40"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4233,7 +4147,6 @@
           "monsterIds": [
             "30"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4244,7 +4157,6 @@
           "monsterIds": [
             "30"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4255,7 +4167,6 @@
           "monsterIds": [
             "34"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4266,7 +4177,6 @@
           "monsterIds": [
             "34"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4277,7 +4187,6 @@
           "monsterIds": [
             "37"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4289,7 +4198,6 @@
             "37",
             "55"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4301,7 +4209,6 @@
             "37",
             "85"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4312,7 +4219,6 @@
           "monsterIds": [
             "31"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4323,7 +4229,6 @@
           "monsterIds": [
             "35"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4336,7 +4241,6 @@
             "35",
             "4C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4350,7 +4254,6 @@
             "4C",
             "8A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4362,7 +4265,6 @@
             "35",
             "3D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4374,7 +4276,6 @@
             "33",
             "6A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4388,7 +4289,6 @@
             "3F",
             "88"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4400,7 +4300,6 @@
             "11",
             "3A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4413,7 +4312,6 @@
             "28",
             "36"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4425,7 +4323,6 @@
             "2B",
             "38"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4436,7 +4333,6 @@
           "monsterIds": [
             "3B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4447,7 +4343,6 @@
           "monsterIds": [
             "3B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4458,7 +4353,6 @@
           "monsterIds": [
             "3B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4469,7 +4363,6 @@
           "monsterIds": [
             "3B"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -4526,7 +4419,6 @@
         5
       ],
       "unionMask": 7,
-      "emptyFormation": false,
       "monsterIds": [
         7,
         17,
@@ -4780,7 +4672,6 @@
           "monsterIds": [
             "40"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4793,7 +4684,6 @@
             "6D",
             "84"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4804,7 +4694,6 @@
           "monsterIds": [
             "3C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4817,7 +4706,6 @@
             "6D",
             "6F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4828,7 +4716,6 @@
           "monsterIds": [
             "3E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4842,7 +4729,6 @@
             "30",
             "3C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4853,7 +4739,6 @@
           "monsterIds": [
             "43"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4864,7 +4749,6 @@
           "monsterIds": [
             "41"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4878,7 +4762,6 @@
             "49",
             "57"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4892,7 +4775,6 @@
             "49",
             "87"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4904,7 +4786,6 @@
             "44",
             "91"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4916,7 +4797,6 @@
             "35",
             "3D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4928,7 +4808,6 @@
             "45",
             "91"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4940,7 +4819,6 @@
             "35",
             "3D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4953,7 +4831,6 @@
             "3F",
             "6A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4966,7 +4843,6 @@
             "3F",
             "56"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4979,7 +4855,6 @@
             "3F",
             "56"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -4991,7 +4866,6 @@
             "42",
             "4D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5003,7 +4877,6 @@
             "42",
             "50"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5014,7 +4887,6 @@
           "monsterIds": [
             "47"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5028,7 +4900,6 @@
             "71",
             "7C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5042,7 +4913,6 @@
             "71",
             "7C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5056,7 +4926,6 @@
             "71",
             "7C"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -5114,7 +4983,6 @@
         6
       ],
       "unionMask": 7,
-      "emptyFormation": false,
       "monsterIds": [
         4,
         5,
@@ -5413,7 +5281,6 @@
           "monsterIds": [
             "48"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5426,7 +5293,6 @@
             "6D",
             "84"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5437,7 +5303,6 @@
           "monsterIds": [
             "4B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5450,7 +5315,6 @@
             "3C",
             "4B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5461,7 +5325,6 @@
           "monsterIds": [
             "4F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5473,7 +5336,6 @@
             "4F",
             "72"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5484,7 +5346,6 @@
           "monsterIds": [
             "51"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5495,7 +5356,6 @@
           "monsterIds": [
             "49"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5507,7 +5367,6 @@
             "49",
             "87"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5518,7 +5377,6 @@
           "monsterIds": [
             "4C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5530,7 +5388,6 @@
             "51",
             "54"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5543,7 +5400,6 @@
             "4E",
             "62"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5554,7 +5410,6 @@
           "monsterIds": [
             "52"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5565,7 +5420,6 @@
           "monsterIds": [
             "4A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5577,7 +5431,6 @@
             "2D",
             "4A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5588,7 +5441,6 @@
           "monsterIds": [
             "4D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5601,7 +5453,6 @@
             "4D",
             "7E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5615,7 +5466,6 @@
             "4D",
             "7E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5629,7 +5479,6 @@
             "2E",
             "4A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5643,7 +5492,6 @@
             "7C",
             "89"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5655,7 +5503,6 @@
             "53",
             "63"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5667,7 +5514,6 @@
             "53",
             "63"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -5679,7 +5525,6 @@
             "53",
             "63"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -5736,7 +5581,6 @@
         6
       ],
       "unionMask": 7,
-      "emptyFormation": false,
       "monsterIds": [
         7,
         26,
@@ -6033,7 +5877,6 @@
           "monsterIds": [
             "5C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6045,7 +5888,6 @@
             "5C",
             "80"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6056,7 +5898,6 @@
           "monsterIds": [
             "55"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6069,7 +5910,6 @@
             "3C",
             "55"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6080,7 +5920,6 @@
           "monsterIds": [
             "57"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6094,7 +5933,6 @@
             "5C",
             "80"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6108,7 +5946,6 @@
             "5A",
             "80"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6121,7 +5958,6 @@
             "57",
             "87"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6133,7 +5969,6 @@
             "0E",
             "5A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6145,7 +5980,6 @@
             "16",
             "54"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6158,7 +5992,6 @@
             "54",
             "5D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6172,7 +6005,6 @@
             "5D",
             "6E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6183,7 +6015,6 @@
           "monsterIds": [
             "5E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6196,7 +6027,6 @@
             "52",
             "59"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6207,7 +6037,6 @@
           "monsterIds": [
             "56"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6219,7 +6048,6 @@
             "4A",
             "56"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6231,7 +6059,6 @@
             "4D",
             "58"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6243,7 +6070,6 @@
             "5B",
             "79"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6255,7 +6081,6 @@
             "11",
             "5B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6267,7 +6092,6 @@
             "3B",
             "5F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6279,7 +6103,6 @@
             "53",
             "5F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6291,7 +6114,6 @@
             "53",
             "5F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6303,7 +6125,6 @@
             "53",
             "5F"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -6361,7 +6182,6 @@
         7
       ],
       "unionMask": 7,
-      "emptyFormation": false,
       "monsterIds": [
         8,
         9,
@@ -6689,7 +6509,6 @@
           "monsterIds": [
             "60"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6701,7 +6520,6 @@
             "18",
             "60"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6712,7 +6530,6 @@
           "monsterIds": [
             "68"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6721,11 +6538,11 @@
           "wordHex": "2100",
           "mask": 2,
           "monsterIds": [
+            "00",
             "0C",
             "18",
             "60"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6736,7 +6553,6 @@
           "monsterIds": [
             "68"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6747,7 +6563,6 @@
           "monsterIds": [
             "68"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6759,7 +6574,6 @@
             "08",
             "61"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6770,7 +6584,6 @@
           "monsterIds": [
             "65"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6783,7 +6596,6 @@
             "19",
             "61"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6794,7 +6606,6 @@
           "monsterIds": [
             "69"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6805,7 +6616,6 @@
           "monsterIds": [
             "62"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6817,7 +6627,6 @@
             "62",
             "6C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6828,7 +6637,6 @@
           "monsterIds": [
             "66"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6841,7 +6649,6 @@
             "62",
             "82"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6855,7 +6662,6 @@
             "62",
             "82"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6866,7 +6672,6 @@
           "monsterIds": [
             "63"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6877,7 +6682,6 @@
           "monsterIds": [
             "67"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6889,7 +6693,6 @@
             "13",
             "63"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6900,7 +6703,6 @@
           "monsterIds": [
             "6B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6912,7 +6714,6 @@
             "67",
             "6B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6925,7 +6726,6 @@
             "47",
             "67"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6938,7 +6738,6 @@
             "47",
             "67"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -6951,7 +6750,6 @@
             "47",
             "67"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -7006,8 +6804,8 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
+        0,
         1,
         8,
         10,
@@ -7032,6 +6830,7 @@
         130
       ],
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -7056,6 +6855,12 @@
         "82"
       ],
       "monsters": [
+        {
+          "id": 0,
+          "idHex": "00",
+          "name": "Zombie",
+          "family": 2
+        },
         {
           "id": 1,
           "idHex": "01",
@@ -7229,7 +7034,6 @@
           "monsterIds": [
             "6D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7241,7 +7045,6 @@
             "6D",
             "84"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7252,7 +7055,6 @@
           "monsterIds": [
             "6F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7264,7 +7066,6 @@
             "04",
             "6F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7278,7 +7079,6 @@
             "6D",
             "6F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7290,7 +7090,6 @@
             "3E",
             "72"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7302,7 +7101,6 @@
             "41",
             "72"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7313,7 +7111,6 @@
           "monsterIds": [
             "6E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7327,7 +7124,6 @@
             "72",
             "87"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7338,7 +7134,6 @@
           "monsterIds": [
             "73"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7349,7 +7144,6 @@
           "monsterIds": [
             "6C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7361,7 +7155,6 @@
             "73",
             "8A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7372,7 +7165,6 @@
           "monsterIds": [
             "70"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7383,7 +7175,6 @@
           "monsterIds": [
             "6C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7395,7 +7186,6 @@
             "70",
             "88"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7406,7 +7196,6 @@
           "monsterIds": [
             "74"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7417,7 +7206,6 @@
           "monsterIds": [
             "71"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7428,7 +7216,6 @@
           "monsterIds": [
             "71"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7439,7 +7226,6 @@
           "monsterIds": [
             "77"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7450,7 +7236,6 @@
           "monsterIds": [
             "77"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7461,7 +7246,6 @@
           "monsterIds": [
             "77"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7472,7 +7256,6 @@
           "monsterIds": [
             "77"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7483,7 +7266,6 @@
           "monsterIds": [
             "77"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -7538,7 +7320,6 @@
         5
       ],
       "unionMask": 5,
-      "emptyFormation": false,
       "monsterIds": [
         4,
         60,
@@ -7746,7 +7527,6 @@
           "monsterIds": [
             "80"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7757,7 +7537,6 @@
           "monsterIds": [
             "7A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7769,7 +7548,6 @@
             "26",
             "7A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7782,7 +7560,6 @@
             "6F",
             "7A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7793,7 +7570,6 @@
           "monsterIds": [
             "7D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7806,7 +7582,6 @@
             "5A",
             "80"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7819,7 +7594,6 @@
             "5A",
             "78"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7830,7 +7604,6 @@
           "monsterIds": [
             "81"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7842,7 +7615,6 @@
             "78",
             "81"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7853,7 +7625,6 @@
           "monsterIds": [
             "7B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7864,7 +7635,6 @@
           "monsterIds": [
             "82"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7877,7 +7647,6 @@
             "14",
             "81"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7888,7 +7657,6 @@
           "monsterIds": [
             "7E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7899,7 +7667,6 @@
           "monsterIds": [
             "79"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7912,7 +7679,6 @@
             "79",
             "82"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7924,7 +7690,6 @@
             "6C",
             "83"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7936,7 +7701,6 @@
             "6C",
             "83"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7949,7 +7713,6 @@
             "6C",
             "83"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7961,7 +7724,6 @@
             "50",
             "7C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7975,7 +7737,6 @@
             "71",
             "7C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -7989,7 +7750,6 @@
             "6B",
             "7F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8003,7 +7763,6 @@
             "6B",
             "7F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8017,7 +7776,6 @@
             "6B",
             "7F"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -8072,7 +7830,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         3,
         9,
@@ -8353,7 +8110,6 @@
           "monsterIds": [
             "84"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8364,7 +8120,6 @@
           "monsterIds": [
             "84"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8375,7 +8130,6 @@
           "monsterIds": [
             "8B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8389,7 +8143,6 @@
             "7A",
             "84"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8400,7 +8153,6 @@
           "monsterIds": [
             "86"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8412,7 +8164,6 @@
             "37",
             "8B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8423,7 +8174,6 @@
           "monsterIds": [
             "85"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8434,7 +8184,6 @@
           "monsterIds": [
             "87"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8447,7 +8196,6 @@
             "37",
             "85"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8458,7 +8206,6 @@
           "monsterIds": [
             "8C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8469,7 +8216,6 @@
           "monsterIds": [
             "8A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8480,7 +8226,6 @@
           "monsterIds": [
             "88"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8493,7 +8238,6 @@
             "35",
             "8A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8504,7 +8248,6 @@
           "monsterIds": [
             "8D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8516,7 +8259,6 @@
             "03",
             "8D"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8527,7 +8269,6 @@
           "monsterIds": [
             "8F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8539,7 +8280,6 @@
             "63",
             "8F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8550,7 +8290,6 @@
           "monsterIds": [
             "89"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8562,7 +8301,6 @@
             "71",
             "89"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8573,7 +8311,6 @@
           "monsterIds": [
             "8E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8587,7 +8324,6 @@
             "7C",
             "89"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8601,7 +8337,6 @@
             "7C",
             "89"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8615,7 +8350,6 @@
             "7C",
             "89"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -8672,7 +8406,6 @@
         6
       ],
       "unionMask": 7,
-      "emptyFormation": false,
       "monsterIds": [
         3,
         37,
@@ -8912,7 +8645,6 @@
           "monsterIds": [
             "90"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8924,7 +8656,6 @@
             "68",
             "90"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8935,7 +8666,6 @@
           "monsterIds": [
             "92"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8947,7 +8677,6 @@
             "92",
             "96"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8958,7 +8687,6 @@
           "monsterIds": [
             "96"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8970,7 +8698,6 @@
             "90",
             "96"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8981,7 +8708,6 @@
           "monsterIds": [
             "9A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -8993,7 +8719,6 @@
             "43",
             "96"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9006,7 +8731,6 @@
             "93",
             "9A"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9017,7 +8741,6 @@
           "monsterIds": [
             "95"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9029,7 +8752,6 @@
             "91",
             "95"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9042,7 +8764,6 @@
             "91",
             "95"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9053,7 +8774,6 @@
           "monsterIds": [
             "94"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9065,7 +8785,6 @@
             "94",
             "95"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9076,7 +8795,6 @@
           "monsterIds": [
             "9B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9087,7 +8805,6 @@
           "monsterIds": [
             "9B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9098,7 +8815,6 @@
           "monsterIds": [
             "98"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9110,7 +8826,6 @@
             "98",
             "9B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9122,7 +8837,6 @@
             "67",
             "98"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9134,7 +8848,6 @@
             "67",
             "98"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9146,7 +8859,6 @@
             "47",
             "97"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9158,7 +8870,6 @@
             "47",
             "97"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9170,7 +8881,6 @@
             "47",
             "97"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -9224,7 +8934,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         67,
         68,
@@ -9390,7 +9099,6 @@
           "monsterIds": [
             "6E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9401,7 +9109,6 @@
           "monsterIds": [
             "6E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9412,7 +9119,6 @@
           "monsterIds": [
             "1C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9423,7 +9129,6 @@
           "monsterIds": [
             "1C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9434,7 +9139,6 @@
           "monsterIds": [
             "1C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9445,7 +9149,6 @@
           "monsterIds": [
             "1C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9456,7 +9159,6 @@
           "monsterIds": [
             "1C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9467,7 +9169,6 @@
           "monsterIds": [
             "1C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9479,7 +9180,6 @@
             "1C",
             "6E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9491,7 +9191,6 @@
             "1C",
             "6E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9503,7 +9202,6 @@
             "1C",
             "6E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9515,7 +9213,6 @@
             "1C",
             "6E"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9526,7 +9223,6 @@
           "monsterIds": [
             "6C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9537,7 +9233,6 @@
           "monsterIds": [
             "6C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9548,7 +9243,6 @@
           "monsterIds": [
             "6C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9559,7 +9253,6 @@
           "monsterIds": [
             "5B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9570,7 +9263,6 @@
           "monsterIds": [
             "5B"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9582,7 +9274,6 @@
             "5B",
             "6C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9593,7 +9284,6 @@
           "monsterIds": [
             "5F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9605,7 +9295,6 @@
             "20",
             "5F"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9618,7 +9307,6 @@
             "5F",
             "6C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9631,7 +9319,6 @@
             "5F",
             "6C"
           ],
-          "empty": false,
           "reachable": true
         },
         {
@@ -9644,7 +9331,6 @@
             "5F",
             "6C"
           ],
-          "empty": false,
           "reachable": false
         }
       ],
@@ -9699,7 +9385,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         28,
         32,
@@ -9781,7 +9466,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         90
       ],
@@ -9819,7 +9503,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         203
       ],
@@ -9857,7 +9540,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         90
       ],
@@ -9895,7 +9577,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         24
       ],
@@ -9933,7 +9614,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         93
       ],
@@ -9971,7 +9651,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         188
       ],
@@ -10009,7 +9688,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         55
       ],
@@ -10047,7 +9725,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         206
       ],
@@ -10085,7 +9762,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         206
       ],
@@ -10123,7 +9799,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         205,
         206
@@ -10169,7 +9844,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         190
       ],
@@ -10210,7 +9884,6 @@
         4
       ],
       "unionMask": 4,
-      "emptyFormation": false,
       "monsterIds": [
         74
       ],
@@ -10248,7 +9921,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         101
       ],
@@ -10286,7 +9958,6 @@
         1
       ],
       "unionMask": 1,
-      "emptyFormation": false,
       "monsterIds": [
         179
       ],
@@ -10324,7 +9995,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         25
       ],
@@ -10362,7 +10032,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         67
       ],
@@ -10400,7 +10069,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         110
       ],
@@ -10438,7 +10106,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         101
       ],
@@ -10476,7 +10143,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         93
       ],
@@ -10514,7 +10180,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         9
       ],
@@ -10552,7 +10217,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         20
       ],
@@ -10590,7 +10254,6 @@
         4
       ],
       "unionMask": 4,
-      "emptyFormation": false,
       "monsterIds": [
         76
       ],
@@ -10628,7 +10291,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         54
       ],
@@ -10666,7 +10328,6 @@
         5
       ],
       "unionMask": 5,
-      "emptyFormation": false,
       "monsterIds": [
         137
       ],
@@ -10704,7 +10365,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         46
       ],
@@ -10742,7 +10402,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         124
       ],
@@ -10780,7 +10439,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         207,
         233
@@ -10826,7 +10484,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         200
       ],
@@ -10864,7 +10521,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         93
       ],
@@ -10902,7 +10558,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         161
       ],
@@ -10940,7 +10595,6 @@
         1
       ],
       "unionMask": 1,
-      "emptyFormation": false,
       "monsterIds": [
         182
       ],
@@ -10978,7 +10632,6 @@
         1
       ],
       "unionMask": 1,
-      "emptyFormation": false,
       "monsterIds": [
         185
       ],
@@ -11016,7 +10669,6 @@
         1
       ],
       "unionMask": 1,
-      "emptyFormation": false,
       "monsterIds": [
         116
       ],
@@ -11054,7 +10706,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         166
       ],
@@ -11092,7 +10743,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         129
       ],
@@ -11130,7 +10780,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         175
       ],
@@ -11168,7 +10817,6 @@
         1
       ],
       "unionMask": 1,
-      "emptyFormation": false,
       "monsterIds": [
         180
       ],
@@ -11206,7 +10854,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         250
       ],
@@ -11245,7 +10892,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         251
       ],
@@ -11284,7 +10930,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         251
       ],
@@ -11322,7 +10967,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         187,
         204
@@ -11368,7 +11012,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         19
       ],
@@ -11407,7 +11050,6 @@
         4
       ],
       "unionMask": 4,
-      "emptyFormation": false,
       "monsterIds": [
         119
       ],
@@ -11441,12 +11083,24 @@
       "formationWordsHex": [
         "0000"
       ],
-      "familyMasks": [],
-      "unionMask": 0,
-      "emptyFormation": true,
-      "monsterIds": [],
-      "monsterIdsHex": [],
-      "monsters": [],
+      "familyMasks": [
+        2
+      ],
+      "unionMask": 2,
+      "monsterIds": [
+        0
+      ],
+      "monsterIdsHex": [
+        "00"
+      ],
+      "monsters": [
+        {
+          "id": 0,
+          "idHex": "00",
+          "name": "Zombie",
+          "family": 2
+        }
+      ],
       "occurrences": 1,
       "maps": [
         "galessa_steppes_01"
@@ -11470,7 +11124,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         206
       ],
@@ -11508,7 +11161,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         206
       ],
@@ -11546,7 +11198,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         192
       ],
@@ -11584,7 +11235,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         189
       ],
@@ -11632,7 +11282,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         157
       ],
@@ -11670,7 +11319,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         157
       ],
@@ -11708,7 +11356,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         35
       ],
@@ -11746,7 +11393,6 @@
         1
       ],
       "unionMask": 1,
-      "emptyFormation": false,
       "monsterIds": [
         183
       ],
@@ -11784,7 +11430,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         186
       ],
@@ -11822,7 +11467,6 @@
         2
       ],
       "unionMask": 2,
-      "emptyFormation": false,
       "monsterIds": [
         174
       ],
@@ -11860,7 +11504,6 @@
         1
       ],
       "unionMask": 1,
-      "emptyFormation": false,
       "monsterIds": [
         184
       ],
@@ -11898,7 +11541,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         32
       ],
@@ -11936,7 +11578,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         34
       ],
@@ -11974,7 +11615,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         35
       ],
@@ -12012,7 +11652,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         33
       ],
@@ -12050,7 +11689,6 @@
         4
       ],
       "unionMask": 4,
-      "emptyFormation": false,
       "monsterIds": [
         119
       ],
@@ -12088,7 +11726,6 @@
         4
       ],
       "unionMask": 4,
-      "emptyFormation": false,
       "monsterIds": [
         83
       ],
@@ -12126,7 +11763,6 @@
         4
       ],
       "unionMask": 4,
-      "emptyFormation": false,
       "monsterIds": [
         142
       ],
@@ -12164,7 +11800,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         153
       ],
@@ -12202,7 +11837,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         173
       ],
@@ -12240,7 +11874,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         203
       ],
@@ -12278,7 +11911,6 @@
         0
       ],
       "unionMask": 0,
-      "emptyFormation": false,
       "monsterIds": [
         167
       ],
@@ -13155,6 +12787,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -13475,6 +13108,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -13583,6 +13217,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -14352,6 +13987,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -14511,6 +14147,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -14730,6 +14367,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -14955,6 +14593,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -15375,6 +15014,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -15855,6 +15495,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -15927,6 +15568,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -16209,6 +15851,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -16430,6 +16073,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -16583,6 +16227,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -17230,6 +16875,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -17831,6 +17477,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -18112,6 +17759,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -18203,9 +17851,13 @@
       "y": "20",
       "facingMove": "2A",
       "gfx": "44",
-      "familyMasks": [],
-      "unionMask": 0,
-      "monsterIdsHex": []
+      "familyMasks": [
+        2
+      ],
+      "unionMask": 2,
+      "monsterIdsHex": [
+        "00"
+      ]
     },
     {
       "map": "galessa_steppes_01",
@@ -18335,6 +17987,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -18436,6 +18089,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -18884,6 +18538,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -19113,6 +18768,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -19168,6 +18824,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -19611,6 +19268,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -20549,6 +20207,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -20857,6 +20516,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -21424,6 +21084,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -21471,6 +21132,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -21827,6 +21489,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -21880,6 +21543,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -22200,6 +21864,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -22307,6 +21972,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -22588,6 +22254,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -22901,6 +22568,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -23792,6 +23460,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -23885,6 +23554,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -24280,6 +23950,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -24360,6 +24031,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -25727,6 +25399,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -26111,6 +25784,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -26331,6 +26005,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -27342,6 +27017,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -29434,6 +29110,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -29918,6 +29595,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -30024,6 +29702,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -30260,6 +29939,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -31083,6 +30763,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -31352,6 +31033,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -32227,6 +31909,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -32803,6 +32486,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -33124,6 +32808,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -33593,6 +33278,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -33673,6 +33359,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -34070,6 +33757,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -34259,6 +33947,7 @@
       ],
       "unionMask": 2,
       "monsterIdsHex": [
+        "00",
         "01",
         "08",
         "0A",
@@ -34568,6 +34257,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",
@@ -35466,6 +35156,7 @@
       ],
       "unionMask": 6,
       "monsterIdsHex": [
+        "00",
         "01",
         "02",
         "03",

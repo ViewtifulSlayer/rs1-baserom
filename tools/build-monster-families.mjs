@@ -136,9 +136,6 @@ function parseMonsterData(text) {
   if (chanceTables.length !== CHANCE_TABLE_COUNT * CHANCES_PER_TABLE) {
     throw new Error(`Expected ${CHANCE_TABLE_COUNT * CHANCES_PER_TABLE} formation chance bytes, found ${chanceTables.length}.`);
   }
-  if (cellTables[0] !== 0) {
-    throw new Error('Formation cell table 0 cell 0 must be empty.');
-  }
 
   const records = new Map();
   for (const [label, base] of [['monster_records', 0x00], ['monster_records_e0', 0xe0]]) {
@@ -161,6 +158,9 @@ function parseMonsterData(text) {
   }
   for (const id of [...Array(0xd0).keys(), ...Array.from({ length: 0x20 }, (_, index) => 0xe0 + index)]) {
     if (!records.has(id)) throw new Error(`Missing monster record 0x${hex2(id)}.`);
+  }
+  for (const cell of cellTables) {
+    if (!records.has(cell)) throw new Error(`Formation cell table references missing monster 0x${hex2(cell)}.`);
   }
   return { cellTables, chanceTables, records };
 }
@@ -225,7 +225,6 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
     let mask = 0;
     for (let cellIndex = 0; cellIndex < CELLS_PER_TABLE; cellIndex += 1) {
       const cell = cells[cellIndex];
-      if (cell === 0) continue;
       const chance = chanceNibble(word, cellIndex);
       if (chance <= 0) continue;
       const record = records.get(cell);
@@ -239,7 +238,7 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
       });
       mask |= record.family;
     }
-    return { word, mask, monsters, empty: monsters.length === 0 };
+    return { word, mask, monsters };
   };
 
   const allWords = [...new Set([...groups.flat(), ...fixed])].sort((a, b) => a - b);
@@ -262,7 +261,6 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
           wordHex: hex4(word),
           mask: info.mask,
           monsterIds: [...new Set(info.monsters.map((monster) => monster.idHex))].sort(),
-          empty: info.empty,
           reachable: index < REACHABLE_GROUP_WORD_COUNT
         };
       });
@@ -291,19 +289,16 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
       };
     }
     const infos = words.map((word) => infoByWord.get(word));
-    const nonEmpty = infos.filter((info) => !info.empty);
-    const masks = [...new Set(nonEmpty.map((info) => info.mask))].sort((a, b) => a - b);
+    const masks = [...new Set(infos.map((info) => info.mask))].sort((a, b) => a - b);
     const union = masks.reduce((combined, mask) => combined | mask, 0);
     const monsterIds = [...new Set(infos.flatMap((info) => info.monsters.map((monster) => monster.id)))]
       .sort((a, b) => a - b);
-    const emptyFormation = monsterIds.length === 0;
     detail = {
       ...detail,
       formationWords: words,
       formationWordsHex: words.map(hex4),
       familyMasks: masks,
       unionMask: union,
-      emptyFormation,
       monsterIds,
       monsterIdsHex: monsterIds.map(hex2),
       monsters: monsterIds.map((monsterId) => ({
@@ -435,9 +430,9 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
       selection: 'event low < 0x80: formation_groups[low & 0x0F][bucket + variant], bucket 0-15 from eventRank $1125 thresholds and variant 0-6 (group word index 22 is unreachable); low >= 0x80: formation_fixed[low & 0x7F]',
       word: 'low byte = 16-cell formation cell table, high byte = 8-byte chance table',
       chanceNibble: 'columns 1 and 3 (1-based) use the high nibble, columns 2 and 4 use the low nibble; cell opens when RandomBelow(15) < nibble',
-      emptyCell: 'cell byte 0 is empty; cell table 0x38 (E0-E3) is never referenced by any formation word',
-      zeroWord: 'formation word $0000 opens no monsters: cell table 0 cell 0 is empty and all other chance nibbles are zero',
-      maskRule: 'OR the family bytes of every non-empty cell whose chance nibble is > 0; rotation by $15FC does not change the set of cell/chance pairs',
+      cellByteZero: 'cell byte 0 is monster ID 00 (Zombie), not an empty cell; a cell opens only when its chance nibble is > 0',
+      zeroWord: 'formation word $0000 opens cell table 0 cell 0 (monster 00 Zombie): chance table 0 gives cell 0 chance 15 and all other cells zero chance; it is not an empty formation',
+      maskRule: 'OR the family bytes of every opened cell (chance nibble > 0); rotation by $15FC does not change the set of cell/chance pairs',
       groupWordCount: FORMATION_GROUP_WORD_COUNT,
       reachableGroupWordCount: REACHABLE_GROUP_WORD_COUNT
     },
@@ -453,8 +448,7 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
     summary: {
       objects: objects.length,
       symbols: usedSymbols.length,
-      families: families.length,
-      emptyFormations: usedSymbols.filter((symbol) => symbol.emptyFormation).length
+      families: families.length
     }
   };
 }
@@ -469,7 +463,6 @@ export function renderMonsterFamilies(payload) {
   const symbols = payload.symbols;
   const allMonsters = payload.families.flatMap((family) => family.monsters);
   const placeholderIds = allMonsters.filter((monster) => monster.name.startsWith('#')).map((monster) => monster.id);
-  const emptyObjects = objects.filter((object) => object.monsterIdsHex.length === 0);
 
   lines.push('# RS1 Monster Families and Contact Battle Symbols');
   lines.push('');
@@ -518,14 +511,15 @@ export function renderMonsterFamilies(payload) {
   lines.push('- Formation word: low byte selects a 64 x 16 cell table; high byte selects a');
   lines.push('  64 x 8 chance table (two cells per byte). For 1-based columns 1 and 3 the');
   lines.push('  high nibble is the chance, for columns 2 and 4 the low nibble; a cell opens');
-  lines.push('  when `RandomBelow(15)` is below that nibble. Cell byte `0` is empty.');
-  lines.push('- Formation mask = OR of the family bytes of every non-empty cell whose chance');
-  lines.push('  nibble is greater than 0. Rotation by `$15FC` changes positions, not the set');
-  lines.push('  of cell/chance pairs.');
+  lines.push('  when `RandomBelow(15)` is below that nibble. Cell byte `0` is monster ID `$00`');
+  lines.push('  (Zombie), not an empty cell.');
+  lines.push('- Formation mask = OR of the family bytes of every opened cell (chance nibble');
+  lines.push('  greater than 0). Rotation by `$15FC` changes positions, not the set of');
+  lines.push('  cell/chance pairs.');
   lines.push('- Cell table `0x38` (cells `E0-E3`) is never referenced by any formation word.');
-  lines.push('- Formation word `$0000` opens no monsters: cell table 0 has an empty cell 0 and');
-  lines.push('  chance table 0 gives every other cell a zero chance. It is not a generic');
-  lines.push('  family `0` formation.');
+  lines.push('- Formation word `$0000` opens cell table 0 cell 0 (monster `$00` Zombie):');
+  lines.push('  chance table 0 gives cell 0 chance 15 and all other cells zero chance. It is');
+  lines.push('  not an empty formation.');
   lines.push('');
   lines.push('## Contact symbol coverage');
   lines.push('');
@@ -536,7 +530,7 @@ export function renderMonsterFamilies(payload) {
   const distinctLows = [...new Set(objects.map((object) => object.low))];
   lines.push(`- ${groupObjects.length} group symbols (${hexSpan(groupLows)}), ${fixedObjects.length} fixed symbols (${hexSpan(fixedLows)}); ${distinctLows.length} distinct`);
   lines.push('  low-byte events.');
-  lines.push(`- Every fixed symbol resolves to one formation word: ${fixedObjects.length}/${fixedObjects.length} are deterministic; ${fixedObjects.length - emptyObjects.filter((object) => object.kind === 'fixed').length} name monsters and ${emptyObjects.filter((object) => object.kind === 'fixed').length} is an empty formation.`);
+  lines.push(`- Every fixed symbol resolves to one formation word: ${fixedObjects.length}/${fixedObjects.length} are deterministic and every one names monsters.`);
   const groupSymbols = symbols.filter((symbol) => symbol.kind === 'group');
   const stableGroups = groupSymbols.filter((symbol) => symbol.familyMasks.length === 1);
   lines.push(`- Group symbols depend on event rank and variant; only ${stableGroups.map((symbol) => symbol.lowHex).join(', ')} ${stableGroups.length === 1 ? 'stays' : 'stay'} within one mask (${stableGroups.map((symbol) => `\`0x${symbol.familyMasks[0].toString(16).toUpperCase()}\``).join(', ')}).`);
@@ -555,31 +549,8 @@ export function renderMonsterFamilies(payload) {
   lines.push('');
   const singleMask = objects.filter((object) => object.familyMasks.length === 1 && object.monsterIdsHex.length > 0).length;
   const multiMask = objects.filter((object) => object.familyMasks.length > 1).length;
-  lines.push(`Single-mask objects: ${singleMask}; multi-mask objects: ${multiMask}; empty formations: ${emptyObjects.length}.`);
+  lines.push(`Single-mask objects: ${singleMask}; multi-mask objects: ${multiMask}.`);
   lines.push('');
-
-  const groupEmptyEntries = [];
-  for (const symbol of groupSymbols) {
-    for (const entry of symbol.groupEntries) {
-      if (entry.empty) groupEmptyEntries.push({ symbol, entry });
-    }
-  }
-  const emptySymbols = symbols.filter((symbol) => symbol.emptyFormation);
-  if (emptyObjects.length > 0 || groupEmptyEntries.length > 0 || emptySymbols.length > 0) {
-    lines.push('## Empty formations');
-    lines.push('');
-    lines.push('Formation word `$0000` opens no monsters and is not a generic family `0` formation.');
-    lines.push('');
-    for (const { symbol, entry } of groupEmptyEntries) {
-      lines.push(`- Group \`0x${symbol.group.toString(16).toUpperCase()}\` index \`${hex2(entry.index)}\` (\`${symbol.event}\`) uses \`$${entry.wordHex}\`; the other group words still cover the symbol's listed family masks.`);
-    }
-    for (const symbol of emptySymbols.filter((entry) => entry.kind === 'fixed')) {
-      const matches = emptyObjects.filter((object) => object.low === symbol.low);
-      const where = matches.map((object) => `\`${object.event}\` in \`${object.map}\``).join(', ') || 'no contact object';
-      lines.push(`- Fixed entry \`0x${hex2(symbol.fixedIndex)}\` uses \`$0000\` and is reached by ${where}; the JSON symbol has \`emptyFormation: true\` and no family masks.`);
-    }
-    lines.push('');
-  }
 
   lines.push(`## Symbols (${symbols.length} distinct low bytes in map objects)`);
   lines.push('');
@@ -755,7 +726,7 @@ function main() {
   if (write) {
     writeText(MONSTER_FAMILIES_JSON_PATH, jsonText);
     writeText(MONSTER_FAMILIES_MD_PATH, built.markdown);
-    console.log(`Wrote data/references/rs1-monster-families.json and .md (${built.summary.objects} objects, ${built.summary.symbols} symbols, ${built.summary.emptyFormations} empty formations).`);
+    console.log(`Wrote data/references/rs1-monster-families.json and .md (${built.summary.objects} objects, ${built.summary.symbols} symbols).`);
   }
   if (check) {
     if (!existsSync(MONSTER_FAMILIES_JSON_PATH) || !existsSync(MONSTER_FAMILIES_MD_PATH)) {

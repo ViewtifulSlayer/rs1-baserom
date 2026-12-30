@@ -21,6 +21,8 @@ import {
   FIELD_PREVIEW_LAYOUT,
   FIELD_SCREEN_EFFECTS,
   GAIA_PREVIEW_LAYOUT,
+  TALK_QUOTES_LAYOUT,
+  TALK_QUOTE_TEXTS,
   WORLD_DATA_LAYOUT
 } from './build-debug-menu-en.mjs';
 
@@ -37,6 +39,7 @@ const WORLD_PATCH_ID = 'debug-en.world-unlocks';
 const WORLD_DATA_PATCH_ID = 'debug-en.world-data';
 const BATTLE_RANK_PATCH_ID = 'debug-en.battle-rank';
 const AUDIO_TRACKS_PATCH_ID = 'debug-en.audio-tracks';
+const TALK_QUOTES_PATCH_ID = 'debug-en.talk-quotes';
 
 const STREAM_NAMES = {
   0x6b: 'Top page',
@@ -56,7 +59,15 @@ const STREAM_NAMES = {
   0x84: 'Field Cmds: Magic Shops',
   0x85: 'Edit Party page',
   0x86: 'Edit Magic page',
-  0x87: 'Toggles page'
+  0x87: 'Toggles page',
+  0x88: 'FRIENDLY talk quote: family mask 0',
+  0x89: 'FRIENDLY talk quote: family mask 1',
+  0x8a: 'FRIENDLY talk quote: family mask 2',
+  0x8b: 'FRIENDLY talk quote: family mask 3',
+  0x8c: 'FRIENDLY talk quote: family mask 4',
+  0x8d: 'FRIENDLY talk quote: family mask 5',
+  0x8e: 'FRIENDLY talk quote: family mask 6',
+  0x8f: 'FRIENDLY talk quote: family mask 7'
 };
 
 const SYS_HANDLER_PARTS = [
@@ -380,6 +391,18 @@ export function buildDebugEnLayout(moduleJson) {
       throw new Error(`Debug-en stream ids are not contiguous at index ${index}: 0x${h2(streamIds[index])}`);
     }
   }
+  const talkQuoteMeta = moduleJson?.generator?.talkQuotes;
+  if (!talkQuoteMeta || !Number.isInteger(talkQuoteMeta.streamCount) || talkQuoteMeta.streamCount <= 0) {
+    throw new Error('debug-en generator.talkQuotes metadata is missing');
+  }
+  const quoteCount = talkQuoteMeta.streamCount;
+  if (quoteCount >= streamIds.length) throw new Error('Talk quote stream count covers every debug-en stream');
+  const blobStreamIds = streamIds.slice(0, streamIds.length - quoteCount);
+  const quoteStreamIds = streamIds.slice(streamIds.length - quoteCount);
+  const quoteBase = quoteStreamIds[0];
+  if (blobStreamIds.at(-1) + 1 !== quoteBase) {
+    throw new Error('Talk quote streams must be the last contiguous debug-en stream ids');
+  }
   const lastWordIndex = lastDebug + 1;
   if (words.length !== lastWordIndex + 1) {
     throw new Error(
@@ -400,15 +423,42 @@ export function buildDebugEnLayout(moduleJson) {
         `but debug-en.streams starts at 0x${h4(streamStart)}`
     );
   }
-  if (words[lastWordIndex] !== streamEndExclusive) {
+
+  const talkQuotesPatch = requirePatch(TALK_QUOTES_PATCH_ID);
+  if (Math.floor(talkQuotesPatch.offset / BANK_WINDOW) !== 0x28) {
+    throw new Error(`${TALK_QUOTES_PATCH_ID} must live in bank $28`);
+  }
+  const talkQuotesOff = talkQuotesPatch.offset - BANK28_FILE;
+  const talkQuotesEndExclusive = talkQuotesOff + talkQuotesPatch.length;
+  if (talkQuotesEndExclusive > BANK_WINDOW) throw new Error('debug-en talk quotes do not fit bank $28');
+  const talkTableBytes = talkQuoteMeta.tableBytes;
+  if (!Number.isInteger(talkTableBytes) || talkTableBytes <= 0 || talkTableBytes >= talkQuotesPatch.length) {
+    throw new Error('debug-en generator.talkQuotes tableBytes is invalid');
+  }
+  if (talkQuotesOff !== TALK_QUOTES_LAYOUT.tableOffset || talkQuotesOff + talkTableBytes !== TALK_QUOTES_LAYOUT.streamOffset) {
+    throw new Error('Talk quote block does not match TALK_QUOTES_LAYOUT offsets');
+  }
+  const talkStreamStart = talkQuotesOff + talkTableBytes;
+  if (words[quoteBase] !== talkStreamStart) {
+    throw new Error(
+      `Stream boundary word 0x${h2(quoteBase)} is 0x${h4(words[quoteBase])}, ` +
+        `but talk quote streams start at 0x${h4(talkStreamStart)}`
+    );
+  }
+  if (words[lastWordIndex] !== talkQuotesEndExclusive) {
     throw new Error(
       `Stream boundary end word 0x${h2(lastWordIndex)} is 0x${h4(words[lastWordIndex])}, ` +
-        `but debug-en.streams ends at 0x${h4(streamEndExclusive)}`
+        `but ${TALK_QUOTES_PATCH_ID} ends at 0x${h4(talkQuotesEndExclusive)}`
     );
   }
   for (let id = firstDebug; id <= lastDebug; id += 1) {
     if (words[id + 1] <= words[id]) {
       throw new Error(`Stream boundary words are not increasing at 0x${h2(id)}: 0x${h4(words[id])} -> 0x${h4(words[id + 1])}`);
+    }
+  }
+  for (const id of quoteStreamIds) {
+    if (words[id] < talkStreamStart || words[id + 1] > talkQuotesEndExclusive) {
+      throw new Error(`Talk quote stream 0x${h2(id)} falls outside ${TALK_QUOTES_PATCH_ID}`);
     }
   }
 
@@ -557,6 +607,11 @@ export function buildDebugEnLayout(moduleJson) {
       name: 'Audio track metadata',
       noteName: 'the Audio track metadata',
       desc: () => '45 x 5-byte entries for $0B00-$0B2C plus the interned glyph title pool; internal layout below'
+    },
+    [TALK_QUOTES_PATCH_ID]: {
+      name: 'FRIENDLY talk quotes',
+      noteName: 'the FRIENDLY talk quotes',
+      desc: () => '256-word low-byte family-mask lookup table plus eight two-line quote streams 0x88-0x8F; internal layout below'
     }
   };
 
@@ -581,7 +636,8 @@ export function buildDebugEnLayout(moduleJson) {
       patch.id !== WORLD_PATCH_ID &&
       patch.id !== WORLD_DATA_PATCH_ID &&
       patch.id !== BATTLE_RANK_PATCH_ID &&
-      patch.id !== AUDIO_TRACKS_PATCH_ID
+      patch.id !== AUDIO_TRACKS_PATCH_ID &&
+      patch.id !== TALK_QUOTES_PATCH_ID
     ) {
       throw new Error(
         `Unrecognized bank $28 patch ${patch.id}; add it to the layout map generator`
@@ -725,8 +781,8 @@ export function buildDebugEnLayout(moduleJson) {
       off: streamStart,
       len: streamsPatch.length,
       name: 'Stream payloads',
-      desc: `**Stream payloads \`0x${h2(firstDebug)}-0x${h2(lastDebug)}\`** (\`${STREAM_PATCH_ID}\`, ` +
-        `${tone(streamIds.length)} streams; per-stream directory below)`
+      desc: `**Stream payloads \`0x${h2(firstDebug)}-0x${h2(blobStreamIds.at(-1))}\`** (\`${STREAM_PATCH_ID}\`, ` +
+        `${tone(blobStreamIds.length)} streams; per-stream directory below)`
     },
     {
       id: TOGGLE_PATCH_ID,
@@ -763,6 +819,13 @@ export function buildDebugEnLayout(moduleJson) {
       len: audioTracksPatch.length,
       name: worldMeta[AUDIO_TRACKS_PATCH_ID].name,
       desc: `**${worldMeta[AUDIO_TRACKS_PATCH_ID].name}** (\`${AUDIO_TRACKS_PATCH_ID}\`): ${worldMeta[AUDIO_TRACKS_PATCH_ID].desc()}`
+    },
+    {
+      id: TALK_QUOTES_PATCH_ID,
+      off: talkQuotesOff,
+      len: talkQuotesPatch.length,
+      name: worldMeta[TALK_QUOTES_PATCH_ID].name,
+      desc: `**${worldMeta[TALK_QUOTES_PATCH_ID].name}** (\`${TALK_QUOTES_PATCH_ID}\`): ${worldMeta[TALK_QUOTES_PATCH_ID].desc()}`
     }
   ].sort((a, b) => a.off - b.off);
   for (let i = 1; i < blocks28.length; i += 1) {
@@ -1015,9 +1078,10 @@ export function buildDebugEnLayout(moduleJson) {
   lines.push('');
   lines.push('| Stream ID | Contents | Bank offset | CPU | File | Bytes |');
   lines.push('|---|---|---:|---|---|---:|');
-  for (const id of streamIds) {
+  for (let index = 0; index < blobStreamIds.length; index += 1) {
+    const id = blobStreamIds[index];
     const start = words[id];
-    const end = words[id + 1];
+    const end = index === blobStreamIds.length - 1 ? streamEndExclusive : words[id + 1];
     lines.push(
       `| \`0x${h2(id)}\` | ${streamNames.get(id)} | ${rng4(start, end - 1)} | ` +
         `${span(0x28, 0x8000 + start, 0x8000 + end - 1)} | ` +
@@ -1176,6 +1240,48 @@ export function buildDebugEnLayout(moduleJson) {
     throw new Error(`Audio track metadata internal layout ends at 0x${hex(audioExpected)}, expected 0x${hex(audioTracksPatch.length)}`);
   }
   lines.push('');
+  const talkQuotesCpuLow = 0x8000 + talkQuotesOff;
+  lines.push(
+    `### FRIENDLY talk quotes (\`${span(0x28, talkQuotesCpuLow, talkQuotesCpuLow + talkQuotesPatch.length - 1)}\`, ` +
+      `${tone(talkQuotesPatch.length)} bytes)`
+  );
+  lines.push('');
+  lines.push('| Block offset | CPU | Bytes | Contents |');
+  lines.push('|---|---|---:|---|');
+  const talkRows = [[
+    0,
+    talkTableBytes,
+    '256-word low-byte lookup table indexed by the pending field-command low byte (word = RunTextStream X value 0x0488 + union family mask 0-7)'
+  ]];
+  for (let index = 0; index < quoteStreamIds.length; index += 1) {
+    const id = quoteStreamIds[index];
+    const start = words[id] - talkQuotesOff;
+    const endExclusive = words[id + 1] - talkQuotesOff;
+    const mask = id - quoteBase;
+    const linesText = TALK_QUOTE_TEXTS[mask]?.join(' / ');
+    if (!linesText) throw new Error(`Missing TALK_QUOTE_TEXTS entry for family mask ${mask}`);
+    talkRows.push([
+      start,
+      endExclusive - start,
+      `Stream \`0x${h2(id)}\` (family mask ${mask}): ${linesText} (two lines, TextCmd_HalfLine + TextCmd_End)`
+    ]);
+  }
+  let talkExpected = 0;
+  for (const [start, size, desc] of talkRows) {
+    if (start !== talkExpected || size <= 0) {
+      throw new Error(`FRIENDLY talk quotes internal layout is not contiguous at offset 0x${hex(start)}: ${desc}`);
+    }
+    const end = start + size - 1;
+    lines.push(
+      `| \`${rng4(start, end)}\` | \`${span(0x28, talkQuotesCpuLow + start, talkQuotesCpuLow + end)}\` | ` +
+        `${tone(size)} | ${desc} |`
+    );
+    talkExpected = end + 1;
+  }
+  if (talkExpected !== talkQuotesPatch.length) {
+    throw new Error(`FRIENDLY talk quotes internal layout ends at 0x${hex(talkExpected)}, expected 0x${hex(talkQuotesPatch.length)}`);
+  }
+  lines.push('');
   const handlerOff = sysHandler.offset - BANK27_FILE;
   const handlerCpuLow = 0x8000 + handlerOff;
   lines.push(
@@ -1274,8 +1380,6 @@ export function buildDebugEnLayout(moduleJson) {
   lines.push(`- Bank \`$27\` free gaps are fragmented. The largest is ${tone(largest27.size)} bytes ${gapPlace(largest27)};`);
   lines.push(`  the second largest is ${tone(secondLargest.size)} bytes ${gapPlace(secondLargest)}. New blocks in bank \`$27\` must fit`);
   lines.push('  one of the listed gaps or move an existing block.');
-  const streamTailCpu = cpuLow(0x28, 0x8000 + streamEndExclusive);
-  const toggleStartCpu = cpuLow(0x28, 0x8000 + toggleOff);
   const bank28Tail = gaps28.find((gap) => gap.next === null);
   lines.push(
     `- Bank \`$28\` has ${tone(gaps28.length)} free regions totaling ${tone(free28)} bytes: ` +
@@ -1288,9 +1392,10 @@ export function buildDebugEnLayout(moduleJson) {
       '.'
   );
   lines.push(
-    `  Stream IDs beyond \`0x${h2(lastDebug)}\` would start at \`${streamTailCpu}\` in the ` +
-      `${tone(toggleOff - streamEndExclusive)}-byte gap before the Toggles block at \`${toggleStartCpu}\`;`
+    `  Stream IDs \`0x${h2(firstDebug)}-0x${h2(blobStreamIds.at(-1))}\` live in the main stream payloads at ` +
+      `\`${cpuLow(0x28, 0x8000 + streamStart)}\` and IDs \`0x${h2(quoteBase)}-0x${h2(lastDebug)}\` in the FRIENDLY talk quote block;`
   );
+  lines.push('  stream IDs beyond that would need a larger boundary table and space in the free tail;');
   lines.push(
     `  the largest free area is the ${tone(bank28Tail.size)}-byte tail from ` +
       `\`${cpuLow(0x28, 0x8000 + bank28Tail.off)}\` to \`${cpuLow(0x28, 0x8000 + bank28Tail.end)}\`.`

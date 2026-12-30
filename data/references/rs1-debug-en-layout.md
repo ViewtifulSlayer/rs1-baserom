@@ -19,9 +19,9 @@ a 64 KB placement window.
 
 | Bank | Window | Debug-EN blocks | Base EN content | Free | Largest contiguous free |
 |---|---:|---:|---:|---:|---|
-| `$27` | 32,768 | 31,090 | 0 | 1,678 | 538 bytes (`$27:FDE6-$27:FFFF`) |
-| `$28` | 32,768 | 19,132 | 3,975 | 9,661 | 6,598 bytes (`$28:E63A-$28:FFFF`) |
-| **Total** | **65,536** | **50,222** | **3,975** | **11,339** | |
+| `$27` | 32,768 | 31,106 | 0 | 1,662 | 538 bytes (`$27:FDE6-$27:FFFF`) |
+| `$28` | 32,768 | 20,006 | 3,975 | 8,787 | 5,789 bytes (`$28:E963-$28:FFFF`) |
+| **Total** | **65,536** | **51,112** | **3,975** | **10,449** | |
 
 Bank `$27` is completely `$FF` in the base EN ROM, so all of its non-free
 regions are debug-en allocations. Bank `$28` also holds the untouched base
@@ -31,13 +31,14 @@ stream boundary words and base stream payloads.
 
 | Bank offset | CPU | File | Bytes | Kind | Contents |
 |---|---|---:|---:|---|---|
-| 0x0000-0x0111 | $27:8000-$27:8111 | 0x138000-0x138111 | 274 | debug-en | **Stream boundary table** (`debug-en.stream-table`): 137 words (0x00-0x88); words 0x00-0x6A copied from base EN, 0x6B-0x87 debug streams, 0x88 end word |
-| 0x0112-0x01FF | $27:8112-$27:81FF | 0x138112-0x1381FF | 238 | debug-en | **Edit Magic strings** (`debug-en.magic-editor-strings`): Packed glyph strings for the Edit Magic editor plus ten 8-byte school names |
+| 0x0000-0x0121 | $27:8000-$27:8121 | 0x138000-0x138121 | 290 | debug-en | **Stream boundary table** (`debug-en.stream-table`): 145 words (0x00-0x90); words 0x00-0x6A copied from base EN, 0x6B-0x8F debug streams, 0x90 end word |
+| 0x0122-0x01FF | $27:8122-$27:81FF | 0x138122-0x1381FF | 222 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x0200-0x095B | $27:8200-$27:895B | 0x138200-0x13895B | 1,884 | debug-en | **Edit Money editor** (`debug-en.money-editor`): SYS 0x53 7-digit gold/jewel editor; entry JMP $27:8541 at +0x000 |
 | 0x095C-0x0FEC | $27:895C-$27:8FEC | 0x13895C-0x138FEC | 1,681 | debug-en | **Edit Magic editor** (`debug-en.magic-editor`): SYS 0x09 mode 0x07 roster/school/spell editor; entry JMP $27:895F at +0x000 |
 | 0x0FED-0x0FFF | $27:8FED-$27:8FFF | 0x138FED-0x138FFF | 19 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x1000-0x12E1 | $27:9000-$27:92E1 | 0x139000-0x1392E1 | 738 | debug-en | **Trigger stub** (`debug-en.trigger-stub`): L+R+Start trigger, stream runner, field reload, warp apply, world-picker result handling |
-| 0x12E2-0x13FF | $27:92E2-$27:93FF | 0x1392E2-0x1393FF | 286 | FREE | Erased-space gap (all `$FF` in base ROM) |
+| 0x12E2-0x13CF | $27:92E2-$27:93CF | 0x1392E2-0x1393CF | 238 | debug-en | **Edit Magic strings** (`debug-en.magic-editor-strings`): Packed glyph strings for the Edit Magic editor plus ten 8-byte school names |
+| 0x13D0-0x13FF | $27:93D0-$27:93FF | 0x1393D0-0x1393FF | 48 | FREE | Erased-space gap (all `$FF` in base ROM) |
 | 0x1400-0x170E | $27:9400-$27:970E | 0x139400-0x13970E | 783 | debug-en | **Magic-shop preview** (`debug-en.magic-preview`): SYS 0x5A stock browser; entry JMP $27:964B at +0x000 |
 | 0x170F-0x1F7F | $27:970F-$27:9F7F | 0x13970F-0x139F7F | 2,161 | debug-en | **Edit Party editor** (`debug-en.party-editor`): SYS 0x09 mode 0x06 roster/stat editor; entry JMP $27:9712 at +0x000 |
 | 0x1F80-0x1FFF | $27:9F80-$27:9FFF | 0x139F80-0x139FFF | 128 | FREE | Erased-space gap (all `$FF` in base ROM) |
@@ -58,8 +59,8 @@ stream boundary words and base stream payloads.
 | 0x0100-0x0F86 | $28:8100-$28:8F86 | 0x140100-0x140F86 | 3,719 | base EN | Base EN system-stream payloads `0x00-0x6A` (107 streams, untouched) |
 | 0x0F87-0x22C3 | $28:8F87-$28:A2C3 | 0x140F87-0x1422C3 | 4,925 | debug-en | **Stream payloads `0x6B-0x87`** (`debug-en.streams`, 29 streams; per-stream directory below) |
 | 0x22C4-0x22FF | $28:A2C4-$28:A2FF | 0x1422C4-0x1422FF | 60 | FREE | Erased-space gap (all `$FF` in base ROM); 60 bytes |
-| 0x2300-0x2A9B | $28:A300-$28:AA9B | 0x142300-0x142A9B | 1,948 | debug-en | **Toggles block** (`debug-en.toggles`): SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro (NORMAL/PASSIVE/HUNT/FRIENDLY) screen and the $01 hook stubs; entry JMP $28:A303 at +0x000; internal layout below |
-| 0x2A9C-0x2AFF | $28:AA9C-$28:AAFF | 0x142A9C-0x142AFF | 100 | FREE | Erased-space gap (all `$FF` in base ROM); 100 bytes |
+| 0x2300-0x2ADC | $28:A300-$28:AADC | 0x142300-0x142ADC | 2,013 | debug-en | **Toggles block** (`debug-en.toggles`): SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro (NORMAL/PASSIVE/HUNT/FRIENDLY) screen and the $01 hook stubs; entry JMP $28:A303 at +0x000; internal layout below |
+| 0x2ADD-0x2AFF | $28:AADD-$28:AAFF | 0x142ADD-0x142AFF | 35 | FREE | Erased-space gap (all `$FF` in base ROM); 35 bytes |
 | 0x2B00-0x3D96 | $28:AB00-$28:BD96 | 0x142B00-0x143D96 | 4,759 | debug-en | **World Unlocks code** (`debug-en.world-unlocks`): SYS 0x0E World Map setup page and World Unlocks editor; entry JMP to worldMapStart at +0x000; internal layout below |
 | 0x3D97-0x47FF | $28:BD97-$28:C7FF | 0x143D97-0x1447FF | 2,665 | FREE | Erased-space gap (all `$FF` in base ROM); 2,665 bytes |
 | 0x4800-0x5298 | $28:C800-$28:D298 | 0x144800-0x145298 | 2,713 | debug-en | **World Unlocks data** (`debug-en.world-data`): Region/area names, town records, preset values, warnings and glyph string pool; internal layout below |
@@ -67,41 +68,43 @@ stream boundary words and base stream payloads.
 | 0x5300-0x6178 | $28:D300-$28:E178 | 0x145300-0x146178 | 3,705 | debug-en | **Battle Rank screen** (`debug-en.battle-rank`): SYS 0x09 mode 0x09 digit editor, stage/tier readouts, world check and Y world-state reset; entry JMP $28:D303 at +0x000 |
 | 0x6179-0x61FF | $28:E179-$28:E1FF | 0x146179-0x1461FF | 135 | FREE | Erased-space gap (all `$FF` in base ROM); 135 bytes |
 | 0x6200-0x6639 | $28:E200-$28:E639 | 0x146200-0x146639 | 1,082 | debug-en | **Audio track metadata** (`debug-en.audio-tracks`): 45 x 5-byte entries for $0B00-$0B2C plus the interned glyph title pool; internal layout below |
-| 0x663A-0x7FFF | $28:E63A-$28:FFFF | 0x14663A-0x147FFF | 6,598 | FREE | Erased-space tail (all `$FF` in base ROM); 6,598 bytes |
+| 0x663A-0x6962 | $28:E63A-$28:E962 | 0x14663A-0x146962 | 809 | debug-en | **FRIENDLY talk quotes** (`debug-en.talk-quotes`): 256-word low-byte family-mask lookup table plus eight two-line quote streams 0x88-0x8F; internal layout below |
+| 0x6963-0x7FFF | $28:E963-$28:FFFF | 0x146963-0x147FFF | 5,789 | FREE | Erased-space tail (all `$FF` in base ROM); 5,789 bytes |
 
 ## Free regions
 
 | CPU | File | Bytes | Position |
 |---|---|---:|---|
+| `$27:8122-$27:81FF` | 0x138122-0x1381FF | 222 | Between Stream boundary table and Edit Money editor |
 | `$27:8FED-$27:8FFF` | 0x138FED-0x138FFF | 19 | Between Edit Magic editor and Trigger stub |
-| `$27:92E2-$27:93FF` | 0x1392E2-0x1393FF | 286 | Between Trigger stub and Magic-shop preview |
+| `$27:93D0-$27:93FF` | 0x1393D0-0x1393FF | 48 | Between Edit Magic strings and Magic-shop preview |
 | `$27:9F80-$27:9FFF` | 0x139F80-0x139FFF | 128 | Between Edit Party editor and Gaia preview data |
 | `$27:C93C-$27:C9FF` | 0x13C93C-0x13C9FF | 196 | Between Gaia preview data and SYS handler |
 | `$27:F201-$27:F3FF` | 0x13F201-0x13F3FF | 511 | Between SYS handler and Field preview data |
 | `$27:FDE6-$27:FFFF` | 0x13FDE6-0x13FFFF | 538 | After Field preview data to bank end |
 | `$28:A2C4-$28:A2FF` | 0x1422C4-0x1422FF | 60 | Between the Stream payloads and the Toggles block |
-| `$28:AA9C-$28:AAFF` | 0x142A9C-0x142AFF | 100 | Between the Toggles block and the World Unlocks code |
+| `$28:AADD-$28:AAFF` | 0x142ADD-0x142AFF | 35 | Between the Toggles block and the World Unlocks code |
 | `$28:BD97-$28:C7FF` | 0x143D97-0x1447FF | 2,665 | Between the World Unlocks code and the World Unlocks data |
 | `$28:D299-$28:D2FF` | 0x145299-0x1452FF | 103 | Between the World Unlocks data and the Battle Rank screen |
 | `$28:E179-$28:E1FF` | 0x146179-0x1461FF | 135 | Between the Battle Rank screen and the Audio track metadata |
-| `$28:E63A-$28:FFFF` | 0x14663A-0x147FFF | 6,598 | After the Audio track metadata to bank end |
+| `$28:E963-$28:FFFF` | 0x146963-0x147FFF | 5,789 | After the FRIENDLY talk quotes to bank end |
 
-- Bank `$27` free subtotal: **1,678 bytes** across 6 gaps; largest contiguous gap is **538 bytes** (`$27:FDE6-$27:FFFF`, after Field preview data to bank end).
-- Bank `$28` free subtotal: **9,661 bytes** across 6 gaps; largest contiguous gap is **6,598 bytes** (`$28:E63A-$28:FFFF`, after the Audio track metadata to bank end).
-- Combined free subtotal: **11,339 bytes** (~11.1 KiB).
+- Bank `$27` free subtotal: **1,662 bytes** across 7 gaps; largest contiguous gap is **538 bytes** (`$27:FDE6-$27:FFFF`, after Field preview data to bank end).
+- Bank `$28` free subtotal: **8,787 bytes** across 6 gaps; largest contiguous gap is **5,789 bytes** (`$28:E963-$28:FFFF`, after the FRIENDLY talk quotes to bank end).
+- Combined free subtotal: **10,449 bytes** (~10.2 KiB).
 - The 40 bytes at `$28:80D8-$28:80FF` are **not** included in free space.
 
 ## Internal layouts
 
-### Bank `$27` stream boundary table (`$27:8000-$27:8111`, 274 bytes)
+### Bank `$27` stream boundary table (`$27:8000-$27:8121`, 290 bytes)
 
 | Block offset | CPU | Bytes | Contents |
 |---|---|---:|---|
 | `0x0000-0x00D5` | `$27:8000-$27:80D5` | 214 | Words `0x00-0x6A`: base EN stream boundaries, copied unchanged |
-| `0x00D6-0x010F` | `$27:80D6-$27:810F` | 58 | Words `0x6B-0x87`: 29 debug-en stream starts |
-| `0x0110-0x0111` | `$27:8110-$27:8111` | 2 | Word `0x88` = `$22C4`: end of debug-en stream payloads |
+| `0x00D6-0x011F` | `$27:80D6-$27:811F` | 74 | Words `0x6B-0x8F`: 37 debug-en stream starts |
+| `0x0120-0x0121` | `$27:8120-$27:8121` | 2 | Word `0x90` = `$6963`: end of debug-en stream payloads |
 
-The table is 137 little-endian 16-bit words `0x00-0x88` (274 bytes).
+The table is 145 little-endian 16-bit words `0x00-0x90` (290 bytes).
 The four bank-byte patches at `$20:84A3`, `$20:84A9`, `$20:84C3` and `$20:84CA`
 redirect the boundary readers from bank `$28` to this table in bank `$27`.
 
@@ -139,7 +142,7 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 | `0x86` | Edit Magic page | 0x2229-0x2277 | $28:A229-$28:A277 | 0x142229-0x142277 | 79 |
 | `0x87` | Toggles page | 0x2278-0x22C3 | $28:A278-$28:A2C3 | 0x142278-0x1422C3 | 76 |
 
-### Toggles block (`$28:A300-$28:AA9B`, 1,948 bytes)
+### Toggles block (`$28:A300-$28:AADC`, 2,013 bytes)
 
 | Block offset | CPU | Bytes | Contents |
 |---|---|---:|---|
@@ -147,7 +150,7 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 | `0x0003-0x068B` | `$28:A303-$28:A98B` | 1,673 | Walk Thru Walls / Symbol Aggro screen (NORMAL/PASSIVE/HUNT/FRIENDLY, SYS 0x09 mode 0x08) with local text/overlay/input helpers; state `$7F:E850-$7F:E853` |
 | `0x068C-0x06C5` | `$28:A98C-$28:A9C5` | 58 | Walk hook stub for `$01:8D71` (`$28:A98C`) |
 | `0x06C6-0x075D` | `$28:A9C6-$28:AA5D` | 152 | Symbol hook stub for `$01:C797` (`$28:A9C6`) |
-| `0x075E-0x079B` | `$28:AA5E-$28:AA9B` | 62 | Event hook stub for `$01:C1AD` (`$28:AA5E`) |
+| `0x075E-0x07DC` | `$28:AA5E-$28:AADC` | 127 | Event hook stub for `$01:C1AD` (`$28:AA5E`) |
 
 ### Gaia preview data (`$27:A000-$27:C93B`, 10,556 bytes)
 
@@ -197,6 +200,20 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 |---|---|---:|---|
 | `0x0000-0x00E0` | `$28:E200-$28:E2E0` | 225 | 45 x 5-byte entries for $0B00-$0B2C (album-track byte 0=none, LE16 line 1 pointer, LE16 line 2 pointer) |
 | `0x00E1-0x0439` | `$28:E2E1-$28:E639` | 857 | Interned $FF-terminated glyph title pool (up to 26 glyphs per line, two lines per track) |
+
+### FRIENDLY talk quotes (`$28:E63A-$28:E962`, 809 bytes)
+
+| Block offset | CPU | Bytes | Contents |
+|---|---|---:|---|
+| `0x0000-0x01FF` | `$28:E63A-$28:E839` | 512 | 256-word low-byte lookup table indexed by the pending field-command low byte (word = RunTextStream X value 0x0488 + union family mask 0-7) |
+| `0x0200-0x021D` | `$28:E83A-$28:E857` | 30 | Stream `0x88` (family mask 0): WE MEAN NO HARM / PASS IN PEACE (two lines, TextCmd_HalfLine + TextCmd_End) |
+| `0x021E-0x023E` | `$28:E858-$28:E878` | 33 | Stream `0x89` (family mask 1): DRAGONS GREET YOU / IN PEACE TODAY (two lines, TextCmd_HalfLine + TextCmd_End) |
+| `0x023F-0x0267` | `$28:E879-$28:E8A1` | 41 | Stream `0x8A` (family mask 2): THE DEAD MEAN NO HARM / REST EASY TRAVELER (two lines, TextCmd_HalfLine + TextCmd_End) |
+| `0x0268-0x028F` | `$28:E8A2-$28:E8C9` | 40 | Stream `0x8B` (family mask 3): OLD FOES CALL A TRUCE / LET OLD WARS REST (two lines, TextCmd_HalfLine + TextCmd_End) |
+| `0x0290-0x02AF` | `$28:E8CA-$28:E8E9` | 32 | Stream `0x8C` (family mask 4): WE FLY IN PEACE / ACROSS THE BLUE (two lines, TextCmd_HalfLine + TextCmd_End) |
+| `0x02B0-0x02D5` | `$28:E8EA-$28:E90F` | 38 | Stream `0x8D` (family mask 5): SCALED WINGS WELCOME / WE SOAR IN PEACE (two lines, TextCmd_HalfLine + TextCmd_End) |
+| `0x02D6-0x02FF` | `$28:E910-$28:E939` | 42 | Stream `0x8E` (family mask 6): STONE WINGS GREET YOU / PASS BELOW IN PEACE (two lines, TextCmd_HalfLine + TextCmd_End) |
+| `0x0300-0x0328` | `$28:E93A-$28:E962` | 41 | Stream `0x8F` (family mask 7): WE ALL OFFER A TRUCE / TRAVEL WITHOUT FEAR (two lines, TextCmd_HalfLine + TextCmd_End) |
 
 ### SYS handler (`$27:CA00-$27:F200`, 10,241 bytes)
 
@@ -266,11 +283,12 @@ redirect the boundary readers from bank `$28` to this table in bank `$27`.
 - Bank `$27` free gaps are fragmented. The largest is 538 bytes after the Field preview data to the bank end;
   the second largest is 511 bytes between the the SYS handler and the the Field preview data. New blocks in bank `$27` must fit
   one of the listed gaps or move an existing block.
-- Bank `$28` has 6 free regions totaling 9,661 bytes: 60 bytes `$28:A2C4-$28:A2FF` (between the Stream payloads and the Toggles block), 100 bytes `$28:AA9C-$28:AAFF` (between the Toggles block and the World Unlocks code), 2,665 bytes `$28:BD97-$28:C7FF` (between the World Unlocks code and the World Unlocks data), 103 bytes `$28:D299-$28:D2FF` (between the World Unlocks data and the Battle Rank screen), 135 bytes `$28:E179-$28:E1FF` (between the Battle Rank screen and the Audio track metadata) and 6,598 bytes `$28:E63A-$28:FFFF` (after the Audio track metadata to bank end).
-  Stream IDs beyond `0x87` would start at `$28:A2C4` in the 60-byte gap before the Toggles block at `$28:A300`;
-  the largest free area is the 6,598-byte tail from `$28:E63A` to `$28:FFFF`.
+- Bank `$28` has 6 free regions totaling 8,787 bytes: 60 bytes `$28:A2C4-$28:A2FF` (between the Stream payloads and the Toggles block), 35 bytes `$28:AADD-$28:AAFF` (between the Toggles block and the World Unlocks code), 2,665 bytes `$28:BD97-$28:C7FF` (between the World Unlocks code and the World Unlocks data), 103 bytes `$28:D299-$28:D2FF` (between the World Unlocks data and the Battle Rank screen), 135 bytes `$28:E179-$28:E1FF` (between the Battle Rank screen and the Audio track metadata) and 5,789 bytes `$28:E963-$28:FFFF` (after the FRIENDLY talk quotes to bank end).
+  Stream IDs `0x6B-0x87` live in the main stream payloads at `$28:8F87` and IDs `0x88-0x8F` in the FRIENDLY talk quote block;
+  stream IDs beyond that would need a larger boundary table and space in the free tail;
+  the largest free area is the 5,789-byte tail from `$28:E963` to `$28:FFFF`.
 - The 40 bytes at `$28:80D8-$28:80FF` are non-`$FF` base data in the pinned EN
   ROM. They are not boundary words or stream payloads and are not free space.
 - The base bank-`$28` boundary table at `$28:8000-$28:80D7` remains in the ROM;
-  debug-en readers use the copy at `$27:8000-$27:8111` instead.
+  debug-en readers use the copy at `$27:8000-$27:8121` instead.
 
