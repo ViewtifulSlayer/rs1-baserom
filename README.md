@@ -161,7 +161,7 @@ The build writes `work/build/en/en-debug-en.sfc`, `work/build/en/en-debug-en.ips
 
 The preset is a development tool: its module lives at `modules/debug-en/module.json`, its automated tests are in `src/tests/debug-menu-en.test.mjs`. The release workflow builds `en-debug-en.ips` from the module patch records and attaches it to GitHub releases; `node tools/build-debug-menu-en.mjs --ips-out=<path>` produces a standalone patch without a ROM.
 
-The full all-screens Mesen audit passes 68/68 checks on the rebuilt ROM (`work/build/en/en-debug-en.sfc`, SHA-256 `8345b005...`), including the four-mode Symbol Aggro Toggles cycle; the audit procedure and evidence are recorded in [RUNBOOK.md](RUNBOOK.md).
+The full all-screens Mesen audit passes 68/68 checks on the rebuilt ROM (`work/build/en/en-debug-en.sfc`, SHA-256 `baa6cf91...`), including the four-mode Symbol Aggro Toggles cycle and the Audio album/title readout; the audit procedure and evidence are recorded in [RUNBOOK.md](RUNBOOK.md).
 
 ## Status
 
