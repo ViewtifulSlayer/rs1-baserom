@@ -9,7 +9,7 @@
  *   - custom SYS handler (file 0x13CA00) and field-command preview data (file 0x13F400)
  *   - four bank bytes in $20:84A0/$20:84C0 so system stream boundaries read $27
  *   - TextSys_Nop hook at 0x2223 -> JML $27:CA00
- *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x87) and the Toggles block at 0x142300
+ *   - bank $28 stream data at 0x140F87 (streams 0x6B..0x87) and the Toggles block at 0x1422C4
  *   - PartyStepCheck hook at 0x8D71, FieldEventStart hook at 0xC1AD and NpcPath_Random hook at 0xC797 into the bank-$28 Toggles block
  *
  * Deterministic and ROM-independent for --write/--check/--ips-out. Use --verify-rom
@@ -87,8 +87,10 @@ export const LAYOUT = {
   fieldPreviewCpu: 0x27f400,
   streamFile: 0x140F87,
   streamOffset: 0x0F87,
-  toggleFile: 0x142300,
-  toggleCpu: 0x28A300,
+  // Toggles starts in the former 60-byte gap before $28:A300 so the expanded
+  // event hook fits before World Unlocks at $28:AB00 (2,108 bytes available).
+  toggleFile: 0x1422c4,
+  toggleCpu: 0x28a2c4,
   worldFile: 0x142b00,
   worldCpu: 0x28AB00,
   worldDataFile: 0x144800,
@@ -1498,7 +1500,7 @@ function buildMagicStream() {
 function buildTogglesStream() {
   const s = new Stream();
   appendStreamPreamble(s, 'toggles');
-  s.sys(0x09, 0x08); // Walk Thru Walls + Symbol Aggro toggle screen in the $28:A300 block
+  s.sys(0x09, 0x08); // Walk Thru Walls + Symbol Aggro toggle screen in the $28:A2C4 block
   s.sys(0x0b); // SYS 0B: cancel -> $1614=0, confirm -> 1
   s.emit(0x19); // OnChoice consumes $1614/$1615
   s.emit(...pairGoto(STREAM_IDS.top)); // cancel (B) -> back to the top page
@@ -6358,7 +6360,7 @@ export function buildMagicEditor(handlerProgram) {
 }
 
 // SYS 0x09 mode 0x08: Walk Thru Walls and Symbol Aggro toggles. The screen and the three
-// bank-$01 hook stubs live in the bank-$28 tail at $28:A300 so bank $27 keeps
+// bank-$01 hook stubs live in the bank-$28 tail at $28:A2C4 so bank $27 keeps
 // its fragmented gaps intact. State lives at $7F:E850 (walk flag), $7F:E851
 // (aggro mode 0 normal / 1 passive / 2 hunt / 3 friendly), $7F:E852 (init marker $A5) and
 // $7F:E853 (selected row). Hooks stay on their vanilla paths until the marker
@@ -6953,15 +6955,55 @@ export function buildToggles(handlerProgram) {
   a.ldaLong(0x7e18f1); // pendingFieldCommand high byte
   a.cmpImm(0x0e);
   farBne('eh_replay');
-  // FRIENDLY contact: clear the run/delay/frame-mode words, look up the quote
-  // for the contact symbol's family union mask, and speak it before returning.
-  // Save P before REP #$10 so the caller's X/Y index width is restored on exit.
+  // FRIENDLY contact: save the current talk-window style, test whether the
+  // player initiated the contact ($F6 bit 6: NpcTouchEventCheck sets $C1 for
+  // a bump or A press; NpcLeaderTileCheck sets $81 when a symbol walks into
+  // the party), and clear the queued battle in either case. Only a player
+  // bump or A press falls through to the quote; NPC-initiated contact returns
+  // silently. Save P before REP #$20/#$10 so the caller's widths are restored.
   a.emit(0x08); // PHP
+  a.ldaLong(0x15fa);
+  a.staLong(SCRATCH.talkStyle); // saved style to restore after the quote
+  a.ldaLong(0x7e18f6); // fieldCommandRun (bit 6 = player-initiated)
+  a.andImm(0x40);
+  a.cmpImm(0x40); // carry set when bit 6 is set
   a.emit(0xc2, 0x20); // REP #$20
   a.ldaImm16(0x0000);
   a.staLong(0x7e18f6); // clear fieldCommandRun and fieldCommandDelay
   a.staLong(0x7e180a); // clear fieldFrameMode
+  a.bcc('eh_silent'); // NPC walked into the party: no quote, no battle
+  a.emit(0xe2, 0x20); // SEP #$20 (8-bit coordinates for the style match)
   a.emit(0xc2, 0x10); // REP #$10 (16-bit X index)
+  // Match FieldNpcEventStart's four window styles: party below the symbol 0,
+  // left 1, above 2, right 3. Index the NPC Y:X word at $7E:1127 + 2*slot.
+  a.ldaLong(0x7e15f9); // eventNpc slot
+  a.emit(0x0a); // ASL A (slot * 2)
+  a.emit(0xaa); // TAX
+  a.ldaLong(0x7e100c); // partyY
+  a.emit(0x48); // PHA (8-bit M: partyY is at 2,S after the partyX push)
+  a.ldaLong(0x7e100b); // partyX
+  a.emit(0x48); // PHA (8-bit M: partyX is at 1,S; SP points below the last push)
+  a.ldaLongX(0x7e1128); // npcY
+  a.emit(0xc3, 0x02); // CMP 2,S (partyY)
+  a.bcc('eh_style0'); // npcY < partyY: party below
+  a.bne('eh_style2'); // npcY > partyY: party above
+  a.ldaLongX(0x7e1127); // same row: npcX
+  a.emit(0xc3, 0x01); // CMP 1,S (partyX)
+  a.bcc('eh_style3'); // npcX < partyX: party right
+  a.ldaImm(1); // npcX >= partyX: party left
+  a.bra('eh_styleDone');
+  a.label('eh_style0');
+  a.ldaImm(0);
+  a.bra('eh_styleDone');
+  a.label('eh_style2');
+  a.ldaImm(2);
+  a.bra('eh_styleDone');
+  a.label('eh_style3');
+  a.ldaImm(3);
+  a.label('eh_styleDone');
+  a.staLong(0x15fa); // set the vanilla talk-window style
+  a.emit(0x68, 0x68); // PLA; PLA: discard saved partyX/partyY
+  a.emit(0xc2, 0x20); // REP #$20
   a.ldaLong(0x7e18f0); // pendingFieldCommand = $0Exx (low byte = symbol)
   a.andImm16(0x00ff);
   a.emit(0x0a); // ASL A
@@ -6970,27 +7012,26 @@ export function buildToggles(handlerProgram) {
   a.emit(0xaa); // TAX
   a.emit(0xe2, 0x20); // SEP #$20 (match FieldEventStart's $0Exx return)
   a.jsr('eh_sayQuote');
+  a.ldaLong(SCRATCH.talkStyle);
+  a.staLong(0x15fa); // restore pre-quote window style
   a.emit(0x28); // PLP (restore M=8 and the caller's X/Y width)
   // The hook was entered with JML, so PBR is still $28. Jump through bank
   // $01's FieldNoOp2 RTS so the caller's JSR return resumes in bank $01.
   a.jml(0x01c2a3);
+  a.label('eh_silent');
+  a.emit(0x28); // PLP (restore original widths; M is 16 after the clear)
+  a.jml(0x01c2a3);
 
   // X: RunTextStream system-stream number (0x0488-0x048F). Preserve DP/DB
-  // around the field text stream, force window style 0, and hold field run
-  // flag bit 5 while TextWaitButton keeps the field alive.
+  // around the field text stream, keep the caller-set window style $15FA, and
+  // hold field run flag bit 5 while TextWaitButton keeps the field alive.
   a.label('eh_sayQuote');
   a.emit(0x8b); // PHB
   a.emit(0x0b); // PHD
   a.ldaImm(0x20);
   a.emit(0x0c, 0x80, 0x18); // TSB $1880 (fieldRunFlags bit 5)
-  a.ldaLong(0x15fa);
-  a.staLong(SCRATCH.talkStyle);
-  a.ldaImm(0x00);
-  a.staLong(0x15fa); // window style 0
   a.ldyImm(0x0000); // LDY #$0000 (16-bit Y)
   a.jsl(0x00980c); // RunTextStream_Far
-  a.ldaLong(SCRATCH.talkStyle);
-  a.staLong(0x15fa);
   a.ldaImm(0x20);
   a.emit(0x1c, 0x80, 0x18); // TRB $1880
   a.emit(0x2b); // PLD
@@ -9586,8 +9627,8 @@ export function buildDebugMenu() {
       'The Field Cmds Item Rwd overlay adds a NAME row at row 14 col 3 (up to 16 glyphs) that prints the $21:8000 name for the reward byte at $1D:FAC0[workLo low] through the same printItemName helper as Edit Items (EMPTY for $FF or an empty record), and moves FLAG NEW/SET to row 16.',
       'Field Cmds Item Rwd and Gold Rwd add X RESET FLAG and Y FLAGS controls. X clears the 256-bit wear flag for the selected low byte in $10FD-$111C ($10FD + (low >> 3), bit low & 7) through rewardFlagClear so 09xx/0Axx rewards can re-trigger; the display flips back to FLAG NEW immediately. Y opens the Reward Flags overview at the matching flag bit and B returns to the same reward page with the edited word restored; Audio and Battles ignore X and Y, with Audio showing its two audio control rows and Battles keeping the two plain control rows. The SYS handler moved to $27:970F (file 0x13970F) to make room before the field preview at $27:F400.',
       'Battle Rank (SYS 0x09 mode 0x09 at $28:D300, file 0x145300) is the eighth top-page row, opened through stream 0x6E. It edits the 16-bit event rank at $7E:1125-$7E:1126 as four decimal digits (0-9998; rank 9999 is blocked because the stage-32 next threshold is 9999 and would advance past the 34-entry stage-record table). Left/Right selects the digit, Up/Down changes it, A writes the rank and returns to the top page, and B cancels. The screen shows the live stage ($7E:10F5, clamped display 32 as MAX) and the derived formation tier from formation_value_thresholds. X performs a safe world check: it saves the working rank, runs event script $16 ($00:8021 EventScriptRun_Bank00) without reloading the field, and displays the stage before and after the check. Y performs a deliberate world-state reset: it saves the working rank, computes the target stage 0-32 from $09:BC60, sets $7E:10F5 directly, replays the 34 x 48-byte $1C:F0A0 stage records over the 96 nibbles at $7E:10BD-$10EC from a zero base with the game rules (F skip, current >= D skip, local nibbles 0-15/80-95 overwrite, E increments, otherwise max), and preserves any non-zero nibble that differs from the live stage canonical value (sticky markers and non-rank flags). It sets $10BC=1, stays on the screen and shows WORLD RESET old TO new; state lives at $7F:E865-$7F:E87A.',
-      'Toggles (SYS 0x09 mode 0x08 at $28:A300, file 0x142300) draws WALK THRU WALLS OFF/ON and SYMBOL AGGRO NORMAL/PASSIVE/HUNT/FRIENDLY with the selected row red; Up/Down wraps the two rows, Left/Right and A change the selected value, and B returns to the top page. State lives at $7F:E850 (walk flag), $7F:E851 (aggro mode 0 normal / 1 passive / 2 hunt / 3 friendly), $7F:E852 (init marker $A5) and $7F:E853 (selected row); the page initializes the state when the marker is not $A5. Hook $01:8D71 ($28 block) replays `LDA $11A0; BIT #$0080; BNE $01:8DB3` when off and, when on, blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E before jumping to $01:8DE8, bypassing only the tile/layer passability gate while leaving StepBlockFlagsCheck, NPC touch/step events and the 128x128 map-edge bound intact. Hook $01:C797 replays `LDA $CA; CMP #$F0` in normal mode; passive mode redirects $F3/$F4 symbols whose event high byte is $0E or whose event word is `$035B` (dragon-quest talk symbols) to the random-wander body at $01:C7CC; hunt mode redirects $F0-$F3 symbols with event high byte $0E to the chase body at $01:C81D; friendly mode shares passive calm movement and intercepts queued $0Exx contact events at FieldEventStart ($01:C1AD), clearing $7E:18F6-$18F7 and $7E:180A, looking up the contact low byte in the $28:E63A family-quote table, and speaking the matching $28:E83A stream through RunTextStream_Far before returning through $01:C2A3; $035B talk and $09/$0A/$0C scripted triggers stay intact.',
-      'FRIENDLY contact talk quotes live at $28:E63A (file 0x14663A, 809 bytes): a 256-word little-endian table indexed by the pending $0Exx symbol low byte holds the RunTextStream X value 0x0488 + union family mask (mask 0-7 from data/references/rs1-monster-families.json; unknown low bytes fall back to mask 0), followed at $28:E83A by eight two-line quote streams 0x88-0x8F ending in TextCmd_End. The FieldEventStart hook speaks the quote through RunTextStream_Far with window style 0 and $1880 bit 5 while FRIENDLY suppresses the battle.'
+      'Toggles (SYS 0x09 mode 0x08 at $28:A2C4, file 0x1422C4) draws WALK THRU WALLS OFF/ON and SYMBOL AGGRO NORMAL/PASSIVE/HUNT/FRIENDLY with the selected row red; Up/Down wraps the two rows, Left/Right and A change the selected value, and B returns to the top page. State lives at $7F:E850 (walk flag), $7F:E851 (aggro mode 0 normal / 1 passive / 2 hunt / 3 friendly), $7F:E852 (init marker $A5) and $7F:E853 (selected row); the page initializes the state when the marker is not $A5. Hook $01:8D71 ($28 block) replays `LDA $11A0; BIT #$0080; BNE $01:8DB3` when off and, when on, blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E before jumping to $01:8DE8, bypassing only the tile/layer passability gate while leaving StepBlockFlagsCheck, NPC touch/step events and the 128x128 map-edge bound intact. Hook $01:C797 replays `LDA $CA; CMP #$F0` in normal mode; passive mode redirects $F3/$F4 symbols whose event high byte is $0E or whose event word is `$035B` (dragon-quest talk symbols) to the random-wander body at $01:C7CC; hunt mode redirects $F0-$F3 symbols with event high byte $0E to the chase body at $01:C81D; friendly mode shares passive calm movement and intercepts queued $0Exx contact events at FieldEventStart ($01:C1AD). For FRIENDLY it clears $7E:18F6-$18F7 and $7E:180A; when $7E:18F6 bit 6 is set (a player bump or A press through NpcTouchEventCheck) it computes the vanilla talk-window style from the party side relative to eventNpc, looks up the contact low byte in the $28:E63A family-quote table, and speaks the matching $28:E83A stream through RunTextStream_Far; when bit 6 is clear (a symbol walking into the party through NpcLeaderTileCheck) it returns silently without opening a quote or battle. It restores the caller style and returns through $01:C2A3; $035B talk and $09/$0A/$0C scripted triggers stay intact.',
+      'FRIENDLY contact talk quotes live at $28:E63A (file 0x14663A, 809 bytes): a 256-word little-endian table indexed by the pending $0Exx symbol low byte holds the RunTextStream X value 0x0488 + union family mask (mask 0-7 from data/references/rs1-monster-families.json; unknown low bytes fall back to mask 0), followed at $28:E83A by eight two-line quote streams 0x88-0x8F ending in TextCmd_End. The FieldEventStart hook speaks the quote through RunTextStream_Far only for player-initiated contacts (bump or A press) with the vanilla window style $15FA computed from the party side (0 below, 1 left, 2 above, 3 right), holding $1880 bit 5 while FRIENDLY suppresses the battle.'
     ],
     patches: [
       {
@@ -9616,7 +9657,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.eventHookFile.toString(16)}`,
         bytes: hex(eventHook),
-        note: `FieldEventStart ($01:C1AD): JML $28:${(eventHookCpu & 0xffff).toString(16).toUpperCase()}. With the Toggles marker active, SYMBOL AGGRO FRIENDLY (mode 3) and a pending field command whose high byte is $0E, it clears $7E:18F6-$18F7 and $7E:180A, looks up the contact low byte's family union mask in the $28:E63A table, speaks the matching stream 0x88-0x8F through RunTextStream_Far with window style 0, and returns through bank $01's FieldNoOp2 RTS ($01:C2A3) after restoring the caller's X/Y index width; otherwise it replays REP #$20; LDA $F0 and resumes at $01:C1B1.`
+        note: `FieldEventStart ($01:C1AD): JML $28:${(eventHookCpu & 0xffff).toString(16).toUpperCase()}. With the Toggles marker active, SYMBOL AGGRO FRIENDLY (mode 3) and a pending field command whose high byte is $0E, it clears $7E:18F6-$18F7 and $7E:180A. If $7E:18F6 bit 6 is set (player bump or A press), it computes the vanilla talk-window style $15FA from the party side relative to eventNpc, looks up the contact low byte's family union mask in the $28:E63A table, speaks the matching stream 0x88-0x8F through RunTextStream_Far, restores $15FA, and returns through bank $01's FieldNoOp2 RTS ($01:C2A3) after restoring the caller's X/Y index width; if bit 6 is clear (symbol walked into the party), it returns silently without a quote or battle. Otherwise it replays REP #$20; LDA $F0 and resumes at $01:C1B1.`
       },
       {
         id: 'debug-en.stream-table',
@@ -9714,7 +9755,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.toggleFile.toString(16)}`,
         bytes: hex(toggleData),
-        note: `SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro toggle screen and the bank-$01 hook stubs at $28:A300 (${toggleData.length} bytes): walk hook at $28:${(walkHookCpu & 0xffff).toString(16).toUpperCase()}, symbol hook at $28:${(symbolHookCpu & 0xffff).toString(16).toUpperCase()}, event hook at $28:${(eventHookCpu & 0xffff).toString(16).toUpperCase()}.`
+        note: `SYS 0x09 mode 0x08 Walk Thru Walls / Symbol Aggro toggle screen and the bank-$01 hook stubs at $28:A2C4 (${toggleData.length} bytes): walk hook at $28:${(walkHookCpu & 0xffff).toString(16).toUpperCase()}, symbol hook at $28:${(symbolHookCpu & 0xffff).toString(16).toUpperCase()}, event hook at $28:${(eventHookCpu & 0xffff).toString(16).toUpperCase()}.`
       },
       {
         id: 'debug-en.world-unlocks',
@@ -9753,12 +9794,12 @@ export function buildDebugMenu() {
       }
     ],
     evidence: [
-      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic editor strings ${magicEditorStrings.data.length} bytes at $27:92E2; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A300; World Unlocks ${worldUnlocks.length} bytes at $28:AB00; World Unlocks data ${worldData.data.length} bytes at $28:C800; Battle Rank ${battleRank.length} bytes at $28:D300; Audio tracks ${audioTracks.data.length} bytes at $28:E200; FRIENDLY talk quotes ${talkQuotes.data.length} bytes at $28:E63A.`,
+      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic editor strings ${magicEditorStrings.data.length} bytes at $27:92E2; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A2C4; World Unlocks ${worldUnlocks.length} bytes at $28:AB00; World Unlocks data ${worldData.data.length} bytes at $28:C800; Battle Rank ${battleRank.length} bytes at $28:D300; Audio tracks ${audioTracks.data.length} bytes at $28:E200; FRIENDLY talk quotes ${talkQuotes.data.length} bytes at $28:E63A.`,
       `FRIENDLY contact talk quotes at $28:E63A (file 0x14663A, ${talkQuotes.data.length} bytes): ${talkQuotes.tableBytes}-byte lookup table indexed by the pending $0Exx low byte (word = RunTextStream X 0x0488 + union family mask 0-7, unknown lows use mask 0), followed by ${talkQuotes.streamCount} two-line quote streams 0x88-0x8F at $28:E83A using TextCmd_HalfLine ($2E) and TextCmd_End ($1A).`,
 
       `Audio track metadata at $28:E200 (file 0x146200, ${audioTracks.data.length} bytes): ${audioTracks.trackCount} 5-byte entries for $0B00-$0B2C and ${audioTracks.stringCount} interned title strings (${audioTracks.titleLines} title lines), validated from data/references/rs1-audio-tracks.json by tools/audio-track-metadata.mjs. The Field Cmds Audio (0B) overlay prints ALBUM dd or NONE on row 14 and the two title lines on rows 16 and 18 for SEQUENCE words; other classifications show no track readout.`,
       `World Map and World Unlocks: the SYS 0x0E setup page evaluates the $0Dxx setup against $7E:109D-$109E region bits and the $7E:109F-$10A8 FlagNibbleGet area bits using bank-$28 town record metadata built from data/en/text.json and tools/save-editor/catalog.mjs. It blocks A unless the requested/effective region is unlocked, has visible entries and the starting record is in range and visible; the stub validates $15F0-$15F1 against the $7F:2B50 visible entry commands ($7E:1234 count) and rejects unmatched results after a clean field reload. The World Unlocks editor toggles live bits in place, warns on zero regions, empty-town regions, and broken Doradol/Iron Rock/Kant Isle bits, and applies safe/all/none presets for regions ($FB1F/$FF1F/$0000) and corrected areas ($FF 37 EF 7F 1F FF 1F 1F 6F F0 / all FF / all 00).`,
-      `Walk Thru Walls and Symbol Aggro toggles: the top-page Toggles row opens stream 0x87, which calls SYS 0x09 mode 0x08 and empties to the $28:A300 block; the screen edits $7F:E850-$7F:E853 and exits on B through the handler's exitHandlerClearTriggers. Hook $01:8D71 is an 8-byte JML+4 NOP replacement whose stub replays the vanilla 8 bytes until the $A5 marker is present; once active it blocks out-of-bounds $AA/$AC destinations at $01:8E4E before jumping to $01:8DE8; hook $01:C797 is a 4-byte JML whose stub replays LDA $CA; CMP #$F0 for normal mode and tests the $7E:147D/147C + 2*slot event bytes for passive/friendly/hunt redirects: passive and friendly accept event high byte $0E or event word $035B and redirect to $01:C7CC, while hunt accepts event high byte $0E only and redirects to $01:C81D; hook $01:C1AD is a 4-byte JML whose FieldEventStart stub suppresses only FRIENDLY mode 3 with a $0Exx pending command by clearing $7E:18F6-$18F7 and $7E:180A, leaving $035B talk and $09/$0A/$0C scripted events untouched. Original source bytes are verified by verifyRom.`,
+      `Walk Thru Walls and Symbol Aggro toggles: the top-page Toggles row opens stream 0x87, which calls SYS 0x09 mode 0x08 and empties to the $28:A2C4 block; the screen edits $7F:E850-$7F:E853 and exits on B through the handler's exitHandlerClearTriggers. Hook $01:8D71 is an 8-byte JML+4 NOP replacement whose stub replays the vanilla 8 bytes until the $A5 marker is present; once active it blocks out-of-bounds $AA/$AC destinations at $01:8E4E before jumping to $01:8DE8; hook $01:C797 is a 4-byte JML whose stub replays LDA $CA; CMP #$F0 for normal mode and tests the $7E:147D/147C + 2*slot event bytes for passive/friendly/hunt redirects: passive and friendly accept event high byte $0E or event word $035B and redirect to $01:C7CC, while hunt accepts event high byte $0E only and redirects to $01:C81D; hook $01:C1AD is a 4-byte JML whose FieldEventStart stub handles FRIENDLY mode 3 with a $0Exx pending command by clearing $7E:18F6-$18F7 and $7E:180A, speaking the family quote with the vanilla party-side window style only for player-initiated contacts ($F6 bit 6 set), and suppressing silently when a symbol walks into the party; $035B talk and $09/$0A/$0C scripted events remain untouched. Original source bytes are verified by verifyRom.`,
       `Battle Rank: stream 0x6E calls SYS 0x09 mode 0x09 and jumps to the $28:D300 block (file 0x145300, ${battleRank.length} bytes); the handler dispatch compares mode 0x09 and JMLs to $28:D300. Editing is limited to 0-9998, the stage readout clamps to 32/MAX, and the X world check invokes event script $16 ($00:8021) and reports old/new stage from $7E:10F5. Y saves the working rank, derives the target stage from the $09:BC60 threshold words (clamped to 32), sets $7E:10F5 directly, and rebuilds the 96 nibbles at $7E:10BD-$10EC by replaying the 34 x 48-byte $1C:F0A0 records through $1C:F6FF with the game rules while preserving nibbles that differ from the live stage canonical value; it sets $10BC=1 and reports WORLD RESET old TO new.`,
       `Edit Party at $27:970F ($27:970F-$27:9FFF gap, ${partyEditor.length} bytes, entry JMP to its roster loop): the top-page Edit Party row opens stream 0x85, which calls SYS 0x09 mode 0x06. The roster reads the six $80-byte records at $7E:0000-$7E:02FF and shows slot, stored name (+$00..+$07, up to 8 glyphs), character ID (+$0A, 2 digits) and current/max HP (+$0E..+$11, 4-digit decimals) in rows 8/10/12/14/16/18; the selected row is red via $7E:1296=$24 and the inherited attribute is saved/restored through $7F:E824. A copies the selected record to the unused scratch working copy at $7F:E833-$7F:E83F and opens the two-column editor (ID, HP, MAX, STR, VIT, DEX on the left; AGI, INT, WIL, COM, CHA on the right), where Left/Right cycles fields, Up/Down wraps values (ID 0-59, HP/max 0-999, stats 0-99), the active field is red, A clamps HP to max and writes the record plus the live stat mirror at +$1E..+$25, and B discards the working copy; both return to the roster and B on the roster returns to the top page.`,
       'Static prototype verified in EN field state rs1-en-field-20261212.mss (2026-12-26); live verification of wired handlers recorded in session log.',
@@ -9777,7 +9818,7 @@ export function buildDebugMenu() {
       'Edit Money shows GOLD dddd and JEWELS ddd with a red active digit (7 digits, starting on the gold 1s digit); Left/Right wraps digits and Up/Down cycles the active digit, jewel ranges stay within 000-255, A saves to $7E:1006-$1007 and $7E:1008 and B cancels without writing, both returning to the top page.',
       'Field Cmds opens a nine-row page (Item Rwd 09, Gold Rwd 0A, Reward Flags, Audio 0B, City Ovl 0C, Magic Shops, World Map 0D, Battles 0E, Screen FX 0F); B returns to the top page. The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, the Gold Rwd GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) label and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Magic Shops opens the 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down picks one of the ten real schools 0-9 (Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage; wrapping 9<->0 and skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F), Left/Right toggles basic/advanced (0C4x/0C5x), the header shows MAGIC word plus BASIC/ADVANCED and the school name, and the 8 stock rows show slot, spell name, price and level for slots 1-7 (basic) or 1-8 (advanced, adding the ultimate); A confirms the selected word and B returns to Field Cmds. Reward Flags opens the 256-bit overview over $10FD-$111C in 8 pages of 4 byte rows showing address and 8 bits (bit 0 left, red cursor); Up/Down wraps rows, Left/Right wraps bits, L/R wraps pages, A toggles the selected bit, and B returns to Field Cmds; the readout shows the selected low byte, bit state and ITEM ddd plus GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0. Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again, plus Y FLAGS, which opens the overview at that entry\'s bit and returns to the reward page on B. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'Field Cmds Audio (0B) edits the low byte of 0Bxx and classifies it as RAW SOUND, SEQUENCE, ZERO POINTER or OUT OF BOUNDS. For SEQUENCE ($0B00-$0B2C) the overlay shows ALBUM dd from the sidecar album track (or NONE for unnumbered [Inn]/[SFX] entries) and up to two title lines at rows 16 and 18; its control rows are L/R DIGIT  U/D VALUE / A APPLY  B BACK, and other audio classes show the two rows without a track readout.',
-      'Top page adds a seventh Toggles row; it opens the Walk Thru Walls OFF/ON and Symbol Aggro NORMAL/PASSIVE/HUNT/FRIENDLY screen (red selected row), where Up/Down wraps the two rows, Left/Right or A changes the value, and B returns to the top page. WALK THRU WALLS ON blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E and otherwise bypasses the party tile/layer passability gate at $01:8D71 while still running the tile descriptor copy, StepBlockFlagsCheck, NPC touch/step events and map-edge checks; SYMBOL AGGRO PASSIVE calms event-high-byte $0E or event-word $035B F3/F4 symbols to random wander at $01:C7CC, HUNT routes event-high-byte $0E F0-F3 symbols to the chase body at $01:C81D, FRIENDLY shares the passive calm and suppresses queued $0Exx contact battles at FieldEventStart ($01:C1AD) while speaking the per-family quote selected by the contact low byte\'s union family mask (table at $28:E63A, streams 0x88-0x8F) and leaves $035B talk and scripted $09/$0A/$0C triggers untouched (returning via $01:C2A3 restores the caller bank), and NORMAL replays vanilla $01:C79B.',
+      'Top page adds a seventh Toggles row; it opens the Walk Thru Walls OFF/ON and Symbol Aggro NORMAL/PASSIVE/HUNT/FRIENDLY screen (red selected row), where Up/Down wraps the two rows, Left/Right or A changes the value, and B returns to the top page. WALK THRU WALLS ON blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E and otherwise bypasses the party tile/layer passability gate at $01:8D71 while still running the tile descriptor copy, StepBlockFlagsCheck, NPC touch/step events and map-edge checks; SYMBOL AGGRO PASSIVE calms event-high-byte $0E or event-word $035B F3/F4 symbols to random wander at $01:C7CC, HUNT routes event-high-byte $0E F0-F3 symbols to the chase body at $01:C81D, FRIENDLY shares the passive calm and suppresses queued $0Exx contact battles at FieldEventStart ($01:C1AD), speaking the per-family quote selected by the contact low byte\'s union family mask (table at $28:E63A, streams 0x88-0x8F) with the vanilla party-side talk-window style only when the player bumps into the symbol or presses A, returning silently with no conversation when a symbol walks into the party, and leaves $035B talk and scripted $09/$0A/$0C triggers untouched (returning via $01:C2A3 restores the caller bank), and NORMAL replays vanilla $01:C79B.',
       'Top page adds an eighth Battle Rank row (stream 0x6E) that opens the SYS 0x09 mode 0x09 screen: four red-highlighted decimal digits edit $7E:1125-$7E:1126 clamped to 0-9998, stage ($7E:10F5) and formation tier are displayed, A writes the rank and B cancels. X saves the working rank, runs event script $16 safely without reloading, and shows the stage before and after the check. Y saves the working rank, sets the stage to the target implied by that rank (0-32), rebuilds the $10BD-$10EC rank nibbles from the $1C:F0A0 stage records while preserving non-rank markers, sets $10BC=1, and shows WORLD RESET old TO new.',
       'World Map setup shows the region name, locked-to effective region when skipped, visible/total entry counts, start-entry name or OUT OF RANGE, and a CANNOT OPEN reason for no regions, no entries, bad entry or hidden entry; A only opens the picker when READY. X opens World Unlocks: the region tab shows 16 named bits in LOW/HIGH rows with the selected bit red, the area tab shows ten named bytes in a four-row bit grid (addresses $109F-$10A8), A toggles the live bit, L/R switches tabs, and X opens mode-filtered safe/all/none presets with warnings for zero regions, fake Ligau, and the three broken area bits. The picker return is validated against the visible $7F:2B50 entries before dispatch, and unmatched/hidden/empty results only restore the clean field.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'

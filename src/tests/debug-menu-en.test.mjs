@@ -202,8 +202,8 @@ test('debug-en layout generator tracks moved block sizes and rejects unmapped pa
   togglesPatch.bytes += '01020304';
   const changed = buildDebugEnLayout(resized);
   assert.notEqual(changed.markdown, original.markdown);
-  assert.ok(changed.markdown.includes('| 0x2300-0x2AE0 | $28:A300-$28:AAE0 | 0x142300-0x142AE0 | 2,017 | debug-en | **Toggles block**'));
-  assert.ok(changed.markdown.includes('| `$28:AAE1-$28:AAFF` | 0x142AE1-0x142AFF | 31 | Between the Toggles block and the World Unlocks code |'));
+  assert.ok(changed.markdown.includes('| 0x22C4-0x2AE7 | $28:A2C4-$28:AAE7 | 0x1422C4-0x142AE7 | 2,084 | debug-en | **Toggles block**'));
+  assert.ok(changed.markdown.includes('| `$28:AAE8-$28:AAFF` | 0x142AE8-0x142AFF | 24 | Between the Toggles block and the World Unlocks code |'));
   assert.equal(changed.summary.total.debug, original.summary.total.debug + 4);
   assert.equal(changed.summary.total.free, original.summary.total.free - 4);
 
@@ -629,11 +629,11 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.ok(glyphRuns(stream).includes('TOGGLES'));
   assert.ok(
     handler.includes(Buffer.from([0xc9, 0x08, 0xd0, 0x04, 0x5c, ...le3(LAYOUT.toggleCpu)])),
-    'SYS 0x09 mode 0x08 should jump to the $28:A300 Toggles block'
+    'SYS 0x09 mode 0x08 should jump to the $28:A2C4 Toggles block'
   );
   assert.ok(!handler.includes(Buffer.from([0xc9, 0x54])), 'SYS 0x54 is TextSys_RemoveItem and must not be intercepted');
 
-  assert.equal(LAYOUT.toggleCpu, 0x28a300);
+  assert.equal(LAYOUT.toggleCpu, 0x28a2c4);
   assert.ok(LAYOUT.streamFile + built.blob.length <= LAYOUT.toggleFile, 'Toggles block should follow the stream payloads');
   assert.ok(LAYOUT.toggleFile + toggles.length <= LAYOUT.bank28EndFile, 'Toggles block should fit bank $28');
   assert.equal(toggles[0], 0x4c, 'Toggles block should open with a JMP to its screen entry');
@@ -715,6 +715,16 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.ok(eventStub.includes(Buffer.from([0x8f, 0xf6, 0x18, 0x7e])), 'event stub should clear $7E:18F6-$18F7');
   assert.ok(eventStub.includes(Buffer.from([0x8f, 0x0a, 0x18, 0x7e])), 'event stub should clear $7E:180A-$180B');
   assert.ok(eventStub.includes(Buffer.from([0xc2, 0x20, 0xa9, 0x00, 0x00])), 'event stub should clear words in 16-bit mode');
+  assert.ok(eventStub.includes(Buffer.from([0xaf, 0xf6, 0x18, 0x7e])), 'event stub should read fieldCommandRun $7E:18F6');
+  assert.ok(eventStub.includes(Buffer.from([0x29, 0x40, 0xc9, 0x40])), 'event stub should test $F6 bit 6 (player bump/A vs symbol walk-in)');
+  assert.ok(eventStub.includes(Buffer.from([0xaf, 0xf9, 0x15, 0x7e])), 'event stub should read eventNpc slot $7E:15F9');
+  assert.ok(eventStub.includes(Buffer.from([0xaf, 0x0c, 0x10, 0x7e])), 'event stub should read partyY $7E:100C');
+  assert.ok(eventStub.includes(Buffer.from([0xaf, 0x0b, 0x10, 0x7e])), 'event stub should read partyX $7E:100B');
+  assert.ok(eventStub.includes(Buffer.from([0xbf, 0x28, 0x11, 0x7e])), 'event stub should read indexed npcY $7E:1128');
+  assert.ok(eventStub.includes(Buffer.from([0xbf, 0x27, 0x11, 0x7e])), 'event stub should read indexed npcX $7E:1127');
+  assert.ok(eventStub.includes(Buffer.from([0xc3, 0x02, 0x90])), 'event stub should compare npcY with 2,S (partyY) and branch below');
+  assert.ok(eventStub.includes(Buffer.from([0xc3, 0x01, 0x90])), 'event stub should compare npcX with 1,S (partyX) on the same row');
+  assert.ok(!eventStub.includes(Buffer.from([0xc3, 0x00, 0x90])), 'event stub must not compare npcX against the unused byte below the stack pushes');
   assert.ok(eventStub.includes(Buffer.from([0x5c, 0xa3, 0xc2, 0x01])), 'event suppression should return through bank $01 FieldNoOp2 RTS at $01:C2A3');
   assert.ok(eventStub.includes(Buffer.from([0xa5, 0xf0, 0x5c, 0xb1, 0xc1, 0x01])), 'event replay should reload LDA $F0 and resume at $01:C1B1');
 
@@ -833,14 +843,20 @@ test('FRIENDLY contact hook speaks the per-family quote through RunTextStream', 
   assert.ok(eventStub.includes(Buffer.from([0x29, 0xff, 0x00])), 'event stub should mask the contact symbol low byte');
   assert.ok(eventStub.includes(Buffer.from([0xbf, 0x3a, 0xe6, 0x28])), 'event stub should look up the stream X value in the $28:E63A table');
   assert.ok(eventStub.includes(Buffer.from([0xc2, 0x10])), 'event stub should use 16-bit X for the 256-word table index');
-  assert.ok(eventStub.includes(Buffer.from([0x08, 0xc2, 0x20])), 'event stub should save P before switching M');
+  assert.ok(eventStub.includes(Buffer.from([0x08])), 'event stub should save P before switching M/X');
   assert.ok(eventStub.includes(Buffer.from([0x22, 0x0c, 0x98, 0x00])), 'event stub should call RunTextStream_Far at $00:980C');
   assert.ok(eventStub.includes(Buffer.from([0x8b, 0x0b])), 'quote helper should preserve DB and DP');
   assert.ok(eventStub.includes(Buffer.from([0x2b, 0xab, 0x60])), 'quote helper should restore DP/DB before returning');
   assert.ok(eventStub.includes(Buffer.from([0x5c, 0xa3, 0xc2, 0x01])), 'quote return should use FieldNoOp2 RTS at $01:C2A3');
-  assert.match(source, /a\.label\('eh_sayQuote'\);[\s\S]*?a\.emit\(0x0c, 0x80, 0x18\);[\s\S]*?a\.ldaLong\(0x15fa\);[\s\S]*?a\.staLong\(0x15fa\);[\s\S]*?a\.jsl\(0x00980c\);/);
-  assert.match(source, /a\.label\('eh_sayQuote'\);[\s\S]*?a\.ldaImm\(0x00\);[\s\S]*?a\.ldaLong\(SCRATCH\.talkStyle\);[\s\S]*?a\.staLong\(0x15fa\);/);
+  assert.match(source, /a\.label\('eh_sayQuote'\);[\s\S]*?a\.emit\(0x0c, 0x80, 0x18\);[\s\S]*?a\.jsl\(0x00980c\);/);
+  assert.doesNotMatch(source, /a\.label\('eh_sayQuote'\);[\s\S]*?a\.staLong\(0x15fa\);[\s\S]*?a\.jsl\(0x00980c\) ;/, 'quote helper should not force the window style');
+  assert.doesNotMatch(source, /a\.label\('eh_sayQuote'\);[\s\S]*?a\.ldaImm\(0x00\);[\s\S]*?a\.staLong\(0x15fa\);[\s\S]*?a\.jsl\(0x00980c\)/);
   assert.match(source, /a\.label\('eh_sayQuote'\);[\s\S]*?a\.emit\(0x1c, 0x80, 0x18\);[\s\S]*?a\.emit\(0x2b\);[\s\S]*?a\.emit\(0xab\);[\s\S]*?a\.emit\(0x60\);/);
+  assert.match(source, /a\.bcc\('eh_silent'\);/);
+  assert.match(source, /a\.label\('eh_silent'\);[\s\S]*?a\.emit\(0x28\);[\s\S]*?a\.jml\(0x01c2a3\);/);
+  assert.match(source, /a\.ldaLong\(0x7e100c\);[\s\S]*?a\.ldaLong\(0x7e100b\);[\s\S]*?a\.ldaLongX\(0x7e1128\);[\s\S]*?a\.emit\(0xc3, 0x02\);[\s\S]*?a\.ldaLongX\(0x7e1127\);[\s\S]*?a\.emit\(0xc3, 0x01\);/);
+  assert.match(source, /a\.label\('eh_styleDone'\);[\s\S]*?a\.staLong\(0x15fa\);[\s\S]*?a\.emit\(0x68, 0x68\);/);
+  assert.match(source, /a\.jsr\('eh_sayQuote'\);[\s\S]*?a\.ldaLong\(SCRATCH\.talkStyle\);[\s\S]*?a\.staLong\(0x15fa\);/);
   for (let mask = 0; mask < TALK_QUOTE_TEXTS.length; mask += 1) {
     const stream = streams.get(STREAM_IDS.talkQuoteBase + mask);
     assert.ok(stream, `missing FRIENDLY talk quote stream 0x${(STREAM_IDS.talkQuoteBase + mask).toString(16)}`);
