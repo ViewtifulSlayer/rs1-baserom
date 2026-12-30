@@ -19,6 +19,7 @@ import { PATHS } from '../lib/io.mjs';
 const TOOL = join(PATHS.root, 'tools', 'build-monster-families.mjs');
 const hasSource = existsSync(join(DEFAULT_GAIA_DIR, 'system', 'display_objects', 'monster_data.asm'))
   && existsSync(join(DEFAULT_GAIA_DIR, 'system', 'display_objects', 'formation_tables.asm'))
+  && existsSync(join(DEFAULT_GAIA_DIR, 'system', 'field', 'field_map_tables.asm'))
   && existsSync(DEFAULT_NAMES_PATH);
 
 function hex2(value) {
@@ -33,8 +34,10 @@ function writeSyntheticSource() {
   const root = mkdtempSync(join(tmpdir(), 'rs1-monster-families-'));
   const gaiaDir = join(root, 'gaia');
   const monsterDir = join(gaiaDir, 'system', 'display_objects');
+  const fieldDir = join(gaiaDir, 'system', 'field');
   const mapDir = join(gaiaDir, 'test_map', 'test_01');
   mkdirSync(monsterDir, { recursive: true });
+  mkdirSync(fieldDir, { recursive: true });
   mkdirSync(mapDir, { recursive: true });
 
   const cellTables = [];
@@ -98,16 +101,26 @@ function writeSyntheticSource() {
   ].join('\n');
 
   const nameLines = Array.from({ length: 192 }, (_, slot) => `${slot} 0x${hex4(slot * 8)} 1 Test Monster ${slot}`);
+  const tilesetLines = [];
+  for (let set = 0; set < 32; set += 1) {
+    const words = Array.from({ length: 24 }, () => 0);
+    if (set === 2) words[0] = 0x004a; // tile_block_4A -> std:4A (Ogre)
+    tilesetLines.push(`  tileset < ${words.map((word) => `#$${hex4(word)}`).join(', ')} >`);
+  }
+  const mapTablesSource = ['tilesets [', ...tilesetLines, ']'].join('\n');
   const mapLines = [
-    `map-object < #00, #00, #00, #00, #00, #00, #00, #0E, #00 > ; group 0`,
-    `map-object-copy < #00, #00, #00, #00, #00, #00, #00, #00, #00 > ; copy`,
-    `map-object < #00, #00, #00, #00, #00, #00, #01, #0E, #00 > ; group 1`,
-    `map-object < #00, #00, #00, #00, #00, #00, #80, #0E, #00 > ; fixed 80`,
-    `map-object < #00, #00, #00, #00, #00, #00, #D3, #0E, #00 > ; fixed d3`
+    '  map-record < #00, #00, #04, #00, #0A, #1C, #07, #08, [], #02, [',
+    `    map-object < #00, #00, #00, #00, #00, #00, #00, #0E, #00 > ; group 0`,
+    `    map-object-copy < #00, #00, #00, #00, #00, #00, #00, #00, #00 > ; copy`,
+    `    map-object < #00, #00, #00, #00, #00, #00, #01, #0E, #00 > ; group 1`,
+    `    map-object < #00, #00, #00, #00, #00, #00, #80, #0E, #00 > ; fixed 80`,
+    `    map-object < #00, #00, #00, #00, #00, #00, #D3, #0E, #00 > ; fixed d3`,
+    '  ] >'
   ].join('\n');
 
   writeFileSync(join(monsterDir, 'monster_data.asm'), monsterSource);
   writeFileSync(join(monsterDir, 'formation_tables.asm'), formationSource);
+  writeFileSync(join(fieldDir, 'field_map_tables.asm'), mapTablesSource);
   writeFileSync(join(root, 'en-monster-names.txt'), nameLines.join('\n'));
   writeFileSync(join(mapDir, 'test_01_map.asm'), mapLines);
   return { root, gaiaDir, namesPath: join(root, 'en-monster-names.txt') };
@@ -115,7 +128,20 @@ function writeSyntheticSource() {
 
 test('tracked monster-family reference JSON is valid and Markdown matches the renderer', () => {
   const payload = JSON.parse(readFileSync(MONSTER_FAMILIES_JSON_PATH, 'utf8'));
-  assert.deepEqual(validateMonsterFamiliesReference(payload), { objects: 507, symbols: 80, families: 6 });
+  assert.deepEqual(validateMonsterFamiliesReference(payload), { objects: 507, symbols: 80, families: 6, spriteClasses: 33 });
+  assert.deepEqual(
+    payload.spriteClasses.map((spriteClass) => spriteClass.key),
+    [
+      'std:09', 'std:29', 'std:2A', 'std:2C', 'std:2D', 'std:2F', 'std:32',
+      'std:35', 'std:36', 'std:37', 'std:3B', 'std:43', 'std:46', 'std:47',
+      'std:48', 'std:49', 'std:4A', 'std:4B', 'std:4C', 'std:4D', 'std:4E',
+      'std:4F', 'std:50', 'std:51', 'std:52', 'std:53', 'std:55', 'std:56',
+      'std:5C', 'alt:64-65-66-67', 'alt:68-69-6A-6B', 'alt:6C-6D-6E-6F',
+      'alt:70-71-72-73'
+    ]
+  );
+  assert.equal(payload.spriteClasses.reduce((total, spriteClass) => total + spriteClass.objects, 0), 507);
+  assert.ok(payload.objects.every((object) => payload.spriteClasses[object.spriteClassIndex].key === object.spriteClass));
   const markdown = readFileSync(MONSTER_FAMILIES_MD_PATH, 'utf8').replace(/\r\n/g, '\n');
   assert.equal(markdown, renderMonsterFamilies(payload));
 
@@ -178,7 +204,7 @@ test('monster-family generator matches tracked references and --check passes', {
   const built = buildMonsterFamilies();
   assert.deepEqual(built.payload, JSON.parse(readFileSync(MONSTER_FAMILIES_JSON_PATH, 'utf8')));
   assert.equal(built.markdown, readFileSync(MONSTER_FAMILIES_MD_PATH, 'utf8').replace(/\r\n/g, '\n'));
-  assert.deepEqual(built.summary, { objects: 507, symbols: 80, families: 6 });
+  assert.deepEqual(built.summary, { objects: 507, symbols: 80, families: 6, spriteClasses: 33 });
 
   const check = spawnSync(process.execPath, [TOOL, '--check'], {
     cwd: PATHS.root,
@@ -195,7 +221,21 @@ test('monster-family generator and reference check work on a synthetic source tr
     const built = buildMonsterFamilies({ gaiaDir: fixture.gaiaDir, namesPath: fixture.namesPath });
     assert.equal(built.payload.objects.length, 4);
     assert.equal(built.payload.symbols.length, 4);
-    assert.deepEqual(built.summary, { objects: 4, symbols: 4, families: 6 });
+    assert.deepEqual(built.summary, { objects: 4, symbols: 4, families: 6, spriteClasses: 1 });
+    assert.equal(built.payload.objects[0].objectSet, '02');
+    assert.equal(built.payload.objects[0].spriteClass, 'std:4A');
+    assert.equal(built.payload.objects[0].spriteClassIndex, 0);
+    assert.deepEqual(built.payload.spriteClasses, [
+      {
+        index: 0,
+        key: 'std:4A',
+        kind: 'standard',
+        label: 'Ogre',
+        tileBlocks: ['4A'],
+        objects: 4,
+        maps: ['test_01']
+      }
+    ]);
 
     const group0 = built.payload.symbols.find((symbol) => symbol.event === '0E00');
     assert.deepEqual(group0.groupEntries[0].monsterIds, ['00']);
@@ -214,7 +254,7 @@ test('monster-family generator and reference check work on a synthetic source tr
     const mdPath = join(fixture.root, 'reference.md');
     writeFileSync(jsonPath, `${JSON.stringify(built.payload, null, 2)}\n`);
     writeFileSync(mdPath, built.markdown);
-    assert.deepEqual(checkMonsterFamiliesReference({ jsonPath, mdPath }), { objects: 4, symbols: 4, families: 6 });
+    assert.deepEqual(checkMonsterFamiliesReference({ jsonPath, mdPath }), { objects: 4, symbols: 4, families: 6, spriteClasses: 1 });
     writeFileSync(mdPath, `${built.markdown}\nstale\n`);
     assert.throws(() => checkMonsterFamiliesReference({ jsonPath, mdPath }), /out of date/);
   } finally {

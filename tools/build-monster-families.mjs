@@ -7,7 +7,8 @@
  *   - gaia-games extracted JP assembly:
  *     system/display_objects/monster_data.asm
  *     system/display_objects/formation_tables.asm
- *     * / *_map.asm (all map records)
+ *     system/field/field_map_tables.asm (tilesets: object set x 24 tile blocks)
+ *     * / *_map.asm (all map records, including each map's _object_set byte)
  *   - work/artifacts/dump/en-monster-names.txt (192-slot EN name table dump)
  *
  * Usage:
@@ -30,6 +31,8 @@ export const MONSTER_FAMILIES_JSON_PATH = join(ROOT, 'data', 'references', 'rs1-
 export const MONSTER_FAMILIES_MD_PATH = join(ROOT, 'data', 'references', 'rs1-monster-families.md');
 export const DEFAULT_GAIA_DIR = resolve(ROOT, '..', 'gaia-games', 'local', 'rs1', 'extracted', 'jp');
 export const DEFAULT_NAMES_PATH = join(ROOT, 'work', 'artifacts', 'dump', 'en-monster-names.txt');
+export const OBJECT_SET_COUNT = 32;
+export const TILESET_BLOCKS_PER_SET = 24;
 
 export const MONSTER_RECORD_COUNT = 240;
 export const MONSTER_NAME_SLOT_COUNT = 192;
@@ -50,6 +53,87 @@ const FAMILY_LABELS = {
   0x5: 'dragon + winged (Tweeter, Squawker, Growler, Screamer)',
   0x6: 'undead + winged (Gargoyle)'
 };
+
+// Labels for the 33 visible contact-symbol sprite classes. Standard classes are
+// named by the tile_block_XX file index from the map tileset descriptor; Alt
+// classes are named by the four consecutive tile block indices (hex) that
+// NpcDraw*Alt reads for the 32x32 sprite.
+export const SPRITE_CLASS_LABELS = {
+  'std:09': 'Frozen Body',
+  'std:29': 'Town guard',
+  'std:2A': 'Water temple acolyte',
+  'std:2C': 'Dark-haired townsman',
+  'std:2D': 'Brown-haired woman',
+  'std:2F': 'Curly-haired townsman',
+  'std:32': 'Imperial soldier',
+  'std:35': 'Sailor',
+  'std:36': 'Blonde woman',
+  'std:37': 'Woman in red',
+  'std:3B': 'Saruin priest',
+  'std:43': 'Pirate',
+  'std:46': 'Amorphous slime',
+  'std:47': 'Skeleton',
+  'std:48': 'Winged',
+  'std:49': 'Zombie',
+  'std:4A': 'Ogre',
+  'std:4B': 'Beast',
+  'std:4C': 'Demon',
+  'std:4D': 'Fish',
+  'std:4E': 'Insect',
+  'std:4F': 'Lizard',
+  'std:50': 'Aquatic',
+  'std:51': 'Plant',
+  'std:52': 'Fairy',
+  'std:53': 'Cat',
+  'std:55': 'Imperial ship',
+  'std:56': 'Pirate ship',
+  'std:5C': 'Brute',
+  'alt:64-65-66-67': 'Dragon',
+  'alt:68-69-6A-6B': 'Giant',
+  'alt:6C-6D-6E-6F': 'Dinosaur',
+  'alt:70-71-72-73': 'Horned giant'
+};
+
+function parseTilesets(text) {
+  const rows = [];
+  for (const line of block(text, 'tilesets').split(/\r?\n/)) {
+    const match = line.match(/tileset\s*<(.*?)>/);
+    if (!match) continue;
+    const words = [...match[1].matchAll(/#\$([0-9A-Fa-f]{4})/g)].map((entry) => Number.parseInt(entry[1], 16));
+    if (words.length !== TILESET_BLOCKS_PER_SET) {
+      throw new Error(`Tileset ${rows.length} has ${words.length} blocks, expected ${TILESET_BLOCKS_PER_SET}.`);
+    }
+    rows.push(words);
+  }
+  if (rows.length !== OBJECT_SET_COUNT) {
+    throw new Error(`Expected ${OBJECT_SET_COUNT} tilesets, found ${rows.length}.`);
+  }
+  return rows;
+}
+
+function parseMapObjectSet(mapText, mapName) {
+  const lines = mapText.split(/\r?\n/);
+  let recordLine = -1;
+  for (let index = 0; index < lines.length; index += 1) {
+    if (/^\s*map-record\s*</.test(lines[index])) {
+      recordLine = index;
+      break;
+    }
+  }
+  if (recordLine < 0) return null;
+  let firstObject = recordLine;
+  while (firstObject < lines.length && !/^\s*map-object(?:-copy)?\s*</.test(lines[firstObject])) firstObject += 1;
+  if (firstObject >= lines.length) return null;
+  const before = lines.slice(recordLine, firstObject).join('\n');
+  const bracket = before.lastIndexOf('[');
+  if (bracket < 0) throw new Error(`Missing object-list bracket in ${mapName}.`);
+  const prefix = before.slice(0, bracket).trimEnd().replace(/,\s*$/, '');
+  const match = prefix.match(/#([0-9A-Fa-f]{2})\s*$/);
+  if (!match) throw new Error(`Could not parse _object_set before object list in ${mapName}.`);
+  const objectSet = Number.parseInt(match[1], 16);
+  if (objectSet >= OBJECT_SET_COUNT) throw new Error(`Object set ${match[1]} out of range in ${mapName}.`);
+  return objectSet;
+}
 
 function hex2(value) {
   return value.toString(16).toUpperCase().padStart(2, '0');
@@ -180,9 +264,11 @@ function parseMonsterNames(text) {
 export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = DEFAULT_NAMES_PATH } = {}) {
   const monsterDataPath = join(gaiaDir, 'system', 'display_objects', 'monster_data.asm');
   const formationTablesPath = join(gaiaDir, 'system', 'display_objects', 'formation_tables.asm');
+  const mapTablesPath = join(gaiaDir, 'system', 'field', 'field_map_tables.asm');
   for (const [label, path] of [
     ['monster_data.asm', monsterDataPath],
     ['formation_tables.asm', formationTablesPath],
+    ['field_map_tables.asm', mapTablesPath],
     ['EN monster-name dump', namesPath]
   ]) {
     if (!existsSync(path)) {
@@ -192,7 +278,9 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
 
   const monsterText = readFileSync(monsterDataPath, 'utf8');
   const formationText = readFileSync(formationTablesPath, 'utf8');
+  const mapTablesText = readFileSync(mapTablesPath, 'utf8');
   const nameText = readFileSync(namesPath, 'utf8');
+  const tilesets = parseTilesets(mapTablesText);
   const { cellTables, chanceTables, records } = parseMonsterData(monsterText);
   const groups = parseFormationGroups(formationText);
   const fixed = parseHexWordsBlock(block(formationText, 'formation_fixed'));
@@ -325,9 +413,11 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
   );
   const copyPattern = /^\s*map-object-copy\s*</;
   const objects = [];
+  const spriteClassInfo = new Map();
   for (const path of mapFiles) {
     const mapText = readFileSync(path, 'utf8');
     const mapName = basename(dirname(path));
+    const objectSet = parseMapObjectSet(mapText, mapName);
     let slot = 0;
     mapText.split(/\r?\n/).forEach((line, lineIndex) => {
       if (copyPattern.test(line)) {
@@ -344,6 +434,50 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
       const low = event & 0xff;
       const detail = symbolDetails.get(low);
       if (!detail) throw new Error(`Unknown contact symbol 0E${hex2(low)} in ${relative(ROOT, path)}:${lineIndex + 1}.`);
+      if (objectSet === null) throw new Error(`Contact object has no map _object_set in ${relative(ROOT, path)}:${lineIndex + 1}.`);
+      const block = values[5] & 0x1f;
+      if (block >= 0x18) {
+        throw new Error(`Contact sprite uses single_tile_blocks (block 0x${hex2(block)}) in ${relative(ROOT, path)}:${lineIndex + 1}.`);
+      }
+      const descriptor = tilesets[objectSet][block];
+      const fileIdx = descriptor & 0x7f;
+      const isAlt = (values[4] & 0x80) !== 0;
+      let spriteClass;
+      let tileBlocks;
+      if (isAlt) {
+        tileBlocks = [0, 1, 2, 3].map((offset) => {
+          const nextDescriptor = tilesets[objectSet][block + offset];
+          if (nextDescriptor === undefined) {
+            throw new Error(`Alt sprite block 0x${hex2(block + offset)} is outside tileset ${hex2(objectSet)} in ${mapName}.`);
+          }
+          const nextFileIdx = nextDescriptor & 0x7f;
+          if (nextFileIdx !== fileIdx + offset) {
+            throw new Error(`Alt sprite blocks are not consecutive in ${mapName}:0x${hex2(block)}.`);
+          }
+          return nextFileIdx;
+        });
+        spriteClass = `alt:${tileBlocks.map(hex2).join('-')}`;
+      } else {
+        tileBlocks = [fileIdx];
+        spriteClass = `std:${hex2(fileIdx)}`;
+      }
+      if (!Object.prototype.hasOwnProperty.call(SPRITE_CLASS_LABELS, spriteClass)) {
+        throw new Error(`Missing sprite class label for ${spriteClass} in ${mapName}.`);
+      }
+      if (!spriteClassInfo.has(spriteClass)) {
+        spriteClassInfo.set(spriteClass, {
+          key: spriteClass,
+          kind: isAlt ? 'alt' : 'standard',
+          label: SPRITE_CLASS_LABELS[spriteClass],
+          fileIdx,
+          tileBlocks,
+          objects: 0,
+          maps: new Set()
+        });
+      }
+      const classInfo = spriteClassInfo.get(spriteClass);
+      classInfo.objects += 1;
+      classInfo.maps.add(mapName);
       objects.push({
         map: mapName,
         file: basename(path),
@@ -361,6 +495,9 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
         y: hex2(values[3]),
         facingMove: hex2(values[4]),
         gfx: hex2(values[5]),
+        objectSet: hex2(objectSet),
+        spriteClass,
+        spriteClassIndex: null,
         familyMasks: detail.familyMasks,
         unionMask: detail.unionMask,
         monsterIdsHex: detail.monsterIdsHex
@@ -368,6 +505,25 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
     });
   }
   if (objects.length === 0) throw new Error('No $0Exx contact map objects found.');
+
+  const spriteClasses = [...spriteClassInfo.values()]
+    .sort((left, right) => {
+      if (left.kind !== right.kind) return left.kind === 'standard' ? -1 : 1;
+      return left.fileIdx - right.fileIdx;
+    })
+    .map((info, index) => ({
+      index,
+      key: info.key,
+      kind: info.kind,
+      label: info.label,
+      tileBlocks: info.tileBlocks.map(hex2),
+      objects: info.objects,
+      maps: [...info.maps].sort()
+    }));
+  const classIndexByKey = new Map(spriteClasses.map((entry) => [entry.key, entry.index]));
+  for (const object of objects) {
+    object.spriteClassIndex = classIndexByKey.get(object.spriteClass);
+  }
 
   const counts = new Map();
   const mapsByLow = new Map();
@@ -411,6 +567,7 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
       generator: 'tools/build-monster-families.mjs',
       monsterData: 'gaia-games/local/rs1/extracted/jp/system/display_objects/monster_data.asm',
       formationTables: 'gaia-games/local/rs1/extracted/jp/system/display_objects/formation_tables.asm',
+      fieldMapTables: 'gaia-games/local/rs1/extracted/jp/system/field/field_map_tables.asm',
       mapRecords: 'gaia-games/local/rs1/extracted/jp/*/*/*_map.asm',
       enNames: 'work/artifacts/dump/en-monster-names.txt',
       enNameSlots: MONSTER_NAME_SLOT_COUNT
@@ -437,6 +594,7 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
       reachableGroupWordCount: REACHABLE_GROUP_WORD_COUNT
     },
     families,
+    spriteClasses,
     symbols: usedSymbols,
     objects
   };
@@ -448,7 +606,8 @@ export function buildMonsterFamilies({ gaiaDir = DEFAULT_GAIA_DIR, namesPath = D
     summary: {
       objects: objects.length,
       symbols: usedSymbols.length,
-      families: families.length
+      families: families.length,
+      spriteClasses: spriteClasses.length
     }
   };
 }
@@ -467,8 +626,9 @@ export function renderMonsterFamilies(payload) {
   lines.push('# RS1 Monster Families and Contact Battle Symbols');
   lines.push('');
   lines.push(`This reference maps the ${objects.length} \`$0Exx\` contact map objects to the 3-bit monster`);
-  lines.push('family mask used by the battle engine. It is the data basis for per-family');
-  lines.push('passive talk quotes. Generated by');
+  lines.push('family mask used by the battle engine and to the visible contact-symbol sprite');
+  lines.push('class resolved from the map tile set. It is the data basis for the family masks');
+  lines.push('and for the sprite-class-keyed FRIENDLY talk quotes. Generated by');
   lines.push('`tools/build-monster-families.mjs`; exact per-object and');
   lines.push('per-symbol data lives in [rs1-monster-families.json](rs1-monster-families.json).');
   lines.push('');
@@ -498,6 +658,25 @@ export function renderMonsterFamilies(payload) {
     lines.push('');
   }
   lines.push('Full family 0 and mixed-family monster lists are in the JSON.');
+  lines.push('');
+  lines.push(`## Contact symbol sprite classes (${payload.spriteClasses.length})`);
+  lines.push('');
+  lines.push('The visible map symbol is resolved from the map record `_object_set` byte and');
+  lines.push('the object graphics block (`gfx & 0x1F`) through the 32 x 24 `tilesets` table');
+  lines.push('in `field_map_tables.asm`; the descriptor low 7 bits name the `tile_block_XX`');
+  lines.push('file. Facing/move `$143E` bit 7 selects the Alt 32x32 sprite, which reads four');
+  lines.push('consecutive tile blocks. At runtime the class key is');
+  lines.push('`tilesetOffset + block * 2 + alt` (32 object sets x 24 blocks x 2, 1,536 entries);');
+  lines.push('standard and Alt classes share no tile block. Index is the canonical class');
+  lines.push('order used by the FRIENDLY quote streams (`0x88 + index`, fallback `0xA9`).');
+  lines.push('');
+  lines.push('| Index | Key | Label | Tile blocks | Objects | Maps |');
+  lines.push('|---:|---|---|---|---:|---|');
+  for (const spriteClass of payload.spriteClasses) {
+    const shownMaps = spriteClass.maps.slice(0, 4).join(', ');
+    const mapText = spriteClass.maps.length > 4 ? `${shownMaps}, ... (${spriteClass.maps.length} total)` : shownMaps;
+    lines.push(`| ${spriteClass.index} | \`${spriteClass.key}\` | ${spriteClass.label} | ${spriteClass.tileBlocks.map((value) => `\`${value}\``).join(', ')} | ${spriteClass.objects} | ${mapText} |`);
+  }
   lines.push('');
   lines.push('## Formation selection and mask rule');
   lines.push('');
@@ -596,12 +775,12 @@ export function renderMonsterFamilies(payload) {
   lines.push('');
   lines.push(`## Contact map objects (${objects.length})`);
   lines.push('');
-  lines.push('Columns: map, object slot, event, low byte, kind, family masks for the symbol,');
-  lines.push('union mask, and possible monster IDs. Object slot is the map-object entry index');
-  lines.push('from the map record comment (map-object-copy entries are not repeated here).');
+  lines.push('Columns: map, object slot, event, low byte, kind, sprite class, family masks for');
+  lines.push('the symbol, union mask, and possible monster IDs. Object slot is the map-object');
+  lines.push('entry index from the map record comment (map-object-copy entries are not repeated here).');
   lines.push('');
-  lines.push('| Map | Obj | Event | Low | Kind | Masks | Union | Monster IDs |');
-  lines.push('|---|---:|---|---:|---|---|---:|---|');
+  lines.push('| Map | Obj | Event | Low | Kind | Sprite | Masks | Union | Monster IDs |');
+  lines.push('|---|---:|---|---:|---|---|---|---:|---|');
   const sortedObjects = [...objects].sort((left, right) => {
     if (left.map !== right.map) return left.map < right.map ? -1 : 1;
     const leftObject = left.object ?? '';
@@ -614,15 +793,40 @@ export function renderMonsterFamilies(payload) {
     let ids = object.monsterIdsHex.map((value) => `\`${value}\``).join(', ');
     if (ids.length === 0) ids = '-';
     if (ids.length > 120) ids = `${ids.slice(0, 117)}...`;
-    lines.push(`| ${object.map} | ${object.object || '-'} | \`${object.event}\` | \`0x${object.lowHex}\` | ${object.kind} | ${masks} | \`0x${object.unionMask.toString(16).toUpperCase()}\` | ${ids} |`);
+    lines.push(`| ${object.map} | ${object.object || '-'} | \`${object.event}\` | \`0x${object.lowHex}\` | ${object.kind} | \`${object.spriteClass}\` | ${masks} | \`0x${object.unionMask.toString(16).toUpperCase()}\` | ${ids} |`);
   }
   lines.push('');
   return `${lines.join('\n')}`;
 }
 
 export function validateMonsterFamiliesReference(payload) {
-  if (!payload || payload.schemaVersion !== 1 || !Array.isArray(payload.families) || !Array.isArray(payload.symbols) || !Array.isArray(payload.objects)) {
+  if (!payload || payload.schemaVersion !== 1 || !Array.isArray(payload.families) || !Array.isArray(payload.spriteClasses) || !Array.isArray(payload.symbols) || !Array.isArray(payload.objects)) {
     throw new Error('Invalid monster-family reference payload.');
+  }
+  if (payload.spriteClasses.length === 0) throw new Error('Monster-family reference has no sprite classes.');
+  const spriteClassKeys = new Set();
+  for (let index = 0; index < payload.spriteClasses.length; index += 1) {
+    const spriteClass = payload.spriteClasses[index];
+    if (spriteClass.index !== index) throw new Error(`Sprite class index ${spriteClass.index} is out of order.`);
+    if (typeof spriteClass.key !== 'string' || spriteClassKeys.has(spriteClass.key)) {
+      throw new Error(`Invalid or duplicate sprite class key ${spriteClass.key}.`);
+    }
+    if (spriteClass.kind !== 'standard' && spriteClass.kind !== 'alt') {
+      throw new Error(`Sprite class ${spriteClass.key} has an invalid kind.`);
+    }
+    if (typeof spriteClass.label !== 'string' || spriteClass.label.length === 0) {
+      throw new Error(`Sprite class ${spriteClass.key} has no label.`);
+    }
+    if (!Array.isArray(spriteClass.tileBlocks) || spriteClass.tileBlocks.length !== (spriteClass.kind === 'alt' ? 4 : 1)) {
+      throw new Error(`Sprite class ${spriteClass.key} has an invalid tileBlocks list.`);
+    }
+    if (!Number.isInteger(spriteClass.objects) || spriteClass.objects <= 0) {
+      throw new Error(`Sprite class ${spriteClass.key} has an invalid object count.`);
+    }
+    if (!Array.isArray(spriteClass.maps) || spriteClass.maps.length === 0) {
+      throw new Error(`Sprite class ${spriteClass.key} has no maps.`);
+    }
+    spriteClassKeys.add(spriteClass.key);
   }
   const monsterIds = new Set();
   for (const family of payload.families) {
@@ -666,10 +870,21 @@ export function validateMonsterFamiliesReference(payload) {
     symbolByLow.set(symbol.low, symbol);
   }
   const mountedKeys = new Set();
+  const spriteClassCounts = new Map();
   for (const object of payload.objects) {
     const key = `${object.file}:${object.line}`;
     if (mountedKeys.has(key)) throw new Error(`Duplicate contact object ${key}.`);
     mountedKeys.add(key);
+    if (typeof object.objectSet !== 'string' || !/^[0-9A-F]{2}$/.test(object.objectSet)) {
+      throw new Error(`Object ${key} has an invalid objectSet.`);
+    }
+    if (!Number.isInteger(object.spriteClassIndex) || object.spriteClassIndex < 0 || object.spriteClassIndex >= payload.spriteClasses.length) {
+      throw new Error(`Object ${key} has an invalid spriteClassIndex.`);
+    }
+    if (payload.spriteClasses[object.spriteClassIndex].key !== object.spriteClass) {
+      throw new Error(`Object ${key} spriteClass does not match its index.`);
+    }
+    spriteClassCounts.set(object.spriteClass, (spriteClassCounts.get(object.spriteClass) ?? 0) + 1);
     const symbol = symbolByLow.get(object.low);
     if (!symbol || object.event !== symbol.event) throw new Error(`Object ${key} has no matching symbol.`);
     if (object.kind !== symbol.kind || object.unionMask !== symbol.unionMask) {
@@ -686,7 +901,22 @@ export function validateMonsterFamiliesReference(payload) {
       throw new Error(`Symbol ${symbol.event} occurrence count is stale.`);
     }
   }
-  return { objects: payload.objects.length, symbols: payload.symbols.length, families: payload.families.length };
+  for (const spriteClass of payload.spriteClasses) {
+    const count = spriteClassCounts.get(spriteClass.key) ?? 0;
+    if (count !== spriteClass.objects) {
+      throw new Error(`Sprite class ${spriteClass.key} object count is stale.`);
+    }
+    const maps = [...new Set(payload.objects.filter((object) => object.spriteClass === spriteClass.key).map((object) => object.map))].sort();
+    if (maps.join(',') !== spriteClass.maps.join(',')) {
+      throw new Error(`Sprite class ${spriteClass.key} map list is stale.`);
+    }
+  }
+  return {
+    objects: payload.objects.length,
+    symbols: payload.symbols.length,
+    families: payload.families.length,
+    spriteClasses: payload.spriteClasses.length
+  };
 }
 
 export function checkMonsterFamiliesReference({
@@ -714,7 +944,7 @@ function main() {
 
   if (checkReference) {
     const summary = checkMonsterFamiliesReference();
-    console.log(`rs1-monster-families.md matches rs1-monster-families.json (${summary.objects} objects, ${summary.symbols} symbols).`);
+    console.log(`rs1-monster-families.md matches rs1-monster-families.json (${summary.objects} objects, ${summary.symbols} symbols, ${summary.spriteClasses} sprite classes).`);
     return;
   }
 
@@ -726,7 +956,7 @@ function main() {
   if (write) {
     writeText(MONSTER_FAMILIES_JSON_PATH, jsonText);
     writeText(MONSTER_FAMILIES_MD_PATH, built.markdown);
-    console.log(`Wrote data/references/rs1-monster-families.json and .md (${built.summary.objects} objects, ${built.summary.symbols} symbols).`);
+    console.log(`Wrote data/references/rs1-monster-families.json and .md (${built.summary.objects} objects, ${built.summary.symbols} symbols, ${built.summary.spriteClasses} sprite classes).`);
   }
   if (check) {
     if (!existsSync(MONSTER_FAMILIES_JSON_PATH) || !existsSync(MONSTER_FAMILIES_MD_PATH)) {

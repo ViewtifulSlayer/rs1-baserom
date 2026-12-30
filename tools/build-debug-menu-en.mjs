@@ -48,6 +48,7 @@ import {
 } from './audio-track-metadata.mjs';
 import { MONSTER_FAMILIES_JSON_PATH } from './build-monster-families.mjs';
 
+const MONSTER_FAMILIES_REFERENCE = JSON.parse(readFileSync(MONSTER_FAMILIES_JSON_PATH, 'utf8'));
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODULE_PATH = join(ROOT, 'modules', 'debug-en', 'module.json');
 const EN_ROM_PATH = join(ROOT, 'roms', 'romancing-saga-en.sfc');
@@ -87,12 +88,13 @@ export const LAYOUT = {
   fieldPreviewCpu: 0x27f400,
   streamFile: 0x140F87,
   streamOffset: 0x0F87,
-  // Toggles starts in the former 60-byte gap before $28:A300 so the expanded
-  // event hook fits before World Unlocks at $28:AB00 (2,108 bytes available).
+  // Toggles starts in the former 60-byte gap before $28:A300; World Unlocks
+  // starts one page later at $28:AC00 to keep room for the 2,124-byte Toggles
+  // block (2,364 bytes available before World Unlocks).
   toggleFile: 0x1422c4,
   toggleCpu: 0x28a2c4,
-  worldFile: 0x142b00,
-  worldCpu: 0x28AB00,
+  worldFile: 0x142c00,
+  worldCpu: 0x28ac00,
   worldDataFile: 0x144800,
   worldDataCpu: 0x28C800,
   battleRankFile: 0x145300,
@@ -101,8 +103,8 @@ export const LAYOUT = {
   audioTracksCpu: 0x28E200,
   talkQuoteFile: 0x14663a,
   talkQuoteCpu: 0x28e63a,
-  talkQuoteStreamFile: 0x14683a,
-  talkQuoteStreamCpu: 0x28e83a,
+  talkQuoteStreamFile: 0x146c3a,
+  talkQuoteStreamCpu: 0x28ec3a,
   bank28EndFile: 0x148000
 };
 
@@ -267,7 +269,7 @@ export const SCRATCH = {
   talkStyle: SCRATCH_BASE + 0x7b // FRIENDLY contact quote: saved window style ($15FA)
 };
 
-// Bank-$28 World Unlocks code/data layout (CPU $28:AB00 / $28:C800).
+// Bank-$28 World Unlocks code/data layout (CPU $28:AC00 / $28:C800).
 export const WORLD_DATA_LAYOUT = {
   regionNamePtrs: 0x0000,
   regionWarningPtrs: 0x0020,
@@ -374,31 +376,88 @@ export const AUDIO_TRACKS_LAYOUT = {
 };
 
 // FRIENDLY contact talk quotes at $28:E63A (file 0x14663A), in the free tail
-// after the Audio metadata. The table is 256 little-endian words indexed by the
-// pending field command's low byte: each word is the RunTextStream X value for
-// system stream 0x88 + union family mask. The eight two-line quote streams
-// follow immediately at $28:E83A (file 0x14683A).
+// after the Audio metadata. The lookup table has one byte per runtime sprite
+// key: index = tilesetOffset + block * 2 + alt (32 object sets x 24 blocks x 2,
+// 1,536 bytes). Each byte is the stream id 0x88 + sprite-class index; entries
+// not used by a contact object hold the fallback stream id (0xA9). The 34
+// two-line quote streams follow immediately at $28:EC3A (file 0x146C3A).
 export const TALK_QUOTES_LAYOUT = {
   tableOffset: 0x663a,
-  tableBytes: 256 * 2,
-  streamOffset: 0x683a,
+  objectSetCount: 32,
+  blocksPerSet: 24,
+  entriesPerSet: 24 * 2,
+  tableBytes: 32 * 24 * 2,
+  streamOffset: 0x6c3a,
   streamBase: 0x88,
   maxLineLength: 21
 };
 
-// Per-family quotes indexed by the 3-bit monster family union mask. Each quote
-// is rendered as two lines separated by TextCmd_HalfLine ($2E). Mask 3 has no
-// single monster family in the reference data, so its line is a mixed fallback.
-export const TALK_QUOTE_TEXTS = [
-  ['WE MEAN NO HARM', 'PASS IN PEACE'],
-  ['DRAGONS GREET YOU', 'IN PEACE TODAY'],
-  ['THE DEAD MEAN NO HARM', 'REST EASY TRAVELER'],
-  ['OLD FOES CALL A TRUCE', 'LET OLD WARS REST'],
-  ['WE FLY IN PEACE', 'ACROSS THE BLUE'],
-  ['SCALED WINGS WELCOME', 'WE SOAR IN PEACE'],
-  ['STONE WINGS GREET YOU', 'PASS BELOW IN PEACE'],
-  ['WE ALL OFFER A TRUCE', 'TRAVEL WITHOUT FEAR']
+// One two-line quote per visible contact-symbol sprite class (keyed like
+// data/references/rs1-monster-families.json spriteClasses), plus a fallback
+// for unknown or single_tile_blocks symbols. Each quote is rendered as two
+// lines separated by TextCmd_HalfLine ($2E).
+export const SPRITE_TALK_QUOTES = {
+  'std:09': ['FROZEN STILL AND CALM', 'WE HARM NO ONE'],
+  'std:29': ['THE WATCH STAYS CALM', 'PASS IN PEACE'],
+  'std:2A': ['THE WATER IS CALM', 'PASS IN PEACE'],
+  'std:2C': ['WE MEAN YOU NO HARM', 'WALK ON FRIEND'],
+  'std:2D': ['A QUIET NOD HELLO', 'WE WISH YOU PEACE'],
+  'std:2F': ['NO CAUSE FOR FEAR', 'GO IN PEACE'],
+  'std:32': ['WE HOLD OUR BLADES', 'PASS UNHARMED'],
+  'std:35': ['THE CREW STANDS DOWN', 'SAIL IN PEACE'],
+  'std:36': ['A GENTLE WAVE HELLO', 'SAFE TRAVELS'],
+  'std:37': ['SHE SMILES IN PEACE', 'PASS SAFELY'],
+  'std:3B': ['THE OLD FAITH RESTS', 'WE MEAN NO HARM'],
+  'std:43': ['WE PIRATES HOLD FIRE', 'PASS IN PEACE'],
+  'std:46': ['WE ARE JUST OOZE', 'PASS IN PEACE'],
+  'std:47': ['DRY BONES GREET YOU', 'PASS IN PEACE'],
+  'std:48': ['WINGS FOLD IN PEACE', 'PASS BELOW'],
+  'std:49': ['THE DEAD MEAN NO HARM', 'SHUFFLE ON BY'],
+  'std:4A': ['THE OGRE STEPS ASIDE', 'GO IN PEACE'],
+  'std:4B': ['A GENTLE BEAST NODS', 'PASS IN PEACE'],
+  'std:4C': ['DEMONS KEEP A TRUCE', 'PASS IN PEACE'],
+  'std:4D': ['THE FISH LEAPS HELLO', 'WADE IN PEACE'],
+  'std:4E': ['THE SWARM MEANS PEACE', 'PASS ON BY'],
+  'std:4F': ['THE LIZARD NODS HELLO', 'PASS ON BY'],
+  'std:50': ['THE TIDE IS FRIENDLY', 'WADE IN PEACE'],
+  'std:51': ['A FLOWER SWAYS HELLO', 'GROW IN PEACE'],
+  'std:52': ['A FAIRY SHOWERS PEACE', 'PASS IN PEACE'],
+  'std:53': ['THE CAT BLINKS SLOWLY', 'THEN LETS YOU PASS'],
+  'std:55': ['THE GREAT SHIP PASSES', 'SAIL IN PEACE'],
+  'std:56': ['THE PIRATE SHIP WAITS', 'SAIL IN PEACE'],
+  'std:5C': ['THE BRUTE NODS AT YOU', 'PASS IN PEACE'],
+  'alt:64-65-66-67': ['A DRAGON GRANTS PEACE', 'PASS BELOW'],
+  'alt:68-69-6A-6B': ['A GIANT STEPS SOFTLY', 'WALK ON FREELY'],
+  'alt:6C-6D-6E-6F': ['A GREAT BEAST GRAZES', 'PASS UNHARMED'],
+  'alt:70-71-72-73': ['THE HORNED ONE BOWS', 'PASS IN PEACE']
+};
+export const TALK_QUOTE_FALLBACK = ['WE OFFER YOU PEACE', 'TRAVEL UNHARMED'];
+
+export function buildTalkQuoteTexts(reference = MONSTER_FAMILIES_REFERENCE) {
+  if (!Array.isArray(reference.spriteClasses) || reference.spriteClasses.length === 0) {
+    throw new Error('Monster-family reference has no spriteClasses array');
+  }
+  const texts = reference.spriteClasses.map((spriteClass) => {
+    const lines = SPRITE_TALK_QUOTES[spriteClass.key];
+    if (!Array.isArray(lines)) throw new Error(`Missing talk quote for sprite class ${spriteClass.key}`);
+    return lines;
+  });
+  texts.push(TALK_QUOTE_FALLBACK);
+  return texts;
+}
+
+export const TALK_QUOTE_TEXTS = buildTalkQuoteTexts();
+export const TALK_QUOTE_LABELS = [
+  ...MONSTER_FAMILIES_REFERENCE.spriteClasses.map((spriteClass) => spriteClass.label),
+  'Unknown symbol'
 ];
+
+const extraQuoteKeys = Object.keys(SPRITE_TALK_QUOTES).filter(
+  (key) => !MONSTER_FAMILIES_REFERENCE.spriteClasses.some((spriteClass) => spriteClass.key === key)
+);
+if (extraQuoteKeys.length > 0) {
+  throw new Error(`Talk quotes reference unknown sprite classes: ${extraQuoteKeys.join(', ')}`);
+}
 
 const G = {};
 for (let i = 0; i < 26; i += 1) {
@@ -1083,41 +1142,55 @@ export function buildAudioTrackData(metadata = loadAudioTrackMetadata()) {
   return { data, trackCount: layout.trackCount, titleLines: titleLineCount, stringCount: interned.size, bytes: data.length };
 }
 
-// Build the FRIENDLY contact quote block: a 256-word lookup table indexed by the
-// pending field command's low byte (each word is the RunTextStream X value for
-// system stream 0x88 + union family mask) followed by the eight quote streams.
-export function buildTalkQuoteData(reference = JSON.parse(readFileSync(MONSTER_FAMILIES_JSON_PATH, 'utf8'))) {
-  if (!reference || !Array.isArray(reference.symbols)) {
-    throw new Error('Monster-family reference has no symbols array');
+// Build the FRIENDLY contact quote block: a 1,536-byte sprite-class lookup
+// table indexed by tilesetOffset + block * 2 + alt (value = stream id 0x88 +
+// class index, default fallback 0xA9) followed by the 34 quote streams.
+export function buildTalkQuoteData(reference = MONSTER_FAMILIES_REFERENCE) {
+  if (!reference || !Array.isArray(reference.symbols) || !Array.isArray(reference.spriteClasses) || !Array.isArray(reference.objects)) {
+    throw new Error('Monster-family reference is missing symbols, spriteClasses or objects');
   }
-  const masks = new Uint8Array(256);
-  for (const symbol of reference.symbols) {
-    if (!Number.isInteger(symbol.low) || symbol.low < 0 || symbol.low > 0xff) {
-      throw new Error(`Monster-family symbol low byte is invalid: ${symbol.low}`);
-    }
-    if (symbol.lowHex !== symbol.low.toString(16).toUpperCase().padStart(2, '0')) {
-      throw new Error(`Monster-family symbol ${symbol.event} has a mismatched lowHex`);
-    }
-    const union = symbol.unionMask;
-    if (!Number.isInteger(union) || union < 0 || union > 7) {
-      throw new Error(`Monster-family symbol ${symbol.event} has invalid unionMask ${union}`);
-    }
-    masks[symbol.low] = union;
-  }
-  if (TALK_QUOTE_TEXTS.length !== 8) throw new Error(`Expected 8 talk quotes, found ${TALK_QUOTE_TEXTS.length}`);
   if (TALK_QUOTES_LAYOUT.streamBase !== STREAM_IDS.talkQuoteBase) {
     throw new Error('Talk quote stream base does not match STREAM_IDS.talkQuoteBase');
   }
-  const table = Buffer.alloc(TALK_QUOTES_LAYOUT.tableBytes);
-  for (let low = 0; low < 256; low += 1) {
-    const streamX = 0x0400 | (TALK_QUOTES_LAYOUT.streamBase + masks[low]);
-    table.writeUInt16LE(streamX, low * 2);
+  const texts = buildTalkQuoteTexts(reference);
+  const classCount = reference.spriteClasses.length;
+  const fallbackStreamId = TALK_QUOTES_LAYOUT.streamBase + classCount;
+  if (fallbackStreamId > 0xff) throw new Error('Talk quote stream ids exceed one byte');
+  if (TALK_QUOTES_LAYOUT.tableBytes !== TALK_QUOTES_LAYOUT.objectSetCount * TALK_QUOTES_LAYOUT.entriesPerSet) {
+    throw new Error('Talk quote lookup table size does not match its object-set dimensions');
+  }
+  const table = Buffer.alloc(TALK_QUOTES_LAYOUT.tableBytes, fallbackStreamId);
+  const usedEntries = new Set();
+  for (const object of reference.objects) {
+    if (!/^[0-9A-F]{2}$/.test(object.objectSet ?? '')) {
+      throw new Error(`Contact object ${object.map}:${object.object} has an invalid objectSet`);
+    }
+    if (!/^[0-9A-F]{2}$/.test(object.gfx ?? '') || !/^[0-9A-F]{2}$/.test(object.facingMove ?? '')) {
+      throw new Error(`Contact object ${object.map}:${object.object} has invalid gfx/facingMove bytes`);
+    }
+    const objectSet = Number.parseInt(object.objectSet, 16);
+    const block = Number.parseInt(object.gfx, 16) & 0x1f;
+    const alt = (Number.parseInt(object.facingMove, 16) >> 7) & 1;
+    if (objectSet >= TALK_QUOTES_LAYOUT.objectSetCount || block >= TALK_QUOTES_LAYOUT.blocksPerSet) {
+      throw new Error(`Contact object ${object.map}:${object.object} is outside the sprite lookup dimensions`);
+    }
+    const spriteClass = reference.spriteClasses[object.spriteClassIndex];
+    if (!spriteClass || spriteClass.key !== object.spriteClass) {
+      throw new Error(`Contact object ${object.map}:${object.object} has an invalid spriteClassIndex`);
+    }
+    const index = objectSet * TALK_QUOTES_LAYOUT.entriesPerSet + block * 2 + alt;
+    const streamId = TALK_QUOTES_LAYOUT.streamBase + object.spriteClassIndex;
+    if (usedEntries.has(index) && table[index] !== streamId) {
+      throw new Error(`Sprite lookup entry ${index} maps to conflicting quote streams`);
+    }
+    usedEntries.add(index);
+    table[index] = streamId;
   }
   const chunks = [];
   const streamOffsets = [];
   let cursor = TALK_QUOTES_LAYOUT.streamOffset;
-  for (let mask = 0; mask < TALK_QUOTE_TEXTS.length; mask += 1) {
-    const bytes = buildTalkQuoteStream(mask);
+  for (let index = 0; index < texts.length; index += 1) {
+    const bytes = buildTalkQuoteStream(index, texts);
     streamOffsets.push(cursor);
     chunks.push(bytes);
     cursor += bytes.length;
@@ -1133,7 +1206,10 @@ export function buildTalkQuoteData(reference = JSON.parse(readFileSync(MONSTER_F
     streamData,
     streamOffsets,
     streamEndOffset: cursor,
-    streamCount: TALK_QUOTE_TEXTS.length,
+    streamCount: texts.length,
+    classCount,
+    fallbackStreamId,
+    usedEntries: usedEntries.size,
     tableBytes: table.length
   };
 }
@@ -1508,15 +1584,15 @@ function buildTogglesStream() {
   return s.bytesOut();
 }
 
-function buildTalkQuoteStream(mask) {
-  const lines = TALK_QUOTE_TEXTS[mask];
-  if (!Array.isArray(lines) || lines.length === 0) throw new Error(`Missing talk quote for family mask ${mask}`);
+function buildTalkQuoteStream(index, texts = TALK_QUOTE_TEXTS) {
+  const lines = texts[index];
+  if (!Array.isArray(lines) || lines.length === 0) throw new Error(`Missing talk quote for stream index ${index}`);
   const s = new Stream();
-  lines.forEach((line, index) => {
+  lines.forEach((line, lineIndex) => {
     if (line.length === 0 || line.length > TALK_QUOTES_LAYOUT.maxLineLength) {
-      throw new Error(`Talk quote ${mask} line ${index + 1} must be 1-${TALK_QUOTES_LAYOUT.maxLineLength} glyphs: ${JSON.stringify(line)}`);
+      throw new Error(`Talk quote ${index} line ${lineIndex + 1} must be 1-${TALK_QUOTES_LAYOUT.maxLineLength} glyphs: ${JSON.stringify(line)}`);
     }
-    if (index > 0) s.emit(0x2e); // TextCmd_HalfLine
+    if (lineIndex > 0) s.emit(0x2e); // TextCmd_HalfLine
     s.text(line);
   });
   s.end();
@@ -1636,8 +1712,8 @@ export function buildStreams() {
   streams.set(STREAM_IDS.party, buildPartyStream());
   streams.set(STREAM_IDS.magic, buildMagicStream());
   streams.set(STREAM_IDS.toggles, buildTogglesStream());
-  for (let mask = 0; mask < TALK_QUOTE_TEXTS.length; mask += 1) {
-    streams.set(STREAM_IDS.talkQuoteBase + mask, buildTalkQuoteStream(mask));
+  for (let index = 0; index < TALK_QUOTE_TEXTS.length; index += 1) {
+    streams.set(STREAM_IDS.talkQuoteBase + index, buildTalkQuoteStream(index));
   }
   return streams;
 }
@@ -4032,7 +4108,7 @@ function buildHandlerProgram() {
   a.jmp('exitHandlerClearTriggers');
 
   // ---------------------------------------------------------------------------
-  // SYS 0E: world-map setup and World Unlocks editor (bank-$28 $28:AB00).
+  // SYS 0E: world-map setup and World Unlocks editor (bank-$28 $28:AC00).
   // ---------------------------------------------------------------------------
   a.label('sys0e');
   a.jml(LAYOUT.worldCpu);
@@ -6971,7 +7047,8 @@ export function buildToggles(handlerProgram) {
   a.ldaImm16(0x0000);
   a.staLong(0x7e18f6); // clear fieldCommandRun and fieldCommandDelay
   a.staLong(0x7e180a); // clear fieldFrameMode
-  a.bcc('eh_silent'); // NPC walked into the party: no quote, no battle
+  a.emit(0xb0, 0x03); // BCS +3: player-initiated falls through; else far JMP
+  a.jmp('eh_silent'); // NPC walked into the party: no quote, no battle
   a.emit(0xe2, 0x20); // SEP #$20 (8-bit coordinates for the style match)
   a.emit(0xc2, 0x10); // REP #$10 (16-bit X index)
   // Match FieldNpcEventStart's four window styles: party below the symbol 0,
@@ -7003,12 +7080,38 @@ export function buildToggles(handlerProgram) {
   a.label('eh_styleDone');
   a.staLong(0x15fa); // set the vanilla talk-window style
   a.emit(0x68, 0x68); // PLA; PLA: discard saved partyX/partyY
-  a.emit(0xc2, 0x20); // REP #$20
-  a.ldaLong(0x7e18f0); // pendingFieldCommand = $0Exx (low byte = symbol)
+  // Resolve the triggering NPC's visible sprite class at runtime: slot from
+  // $7E:15F9, graphics block from $7E:145D+slot, Alt flag from $7E:143E+slot
+  // bit 7, and the map tileset byte offset from $7E:182C (field direct page
+  // is D=$1800, so !D_tilesetOffset $2C is D+$2C = $182C; objectSet * $30).
+  // Table index = tilesetOffset + block * 2 + alt (32 sets x 24 blocks x 2).
+  const quoteFallbackId = STREAM_IDS.talkQuoteBase + MONSTER_FAMILIES_REFERENCE.spriteClasses.length;
+  a.emit(0xc2, 0x20); // REP #$20 (16-bit A/X/Y)
+  a.ldaLong(0x7e15f9); // eventNpc slot
   a.andImm16(0x00ff);
-  a.emit(0x0a); // ASL A
   a.emit(0xaa); // TAX
-  a.ldaLongX(LAYOUT.talkQuoteCpu); // word = RunTextStream X value (0x0488 + mask)
+  a.ldaLongX(0x7e145d); // NPC graphics byte; low byte = $145D + slot
+  a.andImm16(0x001f); // graphics block
+  a.cmpImm16(0x0018); // blocks $18+ use single_tile_blocks: fallback quote
+  a.bcs('eh_quoteFallback');
+  a.emit(0x0a); // ASL A: block * 2
+  a.emit(0xa8); // TAY
+  a.ldaLongX(0x7e143e); // facing/move byte; bit 7 selects the Alt sprite
+  a.andImm16(0x0080);
+  a.beq('eh_quoteNoAlt');
+  a.emit(0xc8); // INY: alt = 1
+  a.label('eh_quoteNoAlt');
+  a.emit(0x98); // TYA: block * 2 + alt
+  a.emit(0x18); // CLC
+  a.adcLong(0x182c); // add current map tilesetOffset (D=$1800, DP $2C)
+  a.emit(0xaa); // TAX
+  a.ldaLongX(LAYOUT.talkQuoteCpu); // low byte = stream id 0x88 + sprite class
+  a.andImm16(0x00ff);
+  a.bra('eh_quoteStream');
+  a.label('eh_quoteFallback');
+  a.ldaImm16(quoteFallbackId);
+  a.label('eh_quoteStream');
+  a.emit(0x09, 0x00, 0x04); // ORA #$0400 -> RunTextStream X value 0x04xx
   a.emit(0xaa); // TAX
   a.emit(0xe2, 0x20); // SEP #$20 (match FieldEventStart's $0Exx return)
   a.jsr('eh_sayQuote');
@@ -9573,7 +9676,7 @@ export function buildDebugMenu() {
     tier: 3,
     releaseLabel: 'QoL',
     status: 'verifying',
-    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio with an album-track/two-line title preview, the 0C city overlay, the 0C40-0C5F magic-shop stocks, a guarded 0D world-map setup page with a named World Unlocks bitfield editor for $7E:109D-$10A8, battles and screen effects, a 256-bit reward-flag overview, Walk Thru Walls / Symbol Aggro (NORMAL/PASSIVE/HUNT/FRIENDLY with per-family FRIENDLY contact talk quotes) toggles, and a Battle Rank editor with stage/tier readouts, a safe world check and a Y world-state reset.',
+    summary: 'EN-only development debug menu: Magic-style top page, three-digit Map Warp selector with rich area/scene/X-Y/Sub Map preview, six-slot Edit Party roster and stat editor, six-slot Edit Magic roster with per-school levels and spell masks, 11-page inventory editor with ROM item names, a gold/jewel counter digit editor, field-command subpages for rewards, audio with an album-track/two-line title preview, the 0C city overlay, the 0C40-0C5F magic-shop stocks, a guarded 0D world-map setup page with a named World Unlocks bitfield editor for $7E:109D-$10A8, battles and screen effects, a 256-bit reward-flag overview, Walk Thru Walls / Symbol Aggro (NORMAL/PASSIVE/HUNT/FRIENDLY with sprite-class FRIENDLY contact talk quotes) toggles, and a Battle Rank editor with stage/tier readouts, a safe world check and a Y world-state reset.',
     targets: ['en'],
     requires: [],
     recommends: [],
@@ -9621,14 +9724,14 @@ export function buildDebugMenu() {
       'The Field Cmds top menu adds Magic Shops between City Ovl and World Map; it opens the 0C40-0C5F magic-shop stock preview through SYS 0x5A at $27:9400 ($139400). workLo holds the low byte 0C40 (school nibble 0-9 plus bit 4 for basic/advanced); Up/Down wraps the ten real schools (Fire through Mirage), skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F, Left/Right toggles basic/advanced (0C4x/0C5x), and the header shows the word plus BASIC/ADVANCED and the school name. Basic rows show slots 1-7, advanced rows add slot 8 (the ultimate); each row shows slot, spell name (up to 18 glyphs), price and level. A confirms the selected 0C4x/0C5x word for dispatch through the clean kind-4 reload, and B returns to Field Cmds.',
       'Reward Flags (SYS 0x20) browses the 256 reward flags in $10FD-$111C as 8 pages of 4 bytes. Each row shows the byte address and its 8 bits (bit 0 left); Up/Down wraps the 4 rows, Left/Right wraps the 8 bits, L/R wraps the 8 pages, A toggles the selected bit through rewardFlagToggle, and B returns to the caller without dispatching a field command (Field Cmds for direct entry, or the originating reward page after the Y shortcut). Item Rwd/Gold Rwd show X RESET FLAG  Y FLAGS; Y calls loadRewardFlagPos (low >> 5, (low >> 3) & 3, low & 7) and shares flagOverviewLoop with SYS 0x20, saving/restoring workLo/workHi through origLo/origHi so B returns to the same reward page. The packed glyph-string helper reads $FF-terminated strings from bank $27 so the new overlay stays inside the $27:CA00 window.',
       'The Field Cmds City Overlay page edits the 0Cxx low byte (left/right nibble, up/down value), previews the generated 32-entry $09:BC00 sound/field-word table for 0C60-0C7F, and classifies the eight event-script-12 special checks plus the $78 table gate: 0C60-0C77 fall through to $0FF1 while 0C78-0C7F play the row sound and dispatch the row field word.',
-      'The Field Cmds World Map setup page (SYS 0x0E at $28:AB00, file 0x142B00) edits the $0Dxx region/start entry and shows the readable region name, effective locked-skip region, visible/record entry counts, start-entry name or OUT OF RANGE, and a CANNOT OPEN reason when no region bits are set, the region has no visible entries, or the start entry is out of range/hidden. X opens the World Unlocks editor for $7E:109D-$109E (16 named region bits, LOW/HIGH rows) and $7E:109F-$10A8 (ten named area bytes, four-row bit grid): Left/Right picks a bit, Up/Down changes row/byte, A toggles the live bit, L/R switches tabs, X opens mode-filtered safe/all/none presets with broken-location and zero-region warnings, and B returns to setup. The stub validates the picker result against the visible entries at $7F:2B50 ($7E:1234 count), accepts returned 0Dxx region-switch words as a clean reload, reloads the current field through kind 4, and rejects unmatched, hidden or empty results without dispatching them; map words $0500-$08FF use the warp/hub path and other confirmed command classes dispatch once.',
+      'The Field Cmds World Map setup page (SYS 0x0E at $28:AC00, file 0x142C00) edits the $0Dxx region/start entry and shows the readable region name, effective locked-skip region, visible/record entry counts, start-entry name or OUT OF RANGE, and a CANNOT OPEN reason when no region bits are set, the region has no visible entries, or the start entry is out of range/hidden. X opens the World Unlocks editor for $7E:109D-$109E (16 named region bits, LOW/HIGH rows) and $7E:109F-$10A8 (ten named area bytes, four-row bit grid): Left/Right picks a bit, Up/Down changes row/byte, A toggles the live bit, L/R switches tabs, X opens mode-filtered safe/all/none presets with broken-location and zero-region warnings, and B returns to setup. The stub validates the picker result against the visible entries at $7F:2B50 ($7E:1234 count), accepts returned 0Dxx region-switch words as a clean reload, reloads the current field through kind 4, and rejects unmatched, hidden or empty results without dispatching them; map words $0500-$08FF use the warp/hub path and other confirmed command classes dispatch once.',
       'Right-aligned debug values use SYS 09 mode 04 fixed-width putChar glyphs (ending at $FF), so mid-row Col jumps no longer leave the EN variable-width-font pixel cursor stale and garble the Field Cmds labels.',
       'Item names come from the untouched EN name table at $21:8000 (file 0x108000, 504 x 16 bytes): SYS 09 mode 05 reads the slot ID at the operand $7E address and printItemName walks at most 16 DDST glyph bytes until $FF, with an EMPTY fallback for $FF or an empty slot.',
       'The Field Cmds Item Rwd overlay adds a NAME row at row 14 col 3 (up to 16 glyphs) that prints the $21:8000 name for the reward byte at $1D:FAC0[workLo low] through the same printItemName helper as Edit Items (EMPTY for $FF or an empty record), and moves FLAG NEW/SET to row 16.',
       'Field Cmds Item Rwd and Gold Rwd add X RESET FLAG and Y FLAGS controls. X clears the 256-bit wear flag for the selected low byte in $10FD-$111C ($10FD + (low >> 3), bit low & 7) through rewardFlagClear so 09xx/0Axx rewards can re-trigger; the display flips back to FLAG NEW immediately. Y opens the Reward Flags overview at the matching flag bit and B returns to the same reward page with the edited word restored; Audio and Battles ignore X and Y, with Audio showing its two audio control rows and Battles keeping the two plain control rows. The SYS handler moved to $27:970F (file 0x13970F) to make room before the field preview at $27:F400.',
       'Battle Rank (SYS 0x09 mode 0x09 at $28:D300, file 0x145300) is the eighth top-page row, opened through stream 0x6E. It edits the 16-bit event rank at $7E:1125-$7E:1126 as four decimal digits (0-9998; rank 9999 is blocked because the stage-32 next threshold is 9999 and would advance past the 34-entry stage-record table). Left/Right selects the digit, Up/Down changes it, A writes the rank and returns to the top page, and B cancels. The screen shows the live stage ($7E:10F5, clamped display 32 as MAX) and the derived formation tier from formation_value_thresholds. X performs a safe world check: it saves the working rank, runs event script $16 ($00:8021 EventScriptRun_Bank00) without reloading the field, and displays the stage before and after the check. Y performs a deliberate world-state reset: it saves the working rank, computes the target stage 0-32 from $09:BC60, sets $7E:10F5 directly, replays the 34 x 48-byte $1C:F0A0 stage records over the 96 nibbles at $7E:10BD-$10EC from a zero base with the game rules (F skip, current >= D skip, local nibbles 0-15/80-95 overwrite, E increments, otherwise max), and preserves any non-zero nibble that differs from the live stage canonical value (sticky markers and non-rank flags). It sets $10BC=1, stays on the screen and shows WORLD RESET old TO new; state lives at $7F:E865-$7F:E87A.',
-      'Toggles (SYS 0x09 mode 0x08 at $28:A2C4, file 0x1422C4) draws WALK THRU WALLS OFF/ON and SYMBOL AGGRO NORMAL/PASSIVE/HUNT/FRIENDLY with the selected row red; Up/Down wraps the two rows, Left/Right and A change the selected value, and B returns to the top page. State lives at $7F:E850 (walk flag), $7F:E851 (aggro mode 0 normal / 1 passive / 2 hunt / 3 friendly), $7F:E852 (init marker $A5) and $7F:E853 (selected row); the page initializes the state when the marker is not $A5. Hook $01:8D71 ($28 block) replays `LDA $11A0; BIT #$0080; BNE $01:8DB3` when off and, when on, blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E before jumping to $01:8DE8, bypassing only the tile/layer passability gate while leaving StepBlockFlagsCheck, NPC touch/step events and the 128x128 map-edge bound intact. Hook $01:C797 replays `LDA $CA; CMP #$F0` in normal mode; passive mode redirects $F3/$F4 symbols whose event high byte is $0E or whose event word is `$035B` (dragon-quest talk symbols) to the random-wander body at $01:C7CC; hunt mode redirects $F0-$F3 symbols with event high byte $0E to the chase body at $01:C81D; friendly mode shares passive calm movement and intercepts queued $0Exx contact events at FieldEventStart ($01:C1AD). For FRIENDLY it clears $7E:18F6-$18F7 and $7E:180A; when $7E:18F6 bit 6 is set (a player bump or A press through NpcTouchEventCheck) it computes the vanilla talk-window style from the party side relative to eventNpc, looks up the contact low byte in the $28:E63A family-quote table, and speaks the matching $28:E83A stream through RunTextStream_Far; when bit 6 is clear (a symbol walking into the party through NpcLeaderTileCheck) it returns silently without opening a quote or battle. It restores the caller style and returns through $01:C2A3; $035B talk and $09/$0A/$0C scripted triggers stay intact.',
-      'FRIENDLY contact talk quotes live at $28:E63A (file 0x14663A, 809 bytes): a 256-word little-endian table indexed by the pending $0Exx symbol low byte holds the RunTextStream X value 0x0488 + union family mask (mask 0-7 from data/references/rs1-monster-families.json; unknown low bytes fall back to mask 0), followed at $28:E83A by eight two-line quote streams 0x88-0x8F ending in TextCmd_End. The FieldEventStart hook speaks the quote through RunTextStream_Far only for player-initiated contacts (bump or A press) with the vanilla window style $15FA computed from the party side (0 below, 1 left, 2 above, 3 right), holding $1880 bit 5 while FRIENDLY suppresses the battle.'
+      'Toggles (SYS 0x09 mode 0x08 at $28:A2C4, file 0x1422C4) draws WALK THRU WALLS OFF/ON and SYMBOL AGGRO NORMAL/PASSIVE/HUNT/FRIENDLY with the selected row red; Up/Down wraps the two rows, Left/Right and A change the selected value, and B returns to the top page. State lives at $7F:E850 (walk flag), $7F:E851 (aggro mode 0 normal / 1 passive / 2 hunt / 3 friendly), $7F:E852 (init marker $A5) and $7F:E853 (selected row); the page initializes the state when the marker is not $A5. Hook $01:8D71 ($28 block) replays `LDA $11A0; BIT #$0080; BNE $01:8DB3` when off and, when on, blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E before jumping to $01:8DE8, bypassing only the tile/layer passability gate while leaving StepBlockFlagsCheck, NPC touch/step events and the 128x128 map-edge bound intact. Hook $01:C797 replays `LDA $CA; CMP #$F0` in normal mode; passive mode redirects $F3/$F4 symbols whose event high byte is $0E or whose event word is `$035B` (dragon-quest talk symbols) to the random-wander body at $01:C7CC; hunt mode redirects $F0-$F3 symbols with event high byte $0E to the chase body at $01:C81D; friendly mode shares passive calm movement and intercepts queued $0Exx contact events at FieldEventStart ($01:C1AD). For FRIENDLY it clears $7E:18F6-$18F7 and $7E:180A; when $7E:18F6 bit 6 is set (a player bump or A press through NpcTouchEventCheck) it computes the vanilla talk-window style from the party side relative to eventNpc, resolves the visible sprite class of the triggering NPC at runtime from eventNpc ($7E:15F9), its graphics block ($7E:145D+slot) and Alt bit ($7E:143E+slot bit 7) against the current map tileset offset ($7E:182C, field direct page D=$1800 + $2C), looks up that class in the $28:E63A sprite table, and speaks the matching $28:EC3A stream through RunTextStream_Far; when bit 6 is clear (a symbol walking into the party through NpcLeaderTileCheck) it returns silently without opening a quote or battle. It restores the caller style and returns through $01:C2A3; $035B talk and $09/$0A/$0C scripted triggers stay intact.',
+      'FRIENDLY contact talk quotes live at $28:E63A (file 0x14663A): a 1,536-byte one-byte-per-entry sprite lookup table covers 32 object sets x 24 tile blocks x 2 Alt states (index tilesetOffset + block*2 + alt). Each entry holds the stream id 0x88 + sprite-class index (33 visible sprite classes from data/references/rs1-monster-families.json spriteClasses); unused entries and the single_tile_blocks path fall back to stream 0xA9. Thirty-four two-line quote streams 0x88-0xA9 follow at $28:EC3A (file 0x146C3A), ending in TextCmd_End. The FieldEventStart hook speaks the quote through RunTextStream_Far only for player-initiated contacts (bump or A press) with the vanilla window style $15FA computed from the party side (0 below, 1 left, 2 above, 3 right), holding $1880 bit 5 while FRIENDLY suppresses the battle.'
     ],
     patches: [
       {
@@ -9657,7 +9760,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.eventHookFile.toString(16)}`,
         bytes: hex(eventHook),
-        note: `FieldEventStart ($01:C1AD): JML $28:${(eventHookCpu & 0xffff).toString(16).toUpperCase()}. With the Toggles marker active, SYMBOL AGGRO FRIENDLY (mode 3) and a pending field command whose high byte is $0E, it clears $7E:18F6-$18F7 and $7E:180A. If $7E:18F6 bit 6 is set (player bump or A press), it computes the vanilla talk-window style $15FA from the party side relative to eventNpc, looks up the contact low byte's family union mask in the $28:E63A table, speaks the matching stream 0x88-0x8F through RunTextStream_Far, restores $15FA, and returns through bank $01's FieldNoOp2 RTS ($01:C2A3) after restoring the caller's X/Y index width; if bit 6 is clear (symbol walked into the party), it returns silently without a quote or battle. Otherwise it replays REP #$20; LDA $F0 and resumes at $01:C1B1.`
+        note: `FieldEventStart ($01:C1AD): JML $28:${(eventHookCpu & 0xffff).toString(16).toUpperCase()}. With the Toggles marker active, SYMBOL AGGRO FRIENDLY (mode 3) and a pending field command whose high byte is $0E, it clears $7E:18F6-$18F7 and $7E:180A. If $7E:18F6 bit 6 is set (player bump or A press), it computes the vanilla talk-window style $15FA from the party side relative to eventNpc, resolves the triggering NPC's visible sprite class from $7E:15F9, $7E:145D+slot, $7E:143E+slot and the current tilesetOffset at $7E:182C (field direct page D=$1800 + $2C), looks up the class stream id in the $28:E63A table, speaks the matching stream 0x88-0xA9 at $28:EC3A through RunTextStream_Far, restores $15FA, and returns through bank $01's FieldNoOp2 RTS ($01:C2A3) after restoring the caller's X/Y index width; if bit 6 is clear (symbol walked into the party), it returns silently without a quote or battle. Otherwise it replays REP #$20; LDA $F0 and resumes at $01:C1B1.`
       },
       {
         id: 'debug-en.stream-table',
@@ -9762,7 +9865,7 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.worldFile.toString(16)}`,
         bytes: hex(worldUnlocks),
-        note: `SYS 0x0E World Map setup page and World Unlocks editor at $28:AB00 (${worldUnlocks.length} bytes): readable region/entry labels, visible/record counts, locked-region feedback, no-region/no-entry/bad-entry/hidden-entry open guards, and the named region/area bitfield editor with live bit warnings and safe/all/none presets.`
+        note: `SYS 0x0E World Map setup page and World Unlocks editor at $28:AC00 (${worldUnlocks.length} bytes): readable region/entry labels, visible/record counts, locked-region feedback, no-region/no-entry/bad-entry/hidden-entry open guards, and the named region/area bitfield editor with live bit warnings and safe/all/none presets.`
       },
       {
         id: 'debug-en.world-data',
@@ -9790,16 +9893,16 @@ export function buildDebugMenu() {
         op: 'write',
         offset: `0x${LAYOUT.talkQuoteFile.toString(16)}`,
         bytes: hex(talkQuotes.data),
-        note: `FRIENDLY contact talk quotes at $28:E63A (${talkQuotes.data.length} bytes): 256-word low-byte lookup table (RunTextStream X value 0x0488 + union family mask), then eight two-line glyph quote streams 0x88-0x8F at $28:E83A ending in TextCmd_End.`
+        note: `FRIENDLY contact talk quotes at $28:E63A (${talkQuotes.data.length} bytes): ${talkQuotes.tableBytes}-byte sprite-class lookup table (index tilesetOffset + block*2 + alt; byte = stream id 0x88 + class index 0-32, fallback 0xA9), then ${talkQuotes.streamCount} two-line glyph quote streams 0x88-0xA9 at $28:EC3A ending in TextCmd_End.`
       }
     ],
     evidence: [
-      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic editor strings ${magicEditorStrings.data.length} bytes at $27:92E2; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A2C4; World Unlocks ${worldUnlocks.length} bytes at $28:AB00; World Unlocks data ${worldData.data.length} bytes at $28:C800; Battle Rank ${battleRank.length} bytes at $28:D300; Audio tracks ${audioTracks.data.length} bytes at $28:E200; FRIENDLY talk quotes ${talkQuotes.data.length} bytes at $28:E63A.`,
-      `FRIENDLY contact talk quotes at $28:E63A (file 0x14663A, ${talkQuotes.data.length} bytes): ${talkQuotes.tableBytes}-byte lookup table indexed by the pending $0Exx low byte (word = RunTextStream X 0x0488 + union family mask 0-7, unknown lows use mask 0), followed by ${talkQuotes.streamCount} two-line quote streams 0x88-0x8F at $28:E83A using TextCmd_HalfLine ($2E) and TextCmd_End ($1A).`,
+      `Generator tools/build-debug-menu-en.mjs; stream ids 0x${firstId.toString(16)}..0x${lastId.toString(16)}; table ${tableBytes.length} bytes; money editor ${moneyEditor.length} bytes at $27:8200; stub ${stub.length} bytes; magic editor strings ${magicEditorStrings.data.length} bytes at $27:92E2; magic preview ${magicPreview.length} bytes at $27:9400; party editor ${partyEditor.length} bytes at $27:970F; handler ${handler.length} bytes; Gaia preview ${gaiaPreview.data.length} bytes; field preview ${fieldPreview.length} bytes; stream blob ${blob.length} bytes; toggles ${toggleData.length} bytes at $28:A2C4; World Unlocks ${worldUnlocks.length} bytes at $28:AC00; World Unlocks data ${worldData.data.length} bytes at $28:C800; Battle Rank ${battleRank.length} bytes at $28:D300; Audio tracks ${audioTracks.data.length} bytes at $28:E200; FRIENDLY talk quotes ${talkQuotes.data.length} bytes at $28:E63A.`,
+      `FRIENDLY contact talk quotes at $28:E63A (file 0x14663A, ${talkQuotes.data.length} bytes): ${talkQuotes.tableBytes}-byte sprite-class lookup table indexed by tilesetOffset + block*2 + alt (value = stream id 0x88 + sprite-class index 0-32 from data/references/rs1-monster-families.json, fallback 0xA9 for unknown entries and blocks >= $18), followed by ${talkQuotes.streamCount} two-line quote streams 0x88-0xA9 at $28:EC3A using TextCmd_HalfLine ($2E) and TextCmd_End ($1A).`,
 
       `Audio track metadata at $28:E200 (file 0x146200, ${audioTracks.data.length} bytes): ${audioTracks.trackCount} 5-byte entries for $0B00-$0B2C and ${audioTracks.stringCount} interned title strings (${audioTracks.titleLines} title lines), validated from data/references/rs1-audio-tracks.json by tools/audio-track-metadata.mjs. The Field Cmds Audio (0B) overlay prints ALBUM dd or NONE on row 14 and the two title lines on rows 16 and 18 for SEQUENCE words; other classifications show no track readout.`,
       `World Map and World Unlocks: the SYS 0x0E setup page evaluates the $0Dxx setup against $7E:109D-$109E region bits and the $7E:109F-$10A8 FlagNibbleGet area bits using bank-$28 town record metadata built from data/en/text.json and tools/save-editor/catalog.mjs. It blocks A unless the requested/effective region is unlocked, has visible entries and the starting record is in range and visible; the stub validates $15F0-$15F1 against the $7F:2B50 visible entry commands ($7E:1234 count) and rejects unmatched results after a clean field reload. The World Unlocks editor toggles live bits in place, warns on zero regions, empty-town regions, and broken Doradol/Iron Rock/Kant Isle bits, and applies safe/all/none presets for regions ($FB1F/$FF1F/$0000) and corrected areas ($FF 37 EF 7F 1F FF 1F 1F 6F F0 / all FF / all 00).`,
-      `Walk Thru Walls and Symbol Aggro toggles: the top-page Toggles row opens stream 0x87, which calls SYS 0x09 mode 0x08 and empties to the $28:A2C4 block; the screen edits $7F:E850-$7F:E853 and exits on B through the handler's exitHandlerClearTriggers. Hook $01:8D71 is an 8-byte JML+4 NOP replacement whose stub replays the vanilla 8 bytes until the $A5 marker is present; once active it blocks out-of-bounds $AA/$AC destinations at $01:8E4E before jumping to $01:8DE8; hook $01:C797 is a 4-byte JML whose stub replays LDA $CA; CMP #$F0 for normal mode and tests the $7E:147D/147C + 2*slot event bytes for passive/friendly/hunt redirects: passive and friendly accept event high byte $0E or event word $035B and redirect to $01:C7CC, while hunt accepts event high byte $0E only and redirects to $01:C81D; hook $01:C1AD is a 4-byte JML whose FieldEventStart stub handles FRIENDLY mode 3 with a $0Exx pending command by clearing $7E:18F6-$18F7 and $7E:180A, speaking the family quote with the vanilla party-side window style only for player-initiated contacts ($F6 bit 6 set), and suppressing silently when a symbol walks into the party; $035B talk and $09/$0A/$0C scripted events remain untouched. Original source bytes are verified by verifyRom.`,
+      `Walk Thru Walls and Symbol Aggro toggles: the top-page Toggles row opens stream 0x87, which calls SYS 0x09 mode 0x08 and empties to the $28:A2C4 block; the screen edits $7F:E850-$7F:E853 and exits on B through the handler's exitHandlerClearTriggers. Hook $01:8D71 is an 8-byte JML+4 NOP replacement whose stub replays the vanilla 8 bytes until the $A5 marker is present; once active it blocks out-of-bounds $AA/$AC destinations at $01:8E4E before jumping to $01:8DE8; hook $01:C797 is a 4-byte JML whose stub replays LDA $CA; CMP #$F0 for normal mode and tests the $7E:147D/147C + 2*slot event bytes for passive/friendly/hunt redirects: passive and friendly accept event high byte $0E or event word $035B and redirect to $01:C7CC, while hunt accepts event high byte $0E only and redirects to $01:C81D; hook $01:C1AD is a 4-byte JML whose FieldEventStart stub handles FRIENDLY mode 3 with a $0Exx pending command by clearing $7E:18F6-$18F7 and $7E:180A, speaking the sprite-class quote with the vanilla party-side window style only for player-initiated contacts ($F6 bit 6 set), and suppressing silently when a symbol walks into the party; $035B talk and $09/$0A/$0C scripted events remain untouched. Original source bytes are verified by verifyRom.`,
       `Battle Rank: stream 0x6E calls SYS 0x09 mode 0x09 and jumps to the $28:D300 block (file 0x145300, ${battleRank.length} bytes); the handler dispatch compares mode 0x09 and JMLs to $28:D300. Editing is limited to 0-9998, the stage readout clamps to 32/MAX, and the X world check invokes event script $16 ($00:8021) and reports old/new stage from $7E:10F5. Y saves the working rank, derives the target stage from the $09:BC60 threshold words (clamped to 32), sets $7E:10F5 directly, and rebuilds the 96 nibbles at $7E:10BD-$10EC by replaying the 34 x 48-byte $1C:F0A0 records through $1C:F6FF with the game rules while preserving nibbles that differ from the live stage canonical value; it sets $10BC=1 and reports WORLD RESET old TO new.`,
       `Edit Party at $27:970F ($27:970F-$27:9FFF gap, ${partyEditor.length} bytes, entry JMP to its roster loop): the top-page Edit Party row opens stream 0x85, which calls SYS 0x09 mode 0x06. The roster reads the six $80-byte records at $7E:0000-$7E:02FF and shows slot, stored name (+$00..+$07, up to 8 glyphs), character ID (+$0A, 2 digits) and current/max HP (+$0E..+$11, 4-digit decimals) in rows 8/10/12/14/16/18; the selected row is red via $7E:1296=$24 and the inherited attribute is saved/restored through $7F:E824. A copies the selected record to the unused scratch working copy at $7F:E833-$7F:E83F and opens the two-column editor (ID, HP, MAX, STR, VIT, DEX on the left; AGI, INT, WIL, COM, CHA on the right), where Left/Right cycles fields, Up/Down wraps values (ID 0-59, HP/max 0-999, stats 0-99), the active field is red, A clamps HP to max and writes the record plus the live stat mirror at +$1E..+$25, and B discards the working copy; both return to the roster and B on the roster returns to the top page.`,
       'Static prototype verified in EN field state rs1-en-field-20261212.mss (2026-12-26); live verification of wired handlers recorded in session log.',
@@ -9818,7 +9921,7 @@ export function buildDebugMenu() {
       'Edit Money shows GOLD dddd and JEWELS ddd with a red active digit (7 digits, starting on the gold 1s digit); Left/Right wraps digits and Up/Down cycles the active digit, jewel ranges stay within 000-255, A saves to $7E:1006-$1007 and $7E:1008 and B cancels without writing, both returning to the top page.',
       'Field Cmds opens a nine-row page (Item Rwd 09, Gold Rwd 0A, Reward Flags, Audio 0B, City Ovl 0C, Magic Shops, World Map 0D, Battles 0E, Screen FX 0F); B returns to the top page. The five hex editor pages edit the low byte of 09xx/0Axx/0Bxx/0Cxx/0Exx and show the Item Rwd item ID, ROM item name (or EMPTY) and flag, the Gold Rwd GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) label and flag, audio, city-overlay sound/field-word and branch/fallback previews, or battle previews; Screen FX selects the 16 decoded $0Fxx parameters; World Map selects the 0Dxx region/start entry and opens the native picker, whose selection reloads the field and dispatches cleanly (native B returns the region\'s saved default entry; a returned region-switch 0D word stops after the clean reload). Magic Shops opens the 0C40-0C5F stock preview (SYS 0x5A at $27:9400): Up/Down picks one of the ten real schools 0-9 (Fire, Water, Earth, Wind, Light, Dark, Evil, Spirit, Sorcery, Mirage; wrapping 9<->0 and skipping the filler nibbles 0C4A-0C4F/0C5A-0C5F), Left/Right toggles basic/advanced (0C4x/0C5x), the header shows MAGIC word plus BASIC/ADVANCED and the school name, and the 8 stock rows show slot, spell name, price and level for slots 1-7 (basic) or 1-8 (advanced, adding the ultimate); A confirms the selected word and B returns to Field Cmds. Reward Flags opens the 256-bit overview over $10FD-$111C in 8 pages of 4 byte rows showing address and 8 bits (bit 0 left, red cursor); Up/Down wraps rows, Left/Right wraps bits, L/R wraps pages, A toggles the selected bit, and B returns to Field Cmds; the readout shows the selected low byte, bit state and ITEM ddd plus GOLD dddd (reward byte * 20) or JEWELS ddd (reward byte & $7F) from $1D:FAC0. Item Rwd and Gold Rwd add X RESET FLAG, which clears the $10FD-$111C bit for the selected entry and flips the page to FLAG NEW so 09xx/0Axx rewards can trigger again, plus Y FLAGS, which opens the overview at that entry\'s bit and returns to the reward page on B. A confirms, B returns, and confirm reloads the field cleanly before dispatching the chosen field word.',
       'Field Cmds Audio (0B) edits the low byte of 0Bxx and classifies it as RAW SOUND, SEQUENCE, ZERO POINTER or OUT OF BOUNDS. For SEQUENCE ($0B00-$0B2C) the overlay shows ALBUM dd from the sidecar album track (or NONE for unnumbered [Inn]/[SFX] entries) and up to two title lines at rows 16 and 18; its control rows are L/R DIGIT  U/D VALUE / A APPLY  B BACK, and other audio classes show the two rows without a track readout.',
-      'Top page adds a seventh Toggles row; it opens the Walk Thru Walls OFF/ON and Symbol Aggro NORMAL/PASSIVE/HUNT/FRIENDLY screen (red selected row), where Up/Down wraps the two rows, Left/Right or A changes the value, and B returns to the top page. WALK THRU WALLS ON blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E and otherwise bypasses the party tile/layer passability gate at $01:8D71 while still running the tile descriptor copy, StepBlockFlagsCheck, NPC touch/step events and map-edge checks; SYMBOL AGGRO PASSIVE calms event-high-byte $0E or event-word $035B F3/F4 symbols to random wander at $01:C7CC, HUNT routes event-high-byte $0E F0-F3 symbols to the chase body at $01:C81D, FRIENDLY shares the passive calm and suppresses queued $0Exx contact battles at FieldEventStart ($01:C1AD), speaking the per-family quote selected by the contact low byte\'s union family mask (table at $28:E63A, streams 0x88-0x8F) with the vanilla party-side talk-window style only when the player bumps into the symbol or presses A, returning silently with no conversation when a symbol walks into the party, and leaves $035B talk and scripted $09/$0A/$0C triggers untouched (returning via $01:C2A3 restores the caller bank), and NORMAL replays vanilla $01:C79B.',
+      'Top page adds a seventh Toggles row; it opens the Walk Thru Walls OFF/ON and Symbol Aggro NORMAL/PASSIVE/HUNT/FRIENDLY screen (red selected row), where Up/Down wraps the two rows, Left/Right or A changes the value, and B returns to the top page. WALK THRU WALLS ON blocks destinations outside 0..$7F ($AA/$AC) at $01:8E4E and otherwise bypasses the party tile/layer passability gate at $01:8D71 while still running the tile descriptor copy, StepBlockFlagsCheck, NPC touch/step events and map-edge checks; SYMBOL AGGRO PASSIVE calms event-high-byte $0E or event-word $035B F3/F4 symbols to random wander at $01:C7CC, HUNT routes event-high-byte $0E F0-F3 symbols to the chase body at $01:C81D, FRIENDLY shares the passive calm and suppresses queued $0Exx contact battles at FieldEventStart ($01:C1AD), speaking the per-sprite-class quote resolved at runtime from the triggering NPC graphics block, Alt bit and current map tileset offset (lookup table at $28:E63A, 34 streams 0x88-0xA9 at $28:EC3A) with the vanilla party-side talk-window style only when the player bumps into the symbol or presses A, returning silently with no conversation when a symbol walks into the party, and leaves $035B talk and scripted $09/$0A/$0C triggers untouched (returning via $01:C2A3 restores the caller bank), and NORMAL replays vanilla $01:C79B.',
       'Top page adds an eighth Battle Rank row (stream 0x6E) that opens the SYS 0x09 mode 0x09 screen: four red-highlighted decimal digits edit $7E:1125-$7E:1126 clamped to 0-9998, stage ($7E:10F5) and formation tier are displayed, A writes the rank and B cancels. X saves the working rank, runs event script $16 safely without reloading, and shows the stage before and after the check. Y saves the working rank, sets the stage to the target implied by that rank (0-32), rebuilds the $10BD-$10EC rank nibbles from the $1C:F0A0 stage records while preserving non-rank markers, sets $10BC=1, and shows WORLD RESET old TO new.',
       'World Map setup shows the region name, locked-to effective region when skipped, visible/total entry counts, start-entry name or OUT OF RANGE, and a CANNOT OPEN reason for no regions, no entries, bad entry or hidden entry; A only opens the picker when READY. X opens World Unlocks: the region tab shows 16 named bits in LOW/HIGH rows with the selected bit red, the area tab shows ten named bytes in a four-row bit grid (addresses $109F-$10A8), A toggles the live bit, L/R switches tabs, and X opens mode-filtered safe/all/none presets with warnings for zero regions, fake Ligau, and the three broken area bits. The picker return is validated against the visible $7F:2B50 entries before dispatch, and unmatched/hidden/empty results only restore the clean field.',
       'debug-en targets en only and is absent from all release presets; JP builds of the preset are rejected before any output.'
@@ -9912,7 +10015,10 @@ export function buildDebugMenu() {
         streamFile: `0x${LAYOUT.talkQuoteStreamFile.toString(16)}`,
         bytes: talkQuotes.data.length,
         tableBytes: talkQuotes.tableBytes,
-        streamCount: talkQuotes.streamCount
+        streamCount: talkQuotes.streamCount,
+        classCount: talkQuotes.classCount,
+        fallbackStreamId: talkQuotes.fallbackStreamId,
+        usedEntries: talkQuotes.usedEntries
       }
     }
   };

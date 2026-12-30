@@ -22,6 +22,7 @@ import {
   FIELD_SCREEN_EFFECTS,
   GAIA_PREVIEW_LAYOUT,
   TALK_QUOTES_LAYOUT,
+  TALK_QUOTE_LABELS,
   TALK_QUOTE_TEXTS,
   WORLD_DATA_LAYOUT
 } from './build-debug-menu-en.mjs';
@@ -59,16 +60,12 @@ const STREAM_NAMES = {
   0x84: 'Field Cmds: Magic Shops',
   0x85: 'Edit Party page',
   0x86: 'Edit Magic page',
-  0x87: 'Toggles page',
-  0x88: 'FRIENDLY talk quote: family mask 0',
-  0x89: 'FRIENDLY talk quote: family mask 1',
-  0x8a: 'FRIENDLY talk quote: family mask 2',
-  0x8b: 'FRIENDLY talk quote: family mask 3',
-  0x8c: 'FRIENDLY talk quote: family mask 4',
-  0x8d: 'FRIENDLY talk quote: family mask 5',
-  0x8e: 'FRIENDLY talk quote: family mask 6',
-  0x8f: 'FRIENDLY talk quote: family mask 7'
+  0x87: 'Toggles page'
 };
+TALK_QUOTE_LABELS.forEach((label, index) => {
+  const suffix = index === TALK_QUOTE_LABELS.length - 1 ? ' (fallback)' : '';
+  STREAM_NAMES[TALK_QUOTES_LAYOUT.streamBase + index] = `FRIENDLY talk quote: ${label}${suffix}`;
+});
 
 const SYS_HANDLER_PARTS = [
   [0x0000, 0x0076, 'Dispatch, exit, and stack baseline'],
@@ -84,7 +81,7 @@ const SYS_HANDLER_PARTS = [
   [0x1a57, 0x2080, 'City Overlay overlay and classifier helpers'],
   [0x2081, 0x2232, 'Screen FX overlay drawing and helpers'],
   [0x2233, 0x22d3, 'SYS 0x0D screen-effect selector'],
-  [0x22d4, 0x22d7, 'SYS 0x0E dispatch JML to World Map / World Unlocks at $28:AB00'],
+  [0x22d4, 0x22d7, 'SYS 0x0E dispatch JML to World Map / World Unlocks at $28:AC00'],
   [0x22d8, 0x2399, 'SYS 0x0F city-overlay low-byte editor'],
   [0x239a, 0x25b7, 'Reward Flags overlay drawing'],
   [0x25b8, 0x26ad, 'SYS 0x20 reward-flag overview'],
@@ -611,7 +608,7 @@ export function buildDebugEnLayout(moduleJson) {
     [TALK_QUOTES_PATCH_ID]: {
       name: 'FRIENDLY talk quotes',
       noteName: 'the FRIENDLY talk quotes',
-      desc: () => '256-word low-byte family-mask lookup table plus eight two-line quote streams 0x88-0x8F; internal layout below'
+      desc: () => '1,536-byte sprite-class lookup table (tilesetOffset + block*2 + alt) plus 34 two-line quote streams 0x88-0xA9; internal layout below'
     }
   };
 
@@ -1251,19 +1248,21 @@ export function buildDebugEnLayout(moduleJson) {
   const talkRows = [[
     0,
     talkTableBytes,
-    '256-word low-byte lookup table indexed by the pending field-command low byte (word = RunTextStream X value 0x0488 + union family mask 0-7)'
+    '1,536-byte sprite-class lookup table indexed by tilesetOffset + block*2 + alt (32 object sets x 24 blocks x 2; byte = stream id 0x88 + sprite-class index 0-32, fallback 0xA9)'
   ]];
   for (let index = 0; index < quoteStreamIds.length; index += 1) {
     const id = quoteStreamIds[index];
     const start = words[id] - talkQuotesOff;
     const endExclusive = words[id + 1] - talkQuotesOff;
-    const mask = id - quoteBase;
-    const linesText = TALK_QUOTE_TEXTS[mask]?.join(' / ');
-    if (!linesText) throw new Error(`Missing TALK_QUOTE_TEXTS entry for family mask ${mask}`);
+    const streamIndex = id - quoteBase;
+    const linesText = TALK_QUOTE_TEXTS[streamIndex]?.join(' / ');
+    if (!linesText) throw new Error(`Missing TALK_QUOTE_TEXTS entry for stream index ${streamIndex}`);
+    const label = TALK_QUOTE_LABELS[streamIndex];
+    if (!label) throw new Error(`Missing TALK_QUOTE_LABELS entry for stream index ${streamIndex}`);
     talkRows.push([
       start,
       endExclusive - start,
-      `Stream \`0x${h2(id)}\` (family mask ${mask}): ${linesText} (two lines, TextCmd_HalfLine + TextCmd_End)`
+      `Stream \`0x${h2(id)}\` (${label}): ${linesText} (two lines, TextCmd_HalfLine + TextCmd_End)`
     ]);
   }
   let talkExpected = 0;

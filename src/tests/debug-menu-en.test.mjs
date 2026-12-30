@@ -22,6 +22,7 @@ import {
   SLOTS_PER_PAGE,
   STREAM_IDS,
   TALK_QUOTES_LAYOUT,
+  TALK_QUOTE_LABELS,
   TALK_QUOTE_TEXTS,
   TOTAL_SLOTS,
   verifyRom,
@@ -202,8 +203,8 @@ test('debug-en layout generator tracks moved block sizes and rejects unmapped pa
   togglesPatch.bytes += '01020304';
   const changed = buildDebugEnLayout(resized);
   assert.notEqual(changed.markdown, original.markdown);
-  assert.ok(changed.markdown.includes('| 0x22C4-0x2AE7 | $28:A2C4-$28:AAE7 | 0x1422C4-0x142AE7 | 2,084 | debug-en | **Toggles block**'));
-  assert.ok(changed.markdown.includes('| `$28:AAE8-$28:AAFF` | 0x142AE8-0x142AFF | 24 | Between the Toggles block and the World Unlocks code |'));
+  assert.ok(changed.markdown.includes('| 0x22C4-0x2B13 | $28:A2C4-$28:AB13 | 0x1422C4-0x142B13 | 2,128 | debug-en | **Toggles block**'));
+  assert.ok(changed.markdown.includes('| `$28:AB14-$28:ABFF` | 0x142B14-0x142BFF | 236 | Between the Toggles block and the World Unlocks code |'));
   assert.equal(changed.summary.total.debug, original.summary.total.debug + 4);
   assert.equal(changed.summary.total.free, original.summary.total.free - 4);
 
@@ -335,7 +336,7 @@ test('debug-en is absent from release presets and resolves for EN only', () => {
   );
 });
 
-test('debug-en stream table maps the 37 streams into the bank tail and talk-quote block', () => {
+test('debug-en stream table maps the 63 streams into the bank tail and talk-quote block', () => {
   const ids = [...built.streams.keys()];
   const expectedIds = Array.from(
     { length: ITEM_PAGE_COUNT + 18 + TALK_QUOTE_TEXTS.length },
@@ -348,7 +349,7 @@ test('debug-en stream table maps the 37 streams into the bank tail and talk-quot
   assert.equal(STREAM_IDS.magic, 0x86);
   assert.equal(STREAM_IDS.toggles, 0x87);
   assert.equal(STREAM_IDS.talkQuoteBase, 0x88);
-  assert.equal(ids.at(-1), 0x8f);
+  assert.equal(ids.at(-1), 0xa9);
   assert.equal(built.table.length, ids.at(-1) + 2);
   assert.equal(built.tableBytes.length, built.table.length * 2);
   assert.equal(built.table[STREAM_IDS.top], LAYOUT.streamOffset);
@@ -370,9 +371,9 @@ test('debug-en stream table maps the 37 streams into the bank tail and talk-quot
   assert.equal(built.table[STREAM_IDS.talkQuoteBase], TALK_QUOTES_LAYOUT.streamOffset);
   for (const id of quoteIds) {
     const stream = built.streams.get(id);
-    const mask = id - STREAM_IDS.talkQuoteBase;
-    assert.equal(built.table[id], built.talkQuotes.streamOffsets[mask], `stream 0x${id.toString(16)} table offset`);
-    const start = built.talkQuotes.streamOffsets[mask] - TALK_QUOTES_LAYOUT.streamOffset;
+    const index = id - STREAM_IDS.talkQuoteBase;
+    assert.equal(built.table[id], built.talkQuotes.streamOffsets[index], `stream 0x${id.toString(16)} table offset`);
+    const start = built.talkQuotes.streamOffsets[index] - TALK_QUOTES_LAYOUT.streamOffset;
     assert.deepEqual(built.talkQuotes.streamData.subarray(start, start + stream.length), stream);
     assert.ok(!built.blob.includes(stream), `talk quote stream 0x${id.toString(16)} should not be in the main blob`);
   }
@@ -755,45 +756,62 @@ test('Walk Thru Walls and Symbol Aggro toggles hook the bank-$01 routines from t
   assert.ok(module.owns.rom.includes('0xC1AD-0xC1B0'), 'module should own the 4-byte FieldEventStart hook');
 });
 
-test('FRIENDLY talk quotes map contact symbols to union family quotes in bank $28', () => {
+test('FRIENDLY talk quotes map the 33 contact-symbol sprite classes in bank $28', () => {
   const reference = JSON.parse(readFileSync(join(PATHS.root, 'data', 'references', 'rs1-monster-families.json'), 'utf8'));
   const { talkQuotes, module } = built;
   assert.equal(TALK_QUOTES_LAYOUT.tableOffset, 0x663a);
-  assert.equal(TALK_QUOTES_LAYOUT.tableBytes, 512);
-  assert.equal(TALK_QUOTES_LAYOUT.streamOffset, 0x683a);
+  assert.equal(TALK_QUOTES_LAYOUT.objectSetCount, 32);
+  assert.equal(TALK_QUOTES_LAYOUT.blocksPerSet, 24);
+  assert.equal(TALK_QUOTES_LAYOUT.entriesPerSet, 48);
+  assert.equal(TALK_QUOTES_LAYOUT.tableBytes, 1536);
+  assert.equal(TALK_QUOTES_LAYOUT.streamOffset, 0x6c3a);
   assert.equal(TALK_QUOTES_LAYOUT.streamBase, 0x88);
   assert.equal(TALK_QUOTES_LAYOUT.maxLineLength, 21);
-  assert.equal(TALK_QUOTE_TEXTS.length, 8);
+  assert.equal(TALK_QUOTE_TEXTS.length, 34);
+  assert.equal(TALK_QUOTE_LABELS.length, 34);
+  assert.equal(TALK_QUOTE_LABELS.at(-1), 'Unknown symbol');
   assert.ok(talkQuotes.data.equals(buildTalkQuoteData(reference).data), 'talk quote block should be deterministic');
-  assert.equal(talkQuotes.tableBytes, 512);
-  assert.equal(talkQuotes.streamCount, 8);
+  assert.equal(talkQuotes.tableBytes, 1536);
+  assert.equal(talkQuotes.streamCount, 34);
+  assert.equal(talkQuotes.classCount, reference.spriteClasses.length);
+  assert.equal(talkQuotes.fallbackStreamId, TALK_QUOTES_LAYOUT.streamBase + reference.spriteClasses.length);
+  assert.equal(talkQuotes.fallbackStreamId, 0xa9);
   assert.equal(LAYOUT.talkQuoteFile, 0x14663a);
   assert.equal(LAYOUT.talkQuoteCpu, 0x28e63a);
-  assert.equal(LAYOUT.talkQuoteStreamFile, 0x14683a);
-  assert.equal(LAYOUT.talkQuoteStreamCpu, 0x28e83a);
+  assert.equal(LAYOUT.talkQuoteStreamFile, 0x146c3a);
+  assert.equal(LAYOUT.talkQuoteStreamCpu, 0x28ec3a);
   assert.equal(talkQuotes.streamEndOffset, LAYOUT.talkQuoteFile - 0x140000 + talkQuotes.data.length);
 
-  for (let low = 0; low < 256; low += 1) {
-    const symbol = reference.symbols.find((entry) => entry.low === low);
-    const mask = symbol ? symbol.unionMask : 0;
+  const expectedEntries = new Map();
+  for (const object of reference.objects) {
+    const objectSet = Number.parseInt(object.objectSet, 16);
+    const block = Number.parseInt(object.gfx, 16) & 0x1f;
+    const alt = (Number.parseInt(object.facingMove, 16) >> 7) & 1;
+    const index = objectSet * TALK_QUOTES_LAYOUT.entriesPerSet + block * 2 + alt;
+    const streamId = TALK_QUOTES_LAYOUT.streamBase + object.spriteClassIndex;
+    if (expectedEntries.has(index)) {
+      assert.equal(expectedEntries.get(index), streamId, `sprite lookup entry ${index} should not conflict`);
+    }
+    expectedEntries.set(index, streamId);
+  }
+  assert.equal(expectedEntries.size, talkQuotes.usedEntries);
+  for (let index = 0; index < TALK_QUOTES_LAYOUT.tableBytes; index += 1) {
     assert.equal(
-      talkQuotes.table.readUInt16LE(low * 2),
-      0x0400 | (TALK_QUOTES_LAYOUT.streamBase + mask),
-      `talk quote table low byte 0x${low.toString(16).padStart(2, '0')}`
+      talkQuotes.table[index],
+      expectedEntries.get(index) ?? talkQuotes.fallbackStreamId,
+      `sprite lookup entry ${index}`
     );
   }
-  for (const [low, mask] of [[0x00, 6], [0x0c, 0], [0x80, 2], [0x84, 0], [0xd3, 2], [0xff, 0]]) {
-    assert.equal(talkQuotes.table.readUInt16LE(low * 2), 0x0400 | (0x88 + mask));
-  }
+  assert.equal(talkQuotes.table[talkQuotes.table.length - 1], talkQuotes.fallbackStreamId);
 
-  for (let mask = 0; mask < TALK_QUOTE_TEXTS.length; mask += 1) {
-    const start = talkQuotes.streamOffsets[mask] - TALK_QUOTES_LAYOUT.streamOffset;
-    const end = mask === TALK_QUOTE_TEXTS.length - 1
+  for (let streamIndex = 0; streamIndex < TALK_QUOTE_TEXTS.length; streamIndex += 1) {
+    const start = talkQuotes.streamOffsets[streamIndex] - TALK_QUOTES_LAYOUT.streamOffset;
+    const end = streamIndex === TALK_QUOTE_TEXTS.length - 1
       ? talkQuotes.streamData.length
-      : talkQuotes.streamOffsets[mask + 1] - TALK_QUOTES_LAYOUT.streamOffset;
+      : talkQuotes.streamOffsets[streamIndex + 1] - TALK_QUOTES_LAYOUT.streamOffset;
     const stream = talkQuotes.streamData.subarray(start, end);
     assert.ok(stream.length > 2);
-    assert.equal(stream.at(-1), 0x1a, `quote ${mask} should end in TextCmd_End`);
+    assert.equal(stream.at(-1), 0x1a, `quote ${streamIndex} should end in TextCmd_End`);
     const parts = [];
     let current = [];
     for (const byte of stream.subarray(0, -1)) {
@@ -805,44 +823,57 @@ test('FRIENDLY talk quotes map contact symbols to union family quotes in bank $2
       }
     }
     parts.push(current);
-    assert.equal(parts.length, 2, `quote ${mask} should have two lines`);
+    assert.equal(parts.length, 2, `quote ${streamIndex} should have two lines`);
     const decoded = parts.map((part) => part.map((byte) => {
       const char = glyphChar(byte);
-      assert.ok(char !== null, `quote ${mask} has unexpected glyph byte $${byte.toString(16)}`);
+      assert.ok(char !== null, `quote ${streamIndex} has unexpected glyph byte $${byte.toString(16)}`);
       return char;
     }).join(''));
-    assert.deepEqual(decoded, TALK_QUOTE_TEXTS[mask]);
+    assert.deepEqual(decoded, TALK_QUOTE_TEXTS[streamIndex]);
     assert.ok(decoded.every((line) => line.length > 0 && line.length <= TALK_QUOTES_LAYOUT.maxLineLength));
   }
-  assert.equal(built.table[0x88], TALK_QUOTES_LAYOUT.streamOffset);
-  assert.equal(built.table[0x90], talkQuotes.streamEndOffset);
+  assert.equal(built.table[STREAM_IDS.talkQuoteBase], TALK_QUOTES_LAYOUT.streamOffset);
+  assert.equal(built.table[TALK_QUOTES_LAYOUT.streamBase + TALK_QUOTE_TEXTS.length], talkQuotes.streamEndOffset);
 
   const patch = module.patches.find((entry) => entry.id === 'debug-en.talk-quotes');
   assert.ok(patch, 'module should carry the talk-quote patch');
   assert.equal(patch.offset, `0x${LAYOUT.talkQuoteFile.toString(16)}`);
   assert.equal(patch.bytes, talkQuotes.data.toString('hex').toUpperCase());
-  assert.ok(module.owns.rom.includes('0x14663A-0x146962'), 'module should own the FRIENDLY talk-quote block');
+  const quoteRange = `0x${LAYOUT.talkQuoteFile.toString(16).toUpperCase()}-0x${(LAYOUT.talkQuoteFile + talkQuotes.data.length - 1).toString(16).toUpperCase()}`;
+  assert.ok(module.owns.rom.includes(quoteRange), 'module should own the FRIENDLY talk-quote block');
   assert.deepEqual(module.generator.talkQuotes, {
     file: `0x${LAYOUT.talkQuoteFile.toString(16)}`,
     streamFile: `0x${LAYOUT.talkQuoteStreamFile.toString(16)}`,
     bytes: talkQuotes.data.length,
-    tableBytes: 512,
-    streamCount: 8
+    tableBytes: 1536,
+    streamCount: 34,
+    classCount: 33,
+    fallbackStreamId: 169,
+    usedEntries: talkQuotes.usedEntries
   });
   const layoutMarkdown = readFileSync(DEBUG_EN_LAYOUT_PATH, 'utf8');
   assert.match(layoutMarkdown, /\*\*FRIENDLY talk quotes\*\* \(`debug-en\.talk-quotes`\)/);
   assert.match(layoutMarkdown, /### FRIENDLY talk quotes/);
-  assert.match(layoutMarkdown, /256-word low-byte lookup table/);
+  assert.match(layoutMarkdown, /1,536-byte sprite-class lookup table/);
+  assert.match(layoutMarkdown, /34 two-line quote streams 0x88-0xA9/);
 });
 
-test('FRIENDLY contact hook speaks the per-family quote through RunTextStream', () => {
+test('FRIENDLY contact hook speaks the sprite-class quote through RunTextStream', () => {
   const { toggles, togglesBlock, streams, handler } = built;
   const source = readFileSync(TOOL, 'utf8');
   const eventStub = toggles.subarray(togglesBlock.eventHookOffset);
-  assert.ok(eventStub.includes(Buffer.from([0xaf, 0xf0, 0x18, 0x7e])), 'event stub should read the pending command word at $7E:18F0');
-  assert.ok(eventStub.includes(Buffer.from([0x29, 0xff, 0x00])), 'event stub should mask the contact symbol low byte');
-  assert.ok(eventStub.includes(Buffer.from([0xbf, 0x3a, 0xe6, 0x28])), 'event stub should look up the stream X value in the $28:E63A table');
-  assert.ok(eventStub.includes(Buffer.from([0xc2, 0x10])), 'event stub should use 16-bit X for the 256-word table index');
+  assert.ok(eventStub.includes(Buffer.from([0xaf, 0xf9, 0x15, 0x7e])), 'event stub should read eventNpc slot $7E:15F9');
+  assert.ok(eventStub.includes(Buffer.from([0xbf, 0x5d, 0x14, 0x7e])), 'event stub should read NPC graphics $7E:145D + slot');
+  assert.ok(eventStub.includes(Buffer.from([0x29, 0x1f, 0x00])), 'event stub should mask the graphics block bits');
+  assert.ok(eventStub.includes(Buffer.from([0xc9, 0x18, 0x00])), 'event stub should detect single_tile_blocks graphics (block >= $18)');
+  assert.ok(eventStub.includes(Buffer.from([0xbf, 0x3e, 0x14, 0x7e])), 'event stub should read facing/move $7E:143E + slot');
+  assert.ok(eventStub.includes(Buffer.from([0x29, 0x80, 0x00])), 'event stub should test the Alt sprite bit ($143E bit 7)');
+  assert.ok(eventStub.includes(Buffer.from([0x6f, 0x2c, 0x18, 0x7e])), 'event stub should add the current map tilesetOffset at $7E:182C (D=$1800 + $2C)');
+  assert.ok(eventStub.includes(Buffer.from([0xbf, 0x3a, 0xe6, 0x28])), 'event stub should look up the stream id in the $28:E63A sprite table');
+  assert.ok(eventStub.includes(Buffer.from([0x29, 0xff, 0x00])), 'event stub should mask the stream-id byte');
+  assert.ok(eventStub.includes(Buffer.from([0xa9, 0xa9, 0x00])), 'event stub should load fallback stream $A9');
+  assert.ok(eventStub.includes(Buffer.from([0x09, 0x00, 0x04])), 'event stub should build the RunTextStream X value 0x04xx');
+  assert.ok(eventStub.includes(Buffer.from([0xc2, 0x10])), 'event stub should use 16-bit X for the 1,536-entry table index');
   assert.ok(eventStub.includes(Buffer.from([0x08])), 'event stub should save P before switching M/X');
   assert.ok(eventStub.includes(Buffer.from([0x22, 0x0c, 0x98, 0x00])), 'event stub should call RunTextStream_Far at $00:980C');
   assert.ok(eventStub.includes(Buffer.from([0x8b, 0x0b])), 'quote helper should preserve DB and DP');
@@ -852,16 +883,17 @@ test('FRIENDLY contact hook speaks the per-family quote through RunTextStream', 
   assert.doesNotMatch(source, /a\.label\('eh_sayQuote'\);[\s\S]*?a\.staLong\(0x15fa\);[\s\S]*?a\.jsl\(0x00980c\) ;/, 'quote helper should not force the window style');
   assert.doesNotMatch(source, /a\.label\('eh_sayQuote'\);[\s\S]*?a\.ldaImm\(0x00\);[\s\S]*?a\.staLong\(0x15fa\);[\s\S]*?a\.jsl\(0x00980c\)/);
   assert.match(source, /a\.label\('eh_sayQuote'\);[\s\S]*?a\.emit\(0x1c, 0x80, 0x18\);[\s\S]*?a\.emit\(0x2b\);[\s\S]*?a\.emit\(0xab\);[\s\S]*?a\.emit\(0x60\);/);
-  assert.match(source, /a\.bcc\('eh_silent'\);/);
+  assert.match(source, /a\.emit\(0xb0, 0x03\);[\s\S]*?a\.jmp\('eh_silent'\);/);
   assert.match(source, /a\.label\('eh_silent'\);[\s\S]*?a\.emit\(0x28\);[\s\S]*?a\.jml\(0x01c2a3\);/);
   assert.match(source, /a\.ldaLong\(0x7e100c\);[\s\S]*?a\.ldaLong\(0x7e100b\);[\s\S]*?a\.ldaLongX\(0x7e1128\);[\s\S]*?a\.emit\(0xc3, 0x02\);[\s\S]*?a\.ldaLongX\(0x7e1127\);[\s\S]*?a\.emit\(0xc3, 0x01\);/);
+  assert.match(source, /a\.ldaLongX\(0x7e145d\);[\s\S]*?a\.ldaLongX\(0x7e143e\);[\s\S]*?a\.adcLong\(0x182c\);[\s\S]*?a\.ldaLongX\(LAYOUT\.talkQuoteCpu\);/);
   assert.match(source, /a\.label\('eh_styleDone'\);[\s\S]*?a\.staLong\(0x15fa\);[\s\S]*?a\.emit\(0x68, 0x68\);/);
   assert.match(source, /a\.jsr\('eh_sayQuote'\);[\s\S]*?a\.ldaLong\(SCRATCH\.talkStyle\);[\s\S]*?a\.staLong\(0x15fa\);/);
-  for (let mask = 0; mask < TALK_QUOTE_TEXTS.length; mask += 1) {
-    const stream = streams.get(STREAM_IDS.talkQuoteBase + mask);
-    assert.ok(stream, `missing FRIENDLY talk quote stream 0x${(STREAM_IDS.talkQuoteBase + mask).toString(16)}`);
+  for (let streamIndex = 0; streamIndex < TALK_QUOTE_TEXTS.length; streamIndex += 1) {
+    const stream = streams.get(STREAM_IDS.talkQuoteBase + streamIndex);
+    assert.ok(stream, `missing FRIENDLY talk quote stream 0x${(STREAM_IDS.talkQuoteBase + streamIndex).toString(16)}`);
     assert.equal(stream.at(-1), 0x1a);
-    assert.ok(!handler.includes(Buffer.from([0x40, 0x09, 0x0a + mask])), 'talk quotes should not use an extra handler mode');
+    assert.ok(!handler.includes(Buffer.from([0x40, 0x09, 0x0a + streamIndex])), 'talk quotes should not use an extra handler mode');
   }
   assert.match(source, /a\.cmpImm\(0x0e\);[\s\S]*?farBne\('eh_replay'\);/);
 });
