@@ -1011,7 +1011,7 @@ export function buildMapArgsTiles({ rom, entries, extractedRoot = EXTRACTED_ROOT
     '- Plot-only commands with unemulated geometry (flood fill, copy-rect and 4x4 blocks) occur only with bit 0 clear, so none is a recording slot; every recorded trigger tile comes from decoded point, line, rect-outline or block geometry.'
   );
   lines.push(
-    '- No live probes were run for this artifact. Spill-slot words are raw ROM words read after the `_args` list and are reported as `spill`, not as valid field-map words.'
+    '- Live-checked in debug-en on 2026-12-31 (ROM SHA-256 `8babe32c15df63556a13c29cf908b9d5e6d0be6a514c9cfc7ab4c3987dd4007a`, savestate `work/artifacts/rs1-en-field-20261212.mss`): all six shared B1F6/B34F records build a 32-byte recorded list at `$7E:153A` (count at `$7E:188B`, because `FieldCmd_Map` sets direct page `$1800`) that exactly matches their eight decoded tiles and words; stepping down from the reachable Melvir and Loban entries fired `$0772`, `$0773`, `$0771`, `$083C`, `$0819`, `$076F`, `$0770`, `$0775`, `$0514` and `$0532` at their warp-table destinations, while the shared `$08FE`/`$08FF` rooms restored `$7E:111D-$1120` (`$08FE` with +1 Y). Evidence: `work/artifacts/scratch/shared-interior-triggers-live.json`. Spill-slot words are raw ROM words read after the `_args` list and are reported as `spill`, not as valid field-map words.'
   );
   lines.push('');
 

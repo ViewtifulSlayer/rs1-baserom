@@ -101,6 +101,7 @@ test('map args decoder covers every record and keeps recorded slots distinct fro
       '- `_args` words are consumed only by recording slots (`MapBuildRun` advances `$EA` after a record-mode command). The 9 zero-slot records never read their lists through MapBuild; any `_args` pairs they carry are not step-trigger words.'
     )
   );
+  assert.ok(built.markdown.includes('Live-checked in debug-en on 2026-12-31'));
 });
 
 test('shared B1F6/B34F interiors map every slot to its exact tile coordinate and record word', { skip }, () => {
