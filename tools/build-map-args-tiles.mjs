@@ -221,18 +221,20 @@ function inBounds(x, y) {
 }
 
 function plotHLine(x0, x1, y) {
-  const start = Math.min(x0, x1);
-  const end = Math.max(x0, x1);
+  // MapPlotHLine records from the higher X down to the lower X.
+  const start = Math.max(x0, x1);
+  const end = Math.min(x0, x1);
   const out = [];
-  for (let x = start; x <= end; x += 1) out.push([u8(x), u8(y)]);
+  for (let x = start; x >= end; x -= 1) out.push([u8(x), u8(y)]);
   return out;
 }
 
 function plotVLine(x, y0, y1) {
-  const start = Math.min(y0, y1);
-  const end = Math.max(y0, y1);
+  // MapPlotVLine records from the higher Y down to the lower Y.
+  const start = Math.max(y0, y1);
+  const end = Math.min(y0, y1);
   const out = [];
-  for (let y = start; y <= end; y += 1) out.push([u8(x), u8(y)]);
+  for (let y = start; y >= end; y -= 1) out.push([u8(x), u8(y)]);
   return out;
 }
 
@@ -315,15 +317,24 @@ function plotLine(x0, y0, x1, y1) {
 }
 
 function plotRectOutline(x0, y0, x1, y1) {
-  if (x0 === x1 && y0 === y1) return [[u8(x0), u8(y0)]];
+  x0 = u8(x0);
+  y0 = u8(y0);
+  x1 = u8(x1);
+  y1 = u8(y1);
   if (x0 === x1) return plotVLine(x0, y0, y1);
   if (y0 === y1) return plotHLine(x0, x1, y0);
-  return [
-    ...plotHLine(x0, x1, y0),
-    ...plotVLine(x1, y0, y1),
-    ...plotHLine(x0, x1, y1),
-    ...plotVLine(x0, y0, y1)
-  ];
+  // Mirrors MapOpRect's outline pass: x1 down to x0 plotting top then bottom,
+  // then y1 down to y0 plotting left then right (corner tiles repeat).
+  const out = [];
+  for (let x = x1; ; x = u8(x - 1)) {
+    out.push([x, y0], [x, y1]);
+    if (x === x0) break;
+  }
+  for (let y = y1; ; y = u8(y - 1)) {
+    out.push([x0, y], [x1, y]);
+    if (y === y0) break;
+  }
+  return out;
 }
 
 function plotRectFill(x0, y0, x1, y1) {
@@ -1011,7 +1022,13 @@ export function buildMapArgsTiles({ rom, entries, extractedRoot = EXTRACTED_ROOT
     '- Plot-only commands with unemulated geometry (flood fill, copy-rect and 4x4 blocks) occur only with bit 0 clear, so none is a recording slot; every recorded trigger tile comes from decoded point, line, rect-outline or block geometry.'
   );
   lines.push(
-    '- Live-checked in debug-en on 2026-12-31 (ROM SHA-256 `8babe32c15df63556a13c29cf908b9d5e6d0be6a514c9cfc7ab4c3987dd4007a`, savestate `work/artifacts/rs1-en-field-20261212.mss`): all six shared B1F6/B34F records build a 32-byte recorded list at `$7E:153A` (count at `$7E:188B`, because `FieldCmd_Map` sets direct page `$1800`) that exactly matches their eight decoded tiles and words; stepping down from the reachable Melvir and Loban entries fired `$0772`, `$0773`, `$0771`, `$083C`, `$0819`, `$076F`, `$0770`, `$0775`, `$0514` and `$0532` at their warp-table destinations, while the shared `$08FE`/`$08FF` rooms restored `$7E:111D-$1120` (`$08FE` with +1 Y). Evidence: `work/artifacts/scratch/shared-interior-triggers-live.json`. Spill-slot words are raw ROM words read after the `_args` list and are reported as `spill`, not as valid field-map words.'
+    '- Horizontal and vertical line recordings list the higher coordinate first, matching `MapPlotHLine`/`MapPlotVLine`; rectangle outlines follow `MapOpRect` (`x1` down to `x0` plotting top then bottom, then `y1` down to `y0` plotting left then right).'
+  );
+  lines.push(
+    '- Live-checked in debug-en on 2026-12-31 (ROM SHA-256 `8babe32c15df63556a13c29cf908b9d5e6d0be6a514c9cfc7ab4c3987dd4007a`, savestate `work/artifacts/rs1-en-field-20261212.mss`): all six shared B1F6/B34F records build a 32-byte recorded list at `$7E:153A` (count at `$7E:188B`, because `FieldCmd_Map` sets direct page `$1800`) that exactly matches their eight decoded tiles and words; stepping down from the reachable Melvir and Loban entries fired `$0772`, `$0773`, `$0771`, `$083C`, `$0819`, `$076F`, `$0770`, `$0775`, `$0514` and `$0532` at their warp-table destinations, while the shared `$08FE`/`$08FF` rooms restored `$7E:111D-$1120` (`$08FE` with +1 Y). Evidence: `work/artifacts/scratch/shared-interior-triggers-live.json`.'
+  );
+  lines.push(
+    '- Also live-checked in debug-en on 2026-12-31: the three shared BAA7/BB8B Palace records (`melvir_07`, `melvir_08`, `melvir_09`) each build a 32-byte `$7E:153A` list matching the eight decoded tiles and words, including the right-to-left `$0519` line `(62,106)`, `(61,106)`, `(60,106)`; stepping through the reciprocal Palace entries fired `$051A`, `$051C`, `$084F`, `$051B`, `$051D` and all three `$0519` line tiles at their warp-table destinations. Evidence: `work/artifacts/scratch/palace-interior-triggers-live.json`. Spill-slot words are raw ROM words read after the `_args` list and are reported as `spill`, not as valid field-map words.'
   );
   lines.push('');
 

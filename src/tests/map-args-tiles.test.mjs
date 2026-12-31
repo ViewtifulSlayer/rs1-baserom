@@ -158,3 +158,52 @@ test('shared B1F6/B34F interiors map every slot to its exact tile coordinate and
     /^\| 6 \| A \| `\$00F1` \| `\$19` \| \+`\$000C` \| `\$0514` \| \(97,39\) \| Melvir \/ Guardhouse Door \(X: 65 \/ Y: 50\) \|$/m
   );
 });
+
+test('shared BAA7/BB8B Palace interiors use runtime line order and live-checked trigger words', { skip }, () => {
+  const shared = built.sharedGroups.find(
+    (group) => group.streamA === 'map_stream_16_BAA7' && group.streamB === 'map_stream_16_BB8B'
+  );
+  assert.ok(shared);
+  assert.equal(shared.hasSlots, true);
+  assert.deepEqual([...shared.records].sort(), ['melvir_07', 'melvir_08', 'melvir_09']);
+
+  const palaceSlots = [
+    [[43, 107]],
+    [[43, 73]],
+    [[58, 121]],
+    [[62, 106], [61, 106], [60, 106]],
+    [[43, 52]],
+    [[43, 31]]
+  ];
+  const palaceWords = [0x051a, 0x051c, 0x051d, 0x0519, 0x051b, 0x084f];
+  for (const scene of shared.records) {
+    const record = built.records.find((entry) => entry.scene === scene);
+    assert.deepEqual(record.slots.map((slot) => slot.positions), palaceSlots, scene);
+    assert.deepEqual(record.slots.map((slot) => slot.word), palaceWords, scene);
+  }
+  assert.equal(built.records.find((entry) => entry.scene === 'melvir_07').symbol, 'map_record_96DC');
+  assert.equal(built.records.find((entry) => entry.scene === 'melvir_08').symbol, 'map_record_9785');
+  assert.equal(built.records.find((entry) => entry.scene === 'melvir_09').symbol, 'map_record_98B0');
+
+  assert.match(built.markdown, /^\| 3 \| `\$2D` \| \(62,106\), \(61,106\), \(60,106\) \|$/m);
+  assert.match(
+    built.markdown,
+    /^\| 3 \| A \| `\$0084` \| `\$2D` \| \+`\$0006` \| `\$0519` \| \(62,106\), \(61,106\), \(60,106\) \| Melvir \/ Emperor's Palace Gate \(X: 47 \/ Y: 48\) \|$/m
+  );
+  assert.ok(built.markdown.includes('Also live-checked in debug-en on 2026-12-31'));
+  assert.ok(built.markdown.includes('including the right-to-left `$0519` line'));
+
+  // Every horizontal/vertical line slot lists the higher coordinate first.
+  for (const record of built.records) {
+    for (const slot of record.slots) {
+      if (slot.high !== 2 || slot.positions.length < 2) continue;
+      const sameX = slot.positions.every(([x]) => x === slot.positions[0][0]);
+      const sameY = slot.positions.every(([, y]) => y === slot.positions[0][1]);
+      for (let i = 1; i < slot.positions.length; i += 1) {
+        if (sameX) assert.equal(slot.positions[i - 1][1], slot.positions[i][1] + 1, `${record.scene} slot ${slot.index}`);
+        if (sameY) assert.equal(slot.positions[i - 1][0], slot.positions[i][0] + 1, `${record.scene} slot ${slot.index}`);
+      }
+    }
+  }
+});
+
