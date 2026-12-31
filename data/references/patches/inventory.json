@@ -73,11 +73,18 @@
       "summary": "WSC adds on-foot and horseback dashing; nearby moving NPCs also speed up while run is held.",
       "romEvidence": "No SFC dash; the movement speed write and NPC catch-up behavior must be located.",
       "releaseLabel": "QoL",
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/RS1用Bダッシュパッチ.zip",
+        "sha256": "7afdd66013ff2571e27792f3398590db8f0a27cc42574549eb97d001f512e163",
+        "sizeBytes": 1591
+      },
       "refs": [
-        "https://gamefaqs.gamespot.com/wsc/578836-romancing-saga/faqs/78029"
+        "https://gamefaqs.gamespot.com/wsc/578836-romancing-saga/faqs/78029",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/RS1用Bダッシュパッチ.zip"
       ],
       "notes": [
-        "Do not copy WSC timing assumptions; implement against the SFC movement loop."
+        "Do not copy WSC timing assumptions; implement against the SFC movement loop.",
+        "The sorted archive's RS1用Bダッシュパッチ.zip is a small fan implementation of B-button dash; see jp-rs1-b-dash for its own entry."
       ]
     },
     {
@@ -246,13 +253,20 @@
       "summary": "A Japanese SFC patch implements the Schirach fight, makes the Diamond obtainable, restores unused monsters and Copper Pass, unlocks Dark and Evil magic, and adds a Galahad fight.",
       "romEvidence": "The patch edits an expanded SFC ROM; it is a reference, not a byte source.",
       "releaseLabel": "Restoration",
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip",
+        "sha256": "a90b298e183d95734df91ab61b7b3cc329cf896c6f76cb9f07c6076d71c61fe1",
+        "sizeBytes": 355899
+      },
       "refs": [
         "https://w.atwiki.jp/romancing/pages/9.html",
-        "https://note.com/alive_mango4490/n/n9aecef4c01de"
+        "https://note.com/alive_mango4490/n/n9aecef4c01de",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip"
       ],
       "notes": [
         "Do not stack the IPS patch on the baserom.",
-        "Decompose each feature, document its hook, and reimplement against the extracted map."
+        "Decompose each feature, document its hook, and reimplement against the extracted map.",
+        "The sorted Sheryl bundle contains the same 6.5 IPS (inner path いとしのシェリルパッチ/rs1_garahado&sheraha_ver6.5/ROMANCING_SAGA.ips; SHA-256 44115455dcf6ede38bfccff2604a7c9a248c93838e9646d36b94882b5c13e083; 3,149,974 bytes), byte-identical to the standalone rs1_garahado&sheraha_ver6.5 copy."
       ]
     },
     {
@@ -266,12 +280,19 @@
       "summary": "The JP patch restores the cut Copper Pass map and location.",
       "romEvidence": "Unused map header reported; not yet confirmed in the extracted ROM.",
       "releaseLabel": "Restoration",
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip",
+        "sha256": "a90b298e183d95734df91ab61b7b3cc329cf896c6f76cb9f07c6076d71c61fe1",
+        "sizeBytes": 355899
+      },
       "refs": [
-        "https://w.atwiki.jp/romancing/pages/9.html"
+        "https://w.atwiki.jp/romancing/pages/9.html",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip"
       ],
       "notes": [
         "Needs a map header, tileset, encounter table and entrances.",
-        "Verify the unused map exists before promising a restoration."
+        "Verify the unused map exists before promising a restoration.",
+        "The sorted Sheryl bundle carries the 6.5 readme: Copper Pass is reachable after defeating Death at least once in the underworld, Dark and Evil spells are sold there, and the Kjarat-side exit hang is fixed."
       ]
     },
     {
@@ -285,12 +306,19 @@
       "summary": "The JP patch unlocks the Dark and Evil magic schools for the player.",
       "romEvidence": "The Red Mage uses Fire, Wind, Dark, Evil and Magic at level 50, proving the schools exist in SFC data.",
       "releaseLabel": "Restoration",
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip",
+        "sha256": "a90b298e183d95734df91ab61b7b3cc329cf896c6f76cb9f07c6076d71c61fe1",
+        "sizeBytes": 355899
+      },
       "refs": [
         "https://w.atwiki.jp/romancing/pages/9.html",
-        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html"
+        "projects/current/rs-guide-english/docs/romancing-tigers-nest/raw/81 - Sub Character Initial Stats.html",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip"
       ],
       "notes": [
-        "Confirm shop/event teaching and MP costs before enabling."
+        "Confirm shop/event teaching and MP costs before enabling.",
+        "The 6.5 readme in the sorted Sheryl bundle says Dark and Evil spells are sold at Copper Pass."
       ]
     },
     {
@@ -304,8 +332,14 @@
       "summary": "The JP patch restores unused monsters and assigns them to encounters.",
       "romEvidence": "Unused monster slots reported; formation tables still need a dump.",
       "releaseLabel": "Restoration",
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip",
+        "sha256": "a90b298e183d95734df91ab61b7b3cc329cf896c6f76cb9f07c6076d71c61fe1",
+        "sizeBytes": 355899
+      },
       "refs": [
-        "https://w.atwiki.jp/romancing/pages/9.html"
+        "https://w.atwiki.jp/romancing/pages/9.html",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip"
       ],
       "notes": [
         "Do not enable a monster without an encounter-table assignment and a balance check."
@@ -322,11 +356,225 @@
       "summary": "Taking the Ice Sword by force becomes a boss fight against Galahad instead of an instant dialogue outcome.",
       "romEvidence": "Galahad has a full character record and battle sprite.",
       "releaseLabel": "Restoration",
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip",
+        "sha256": "a90b298e183d95734df91ab61b7b3cc329cf896c6f76cb9f07c6076d71c61fe1",
+        "sizeBytes": 355899
+      },
       "refs": [
-        "https://w.atwiki.jp/romancing/pages/9.html"
+        "https://w.atwiki.jp/romancing/pages/9.html",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip"
       ],
       "notes": [
-        "Minstrel Song also turns this choice into a fight; that is convergent design, not proof of SFC intent."
+        "Minstrel Song also turns this choice into a fight; that is convergent design, not proof of SFC intent.",
+        "The 6.5 readme in the sorted Sheryl bundle says trying to take the Ice Sword from Galahad by force starts a battle with him."
+      ]
+    },
+    {
+      "id": "jp-rs1-clean-death",
+      "name": "Clean Death 2.1 (rs1_death) patch and reference docs",
+      "sourceType": "jp-patch",
+      "category": "expansion",
+      "tier": 5,
+      "evidenceStatus": "confirmed",
+      "decision": "reference-only",
+      "summary": "Clean Death 2.1 makes Death a playable starting protagonist with an ending, adds Salier recruitment, a new Emerald route, new items and weapon skills, sub-character recruitment, vehicles and event changes; it is designed for a v1.1 ROM that already has Galahad & Schirach 6.5 applied. The bundle's rs1_death/資料 folder documents event flags, map symbol numbers, chest contents, battle/magic notes and an extended rsdata source.",
+      "romEvidence": "Local archive readme and 資料 docs inspected read-only; inner rs1_death.ips SHA-256 90ab3714b98ea723b67f5b436a07e5a40c7ee21423c60ff873b71faaa20fe058 (20,479 bytes). Not applied or emulator-tested.",
+      "releaseLabel": "New",
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip",
+        "sha256": "a90b298e183d95734df91ab61b7b3cc329cf896c6f76cb9f07c6076d71c61fe1",
+        "sizeBytes": 355899
+      },
+      "refs": [
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+      ],
+      "notes": [
+        "Apply order on a 512-byte-headered 1,049,088-byte v1.1 ROM: Galahad & Schirach 6.5 -> Clean Death 2.1 -> Beloved Schiele/Sheryl.",
+        "Built on 6.5's expanded regions and flags; content mod, not self-contained restoration material. The bundled docs are useful independent reference for flags, symbols, chests and magic; do not stack or copy patch bytes (RUNBOOK 8.5).",
+        "Readme records known bugs: Death's scenario cannot see the Jeruton ship at first, Gray's ending is odd, and vehicles can trap the player in some areas."
+      ]
+    },
+    {
+      "id": "jp-rs1-b-dash",
+      "name": "RS1 B-dash and v1.1 pad reset",
+      "sourceType": "jp-patch",
+      "category": "qol",
+      "tier": 3,
+      "evidenceStatus": "confirmed",
+      "decision": "reference-only",
+      "summary": "Fan IPS patches add B-button dashing while moving on RS1 v1.0 and v1.1 (some scripted events suppress auto-dash) and an L+R+Select+Start soft reset for v1.1; headered and headerless IPS files are included for both.",
+      "romEvidence": "Local readme and four IPS files inspected read-only; headerless B-dash offsets 0x876F/0x8772 and pad-reset 0x02E8, headered variants add 0x200. Not applied or emulator-tested.",
+      "releaseLabel": "QoL",
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/RS1用Bダッシュパッチ.zip",
+        "sha256": "7afdd66013ff2571e27792f3398590db8f0a27cc42574549eb97d001f512e163",
+        "sizeBytes": 1591
+      },
+      "refs": [
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/RS1用Bダッシュパッチ.zip",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+      ],
+      "notes": [
+        "Related to wsc-dash (tier 3, decompose); a fan implementation to study, not a restoration source or byte source.",
+        "Do not copy or stack the IPS; implement against the SFC movement loop if dash is selected."
+      ]
+    },
+    {
+      "id": "jp-rs1-spell-item-mod",
+      "name": "RS1 spell replacements and item additions",
+      "sourceType": "jp-patch",
+      "category": "expansion",
+      "tier": 5,
+      "evidenceStatus": "confirmed",
+      "decision": "reference-only",
+      "summary": "RS1 v1.1 content mod replaces spell slots (Self-Burning to Soul Song, Darkness to Black Cloud, Weakness to Devil Aura, Death Hand to Psycho Burn, Slow to Weakness) and changes unused item IDs (2B, 3D-3F, 57, 5A, 8C, 97, 99, A3, A4, A6, E7, FD, FE), shop stock and sub-character starting gear; an optional IPS swaps an unused female-warrior graphic for FF5 Lenna.",
+      "romEvidence": "Bundled readme, item/spell lists and six IPS files (headered and headerless sets) inspected read-only; not applied or emulator-tested.",
+      "releaseLabel": "New",
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/RS1用術法変更・アイテム追加パッチ.zip",
+        "sha256": "d99887140e0e17d563941f9ee1683e7b7c2d35a151aef1a3d21c5692a1f2f787",
+        "sizeBytes": 24534
+      },
+      "refs": [
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/RS1用術法変更・アイテム追加パッチ.zip",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+      ],
+      "notes": [
+        "Built with the RS1 BNE2 settings; readme says it also works on a 6.5 + Clean Death 2.1 ROM.",
+        "Useful map of unused item/spell IDs and fan conventions, but it is a content mod, not restoration material.",
+        "Readme also lists bonus hex tweaks (Albert skin tone, Jean battle graphic, soldier 1 palette)."
+      ]
+    },
+    {
+      "id": "jp-rs1-jewel-overflow",
+      "name": "RS1 +1 jewel on values over 9,999",
+      "sourceType": "jp-patch",
+      "category": "qol",
+      "tier": 3,
+      "evidenceStatus": "reported",
+      "decision": "reject",
+      "summary": "A single IPS hooks bank $00 at 0x628E with JML $20:8000, adds a 203-byte routine at 0x100000 that adds 1 jewel when a battle or chest value exceeds 9,999, rewrites the header ROM-size byte at 0x7FD7 and checksum at 0x7FDC, and pads the ROM to 2 MiB.",
+      "romEvidence": "IPS records parsed read-only (0x628E, 0x7FD7, 0x7FDC, 0x100000, 0x1FFFFF); no readme bundled; manifest warns minimal testing; original bytes at 0x628E/0x7FD7 match local v1.0 and v1.1 ROMs, but checksums differ. Not applied or emulator-tested.",
+      "releaseLabel": null,
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/SFC ロマサガ1 戦闘、宝箱でも9999を超えた際に1ジュエル加算(v1.0ヘッダ有用).ips",
+        "sha256": "fa4547550b2eabdcbdda036a5294cc1a99e7e2575ba7c19dcc0f793721501d99",
+        "sizeBytes": 246
+      },
+      "refs": [
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/SFC ロマサガ1 戦闘、宝箱でも9999を超えた際に1ジュエル加算(v1.0ヘッダ有用).ips",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+      ],
+      "notes": [
+        "Filename targets v1.0 (header-useful) and uses headerless offsets; behavior is unverified.",
+        "Rejected for the economy plan, which keeps the intentional 9,999 cap and sale-only exchange (gold-cap-9999, fated-gold-conversion); at most a hook example."
+      ]
+    },
+    {
+      "id": "jp-rs1-version-converter",
+      "name": "RS1 v1.0 <-> v1.1 IPS converters",
+      "sourceType": "jp-patch",
+      "category": "platform",
+      "tier": 1,
+      "evidenceStatus": "confirmed",
+      "decision": "reference-only",
+      "summary": "Two IPS files (78,580 and 73,046 bytes) convert a clean RS1 v1.0 ROM to v1.1 and back; the readme says to apply to a clean ROM, notes that some dump environments already produce a clean ROM, and permits redistribution and modification.",
+      "romEvidence": "Local readme and IPS files inspected read-only; not applied in this pass. The copy nested in the Beloved Schiele/Sheryl bundle is byte-identical.",
+      "releaseLabel": null,
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Tools/RS1_Ver1。0→←1。1.zip",
+        "sha256": "ff8ad3817bd94e40a45cb9b322cd0dbbdbf1d89d05d75ffed28d853472ebb9fb",
+        "sizeBytes": 108701
+      },
+      "refs": [
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Tools/RS1_Ver1。0→←1。1.zip",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+      ],
+      "notes": [
+        "Useful for baseline/version handling and checks; not part of the rs1-baserom build."
+      ]
+    },
+    {
+      "id": "jp-rs1-bne2-settings",
+      "name": "RS1 BNE2 settings and experimental patch set",
+      "sourceType": "jp-patch",
+      "category": "platform",
+      "tier": 1,
+      "evidenceStatus": "confirmed",
+      "decision": "reference-only",
+      "summary": "BNE2 editor data definitions for the headerless 1,024 KB RS1 ROM cover shops, save place names, jobs, item/spell/skill/character/enemy tables, enemy equipment/weapons, dialogue and more (136 entries including readme), plus a bundled 試作品パッチ集 of experimental IPS patches.",
+      "romEvidence": "Local archive and readme inspected read-only; settings are structure-derived descriptions, not runtime proof. Experimental IPS cover time-shortening, enemy growth speed, item weights, Wall typo fix, Mage Staff attack, Destiny Stone resistances, 1/10 gold, shield enable, free ship beta and Adventurer Support campaigns.",
+      "releaseLabel": null,
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Settings/RS1 BNE2設定ファイル その他.zip",
+        "sha256": "5e1c1dab76fce48e3c2d756bf30ab74d281203c71d5ee29e3a330cdaa621253a",
+        "sizeBytes": 87091
+      },
+      "refs": [
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Settings/RS1 BNE2設定ファイル その他.zip",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+      ],
+      "notes": [
+        "Structural reference for rs1-baserom table layouts and offsets; cross-check against native extraction before relying on entries.",
+        "Not for stacking; includes a separate RS1敵武器（ヘッダなし用） folder."
+      ]
+    },
+    {
+      "id": "jp-rs1-jean-monica-art",
+      "name": "Jean and Monica battle graphics changes",
+      "sourceType": "jp-patch",
+      "category": "expansion",
+      "tier": 5,
+      "evidenceStatus": "confirmed",
+      "decision": "reference-only",
+      "summary": "Readme and PNG assets for changing Jean's battle graphic/palette (graphics at $A3000; pointer/palette selectors $F321C:16 and $F468C:15) and Monica's battle palette/graphics ($AAE80 palette data, $A1000 graphics); addresses are headerless and add 0x200 for headered ROMs. No IPS; manual insertion required.",
+      "romEvidence": "Local archive contains readme and PNG assets only; no IPS; not applied. Readme credits the author of the spell/item patch, which also edits Jean's battle graphic.",
+      "releaseLabel": "New",
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Art/ジャンとモニカ戦闘グラ変更.zip",
+        "sha256": "d09f4a69b015e82ae45fe1c1ff5d513d59d50e8dc5bb61c6a2d5bd26248fea52",
+        "sizeBytes": 12569
+      },
+      "refs": [
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Art/ジャンとモニカ戦闘グラ変更.zip",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+      ],
+      "notes": [
+        "Art/palette offset reference only; no executable patch and not restoration content."
+      ]
+    },
+    {
+      "id": "jp-rs1-protagonist-gifs",
+      "name": "RS1 protagonist and supporting-character GIF set",
+      "sourceType": "jp-patch",
+      "category": "claim",
+      "tier": 5,
+      "evidenceStatus": "confirmed",
+      "decision": "reference-only",
+      "summary": "Twelve GIFs of RS1 protagonist slots B5-BD (Albert, Jamil, Gray, Hawke, Aisha, Claudia, Barbara, Sif, Galahad) plus a gif/ subfolder with Galahad, A8 Diana and Geraha; includes a Thumbs.db. The archive has no readme and no patch.",
+      "romEvidence": "Local art archive inspected read-only; names include character-slot IDs B5-BD and A8 Diana. Reference art for cross-checking extracted character/graphic slots, not an executable patch.",
+      "releaseLabel": null,
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Art/RS主人公グラ.zip",
+        "sha256": "3e6d83a69aeb0f5c6dcec67ecfb089483a5fc4d02f8a0fc5854eb547acaea43a",
+        "sizeBytes": 119268
+      },
+      "duplicateArchiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Art/RS主人公グラ (1).zip",
+        "sha256": "3e6d83a69aeb0f5c6dcec67ecfb089483a5fc4d02f8a0fc5854eb547acaea43a",
+        "sizeBytes": 119268,
+        "duplicateOf": "data/references/patches/新バイナリ神ロダ補完/RS1/Art/RS主人公グラ.zip"
+      },
+      "refs": [
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Art/RS主人公グラ.zip",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Art/RS主人公グラ (1).zip",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+      ],
+      "notes": [
+        "Exact duplicate RS主人公グラ (1).zip is kept beside it with the same SHA-256 3e6d83a69aeb0f5c6dcec67ecfb089483a5fc4d02f8a0fc5854eb547acaea43a; not a separate version.",
+        "Art reference only; no executable patch."
       ]
     },
     {
@@ -340,13 +588,20 @@
       "summary": "The Beloved Schiele patch makes Schiele a selectable protagonist with her ring and Dark magic; the ring is permanently lost if unequipped.",
       "romEvidence": "Uses the unused Schiele battle sprite and character slot.",
       "releaseLabel": "New",
+      "archiveRef": {
+        "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip",
+        "sha256": "a90b298e183d95734df91ab61b7b3cc329cf896c6f76cb9f07c6076d71c61fe1",
+        "sizeBytes": 355899
+      },
       "refs": [
         "https://ameblo.jp/bk-cico/entry-11574811176.html",
-        "https://note.com/alive_mango4490/n/n9aecef4c01de"
+        "https://note.com/alive_mango4490/n/n9aecef4c01de",
+        "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip"
       ],
       "notes": [
         "A useful precedent for a Schiele B-side, not a source of scenario text.",
-        "The ring's permanent-loss rule is a design choice, not a requirement."
+        "The ring's permanent-loss rule is a design choice, not a requirement.",
+        "The sorted Sheryl bundle contains this patch as nana/いとしのシェリルパッチ.ips (SHA-256 1cbf9126af959fdb21a3679375db64ae5fcbc463e0583662beb780c8fcdbb839; 15,674 bytes); its readme requires Galahad & Schirach 6.5 and Clean Death 2.1 and sets the apply order 6.5 -> Death -> Schiele."
       ]
     },
     {

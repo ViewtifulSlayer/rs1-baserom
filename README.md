@@ -167,13 +167,13 @@ The full all-screens Mesen audit passes 71/71 checks on the rebuilt ROM (`work/b
 
 | Tier | State | What exists |
 |---|---|---|
-| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character table, 28 JP / 5 EN registered data tables, 1,617-entry JP / 1,774-entry EN routine index, 124-entry RAM map per ROM, 98-page Tiger manifest, 41-entry patch inventory |
+| 1 Foundation | Passing | Preflight, region partition, byte-perfect rebuild, 60-slot character table, 28 JP / 5 EN registered data tables, 1,617-entry JP / 1,774-entry EN routine index, 124-entry RAM map per ROM, 98-page Tiger manifest, 49-entry patch inventory |
 | 2 Bugfix | Contract only | `modules/fixes`, acceptance criteria, no patches |
 | 3 QoL | Contract only (release) | `modules/qol`, optional Fated-parity randomizer contract; `modules/debug-en` EN-only development preset (not a release preset) |
 | 4 SFC Restoration | Contract only | Core, world and magic module contracts |
 | 5 Expansion | Contract only | Systems, protagonists, Minstrel, economy contracts |
 
-**Tier 1 gate.** Tier 1 passes with both ROMs present. The gate checks preflight, extraction, byte-identical rebuild and verify, the character table at `0x0F2208` (stride 64, confidence 1), six JP / three EN text families that round-trip byte-identically, the 98-page Tiger manifest, the 41-entry patch inventory and a clean project check.
+**Tier 1 gate.** Tier 1 passes with both ROMs present. The gate checks preflight, extraction, byte-identical rebuild and verify, the character table at `0x0F2208` (stride 64, confidence 1), six JP / three EN text families that round-trip byte-identically, the 98-page Tiger manifest, the 49-entry patch inventory and a clean project check.
 
 **Registered tables.** Five tables per ROM are registered in `data/<target>/tables/index.json`, all confirmed:
 
