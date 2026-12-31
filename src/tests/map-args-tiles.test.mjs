@@ -245,3 +245,19 @@ test('rectangle-outline slots follow MapOpRect runtime order and are live-checke
   assert.ok(built.markdown.includes('rect-outline-triggers-live.json'));
 });
 
+test('frozen_lake_01 conditional slot splits pass and skip branches and is live-checked', { skip }, () => {
+  const record = built.records.find((entry) => entry.scene === 'frozen_lake_01');
+  assert.equal(record.symbol, 'map_record_BF50');
+  assert.deepEqual(record.slots.map((slot) => slot.word), [0x07bd, 0x0c72]);
+  assert.deepEqual(record.slots.map((slot) => slot.positions), [[[57, 21]], [[53, 53]]]);
+  assert.deepEqual(record.slots.map((slot) => slot.conditionalSensitive), [false, true]);
+  assert.equal(record.conditionalSensitive.length, 1);
+  assert.equal(record.conditionalSensitive[0].index, 1);
+  assert.match(
+    built.markdown,
+    /^\| 1 \| A \| `\$00A8` \| `\$11` \| \+`\$0002` \| `\$0C72` \| \(53,53\) \| not a field-map word \[conditional: skipped when unlock test fails\] \|$/m
+  );
+  assert.ok(built.markdown.includes('the conditional-sensitive `frozen_lake_01` slot 1 was probed in both branches'));
+  assert.ok(built.markdown.includes('frozen-lake-conditional-live.json'));
+});
+

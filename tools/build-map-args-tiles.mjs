@@ -1033,6 +1033,9 @@ export function buildMapArgsTiles({ rom, entries, extractedRoot = EXTRACTED_ROOT
   lines.push(
     '- Also live-checked in debug-en on 2026-12-31: the three rectangle-outline records (`giants_village_01` `$06B7`, `jewel_beast_02` `$0747`, `tarmitta_01` `$067B`) build `$7E:153A` lists matching the corrected `MapOpRect` order; stepping onto an outline tile fires its decoded warp destination, and `tarmitta_01` was in its conditional slot-7-skipped branch (72-byte list, no `$0C62` entry). Evidence: `work/artifacts/scratch/rect-outline-triggers-live.json`.'
   );
+  lines.push(
+    '- Also live-checked in debug-en on 2026-12-31: the conditional-sensitive `frozen_lake_01` slot 1 was probed in both branches by setting the tested low nibble of `$7E:10D7`: pass (nibble `$7`, `7 <= nibble <= $F`) builds an 8-byte `$7E:153A` list `[(57,21) $07BD, (53,53) $0C72]`, while skip (nibble `$0`, `0-6`) builds the 4-byte list `[(57,21) $07BD]`; stepping onto `(53,53)` in the pass branch fires `$0C72`, fades through `$0FF1` and loads `$07BE` (`frozen_lake_02`, 63,60, area `$3F`), while in the skip branch the same step stays on `$07C2` at (53,53) with no event. Slot 0 fires `$07BD` -> `valhalland_01` (65,110, area `$24`) in both branches. Evidence: `work/artifacts/scratch/frozen-lake-conditional-live.json`.'
+  );
   lines.push('');
 
   // Shared templates
