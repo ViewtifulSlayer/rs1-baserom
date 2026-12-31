@@ -207,3 +207,41 @@ test('shared BAA7/BB8B Palace interiors use runtime line order and live-checked 
   }
 });
 
+test('rectangle-outline slots follow MapOpRect runtime order and are live-checked', { skip }, () => {
+  const expected = [
+    {
+      scene: 'giants_village_01',
+      symbol: 'map_record_F775',
+      slot: 0,
+      word: 0x06b7,
+      positions: [[10, 18], [10, 19], [9, 18], [9, 19], [9, 19], [10, 19], [9, 18], [10, 18]]
+    },
+    {
+      scene: 'jewel_beast_02',
+      symbol: 'map_record_BB7F',
+      slot: 0,
+      word: 0x0747,
+      positions: [[36, 10], [36, 11], [35, 10], [35, 11], [34, 10], [34, 11], [34, 11], [36, 11], [34, 10], [36, 10]]
+    },
+    {
+      scene: 'tarmitta_01',
+      symbol: 'map_record_ABCA',
+      slot: 1,
+      word: 0x067b,
+      positions: [[93, 55], [93, 56], [92, 55], [92, 56], [91, 55], [91, 56], [91, 56], [93, 56], [91, 55], [93, 55]]
+    }
+  ];
+  for (const item of expected) {
+    const record = built.records.find((entry) => entry.scene === item.scene);
+    assert.equal(record.symbol, item.symbol);
+    assert.equal(record.slots[item.slot].word, item.word);
+    assert.deepEqual(record.slots[item.slot].positions, item.positions, item.scene);
+  }
+  assert.match(
+    built.markdown,
+    /^\| 0 \| B \| `\$0065` \| `\$3D` \| \+`\$0000` \| `\$06B7` \| \(10,18\), \(10,19\), \(9,18\), \(9,19\), \(9,19\), \(10,19\), \(9,18\), \(10,18\) \| Old Castle \/ old_castle_05 \(X: 116 \/ Y: 114\) \|$/m
+  );
+  assert.ok(built.markdown.includes('the three rectangle-outline records'));
+  assert.ok(built.markdown.includes('rect-outline-triggers-live.json'));
+});
+

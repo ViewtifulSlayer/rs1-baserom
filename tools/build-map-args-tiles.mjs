@@ -1030,6 +1030,9 @@ export function buildMapArgsTiles({ rom, entries, extractedRoot = EXTRACTED_ROOT
   lines.push(
     '- Also live-checked in debug-en on 2026-12-31: the three shared BAA7/BB8B Palace records (`melvir_07`, `melvir_08`, `melvir_09`) each build a 32-byte `$7E:153A` list matching the eight decoded tiles and words, including the right-to-left `$0519` line `(62,106)`, `(61,106)`, `(60,106)`; stepping through the reciprocal Palace entries fired `$051A`, `$051C`, `$084F`, `$051B`, `$051D` and all three `$0519` line tiles at their warp-table destinations. Evidence: `work/artifacts/scratch/palace-interior-triggers-live.json`. Spill-slot words are raw ROM words read after the `_args` list and are reported as `spill`, not as valid field-map words.'
   );
+  lines.push(
+    '- Also live-checked in debug-en on 2026-12-31: the three rectangle-outline records (`giants_village_01` `$06B7`, `jewel_beast_02` `$0747`, `tarmitta_01` `$067B`) build `$7E:153A` lists matching the corrected `MapOpRect` order; stepping onto an outline tile fires its decoded warp destination, and `tarmitta_01` was in its conditional slot-7-skipped branch (72-byte list, no `$0C62` entry). Evidence: `work/artifacts/scratch/rect-outline-triggers-live.json`.'
+  );
   lines.push('');
 
   // Shared templates
