@@ -3433,8 +3433,8 @@ label lists (see 5.10); neither documented PAR value sets them. The safe-only PA
 **Area bytes.** `$00:C7A4` takes the country id in A, sets `X = A >> 1`, loads `$109D,X`, and
 returns the high nibble for an even id or the low nibble for an odd id. `$00:ECE2` (map text) and
 `$00:EC27` (country labels) pass the town record's first byte and AND the returned nibble with
-record `+$01`; the label is drawn only when that bit is set. The ten bytes cover country ids
-4-23:
+record `+$01`; the label is drawn, and its selectable entry queued, only when that bit is set.
+The ten bytes cover country ids 4-23:
 
 | Byte | Ids | High nibble (even id) | Low nibble (odd id) | Masks |
 |---|---|---|---|---|
@@ -3460,6 +3460,28 @@ Three corrections to `data/references/rs1-map-tables.md`: the second `$7E10A0__`
 Dominion) is `$10A1`, as its own PAR code `7E10A1EF` shows; `$10A7=$7F` includes the Kant Isle bit
 `$10`, so the six safe maps are `$6F`; and `$10A0=$3F` includes the empty `$08` slot, so the five
 named safe towns are `$37`. `$10A2=$7F` and `$10A3=$1F` match their seven and five named bits.
+
+**Copper Pass entry gate (confirmed 2027-01-01).** `$00:ECC5` (`ProcessMapText`) builds the
+selectable town-entry list for the current map. At `$00:ECE2-$00:ECE9` it calls `$00:C7A4` with
+each town record's country id (`+$00`) and ANDs the returned nibble with the record's condition
+mask (`+$01`); a zero result branches to `$ED04`, skipping both the label draw and the entry
+append to `$7F:2B50` (count at `$34`). Map 9 block 3 at `$19:81AA` (country 6, mask `$08`,
+parameter `$9A`, kind `$06`) requires the high nibble of `$10A0` (bit `$80`; `$00:C7A4(6)`,
+`X=3`) and queues field word `$069A`. Map 11 block 0 at `$19:8207` (country 8, mask `$01`,
+parameter `$9B`, kind `$06`) requires the high nibble of `$10A1` (bit `$10`; `$00:C7A4(8)`,
+`X=4`) and queues `$069B`. Each bit unlocks only its own region's entry.
+
+Selection adds no second area-bit check. `$E7F7` copies the entry parameter/kind into
+`$15F0/$15F1`, kind `$06` dispatches through `$01:BEAC`'s handler table to `$01:BAD6`, and
+`$BAD6` stores the full `$15F0` word in `$1009/$100A` and indexes the field-map table at
+`$19:E800 + (word-$0500)*4`. `$069A` at `$19:EE68` (`91 20 12 23`) and `$069B` at `$19:EE6C`
+(`91 30 1D 23`) both resolve to map record `$091` (`$18:C570`, `copper_pass_01`) with different
+starting coordinates. This is an entry-list/label gate, not a check inside the map loader: a
+debug-warp path that passes `$069A` or `$069B` directly to `$01:BAD6` bypasses it.
+Verified statically against the JP v1.1 ROM and the 6.5 patched harness; not separately
+emulator-tested in this pass. The JP 6.5 patch's `$03FF` stream (`$22:A614`:
+`3B 06 88`, `3B 08 81`) sets `$10A0` bit `$80` and `$10A1` bit `$10` from the Underworld Death
+event, so the patch enables Copper Pass through this gate.
 
 **The broken bits.** The three broken locations are area bits that dispatch to scripts with no
 valid destination, not missing region bits. Doradol is `$10A0` bit `$40` (country 6, map 9 block 2,
