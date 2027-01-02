@@ -261,3 +261,33 @@ test('frozen_lake_01 conditional slot splits pass and skip branches and is live-
   assert.ok(built.markdown.includes('frozen-lake-conditional-live.json'));
 });
 
+test('Estamir Sewer / South Estamir slots match live-checked warp wiring', { skip }, () => {
+  const sewer01 = built.records.find((entry) => entry.scene === 'estamir_sewer_01');
+  assert.equal(sewer01.symbol, 'map_record_AA1F');
+  assert.equal(sewer01.slots[0].word, 0x0672);
+  assert.deepEqual(sewer01.slots[0].positions, [[40, 34], [39, 34]]);
+  assert.equal(sewer01.slots[7].word, 0x066b);
+  assert.deepEqual(sewer01.slots[7].positions, [[76, 86]]);
+
+  const sewer03 = built.records.find((entry) => entry.scene === 'estamir_sewer_03');
+  assert.equal(sewer03.symbol, 'map_record_AB16');
+  assert.deepEqual(sewer03.slots.map((slot) => slot.word), [0x08ff, 0x08ff, 0x08ff, 0x08ff, 0x08ff]);
+  assert.equal(sewer03.effectiveTriggers.length, 15);
+  assert.deepEqual(sewer03.slots[1].positions, [[70, 99], [69, 99], [68, 99]]);
+
+  const south03 = built.records.find((entry) => entry.scene === 'south_estamir_03');
+  assert.equal(south03.symbol, 'map_record_A957');
+  assert.deepEqual(south03.slots.map((slot) => slot.word), [0x08ff, 0x08ff, 0x066a, 0x066c]);
+  assert.deepEqual(south03.slots[2].positions, [[82, 14]]);
+  assert.deepEqual(south03.slots[3].positions, [[81, 25]]);
+
+  const south01 = built.records.find((entry) => entry.scene === 'south_estamir_01');
+  assert.equal(south01.symbol, 'map_record_A77B');
+  assert.equal(south01.slots[4].word, 0x0669);
+  assert.deepEqual(south01.slots[4].positions, [[49, 38]]);
+
+  assert.ok(built.markdown.includes('Also live-checked in debug-en on 2027-01-01'));
+  assert.ok(built.markdown.includes('estamir-0672-south-live.json'));
+  assert.ok(built.markdown.includes('29/29 checks'));
+});
+
