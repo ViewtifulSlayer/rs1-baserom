@@ -271,7 +271,7 @@ Relation to rs1-baserom: art/palette offset reference only; there is no executab
 
 ## 8. `RS主人公グラ.zip` and `RS主人公グラ (1).zip` - RS1 character graphics
 
-Paths: `Art/RS主人公グラ.zip` and `Art/RS主人公グラ (1).zip`. Both are 119,268 bytes with SHA-256 `3e6d83a69aeb...`; `(1)` is an exact duplicate, flagged in `index.json` and kept rather than deleted.
+Paths: `Art/RS主人公グラ.zip` and `Art/RS主人公グラ (1).zip`. Both are 119,268 bytes with SHA-256 `3e6d83a69aeb...`; `(1)` is an exact duplicate, flagged in `archive-index.json` and kept rather than deleted.
 
 Contents of each archive (12 GIFs plus `Thumbs.db`):
 
