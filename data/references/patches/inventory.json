@@ -388,7 +388,7 @@
       },
       "refs": [
         "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip",
-        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+        "data/references/patches/rs1-dossier.md"
       ],
       "notes": [
         "Apply order on a 512-byte-headered 1,049,088-byte v1.1 ROM: Galahad & Schirach 6.5 -> Clean Death 2.1 -> Beloved Schiele/Sheryl.",
@@ -414,7 +414,7 @@
       },
       "refs": [
         "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/RS1用Bダッシュパッチ.zip",
-        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+        "data/references/patches/rs1-dossier.md"
       ],
       "notes": [
         "Related to wsc-dash (tier 3, decompose); a fan implementation to study, not a restoration source or byte source.",
@@ -439,7 +439,7 @@
       },
       "refs": [
         "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/RS1用術法変更・アイテム追加パッチ.zip",
-        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+        "data/references/patches/rs1-dossier.md"
       ],
       "notes": [
         "Built with the RS1 BNE2 settings; readme says it also works on a 6.5 + Clean Death 2.1 ROM.",
@@ -465,7 +465,7 @@
       },
       "refs": [
         "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/SFC ロマサガ1 戦闘、宝箱でも9999を超えた際に1ジュエル加算(v1.0ヘッダ有用).ips",
-        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+        "data/references/patches/rs1-dossier.md"
       ],
       "notes": [
         "Filename targets v1.0 (header-useful) and uses headerless offsets; behavior is unverified.",
@@ -490,7 +490,7 @@
       },
       "refs": [
         "data/references/patches/新バイナリ神ロダ補完/RS1/Tools/RS1_Ver1。0→←1。1.zip",
-        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+        "data/references/patches/rs1-dossier.md"
       ],
       "notes": [
         "Useful for baseline/version handling and checks; not part of the rs1-baserom build."
@@ -514,7 +514,7 @@
       },
       "refs": [
         "data/references/patches/新バイナリ神ロダ補完/RS1/Settings/RS1 BNE2設定ファイル その他.zip",
-        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+        "data/references/patches/rs1-dossier.md"
       ],
       "notes": [
         "Structural reference for rs1-baserom table layouts and offsets; cross-check against native extraction before relying on entries.",
@@ -539,7 +539,7 @@
       },
       "refs": [
         "data/references/patches/新バイナリ神ロダ補完/RS1/Art/ジャンとモニカ戦闘グラ変更.zip",
-        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+        "data/references/patches/rs1-dossier.md"
       ],
       "notes": [
         "Art/palette offset reference only; no executable patch and not restoration content."
@@ -570,7 +570,7 @@
       "refs": [
         "data/references/patches/新バイナリ神ロダ補完/RS1/Art/RS主人公グラ.zip",
         "data/references/patches/新バイナリ神ロダ補完/RS1/Art/RS主人公グラ (1).zip",
-        "data/references/patches/新バイナリ神ロダ補完/RS1/rs1-dossier.md"
+        "data/references/patches/rs1-dossier.md"
       ],
       "notes": [
         "Exact duplicate RS主人公グラ (1).zip is kept beside it with the same SHA-256 3e6d83a69aeb0f5c6dcec67ecfb089483a5fc4d02f8a0fc5854eb547acaea43a; not a separate version.",
