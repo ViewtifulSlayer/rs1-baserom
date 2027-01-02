@@ -275,10 +275,10 @@
       "sourceType": "jp-patch",
       "category": "restoration",
       "tier": 4,
-      "evidenceStatus": "reported",
+      "evidenceStatus": "confirmed",
       "decision": "reimplement",
-      "summary": "The JP patch restores the cut Copper Pass map and location.",
-      "romEvidence": "Unused map header reported; not yet confirmed in the extracted ROM.",
+      "summary": "The JP 6.5 patch makes the unused Copper Pass map reachable after defeating Death in the Underworld, adds a Dark/Evil spell shop and fixes the Kjarat-side exit hang.",
+      "romEvidence": "Vanilla JP v1.1 already contains map record $091 ($18:C570, copper_pass_01), field-map entries $069A/$069B and the area bits $10A0/$10A1 that gate them through $00:ECC5 and $00:C7A4. The 6.5 patch, statically verified against JP v1.1, sets those bits from the Underworld Death event stream $03FF, adds the Dark/Evil shop objects $0C55/$0C56 and rewires the Kjarat exit via _args $0419; the map header, streams and object positions are unchanged. Not emulator-tested.",
       "releaseLabel": "Restoration",
       "archiveRef": {
         "path": "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip",
@@ -290,8 +290,8 @@
         "data/references/patches/新バイナリ神ロダ補完/RS1/Patches/いとしのシェリルパッチセット.zip"
       ],
       "notes": [
-        "Needs a map header, tileset, encounter table and entrances.",
-        "Verify the unused map exists before promising a restoration.",
+        "The map record $091, header, streams and object positions already exist in vanilla; the 6.5 patch changes map-record object-set/event words and _args, not the tileset or map streams.",
+        "Reimplement the area-bit unlock, shop objects and Kjarat exit stream against the extracted map; confirm the Copper Pass encounter table before promising the full restoration.",
         "The sorted Sheryl bundle carries the 6.5 readme: Copper Pass is reachable after defeating Death at least once in the underworld, Dark and Evil spells are sold there, and the Kjarat-side exit hang is fixed."
       ]
     },

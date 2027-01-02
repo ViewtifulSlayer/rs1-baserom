@@ -10,7 +10,7 @@
   "conflicts": [],
   "owns": { "rom": [], "ram": [], "flags": [], "text": [] },
   "mappingDebt": [
-    "Copper Pass needs a map header, tileset, encounter table and entrance/exit wiring.",
+    "Copper Pass already has vanilla map record $091 (copper_pass_01), field-map entries $069A/$069B and area bits $10A0/$10A1; confirm the encounter table and reimplement the 6.5 area-bit unlock, shop objects ($0C55/$0C56) and Kjarat exit stream ($0419).",
     "Unused monster entries need formation slots and encounter-table assignment before they can appear.",
     "The Galahad fight needs an alternate branch of the Ice Sword choice, not a replacement of the existing dialogue.",
     "The JP 6.5 patch is a reference; its binary edits are decomposed, not stacked."
@@ -26,7 +26,14 @@
       ]
     },
     {
-      "claim": "The SFC already contains unused map headers and monster slots.",
+      "claim": "The SFC already contains the Copper Pass map record ($091, copper_pass_01), field-map entries $069A/$069B and the area bits $10A0/$10A1 that gate them; the 6.5 patch unlocks them from the Underworld Death event.",
+      "status": "confirmed",
+      "refs": [
+        "projects/rs1-baserom/RUNBOOK.md"
+      ]
+    },
+    {
+      "claim": "The SFC contains unused monster slots.",
       "status": "reported",
       "refs": [
         "https://note.com/alive_mango4490/n/n9aecef4c01de"
