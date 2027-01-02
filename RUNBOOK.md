@@ -460,6 +460,8 @@ The manifest is generated. Re-run it when a page is added; do not hand-edit it.
 
 `data/references/patches/inventory.json` holds the WSC, JP patch, Minstrel Song, Fated and shared-thread claims. Each entry has a source type, category, tier, evidence status, decision, summary and references.
 
+Tracked metadata for the local third-party reference archive lives beside the inventory: [data/references/patches/archive-index.md](data/references/patches/archive-index.md) is the human-readable index of the 128 archive entries (hashes, sizes and duplicate flags are in [data/references/patches/archive-index.json](data/references/patches/archive-index.json)), and [data/references/patches/rs1-dossier.md](data/references/patches/rs1-dossier.md) holds the detailed English notes on the eight unique RS1 items. These files are metadata-only; the archive files themselves stay local and excluded under section 5.8.
+
 Add an entry when:
 
 - A new patch or claim is encountered.
