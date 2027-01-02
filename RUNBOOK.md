@@ -3483,6 +3483,16 @@ emulator-tested in this pass. The JP 6.5 patch's `$03FF` stream (`$22:A614`:
 `3B 06 88`, `3B 08 81`) sets `$10A0` bit `$80` and `$10A1` bit `$10` from the Underworld Death
 event, so the patch enables Copper Pass through this gate.
 
+**Death-event wipeout guard (confirmed 2027-01-01).** The Underworld Death event-battle record
+`$7B` at `$09:AEE2` also adds word `$0410` (`$22:AB50`: `3A 31 01 1E 0D 01 2F 00 FF`), separate
+from the `$03FF` area-bit unlock. `$0410` tests country `$31` mask `$01` (the low nibble of
+`$10B5`, set to 1 only on the victory path at `$1D:8C99`): when the bit is set it skips
+bank-`$1D` script 13 (`$1D:8C7C`) and runs entry command `$012F` (low nibble of `$10BC` = 2);
+when clear it runs script 13, which starts the reset path (`$1701=#$12`, sound/BGM, call
+`00:8100`). This matches the 2005-02-23 changelog fix for story progress after a wipeout against
+Death and is not part of the Copper Pass unlock. Verified statically against the 6.5 patched
+harness; not emulator-tested.
+
 **The broken bits.** The three broken locations are area bits that dispatch to scripts with no
 valid destination, not missing region bits. Doradol is `$10A0` bit `$40` (country 6, map 9 block 2,
 script 6). Its overlay writes `$10BC = var $13:01` at the shared exit `$BD60`, after the table
